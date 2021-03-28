@@ -104,7 +104,7 @@ impl Engine {
     
     /// Asks the engine to use the position represented by the given FEN string
     /// and then play the given moves from that position
-    pub fn make_moves_from_position(&self, fen: &str, moves: &Vec<String>) -> Result<()> {
+    pub fn make_moves_from_position(&self, fen: &str, moves: &[String]) -> Result<()> {
         self.write_fmt(format_args!("position fen {} moves {}\n",
                                     fen, moves.join(" ")))?;
         Ok(())
@@ -117,7 +117,7 @@ impl Engine {
             let s = self.read_line()?;
             debug!("{}", s);
             if s.starts_with("bestmove") {
-                return Ok(s.split(" ").collect::<Vec<&str>>()[1].trim().to_string());
+                return Ok(s.split(' ').collect::<Vec<&str>>()[1].trim().to_string());
             }
         }
     }
@@ -186,9 +186,9 @@ impl Engine {
         let mut buf: Vec<u8> = vec![0];
 
         loop {
-            self.engine.borrow_mut().stdout.as_mut().unwrap().read(&mut buf)?;
+            self.engine.borrow_mut().stdout.as_mut().unwrap().read_exact(&mut buf)?;
             s.push(buf[0] as char);
-            if buf[0] == '\n' as u8 {
+            if buf[0] == b'\n' {
                 break
             }
         }
