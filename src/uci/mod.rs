@@ -1,5 +1,3 @@
-#[macro_use] extern crate log;
-
 use std::process::{Child, Command, Stdio};
 
 use std::io::Read;
@@ -10,6 +8,8 @@ use std::thread;
 use std::time::Duration;
 
 use std::cell::RefCell;
+
+use log::{debug, info};
 
 mod error;
 pub use error::{Result, EngineError};

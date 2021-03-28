@@ -23,6 +23,7 @@ impl fmt::Display for EngineError {
 }
 
 impl std::error::Error for EngineError {
+    #[allow(deprecated)]
     fn description(&self) -> &str {
         match *self {
             EngineError::Io(ref err) => err.description(),
@@ -30,7 +31,7 @@ impl std::error::Error for EngineError {
         }
     }
 
-    fn cause(&self) -> Option<&std::error::Error> {
+    fn cause(&self) -> Option<&dyn std::error::Error> {
         match *self {
             EngineError::Io(ref err) => Some(err),
             EngineError::UnknownOption(..) => None
