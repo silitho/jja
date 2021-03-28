@@ -1,5 +1,5 @@
-use std::fmt;
 use std::convert::From;
+use std::fmt;
 use std::io;
 
 /// The error type for any errors encountered with the engine.
@@ -16,7 +16,9 @@ impl fmt::Display for EngineError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match *self {
             EngineError::Io(ref err) => write!(f, "IO error: {}", err),
-            EngineError::UnknownOption(ref option) => write!(f, "No such option: '{}'", option.as_str())
+            EngineError::UnknownOption(ref option) => {
+                write!(f, "No such option: '{}'", option.as_str())
+            }
         }
     }
 }
@@ -26,14 +28,14 @@ impl std::error::Error for EngineError {
     fn description(&self) -> &str {
         match *self {
             EngineError::Io(ref err) => err.description(),
-            EngineError::UnknownOption(..) => "Unknown option"
+            EngineError::UnknownOption(..) => "Unknown option",
         }
     }
 
     fn cause(&self) -> Option<&dyn std::error::Error> {
         match *self {
             EngineError::Io(ref err) => Some(err),
-            EngineError::UnknownOption(..) => None
+            EngineError::UnknownOption(..) => None,
         }
     }
 }

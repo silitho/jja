@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use log::{debug, info};
 
 mod error;
-pub use error::{Result, EngineError};
+pub use error::{EngineError, Result};
 
 pub struct Engine {
     engine: RefCell<Child>,
@@ -26,7 +26,7 @@ impl Engine {
     /// Create a new [`Engine`] instance.
     ///
     /// # Arguments
-    /// 
+    ///
     /// * `path` - The path to the engine executable.
     ///
     /// # Panics
@@ -36,10 +36,10 @@ impl Engine {
     /// [`Engine`]: struct.Engine.html
     pub fn new(path: &str) -> Result<Engine> {
         let cmd = Command::new(path)
-                          .stdin(Stdio::piped())
-                          .stdout(Stdio::piped())
-                          .spawn()
-                          .expect("Unable to run engine");
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("Unable to run engine");
 
         let mut res = Engine {
             engine: RefCell::new(cmd),
@@ -58,19 +58,19 @@ impl Engine {
 
         Ok(res)
     }
-    
+
     /// Changes the amount of time the engine spends looking for a move
     ///
     /// # Arguments
-    /// 
+    ///
     /// * `new_movetime` - New timelimit in milliseconds
     pub fn movetime(mut self, new_movetime: u32) -> Engine {
         self.movetime = new_movetime;
         self
     }
-    
+
     /// Asks the engine to play the given moves from the initial position on it's internal board.
-    /// 
+    ///
     /// # Arguments
     ///
     /// * `moves` - A list of moves for the engine to play. Uses Coordinate notation
@@ -83,13 +83,15 @@ impl Engine {
     /// engine.make_moves(&moves).unwrap();
     /// ```
     pub fn make_moves(&self, moves: &[String]) -> Result<()> {
-        self.write_fmt(format_args!("position startpos moves {}\n",
-                                    moves.join(" ")))?;
+        self.write_fmt(format_args!(
+            "position startpos moves {}\n",
+            moves.join(" ")
+        ))?;
         Ok(())
     }
-    
+
     /// Asks the engine to use the position represented by the given FEN string
-    /// 
+    ///
     /// # Examples
     ///
     /// ```
@@ -101,15 +103,18 @@ impl Engine {
         let moves: Vec<String> = vec![];
         self.make_moves_from_position(fen, &moves)
     }
-    
+
     /// Asks the engine to use the position represented by the given FEN string
     /// and then play the given moves from that position
     pub fn make_moves_from_position(&self, fen: &str, moves: &[String]) -> Result<()> {
-        self.write_fmt(format_args!("position fen {} moves {}\n",
-                                    fen, moves.join(" ")))?;
+        self.write_fmt(format_args!(
+            "position fen {} moves {}\n",
+            fen,
+            moves.join(" ")
+        ))?;
         Ok(())
     }
-    
+
     /// Returns the best move in the current position according to the engine
     pub fn bestmove(&self) -> Result<String> {
         self.write_fmt(format_args!("go movetime {}\n", self.movetime))?;
@@ -121,7 +126,7 @@ impl Engine {
             }
         }
     }
-    
+
     /// Sets an engine specific option to the given value
     ///
     /// # Arguments
@@ -136,17 +141,16 @@ impl Engine {
     /// engine.set_option("Skill Level", "5").unwrap();
     /// ```
     pub fn set_option(&self, name: &str, value: &str) -> Result<()> {
-        self.write_fmt(format_args!("setoption name {} value {}\n",
-                                    name, value))?;
-        let error_msg =  self.read_left_output()?;
-        
+        self.write_fmt(format_args!("setoption name {} value {}\n", name, value))?;
+        let error_msg = self.read_left_output()?;
+
         if error_msg.trim().is_empty() {
             Ok(())
         } else {
             Err(EngineError::UnknownOption(name.to_string()))
         }
     }
-    
+
     /// Sends a command to the engine and returns the output
     ///
     /// # Examples
@@ -170,14 +174,19 @@ impl Engine {
             let next_line = self.read_line()?;
             match next_line.trim() {
                 "readyok" => return Ok(s.join("\n")),
-                other     => s.push(other.to_string())
+                other => s.push(other.to_string()),
             }
         }
     }
 
     fn write_fmt(&self, args: fmt::Arguments) -> Result<()> {
         info!("Command: {:?}", fmt::format(args));
-        self.engine.borrow_mut().stdin.as_mut().unwrap().write_fmt(args)?;
+        self.engine
+            .borrow_mut()
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_fmt(args)?;
         Ok(())
     }
 
@@ -186,10 +195,15 @@ impl Engine {
         let mut buf: Vec<u8> = vec![0];
 
         loop {
-            self.engine.borrow_mut().stdout.as_mut().unwrap().read_exact(&mut buf)?;
+            self.engine
+                .borrow_mut()
+                .stdout
+                .as_mut()
+                .unwrap()
+                .read_exact(&mut buf)?;
             s.push(buf[0] as char);
             if buf[0] == b'\n' {
-                break
+                break;
             }
         }
         Ok(s)
