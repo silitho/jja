@@ -16,8 +16,8 @@ pub use error::{Result, EngineError};
 
 pub struct Engine {
     engine: RefCell<Child>,
-
-    movetime: u32
+    movetime: u32,
+    pub name: Option<String>,
 }
 
 const DEFAULT_TIME: u32 = 100;
@@ -41,13 +41,20 @@ impl Engine {
                           .spawn()
                           .expect("Unable to run engine");
 
-        let res = Engine {
+        let mut res = Engine {
             engine: RefCell::new(cmd),
-            movetime: DEFAULT_TIME
+            movetime: DEFAULT_TIME,
+            name: None,
         };
 
         res.read_line()?;
-        res.command("uci")?;
+        let info = res.command("uci")?;
+        for line in info.lines() {
+            if line.starts_with("id name ") {
+                res.name = Some(line.trim().split("id name ").nth(1).unwrap().to_string());
+                break;
+            }
+        }
 
         Ok(res)
     }
