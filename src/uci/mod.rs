@@ -5,6 +5,7 @@ use std::io::Write;
 
 use std::fmt;
 use std::thread;
+use std::process::ExitStatus;
 use std::time::Duration;
 
 use std::cell::RefCell;
@@ -57,6 +58,17 @@ impl Engine {
         }
 
         Ok(res)
+    }
+
+    /// Quits engine and returns exit status
+    pub fn quit(self) -> Result<ExitStatus> {
+        self.write_fmt(format_args!("quit\n"))?;
+
+        let mut eng = self.engine.borrow_mut();
+        match eng.wait() {
+            Ok(exit_status) => Ok(exit_status),
+            Err(io_error) => Err(EngineError::Io(io_error))
+        }
     }
 
     /// Changes the amount of time the engine spends looking for a move
