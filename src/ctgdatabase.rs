@@ -15,10 +15,12 @@ use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{
+    CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square,
+};
 
+use crate::chess::{square_mirror_file, square_mirror_rank};
 use crate::ctg::*;
-use crate::chess::{square_mirror_rank, square_mirror_file};
 
 pub struct CtgDatabase {
     filename: String,
@@ -263,7 +265,10 @@ impl CtgDatabase {
     }
 
     fn ctg_get_entry(&self, position: &Chess) -> Option<CtgEntry> {
-        let mut sig = CtgSignature { buf: [0; 64], buf_len: 0 };
+        let mut sig = CtgSignature {
+            buf: [0; 64],
+            buf_len: 0,
+        };
         self.position_to_ctg_signature(position);
 
         let hash = self.ctg_signature_to_hash(&sig);
@@ -459,7 +464,10 @@ impl CtgDatabase {
     }
 
     fn position_to_ctg_signature(&self, position: &Chess) {
-        let mut sig = CtgSignature { buf: [0; 64], buf_len: 0 };
+        let mut sig = CtgSignature {
+            buf: [0; 64],
+            buf_len: 0,
+        };
         let mut bit_position = 8;
         let mut bits = 0u8;
         let mut num_bits = 0;
@@ -503,51 +511,87 @@ impl CtgDatabase {
                 };
 
                 match piece {
-                    Some(Piece{color: Color::White, role: Role::Pawn}) => {
+                    Some(Piece {
+                        color: Color::White,
+                        role: Role::Pawn,
+                    }) => {
                         bits = 0x3;
                         num_bits = 3;
                     }
-                    Some(Piece{color: Color::Black, role: Role::Pawn}) => {
+                    Some(Piece {
+                        color: Color::Black,
+                        role: Role::Pawn,
+                    }) => {
                         bits = 0x7;
                         num_bits = 3;
                     }
-                    Some(Piece{color: Color::White, role: Role::Knight}) => {
+                    Some(Piece {
+                        color: Color::White,
+                        role: Role::Knight,
+                    }) => {
                         bits = 0x9;
                         num_bits = 5;
                     }
-                    Some(Piece{color: Color::Black, role: Role::Knight}) => {
+                    Some(Piece {
+                        color: Color::Black,
+                        role: Role::Knight,
+                    }) => {
                         bits = 0x19;
                         num_bits = 5;
                     }
-                    Some(Piece{color: Color::White, role: Role::Bishop}) => {
+                    Some(Piece {
+                        color: Color::White,
+                        role: Role::Bishop,
+                    }) => {
                         bits = 0x5;
                         num_bits = 5;
                     }
-                    Some(Piece{color: Color::Black, role: Role::Bishop}) => {
+                    Some(Piece {
+                        color: Color::Black,
+                        role: Role::Bishop,
+                    }) => {
                         bits = 0x15;
                         num_bits = 5;
                     }
-                    Some(Piece{color: Color::White, role: Role::Rook}) => {
+                    Some(Piece {
+                        color: Color::White,
+                        role: Role::Rook,
+                    }) => {
                         bits = 0xD;
                         num_bits = 5;
                     }
-                    Some(Piece{color: Color::Black, role: Role::Rook}) => {
+                    Some(Piece {
+                        color: Color::Black,
+                        role: Role::Rook,
+                    }) => {
                         bits = 0x1D;
                         num_bits = 5;
                     }
-                    Some(Piece{color: Color::White, role: Role::Queen}) => {
+                    Some(Piece {
+                        color: Color::White,
+                        role: Role::Queen,
+                    }) => {
                         bits = 0x11;
                         num_bits = 6;
                     }
-                    Some(Piece{color: Color::Black, role: Role::Queen}) => {
+                    Some(Piece {
+                        color: Color::Black,
+                        role: Role::Queen,
+                    }) => {
                         bits = 0x31;
                         num_bits = 6;
                     }
-                    Some(Piece{color: Color::White, role: Role::King}) => {
+                    Some(Piece {
+                        color: Color::White,
+                        role: Role::King,
+                    }) => {
                         bits = 0x1;
                         num_bits = 6;
                     }
-                    Some(Piece{color: Color::Black, role: Role::King}) => {
+                    Some(Piece {
+                        color: Color::Black,
+                        role: Role::King,
+                    }) => {
                         bits = 0x21;
                         num_bits = 6;
                     }
@@ -577,7 +621,7 @@ impl CtgDatabase {
         if let Some(ep_file) = ep {
             let mut epfound = false;
             for mv in position.legal_moves() {
-                if let Move::EnPassant{from: _, to: _} = mv {
+                if let Move::EnPassant { from: _, to: _ } = mv {
                     epfound = true;
                     break;
                 }
@@ -628,7 +672,9 @@ impl CtgDatabase {
         }
 
         pad_bits = 8 - (bit_position % 8) - flag_bit_length;
-        if pad_bits < 0 { pad_bits += 8; }
+        if pad_bits < 0 {
+            pad_bits += 8;
+        }
         //printf("padding %d bits\n", pad_bits);
         self.append_bits_reverse(&mut sig, flag_bits, bit_position, flag_bit_length);
         bit_position += flag_bit_length;

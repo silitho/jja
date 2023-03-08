@@ -8,7 +8,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-
 use shakmaty::Square;
 
 pub fn square_mirror_rank(s: Square) -> Square {

@@ -60,5 +60,8 @@ pub fn read_24(buf: &[u8], pos: usize) -> i32 {
 }
 
 pub fn read_32(buf: &[u8], pos: usize) -> i32 {
-    ((buf[pos] as i32) << 24) | ((buf[pos + 1] as i32) << 16) | ((buf[pos + 2] as i32) << 8) | buf[pos + 3] as i32
+    ((buf[pos] as i32) << 24)
+        | ((buf[pos + 1] as i32) << 16)
+        | ((buf[pos + 2] as i32) << 8)
+        | buf[pos + 3] as i32
 }
