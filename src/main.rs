@@ -14,6 +14,7 @@ use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
+use jja::ctgdatabase::CtgDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     //eprintln!("Jin, Jîyan, Azadî!");
@@ -54,9 +55,42 @@ fn command_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
     }
     let size = stat.len();
+
+    /* No filetype detection, we rely on file extension,
+     * we also do not handle invalid UTF-8 in file extensions.
+     */
+    let ext = path
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let path = path
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
     println!("# jja Chess File Information");
-    println!("Path: {}", path.display());
+    println!("Path: {}", path);
     println!("Size: {} ({} bytes)", format_size(size, DECIMAL), size);
+    println!("Type: {}", ext);
+
+    if ext == "ctg" {
+        ctg_info(&path)?
+    }
+
+    Ok(())
+}
+
+fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = CtgDatabase::new();
+    db.open(filename, true)?;
+
+    println!("## jja CTG File Information");
+    println!("Page Bounds (pad/low/high): {}/{}/{}",
+        db.page_bounds.pad,
+        db.page_bounds.low,
+        db.page_bounds.high);
+
+    db.close()?;
 
     Ok(())
 }

@@ -27,7 +27,7 @@ pub struct CtgDatabase {
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
-    page_bounds: PageBounds,
+    pub page_bounds: PageBounds,
 }
 
 impl CtgDatabase {
