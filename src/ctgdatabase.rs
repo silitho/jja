@@ -15,7 +15,7 @@ use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use shakmaty::uci::Uci;
-use shakmaty::{Board, CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square};
 
 use crate::ctg::*;
 use crate::chess::{square_mirror_rank, square_mirror_file};
@@ -260,6 +260,16 @@ impl CtgDatabase {
                 return Ok(None);
             })?;
         Ok(None)
+    }
+
+    fn ctg_get_entry(&self, position: &Chess) -> Option<CtgEntry> {
+        let mut sig = CtgSignature { buf: [0; 64], buf_len: 0 };
+        self.position_to_ctg_signature(position);
+
+        let hash = self.ctg_signature_to_hash(&sig);
+        let page_index = self.ctg_get_page_index(hash)?;
+
+        self.ctg_lookup_entry(page_index as u64, &sig).ok()?
     }
 
     /*
