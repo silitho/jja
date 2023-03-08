@@ -657,14 +657,14 @@ impl CtgDatabase {
             castle
         };
 
-        //printf("\nflag bits: %d\n", flag_bits);
-        //printf("bit_position: %d\n", bit_position%8);
-        //printf("flag_bit_length: %d\n", flag_bit_length);
+        eprintln!("flag bits: {}", flag_bits);
+        eprintln!("bit_position: {}", bit_position%8);
+        eprintln!("flag_bit_length: {}", flag_bit_length);
 
         // Insert padding so that flags fit at the end of the last byte.
         let mut pad_bits = 0;
         if 8 - (bit_position % 8) < flag_bit_length {
-            //printf("padding byte\n");
+            eprintln!("padding byte");
             self.append_bits_reverse(&mut sig, 0, bit_position, pad_bits);
             bit_position += pad_bits;
         }
@@ -673,7 +673,7 @@ impl CtgDatabase {
         if pad_bits < 0 {
             pad_bits += 8;
         }
-        //printf("padding %d bits\n", pad_bits);
+        eprintln!("padding {} bits", pad_bits);
         self.append_bits_reverse(&mut sig, flag_bits, bit_position, flag_bit_length);
         bit_position += flag_bit_length;
         sig.buf_len = (bit_position + 7) / 8;
