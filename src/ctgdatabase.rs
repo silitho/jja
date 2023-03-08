@@ -3,36 +3,36 @@
 // src/ctg.rs: CTG book file interface
 //
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
-// Based in part upon ChessX's src/database/ctgdatabase.cpp, which is:
-//     Copyright (C) 2017 by Jens Nissen jens-chessx@gmx.net
-//     Some code taken from Daydreamer.
-//     The huffman codes and ctg move decoding are
-//     based on Stephan Vermeire's ctg code for Brutus.
+// Based in part upon remoteglot which is:
+//     Copyright 2007 Steinar H. Gunderson <steinar+remoteglot@gunderson.no>
+//     Licensed under the GNU General Public License, version 2.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{Error, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use shakmaty::uci::Uci;
-use shakmaty::{
-    CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square,
-};
-
-use crate::chess::{square_mirror_file, square_mirror_rank};
 use crate::ctg::*;
 
 pub struct CtgDatabase {
+    /* ctg */
     filename: String,
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
-    pub page_bounds: PageBounds,
+    page_bounds: PageBounds,
+    /* position encoder */
+    position: [u8; 32],
+    pos_len: u8,
+    bits_left: u8,
 }
 
 impl CtgDatabase {
-    pub fn new() -> CtgDatabase {
-        CtgDatabase {
+    /*
+     * Database Interface Implementation
+     */
+    pub fn open(filename: &str) -> Result<CtgDatabase, Error> {
+        let mut db = CtgDatabase {
             filename: String::new(),
             ctg_file: None,
             cto_file: None,
@@ -42,30 +42,24 @@ impl CtgDatabase {
                 low: 0,
                 high: 0,
             },
-        }
-    }
+            position: [0; 32],
+            pos_len: 0,
+            bits_left: 0,
+        };
 
-    /*
-     * Database Interface Implementation
-     */
-    pub fn open(&mut self, filename: &str, _readonly: bool) -> Result<(), Error> {
-        if self.ctg_file.is_some() {
-            return Err(Error::new(ErrorKind::Other, "Database is already open"));
-        }
-
-        self.filename = filename.to_string();
-        self.open_file(true)?;
+        db.filename = filename.to_string();
+        db.open_file(true)?;
 
         let mut buf = [0; 12];
-        let ctb_file = self.ctb_file.as_mut().unwrap();
+        let ctb_file = db.ctb_file.as_mut().unwrap();
         ctb_file.read_exact(&mut buf)?;
 
         // Read out upper and lower page limits.
-        self.page_bounds.low = u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]);
-        self.page_bounds.high = u32::from_be_bytes([buf[8], buf[9], buf[10], buf[11]]);
+        db.page_bounds.low = i32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]);
+        db.page_bounds.high = i32::from_be_bytes([buf[8], buf[9], buf[10], buf[11]]);
         // Actually, closing ctb here would be ok
 
-        Ok(())
+        Ok(db)
     }
 
     fn open_file(&mut self, _read_only: bool) -> Result<(), Error> {
@@ -104,588 +98,450 @@ impl CtgDatabase {
         Ok(())
     }
 
-    /*
-     * CTG implementation - CTG only code
-     */
-    fn append_bits_reverse(
-        &self,
-        sig: &mut CtgSignature,
-        bits: u8,
-        bit_position: usize,
-        num_bits: usize,
+    fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {
+        let mut buf = [0u8; 4];
+        self.cto_file
+            .as_mut()
+            .expect("database closed")
+            .seek(SeekFrom::Start((c * 4 + 16) as u64))?;
+        self.cto_file
+            .as_mut()
+            .expect("database closed")
+            .read_exact(&mut buf)?;
+
+        let page = u32::from_be_bytes(buf) as i32;
+        if page < 0 {
+            return Ok(false);
+        }
+
+        let mut pagebuf = [0u8; 4096];
+        self.ctg_file
+            .as_mut()
+            .expect("database closed")
+            .seek(SeekFrom::Start((page * 4096 + 4096) as u64))?;
+        self.ctg_file
+            .as_mut()
+            .expect("database closed")
+            .read_exact(&mut pagebuf)?;
+
+        let mut pos = 4;
+        let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
+
+        while pos < page_end {
+            if pagebuf[pos] != result[0] || &pagebuf[pos..pos + self.pos_len as usize] != result {
+                pos += (pagebuf[pos] & 0x1f) as usize;
+                pos += pagebuf[pos] as usize;
+                pos += 33;
+                continue;
+            }
+            pos += (pagebuf[pos] & 0x1f) as usize;
+            result.copy_from_slice(&pagebuf[pos..pos + pagebuf[pos] as usize + 33]);
+            return Ok(true);
+        }
+
+        Ok(false)
+    }
+
+    fn lookup_position(&mut self, pos: &[u8], result: &mut [u8]) -> Result<bool, Error> {
+        /* SAFETY: pos is ASCII only. */
+        let ptr = unsafe { std::mem::transmute::<&[u8], &[i8]>(pos) };
+        let hash = gen_hash(&ptr, self.pos_len as usize);
+        let mut key = 0u32;
+
+        let mut mask = 1;
+        while key <= self.page_bounds.high as u32 {
+            key = (hash as u32 & mask) + mask;
+            if key >= self.page_bounds.low as u32 {
+                if self.search_position(key, result)? {
+                    return Ok(true);
+                }
+            }
+            mask = (mask << 1) + 1;
+        }
+
+        Ok(false)
+    }
+
+    fn put_bit(&mut self, x: bool) {
+        self.position[self.pos_len as usize - 1] <<= 1;
+        if x {
+            self.position[self.pos_len as usize - 1] |= 1;
+        }
+
+        if self.bits_left == 1 {
+            self.pos_len += 1;
+            self.bits_left = 8;
+        } else {
+            self.bits_left -= 1;
+        }
+    }
+
+    fn encode_position(
+        &mut self,
+        board: &str,
+        invert: bool,
+        castling_rights: &str,
+        ep_column: &str,
     ) {
-        let sig_byte = &mut sig.buf[bit_position / 8];
-        let offset = bit_position % 8;
+        // clear out
+        self.position = [0; 32];
 
-        for i in offset..(num_bits + offset) {
-            let bit = (bits >> (i - offset)) & 1;
-            let byte_pos = (i - offset) / 8;
+        // leave some room for the header byte, which will be filled last
+        self.pos_len = 1;
+        self.bits_left = 8;
 
-            if bit == 1 {
-                *sig_byte |= 1 << (7 - byte_pos);
+        // slightly unusual ordering
+        for x in 0..8 {
+            for y in 0..8 {
+                match board.chars().nth((7 - y) * 8 + x).unwrap() {
+                    ' ' => self.put_bit(false),
+                    'p' => {
+                        self.put_bit(true);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                    }
+                    'P' => {
+                        self.put_bit(true);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                    }
+                    'r' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                    }
+                    'R' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                    }
+                    'b' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                    }
+                    'B' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                    }
+                    'n' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                    }
+                    'N' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                    }
+                    'q' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                    }
+                    'Q' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                    }
+                    'k' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                    }
+                    'K' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                    }
+                    _ => todo!(),
+                };
             }
+        }
 
-            if i % 8 == 7 {
-                *(&mut (*sig_byte + 1)) = 0;
+        // en passant
+        let mut ep_any = false;
+        let board = board.as_bytes();
+        if ep_column != "-" {
+            let epcn: usize = (ep_column.chars().next().unwrap() as u8 - b'a') as usize;
+            ep_any = (epcn > 0 && board[3 * 8 + epcn - 1] == b'P')
+                || (epcn < 7 && board[3 * 8 + epcn + 1] == b'P');
+        }
+
+        // really odd padding
+        /////////////////////
+        let mut nb = 0;
+
+        // find the right number of bits
+        let mut right = if ep_any { 3 } else { 8 };
+
+        // castling needs four more
+        if castling_rights != "-" {
+            right += 4;
+            if right > 8 {
+                right %= 8;
             }
+        }
+
+        if self.bits_left > right {
+            nb = self.bits_left - right;
+        } else if self.bits_left < right {
+            nb = self.bits_left + 8 - right;
+        }
+
+        if self.bits_left == 8 && castling_rights == "-" && !ep_any {
+            nb = 8;
+        }
+
+        for _ in 0..nb {
+            self.put_bit(false);
+        }
+        ///////////////////////
+
+        // en passant
+        if ep_any {
+            let epcn = ep_column.as_bytes()[0] - b'a';
+            self.put_bit(epcn & 0x04 != 0);
+            self.put_bit(epcn & 0x02 != 0);
+            self.put_bit(epcn & 0x01 != 0);
+        }
+
+        // castling rights
+        if castling_rights != "-" {
+            if invert {
+                self.put_bit(castling_rights.contains('K'));
+                self.put_bit(castling_rights.contains('Q'));
+                self.put_bit(castling_rights.contains('k'));
+                self.put_bit(castling_rights.contains('q'));
+            } else {
+                self.put_bit(castling_rights.contains('k'));
+                self.put_bit(castling_rights.contains('q'));
+                self.put_bit(castling_rights.contains('K'));
+                self.put_bit(castling_rights.contains('Q'));
+            }
+        }
+
+        // padding stuff
+        if self.bits_left == 8 {
+            // self.pos_len += 1;
+        } else {
+            // self.pos_len += 1;
+            let nd = 8 - self.bits_left;
+            for _ in 0..nd {
+                self.put_bit(false);
+            }
+        }
+
+        // and the header byte
+        self.position[0] = self.pos_len;
+
+        if castling_rights != "-" {
+            self.position[0] |= 0x40;
+        }
+        if ep_any {
+            self.position[0] |= 0x20;
         }
     }
 
-    fn ctg_signature_to_hash(&self, sig: &CtgSignature) -> i32 {
-        const HASH_BITS: [u32; 64] = [
-            0x3100d2bf, 0x3118e3de, 0x34ab1372, 0x2807a847, 0x1633f566, 0x2143b359, 0x26d56488,
-            0x3b9e6f59, 0x37755656, 0x3089ca7b, 0x18e92d85, 0x0cd0e9d8, 0x1a9e3b54, 0x3eaa902f,
-            0x0d9bfaae, 0x2f32b45b, 0x31ed6102, 0x3d3c8398, 0x146660e3, 0x0f8d4b76, 0x02c77a5f,
-            0x146c8799, 0x1c47f51f, 0x249f8f36, 0x24772043, 0x1fbc1e4d, 0x1e86b3fa, 0x37df36a6,
-            0x16ed30e4, 0x02c3148e, 0x216e5929, 0x0636b34e, 0x317f9f56, 0x15f09d70, 0x131026fb,
-            0x38c784b1, 0x29ac3305, 0x2b485dc5, 0x3c049ddc, 0x35a9fbcd, 0x31d5373b, 0x2b246799,
-            0x0a2923d3, 0x08a96e9d, 0x30031a9f, 0x08f525b5, 0x33611c06, 0x2409db98, 0x0ca4feb2,
-            0x1000b71e, 0x30566e32, 0x39447d31, 0x194e3752, 0x08233a95, 0x0f38fe36, 0x29c7cd57,
-            0x0f7b3a39, 0x328e8a16, 0x1e7d1388, 0x0fba78f5, 0x274c7e7c, 0x1e8be65c, 0x2fa0b0bb,
-            0x1eb6c371,
-        ];
+    fn execute_move(&mut self, board: &mut str, castling_rights: &str, inverted: bool, from_square: usize, to_square: usize) {
+        let mut black_ks = castling_rights.contains('k');
+        let mut black_qs = castling_rights.contains('q');
+        let mut white_ks = castling_rights.contains('K');
+        let mut white_qs = castling_rights.contains('Q');
 
-        let mut hash = 0;
-        let mut tmp = 0;
-        for i in 0..sig.buf_len {
-            let byte = sig.buf[i] as u8;
-            tmp += ((0x0f - (byte & 0x0f)) << 2) + 1;
-            hash += HASH_BITS[(tmp & 0x3f) as usize];
-            tmp += ((0xf0 - (byte & 0xf0)) >> 2) + 1;
-            hash += HASH_BITS[(tmp & 0x3f) as usize];
-        }
-        hash as i32
-    }
+        // fudge
+        let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
+        let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
 
-    fn ctg_get_page_index(&self, hash: i32) -> Option<i32> {
-        let mut key; /* = 0u32; */
-        for mask in 1..=0x7fffffffu32 {
-            key = (hash & mask as i32) as u32 + mask;
-            if key > self.page_bounds.high {
-                break;
+        /* SAFETY: board is FEN which is ASCII only. */
+        let board = unsafe { board.as_bytes_mut() };
+        if board[from_square] == b'K' {
+            if inverted {
+                black_ks = false;
+                black_qs = false;
+            } else {
+                white_ks = false;
+                white_qs = false;
             }
-            if key >= self.page_bounds.low {
-                let mut cto = self.cto_file.as_ref().expect("open cto file");
-                cto.seek(SeekFrom::Start((16 + key * 4) as u64)).unwrap();
-                let mut buf = [0; 4];
-                cto.read_exact(&mut buf).unwrap();
-                let n = i32::from_be_bytes(buf);
-                if n >= 0 {
-                    return Some(n);
+        }
+        if board[from_square] == b'R' {
+            if inverted {
+                if from_square == 56 {
+                    black_qs = false;
+                } else if from_square == 63 {
+                    black_ks = false;
+                }
+            } else {
+                if from_square == 56 {
+                    white_qs = false;
+                } else if from_square == 63 {
+                    white_ks = false;
                 }
             }
         }
-        None
-    }
-
-    fn ctg_lookup_entry(
-        &self,
-        page_index: u64,
-        sig: &CtgSignature,
-    ) -> Result<Option<CtgEntry>, Box<dyn std::error::Error>> {
-        let mut entry: CtgEntry = CtgEntry {
-            num_moves: 0,
-            moves: [0; MAX_MOVES],
-            total: 0,
-            wins: 0,
-            losses: 0,
-            draws: 0,
-            unknown1: 0,
-            avg_rating_games: 0,
-            avg_rating_score: 0,
-            perf_rating_games: 0,
-            perf_rating_score: 0,
-            recommendation: 0,
-            unknown2: 0,
-            comment: 0,
-        };
-        let mut buf: [u8; 4096] = [0; 4096];
-
-        let mut ctg = self.ctg_file.as_ref().expect("open ctg file");
-
-        ctg.seek(SeekFrom::Start(4096 * (page_index + 1)))
-            .and_then(|_| {
-                ctg.read_exact(&mut buf)?;
-                let num_positions = ((buf[0] as u16) << 8) + buf[1] as u16;
-                let mut pos = 4;
-                for _ in 0..num_positions {
-                    let mut entry_size: usize = (buf[pos] % 32) as usize;
-                    let mut equal = true;
-                    if sig.buf_len != entry_size as usize {
-                        equal = false;
-                    } else {
-                        for j in 0..sig.buf_len {
-                            if buf[pos + j] != sig.buf[j] {
-                                equal = false;
-                                break;
-                            }
-                        }
-                    }
-                    if !equal {
-                        pos += (entry_size + buf[pos + entry_size] as usize + 33) as usize;
-                        continue;
-                    }
-                    pos += entry_size as usize;
-                    entry_size = buf[pos] as usize;
-                    for j in 1..entry_size {
-                        entry.moves[j - 1] = buf[pos + j];
-                    }
-                    entry.num_moves = ((entry_size - 1) / 2) as i32;
-                    pos += entry_size;
-                    entry.total = read_24(&buf, pos) as u32;
-                    pos += 3;
-                    entry.losses = read_24(&buf, pos) as u32;
-                    pos += 3;
-                    entry.wins = read_24(&buf, pos) as u32;
-                    pos += 3;
-                    entry.draws = read_24(&buf, pos) as u32;
-                    pos += 3;
-                    entry.unknown1 = read_32(&buf, pos);
-                    pos += 4;
-                    entry.avg_rating_games = read_24(&buf, pos);
-                    pos += 3;
-                    entry.avg_rating_score = read_32(&buf, pos);
-                    pos += 4;
-                    entry.perf_rating_games = read_24(&buf, pos);
-                    pos += 3;
-                    entry.perf_rating_score = read_32(&buf, pos);
-                    pos += 4;
-                    entry.recommendation = buf[pos] as i32;
-                    pos += 1;
-                    entry.unknown2 = buf[pos] as i32;
-                    pos += 1;
-                    entry.comment = buf[pos] as i32;
-                    return Ok(Some(entry));
+        if board[to_square] == b'r' {
+            if inverted {
+                if to_square == 0 {
+                    white_qs = false;
+                } else if to_square == 7 {
+                    white_ks = false;
                 }
-                return Ok(None);
-            })?;
-        Ok(None)
-    }
+            } else {
+                if to_square == 0 {
+                    black_qs = false;
+                } else if to_square == 7 {
+                    black_ks = false;
+                }
+            }
+        }
 
-    pub fn ctg_get_entry(&self, position: &Chess) -> Option<CtgEntry> {
-        let mut sig = CtgSignature {
-            buf: [0; 64],
-            buf_len: 0,
+        if !(black_ks || black_qs || white_ks || white_qs) {
+            //castling_rights = "-";
+        } else {
+            let mut new_rights = String::new();
+            if white_ks {
+                new_rights.push('K');
+            }
+            if white_qs {
+                new_rights.push('Q');
+            }
+            if black_ks {
+                new_rights.push('k');
+            }
+            if black_qs {
+                new_rights.push('q');
+            }
+            //castling_rights = &new_rights;
+        }
+
+        // now the ep square
+        let ep_square = if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
+            format!("{}{}", "abcdefgh".chars().nth(from_square % 8).unwrap(), from_square / 8);
+        } else {
+            "-".to_string();
         };
-        self.position_to_ctg_signature(position);
 
-        let hash = self.ctg_signature_to_hash(&sig);
-        let page_index = self.ctg_get_page_index(hash)?;
+        // is this move an en passant capture?
+        if board[from_square] == b'P' && board[to_square] == b' ' &&
+            (to_square as isize - from_square as isize == -9 || to_square as isize - from_square as isize == -7) {
+            board[to_square + 8] = b' ';
+        }
 
-        self.ctg_lookup_entry(page_index as u64, &sig).ok()?
+        // make the move
+        board[to_square] = board[from_square];
+        board[from_square] = b' ';
+
+        // promotion
+        if board[to_square] == b'P' && to_square < 8 {
+            board[to_square] = b'Q';
+        }
+
+        if board[to_square] == b'K' && to_square - from_square == 2 {
+            // short castling
+            board[to_square - 1] = b'R';
+            board[to_square + 1] = b' ';
+        } else if board[to_square] == b'K' && (to_square - from_square) as isize == -2 {
+            // long castling
+            board[to_square + 1] = b'R';
+            board[to_square - 2] = b' ';
+        }
     }
 
     /*
-     * Print out the huffman signature |sig|, as both bits and bytes.
-     */
-    fn dump_signature(&self, sig: &CtgSignature) {
-        println!("Signature length: {}", sig.buf_len);
-        let stdout = std::io::stdout();
-        let mut handle = stdout.lock();
+    fn dump_info(&mut self, board: &str, castling_rights: &str, ep_col: &str, invert: bool, flip: bool, result: &mut [u8]) -> Result<(), String> {
+        let book_moves = result[0] >> 1;
+        let mut ret = Ok(());
 
-        // Print as chars.
-        for (i, &byte) in sig.buf.iter().enumerate() {
-            if i % 8 == 0 {
-                writeln!(handle).unwrap();
-            }
-            write!(handle, "{:02X} ", byte).unwrap();
-        }
-        writeln!(handle).unwrap();
-    }
+        //output_stats(result, !invert);
 
-    /*
-     * CTG Implementation: Code which interfaces with Board
-     */
-    fn squares_to_move(&self, position: Chess, from: Square, to: Square) -> Move {
-        /* FIXME: There must be a more efficient way to implement this. */
-        let uci = position
-            .legal_moves()
-            .into_iter()
-            .map(|m| Uci::from_standard(&m))
-            .find(|m| match m {
-                Uci::Normal { from: f, to: t, .. } => from == *f && to == *t,
-                _ => false,
-            })
-            .unwrap();
-        uci.to_move(&position).unwrap()
-    }
-
-    fn byte_to_move(&self, position: Chess, byte: u8) -> Move {
-        let piece_code: &str = "PNxQPQPxQBKxPBRNxxBKPBxxPxQBxBxxxRBQPxBPQQNxxPBQNQBxNxNQQQBQBxxx\
-                                xQQxKQxxxxPQNQxxRxRxBPxxxxxxPxxPxQPQxxBKxRBxxxRQxxBxQxxxxBRRPRQR\
-                                QRPxxNRRxxNPKxQQxxQxQxPKRRQPxQxBQxQPxRxxxRxQxRQxQPBxxRxQxBxPQQKx\
-                                xBBBRRQPPQBPBRxPxPNNxxxQRQNPxxPKNRxRxQPQRNxPPQQRQQxNRBxNQQQQxQQx";
-        const piece_index: [i32; 256] = [
-            5, 2, 9, 2, 2, 1, 4, 9, 2, 2, 1, 9, 1, 1, 2, 1, 9, 9, 1, 1, 8, 1, 9, 9, 7, 9, 2, 1, 9,
-            2, 9, 9, 9, 2, 2, 2, 8, 9, 1, 3, 1, 1, 2, 9, 9, 6, 1, 1, 2, 1, 2, 9, 1, 9, 1, 1, 2, 1,
-            1, 2, 1, 9, 9, 9, 9, 2, 1, 9, 1, 1, 9, 9, 9, 9, 8, 1, 2, 2, 9, 9, 1, 9, 1, 9, 2, 3, 9,
-            9, 9, 9, 9, 9, 7, 9, 9, 5, 9, 1, 2, 2, 9, 9, 1, 1, 9, 2, 1, 0, 9, 9, 1, 2, 9, 9, 2, 9,
-            1, 9, 9, 9, 9, 2, 1, 2, 3, 2, 1, 1, 1, 1, 6, 9, 9, 1, 1, 1, 9, 9, 1, 1, 1, 9, 2, 1, 9,
-            9, 2, 9, 1, 9, 2, 1, 1, 1, 1, 3, 9, 1, 9, 2, 2, 9, 1, 8, 9, 2, 9, 9, 9, 2, 9, 2, 9, 2,
-            2, 9, 2, 6, 1, 9, 9, 2, 9, 1, 9, 2, 9, 5, 2, 2, 1, 9, 9, 1, 2, 1, 2, 2, 2, 7, 7, 2, 2,
-            6, 2, 1, 9, 4, 9, 2, 2, 2, 9, 9, 9, 1, 2, 1, 1, 1, 9, 9, 5, 1, 2, 1, 9, 2, 9, 1, 4, 1,
-            1, 1, 9, 4, 1, 1, 2, 1, 2, 1, 9, 2, 2, 2, 0, 1, 2, 2, 2, 2, 9, 1, 2, 9,
-        ];
-        const forward: [i32; 256] = [
-            1, -1, 9, 0, 1, 1, 1, 9, 0, 6, -1, 9, 1, 3, 0, -1, 9, 9, 7, 1, 1, 5, 9, 9, 1, 9, 6, 1,
-            9, 7, 9, 9, 9, 0, 2, 6, 1, 9, 7, 1, 5, 0, -2, 9, 9, 1, 1, 0, -2, 0, 5, 9, 2, 9, 1, 4,
-            4, 0, 6, 5, 5, 9, 9, 9, 9, 5, 7, 9, -1, 3, 9, 9, 9, 9, 2, 5, 2, 1, 9, 9, 6, 9, 0, 9, 1,
-            1, 9, 9, 9, 9, 9, 9, 1, 9, 9, 2, 9, 6, 2, 7, 9, 9, 3, 1, 9, 7, 4, 0, 9, 9, 0, 7, 9, 9,
-            7, 9, 0, 9, 9, 9, 9, 6, 3, 6, 1, 1, 3, 0, 6, 1, 1, 9, 9, 2, 0, 5, 9, 9, -2, 1, -1, 9,
-            2, 0, 9, 9, 1, 9, 3, 9, 1, 0, 0, 4, 6, 2, 9, 2, 9, 4, 3, 9, 2, 1, 9, 5, 9, 9, 9, 0, 9,
-            6, 9, 0, 3, 9, 4, 2, 6, 9, 9, 0, 9, 5, 9, 3, 9, 1, 0, 2, 0, 9, 9, 2, 2, 2, 0, 4, 5, 1,
-            2, 7, 3, 1, 5, 0, 9, 1, 9, 1, 1, 1, 9, 9, 9, 1, 0, 2, -2, 2, 9, 9, 1, 1, -1, 7, 9, 3,
-            9, 0, 2, 4, 2, -1, 9, 1, 1, 7, 1, 0, 0, 1, 9, 2, 2, 1, 0, 1, 0, 6, 0, 2, 9, 7, 3, 9,
-        ];
-        const left: [i32; 256] = [
-            -1, 2, 9, -2, 0, 0, 1, 9, -4, -6, 0, 9, 1, -3, -3, 2, 9, 9, -7, 0, -1, -5, 9, 9, 0, 9,
-            0, 1, 9, -7, 9, 9, 9, -7, 2, -6, 1, 9, 7, 1, -5, -6, -1, 9, 9, -1, -1, -1, 1, -3, -5,
-            9, -1, 9, -2, 0, 4, -5, -6, 5, 5, 9, 9, 9, 9, -5, 7, 9, -1, -3, 9, 9, 9, 9, 0, 5, -1,
-            0, 9, 9, 0, 9, -6, 9, 1, 0, 9, 9, 9, 9, 9, 9, -1, 9, 9, 0, 9, -6, 0, 7, 9, 9, 3, -1, 9,
-            0, -4, 0, 9, 9, -5, -7, 9, 9, 7, 9, -2, 9, 9, 9, 9, 6, 0, 0, -1, 0, 3, -1, 6, 0, 1, 9,
-            9, 1, -7, 0, 9, 9, -1, -1, 1, 9, 2, -7, 9, 9, -1, 9, 0, 9, -1, 1, -3, 0, 0, 0, 9, 0, 9,
-            4, 0, 9, -2, 0, 9, 0, 9, 9, 9, -2, 9, 6, 9, -4, -3, 9, 0, 0, 6, 9, 9, -5, 9, 0, 9, -3,
-            9, 0, -5, 0, -1, 9, 9, -2, -2, 2, -1, 0, 0, 1, 0, 0, 3, 0, 5, -2, 9, 0, 9, 1, -2, 2, 9,
-            9, 9, 1, -6, 2, 1, 0, 9, 9, 1, 1, -2, 0, 9, 0, 9, -4, 0, -4, 0, -2, 9, -1, 0, -7, 1,
-            -4, -7, -1, 9, 1, 0, -1, 0, 2, -1, 0, -3, -2, 9, 0, 3, 9,
-        ];
-
-        // Find the piece. Note: the board may be mirrored/flipped.
-        let turn = position.turn();
-        let flip_board = turn == Color::Black;
-
-        let king_file = position
-            .board()
-            .by_piece(Piece {
-                color: turn,
-                role: Role::King,
-            })
-            .single_square()
-            .unwrap()
-            .file();
-        let castling_rights = position.castles().castling_rights();
-        let mirror_board = king_file < File::E && castling_rights.is_empty();
-
-        let mut file_from: i32 = 0;
-        #[allow(unused_assignments)] /*FIXME*/ let mut file_to: i32 = 0;
-        let mut rank_from: i32 = 0;
-        #[allow(unused_assignments)] /*FIXME*/ let mut rank_to: i32 = 0;
-
-        // Handle castling.
-        if byte == 107 {
-            file_from = 4;
-            file_to = 6;
-            rank_from = if flip_board { 7 } else { 0 };
-            rank_to = rank_from;
-            return self.squares_to_move(
-                position,
-                Square::from_coords(File::new(file_from as u32), Rank::new(rank_from as u32)),
-                Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32)),
-            );
-        }
-        if byte == 246 {
-            file_from = 4;
-            file_to = 2;
-            rank_from = if flip_board { 7 } else { 0 };
-            rank_to = rank_from;
-            return self.squares_to_move(
-                position,
-                Square::from_coords(File::new(file_from as u32), Rank::new(rank_from as u32)),
-                Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32)),
-            );
-        }
-
-        // Look up piece type. Note: positions are always white to move.
-        let pc = match piece_code.chars().nth(byte as usize) {
-            Some(x) => Piece::from_char(x),
-            None => None,
-        };
-
-        // Find the piece.
-        let nth_piece = piece_index[byte as usize];
-        let mut piece_count = 0;
-        let mut found = false;
-        for file in 0..8 {
-            for rank in 0..8 {
-                let file = File::new(file);
-                let rank = Rank::new(rank);
-                let mut sq = Square::from_coords(file, rank);
-                if flip_board {
-                    sq = square_mirror_rank(sq);
-                }
-                if mirror_board {
-                    sq = square_mirror_file(sq);
-                }
-
-                let piece = if let Some(mut piece) = position.board().piece_at(sq) {
-                    if flip_board {
-                        piece.color = piece.color.other();
-                    }
-                    Some(piece)
-                } else {
-                    None
-                };
-
-                if piece.is_some() && piece == pc {
-                    piece_count += 1;
-                    if piece_count == nth_piece {
-                        file_from = file as i32;
-                        rank_from = rank as i32;
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            if found {
-                break;
-            }
-        }
-
-        // Normalize rank and file values.
-        file_to = file_from - left[byte as usize];
-        file_to = (file_to + 8) % 8;
-        rank_to = rank_from + forward[byte as usize];
-        rank_to = (rank_to + 8) % 8;
-        if flip_board {
-            rank_from = 7 - rank_from;
-            rank_to = 7 - rank_to;
-        }
-        if mirror_board {
-            file_from = 7 - file_from;
-            file_to = 7 - file_to;
-        }
-        self.squares_to_move(
-            position,
-            Square::from_coords(File::new(file_from as u32), Rank::new(rank_from as u32)),
-            Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32)),
-        )
-    }
-
-    fn position_to_ctg_signature(&self, position: &Chess) {
-        let mut sig = CtgSignature {
-            buf: [0; 64],
-            buf_len: 0,
-        };
-        let mut bit_position = 8;
-        let mut bits = 0u8;
-        let mut num_bits = 0;
-
-        // The board is flipped if it's black's turn, and mirrored if the king is
-        // on the queenside with no castling rights for either side.
-        let board = position.board();
-        let turn = position.turn();
-        let flip_board = turn == Color::Black;
-        let king_file = board
-            .by_piece(Piece {
-                color: turn,
-                role: Role::King,
-            })
-            .single_square()
-            .unwrap()
-            .file();
-        let castling_rights = position.castles().castling_rights();
-        let mirror_board = king_file < File::E && castling_rights.is_empty();
-
-        // For each board square, append the huffman bit sequence for its contents.
-        for file in 0..8 {
-            for rank in 0..8 {
-                let file = File::new(file);
-                let rank = Rank::new(rank);
-                let mut sq = Square::from_coords(file, rank);
-                if flip_board {
-                    sq = square_mirror_rank(sq);
-                }
-                if mirror_board {
-                    sq = square_mirror_file(sq);
-                }
-
-                let piece = if let Some(mut piece) = position.board().piece_at(sq) {
-                    if flip_board {
-                        piece.color = piece.color.other();
-                    }
-                    Some(piece)
-                } else {
-                    None
-                };
-
-                match piece {
-                    Some(Piece {
-                        color: Color::White,
-                        role: Role::Pawn,
-                    }) => {
-                        bits = 0x3;
-                        num_bits = 3;
-                    }
-                    Some(Piece {
-                        color: Color::Black,
-                        role: Role::Pawn,
-                    }) => {
-                        bits = 0x7;
-                        num_bits = 3;
-                    }
-                    Some(Piece {
-                        color: Color::White,
-                        role: Role::Knight,
-                    }) => {
-                        bits = 0x9;
-                        num_bits = 5;
-                    }
-                    Some(Piece {
-                        color: Color::Black,
-                        role: Role::Knight,
-                    }) => {
-                        bits = 0x19;
-                        num_bits = 5;
-                    }
-                    Some(Piece {
-                        color: Color::White,
-                        role: Role::Bishop,
-                    }) => {
-                        bits = 0x5;
-                        num_bits = 5;
-                    }
-                    Some(Piece {
-                        color: Color::Black,
-                        role: Role::Bishop,
-                    }) => {
-                        bits = 0x15;
-                        num_bits = 5;
-                    }
-                    Some(Piece {
-                        color: Color::White,
-                        role: Role::Rook,
-                    }) => {
-                        bits = 0xD;
-                        num_bits = 5;
-                    }
-                    Some(Piece {
-                        color: Color::Black,
-                        role: Role::Rook,
-                    }) => {
-                        bits = 0x1D;
-                        num_bits = 5;
-                    }
-                    Some(Piece {
-                        color: Color::White,
-                        role: Role::Queen,
-                    }) => {
-                        bits = 0x11;
-                        num_bits = 6;
-                    }
-                    Some(Piece {
-                        color: Color::Black,
-                        role: Role::Queen,
-                    }) => {
-                        bits = 0x31;
-                        num_bits = 6;
-                    }
-                    Some(Piece {
-                        color: Color::White,
-                        role: Role::King,
-                    }) => {
-                        bits = 0x1;
-                        num_bits = 6;
-                    }
-                    Some(Piece {
-                        color: Color::Black,
-                        role: Role::King,
-                    }) => {
-                        bits = 0x21;
-                        num_bits = 6;
-                    }
-                    _ => {
-                        bits = 0x0;
-                        num_bits = 1;
-                    }
-                }
-                self.append_bits_reverse(&mut sig, bits, bit_position, num_bits);
-                bit_position += num_bits;
-            }
-        }
-
-        // Encode castling and en passant rights. These must sit flush
-        let ep = match position.ep_square(EnPassantMode::Legal) {
-            Some(sq) => {
-                let ep_file = sq.file() as u8;
-                if mirror_board {
-                    Some(7 - ep_file)
-                } else {
-                    Some(ep_file)
-                }
-            }
-            None => None,
-        };
-        let mut flag_bit_length = 0;
-        if let Some(ep_file) = ep {
-            let mut epfound = false;
-            for mv in position.legal_moves() {
-                if let Move::EnPassant { from: _, to: _ } = mv {
-                    epfound = true;
+        for i in 0..book_moves {
+            if let Some(error) = self.dump_move(board, castling_rights, ep_col, invert, flip, result[i as usize * 2 + 1], result[i as usize * 2 + 2]) {
+                ret = Err(error);
+                if i == 0 {
                     break;
                 }
             }
-            if epfound {
-                flag_bit_length = 3;
+        }
+
+        ret
+    }
+    */
+
+    /*
+    fn dump_board(&mut self, fen: &str) -> Result<(), String> {
+        // encode the position
+        let mut board = [' '; 64];
+        let mut result = [0; 256];
+        let mut invert = false;
+        let mut flip = false;
+        let mut ret;
+
+        // FEN parts without move counters.
+        let mut part = [[0; FEN_MAX]; 4];
+
+        let mut parts_iter = fen.split(' ');
+        for i in 0..4 {
+            if let Some(part_str) = parts_iter.next() {
+                if part_str.len() > FEN_MAX - 1 {
+                    return Err(format!("Invalid FEN `{}`", fen));
+                }
+                part[i].copy_from_slice(part_str.as_bytes());
+            } else {
+                return Err(format!("Invalid FEN `{}`", fen));
             }
         }
 
-        let castles = position.castles();
-        let mut castle = 0;
+        decode_fen_board(&part[0], &mut board);
 
-        if castles.has(Color::White, CastlingSide::KingSide) {
-            castle |= 1 << 3;
-        }
-        if castles.has(Color::White, CastlingSide::QueenSide) {
-            castle |= 1 << 2;
-        }
-        if castles.has(Color::Black, CastlingSide::KingSide) {
-            castle |= 1 << 1;
-        }
-        if castles.has(Color::Black, CastlingSide::QueenSide) {
-            castle |= 1 << 0;
+        // always from white's position
+        if part[1][0] == b'b' {
+            invert = true;
+            invert_board(&mut board);
         }
 
-        if castle != 0 {
-            flag_bit_length += 4;
-        }
-        let flag_bits = if let Some(ep_file) = ep {
-            (castle << 3)
-                | ((ep_file & 0x04) << 2)
-                | ((ep_file & 0x02) << 2)
-                | ((ep_file & 0x01) << 2)
-        } else {
-            castle
-        };
-
-        eprintln!("flag bits: {}", flag_bits);
-        eprintln!("bit_position: {}", bit_position%8);
-        eprintln!("flag_bit_length: {}", flag_bit_length);
-
-        // Insert padding so that flags fit at the end of the last byte.
-        let mut pad_bits = 0;
-        if 8 - (bit_position % 8) < flag_bit_length {
-            eprintln!("padding byte");
-            self.append_bits_reverse(&mut sig, 0, bit_position, pad_bits);
-            bit_position += pad_bits;
+        // and the white king is always in the right half
+        flip = needs_flipping(&board, &part[2]);
+        if flip {
+            flip_board(&mut board, &part[3]);
         }
 
-        pad_bits = 8 - (bit_position % 8) - flag_bit_length;
-        if pad_bits < 0 {
-            pad_bits += 8;
+        encode_position(&board, invert, &part[2], &part[3], &mut self.position)?;
+        ret = self.lookup_position(&mut result);
+        if ret == 0 {
+            //eprintln!("Not found in book.");
+            return Ok(());
         }
-        eprintln!("padding {} bits", pad_bits);
-        self.append_bits_reverse(&mut sig, flag_bits, bit_position, flag_bit_length);
-        bit_position += flag_bit_length;
-        sig.buf_len = (bit_position + 7) / 8;
 
-        // Write header byte
-        let mut header_byte = sig.buf_len as u8;
-        if ep.is_some() {
-            header_byte |= 1 << 5;
-        }
-        if castle != 0 {
-            header_byte |= 1 << 6;
-        }
-        sig.buf[0] = header_byte;
+        //self.dump_info(&mut board, &mut part[2], &mut part[3], invert, flip, &mut result)?;
+
+        Ok(())
     }
+    */
 }
+
+

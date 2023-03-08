@@ -16,7 +16,6 @@ use shakmaty::fen::Epd;
 use shakmaty::{CastlingMode, Chess};
 
 use jja::built_info;
-use jja::ctgdatabase::CtgDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     //eprintln!("Jin, Jîyan, Azadî!");
@@ -103,13 +102,16 @@ fn command_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     println!("Size: {} ({} bytes)", format_size(size, DECIMAL), size);
     println!("Type: {}", ext);
 
+    /*
     if ext == "ctg" {
         ctg_info(&path)?
     }
+    */
 
     Ok(())
 }
 
+/*
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::new();
     db.open(filename, true)?;
@@ -124,6 +126,7 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
+*/
 
 fn command_find(path: &Path, position: &Chess) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
@@ -138,13 +141,16 @@ fn command_find(path: &Path, position: &Chess) -> Result<(), Box<dyn std::error:
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
+    /*
     if ext == "ctg" {
         ctg_find(&path, &position)?;
     }
+    */
 
     Ok(())
 }
 
+/*
 fn ctg_find(filename: &str, position: &Chess) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::new();
     db.open(filename, true)?;
@@ -153,8 +159,11 @@ fn ctg_find(filename: &str, position: &Chess) -> Result<(), Box<dyn std::error::
         println!("## jja CTG Entry");
         println!("Number of moves: {}", entry.num_moves);
     }
+    let sig = db.position_to_ctg_signature(&position);
+    println!("ctg_sig: {:?}", sig);
 
     db.close()?;
 
     Ok(())
 }
+*/
