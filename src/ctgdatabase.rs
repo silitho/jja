@@ -27,7 +27,6 @@ pub struct CtgDatabase {
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
-    #[allow(dead_code)] /*TODO:Implement!*/ count: u64,
     page_bounds: PageBounds,
 }
 
@@ -38,7 +37,6 @@ impl CtgDatabase {
             ctg_file: None,
             cto_file: None,
             ctb_file: None,
-            count: 0,
             page_bounds: PageBounds {
                 pad: 0,
                 low: 0,
