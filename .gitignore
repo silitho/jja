@@ -1,0 +1,56 @@
+# jja's .gitignore
+
+#
+# Normal rules
+#
+.*
+*.o
+*.o.*
+*.a
+*.s
+*.ko
+*.so
+*.so.dbg
+*.la
+*.lo
+*.gz
+*.bz2
+*.lzma
+*.lzo
+*.xz
+*.patch
+*.gch
+*.gcno
+core*
+
+#
+# git files that we don't want to ignore even it they are dot-files
+#
+!.gitignore
+!.gitreview
+!.mailmap
+
+# stgit generated dirs
+patches-*
+
+# quilt's files
+patches
+series
+
+# cscope files
+cscope.*
+ncscope.*
+
+# gnu global files
+GPATH
+GRTAGS
+GSYMS
+GTAGS
+
+# backup files
+*.orig
+*~
+\#*#
+
+# Specific ignores
+/target

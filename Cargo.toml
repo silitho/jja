@@ -1,0 +1,35 @@
+[package]
+name = "jja"
+version = "0.1.0"
+edition = "2021"
+authors = ["Ali Polatel <alip@exherbo.org>"]
+description = "swiss army knife for chess file formats"
+readme = "README"
+license = "GPL-3.0-or-later"
+categories = ["command-line-utilities", "chess"]
+keywords = ["chess", "opening", "book", "ctg", "polyglot", "epd", "pgn", "cbh", "scid", "si4", "si5"]
+build = "build.rs"
+
+[dependencies]
+shakmaty = "0.23.1"
+
+[build-dependencies]
+built = {version = "0.6.0", features=["git2", "chrono"]}
+
+[dev-dependencies]
+cargo-audit = "0.17.4"
+hyperfine = "1.15.0"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Includes debug information in release builds. Necessary for profiling. Does not
+# slow down the executable.
+debug = true
+
+# The default optimization level is 3 for release mode builds.
+# 0 means disable optimization and is the default for debug mode buids.
+# (Setting opt-level=1 for debug builds is a good way of speeding them up a bit.)
+# "s" means optimize for size, "z" reduces size even more.
+opt-level = 3
