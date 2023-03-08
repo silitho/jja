@@ -262,7 +262,7 @@ impl CtgDatabase {
         Ok(None)
     }
 
-    fn ctg_get_entry(&self, position: &Chess) -> Option<CtgEntry> {
+    pub fn ctg_get_entry(&self, position: &Chess) -> Option<CtgEntry> {
         let mut sig = CtgSignature {
             buf: [0; 64],
             buf_len: 0,
