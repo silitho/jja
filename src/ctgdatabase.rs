@@ -15,17 +15,17 @@ use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{Board, CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square};
 
 use crate::ctg::*;
+use crate::chess::{square_mirror_rank, square_mirror_file};
 
 pub struct CtgDatabase {
     filename: String,
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
-    #[allow(dead_code)] /*TODO:Implement!*/
-    count: u64,
+    #[allow(dead_code)] /*TODO:Implement!*/ count: u64,
     page_bounds: PageBounds,
 }
 
@@ -354,11 +354,9 @@ impl CtgDatabase {
         let mirror_board = king_file < File::E && castling_rights.is_empty();
 
         let mut file_from: i32 = 0;
-        #[allow(unused_assignments)] /*FIXME*/
-        let mut file_to: i32 = 0;
+        #[allow(unused_assignments)] /*FIXME*/ let mut file_to: i32 = 0;
         let mut rank_from: i32 = 0;
-        #[allow(unused_assignments)] /*FIXME*/
-        let mut rank_to: i32 = 0;
+        #[allow(unused_assignments)] /*FIXME*/ let mut rank_to: i32 = 0;
 
         // Handle castling.
         if byte == 107 {
@@ -369,7 +367,7 @@ impl CtgDatabase {
             return self.squares_to_move(
                 position,
                 Square::from_coords(File::new(file_from as u32), Rank::new(rank_from as u32)),
-                Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32))
+                Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32)),
             );
         }
         if byte == 246 {
@@ -380,7 +378,7 @@ impl CtgDatabase {
             return self.squares_to_move(
                 position,
                 Square::from_coords(File::new(file_from as u32), Rank::new(rank_from as u32)),
-                Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32))
+                Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32)),
             );
         }
 
@@ -448,5 +446,192 @@ impl CtgDatabase {
             Square::from_coords(File::new(file_from as u32), Rank::new(rank_from as u32)),
             Square::from_coords(File::new(file_to as u32), Rank::new(rank_to as u32)),
         )
+    }
+
+    fn position_to_ctg_signature(&self, position: &Chess) {
+        let mut sig = CtgSignature { buf: [0; 64], buf_len: 0 };
+        let mut bit_position = 8;
+        let mut bits = 0u8;
+        let mut num_bits = 0;
+
+        // The board is flipped if it's black's turn, and mirrored if the king is
+        // on the queenside with no castling rights for either side.
+        let board = position.board();
+        let turn = position.turn();
+        let flip_board = turn == Color::Black;
+        let king_file = board
+            .by_piece(Piece {
+                color: turn,
+                role: Role::King,
+            })
+            .single_square()
+            .unwrap()
+            .file();
+        let castling_rights = position.castles().castling_rights();
+        let mirror_board = king_file < File::E && castling_rights.is_empty();
+
+        // For each board square, append the huffman bit sequence for its contents.
+        for file in 0..8 {
+            for rank in 0..8 {
+                let file = File::new(file);
+                let rank = Rank::new(rank);
+                let mut sq = Square::from_coords(file, rank);
+                if flip_board {
+                    sq = square_mirror_rank(sq);
+                }
+                if mirror_board {
+                    sq = square_mirror_file(sq);
+                }
+
+                let piece = if let Some(mut piece) = position.board().piece_at(sq) {
+                    if flip_board {
+                        piece.color = piece.color.other();
+                    }
+                    Some(piece)
+                } else {
+                    None
+                };
+
+                match piece {
+                    Some(Piece{color: Color::White, role: Role::Pawn}) => {
+                        bits = 0x3;
+                        num_bits = 3;
+                    }
+                    Some(Piece{color: Color::Black, role: Role::Pawn}) => {
+                        bits = 0x7;
+                        num_bits = 3;
+                    }
+                    Some(Piece{color: Color::White, role: Role::Knight}) => {
+                        bits = 0x9;
+                        num_bits = 5;
+                    }
+                    Some(Piece{color: Color::Black, role: Role::Knight}) => {
+                        bits = 0x19;
+                        num_bits = 5;
+                    }
+                    Some(Piece{color: Color::White, role: Role::Bishop}) => {
+                        bits = 0x5;
+                        num_bits = 5;
+                    }
+                    Some(Piece{color: Color::Black, role: Role::Bishop}) => {
+                        bits = 0x15;
+                        num_bits = 5;
+                    }
+                    Some(Piece{color: Color::White, role: Role::Rook}) => {
+                        bits = 0xD;
+                        num_bits = 5;
+                    }
+                    Some(Piece{color: Color::Black, role: Role::Rook}) => {
+                        bits = 0x1D;
+                        num_bits = 5;
+                    }
+                    Some(Piece{color: Color::White, role: Role::Queen}) => {
+                        bits = 0x11;
+                        num_bits = 6;
+                    }
+                    Some(Piece{color: Color::Black, role: Role::Queen}) => {
+                        bits = 0x31;
+                        num_bits = 6;
+                    }
+                    Some(Piece{color: Color::White, role: Role::King}) => {
+                        bits = 0x1;
+                        num_bits = 6;
+                    }
+                    Some(Piece{color: Color::Black, role: Role::King}) => {
+                        bits = 0x21;
+                        num_bits = 6;
+                    }
+                    _ => {
+                        bits = 0x0;
+                        num_bits = 1;
+                    }
+                }
+                self.append_bits_reverse(&mut sig, bits, bit_position, num_bits);
+                bit_position += num_bits;
+            }
+        }
+
+        // Encode castling and en passant rights. These must sit flush
+        let ep = match position.ep_square(EnPassantMode::Legal) {
+            Some(sq) => {
+                let ep_file = sq.file() as u8;
+                if mirror_board {
+                    Some(7 - ep_file)
+                } else {
+                    Some(ep_file)
+                }
+            }
+            None => None,
+        };
+        let mut flag_bit_length = 0;
+        if let Some(ep_file) = ep {
+            let mut epfound = false;
+            for mv in position.legal_moves() {
+                if let Move::EnPassant{from: _, to: _} = mv {
+                    epfound = true;
+                    break;
+                }
+            }
+            if epfound {
+                flag_bit_length = 3;
+            }
+        }
+
+        let castles = position.castles();
+        let mut castle = 0;
+
+        if castles.has(Color::White, CastlingSide::KingSide) {
+            castle |= 1 << 3;
+        }
+        if castles.has(Color::White, CastlingSide::QueenSide) {
+            castle |= 1 << 2;
+        }
+        if castles.has(Color::Black, CastlingSide::KingSide) {
+            castle |= 1 << 1;
+        }
+        if castles.has(Color::Black, CastlingSide::QueenSide) {
+            castle |= 1 << 0;
+        }
+
+        if castle != 0 {
+            flag_bit_length += 4;
+        }
+        let flag_bits = if let Some(ep_file) = ep {
+            (castle << 3)
+                | ((ep_file & 0x04) << 2)
+                | ((ep_file & 0x02) << 2)
+                | ((ep_file & 0x01) << 2)
+        } else {
+            castle
+        };
+
+        //printf("\nflag bits: %d\n", flag_bits);
+        //printf("bit_position: %d\n", bit_position%8);
+        //printf("flag_bit_length: %d\n", flag_bit_length);
+
+        // Insert padding so that flags fit at the end of the last byte.
+        let mut pad_bits = 0;
+        if 8 - (bit_position % 8) < flag_bit_length {
+            //printf("padding byte\n");
+            self.append_bits_reverse(&mut sig, 0, bit_position, pad_bits);
+            bit_position += pad_bits;
+        }
+
+        pad_bits = 8 - (bit_position % 8) - flag_bit_length;
+        if pad_bits < 0 { pad_bits += 8; }
+        //printf("padding %d bits\n", pad_bits);
+        self.append_bits_reverse(&mut sig, flag_bits, bit_position, flag_bit_length);
+        bit_position += flag_bit_length;
+        sig.buf_len = (bit_position + 7) / 8;
+
+        // Write header byte
+        let mut header_byte = sig.buf_len as u8;
+        if ep.is_some() {
+            header_byte |= 1 << 5;
+        }
+        if castle != 0 {
+            header_byte |= 1 << 6;
+        }
+        sig.buf[0] = header_byte;
     }
 }

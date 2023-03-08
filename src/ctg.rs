@@ -14,8 +14,6 @@
 
 #![allow(non_snake_case)]
 
-use shakmaty::Square;
-
 pub const MAX_MOVES: usize = 100;
 
 #[derive(Debug)]
@@ -63,12 +61,4 @@ pub fn read_24(buf: &[u8], pos: usize) -> i32 {
 
 pub fn read_32(buf: &[u8], pos: usize) -> i32 {
     ((buf[pos] as i32) << 24) | ((buf[pos + 1] as i32) << 16) | ((buf[pos + 2] as i32) << 8) | buf[pos + 3] as i32
-}
-
-pub fn square_mirror_rank(s: Square) -> Square {
-    Square::try_from(s as u8 ^ 0x38).expect("mirror rank square")
-}
-
-pub fn square_mirror_file(s: Square) -> Square {
-    Square::try_from(s as u8 ^ 0x07).expect("mirror file square")
 }
