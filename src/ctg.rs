@@ -31,8 +31,8 @@ const TBL2: [u32; 64] = [
 
 pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     let mut num = num;
-    for y in 0..8 {
-        for x in 0..8 {
+    for x in 0..8 {
+        for y in 0..8 {
             if board.chars().nth((7 - y) * 8 + x).unwrap() != piece {
                 continue;
             }
