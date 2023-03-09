@@ -21,8 +21,8 @@ pub struct CtgEntry {
     pub win: u32,
     pub draw: u32,
     pub loss: u32,
-    pub rating_sum: u8,
-    pub rating_div: u8,
+    pub rating_sum: u32,
+    pub rating_div: u32,
 }
 
 pub struct CtgDatabase {
@@ -33,7 +33,7 @@ pub struct CtgDatabase {
     ctb_file: Option<std::fs::File>,
     pub page_bounds: PageBounds,
     /* position encoder */
-    position: [u8; 32],
+    position: [i8; 32],
     pos_len: u8,
     bits_left: u8,
 }
@@ -138,30 +138,33 @@ impl CtgDatabase {
         let mut pos = 4;
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
 
+        let p: &[u8] = unsafe{ std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize) };
         while pos < page_end {
-            if pagebuf[pos] != result[0] || &pagebuf[pos..pos + self.pos_len as usize] != result {
+            if pagebuf[pos] != p[0]
+                || &pagebuf[pos..pos + self.pos_len as usize] != p
+            {
                 pos += (pagebuf[pos] & 0x1f) as usize;
                 pos += pagebuf[pos] as usize;
                 pos += 33;
                 continue;
             }
             pos += (pagebuf[pos] & 0x1f) as usize;
-            result.copy_from_slice(&pagebuf[pos..pos + pagebuf[pos] as usize + 33]);
+            let len = pagebuf[pos] as usize + 33;
+            let slice = &pagebuf[pos..pos+len];
+            result[..len].copy_from_slice(slice);
             return Ok(true);
         }
 
         Ok(false)
     }
 
-    fn lookup_position(&mut self, pos: &[u8], result: &mut [u8]) -> Result<bool, Error> {
-        /* SAFETY: pos is ASCII only. */
-        let ptr = unsafe { std::mem::transmute::<&[u8], &[i8]>(pos) };
-        let hash = gen_hash(&ptr, self.pos_len as usize);
+    fn lookup_position(&mut self, result: &mut [u8]) -> Result<bool, Error> {
+        let hash = gen_hash(&self.position, self.pos_len as usize);
         let mut key = 0u32;
 
         let mut mask = 1;
         while key <= self.page_bounds.high as u32 {
-            key = (hash as u32 & mask) + mask;
+            key = (hash & mask) + mask;
             if key >= self.page_bounds.low as u32 {
                 if self.search_position(key, result)? {
                     return Ok(true);
@@ -174,9 +177,9 @@ impl CtgDatabase {
     }
 
     fn put_bit(&mut self, x: bool) {
-        self.position[self.pos_len as usize - 1] <<= 1;
+        self.position[self.pos_len as usize] <<= 1;
         if x {
-            self.position[self.pos_len as usize - 1] |= 1;
+            self.position[self.pos_len as usize] |= 1;
         }
 
         if self.bits_left == 1 {
@@ -369,7 +372,7 @@ impl CtgDatabase {
         }
 
         // and the header byte
-        self.position[0] = self.pos_len;
+        self.position[0] = self.pos_len as i8;
 
         if castling_rights != "-" {
             self.position[0] |= 0x40;
@@ -525,7 +528,7 @@ impl CtgDatabase {
     }
     */
 
-    fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
+    pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
         let mut board = decode_fen_board(&epd)?;
         let mut result = [0; 256];
@@ -549,7 +552,7 @@ impl CtgDatabase {
         }
 
         self.encode_position(&board, invert, &castling_rights, &ep_column);
-        let found = self.lookup_position(board.as_bytes(), &mut result)?;
+        let found = self.lookup_position(&mut result)?;
         if !found {
             //eprintln!("Not found in book.");
             return Ok(None);
@@ -614,7 +617,7 @@ impl CtgDatabase {
                     0x06 => Some("?!".to_string()),
                     0x08 => Some("□".to_string()),
                     0x16 => Some("⊙".to_string()),
-                    _ => Some(format!("{}", nags)),
+                    _ => Some(format!("${}", nags)),
                 };
 
                 let comm = if comm == 0 {
@@ -662,11 +665,13 @@ impl CtgDatabase {
                 idx += 4;
                 idx += 7;
 
-                entry.rating_div = (ptr[idx] << 16) | (ptr[idx + 1] << 8) | ptr[idx + 2];
-                entry.rating_sum = (ptr[idx + 3] << 24)
-                    | (ptr[idx + 4] << 16)
-                    | (ptr[idx + 5] << 8)
-                    | ptr[idx + 6];
+                entry.rating_div = ((ptr[idx] as u32) << 16)
+                    | ((ptr[idx + 1] as u32) << 8)
+                    | (ptr[idx + 2] as u32);
+                entry.rating_sum = ((ptr[idx + 3] as u32) << 24)
+                    | ((ptr[idx + 4] as u32) << 16)
+                    | ((ptr[idx + 5] as u32) << 8)
+                    | ptr[idx + 6] as u32;
 
                 book.push(entry);
 

@@ -31,11 +31,6 @@ const TBL2: [u32; 64] = [
     0x0f7b3a39, 0x328e8a16, 0x1e7d1388, 0x0fba78f5, 0x274c7e7c, 0x1e8be65c, 0x2fa0b0bb, 0x1eb6c371,
 ];
 
-const DATA: [u8; 22] = [
-    0x36, 0xb6, 0x0f, 0x79, 0x61, 0x1f, 0x50, 0xde, 0x61, 0xb9, 0x52, 0x24, 0xb3, 0xac, 0x6e, 0x5e,
-    0x0a, 0x69, 0xbd, 0x61, 0x61, 0xc5,
-];
-
 pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     let mut num = num;
     for y in 0..8 {
@@ -53,16 +48,16 @@ pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     Err(Error::from(ErrorKind::InvalidInput))
 }
 
-pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
-    let mut hash: i32 = 0;
+pub fn gen_hash(ptr: &[i8], len: usize) -> u32 {
+    let mut hash: u32 = 0;
     let mut tmp: i16 = 0;
 
     for i in 0..len {
-        let ch: i16 = ptr[i].into();
-        tmp += ((0x0f - (ch & 0x0f)) << 2) + 1;
-        hash += TBL2[(tmp & 0x3f) as usize] as i32;
-        tmp += ((0xf0 - (ch & 0xf0)) >> 2) + 1;
-        hash += TBL2[(tmp & 0x3f) as usize] as i32;
+        let ch: i16 = ptr[i] as i16;
+        tmp += (((0x0f - (ch & 0x0f)) << 2) + 1) as i16;
+        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize]);
+        tmp += (((0xf0 - (ch & 0xf0)) >> 2) + 1) as i16;
+        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize]);
     }
 
     hash
@@ -76,31 +71,34 @@ pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
                 board.push(ch);
             }
             '8' => {
-                board.push(' ');
+                board.push_str("        ");
             }
             '7' => {
-                board.push(' ');
+                board.push_str("       ");
             }
             '6' => {
-                board.push(' ');
+                board.push_str("      ");
             }
             '5' => {
-                board.push(' ');
+                board.push_str("     ");
             }
             '4' => {
-                board.push(' ');
+                board.push_str("    ");
             }
             '3' => {
-                board.push(' ');
+                board.push_str("   ");
             }
             '2' => {
-                board.push(' ');
+                board.push_str("  ");
             }
             '1' => {
                 board.push(' ');
             }
             '/' => {
                 // ignore
+            }
+            ' ' => {
+                break;
             }
             _ => {
                 return Err(Error::from(ErrorKind::InvalidInput));
