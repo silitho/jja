@@ -9,6 +9,7 @@ license = "GPL-3.0-or-later"
 categories = ["command-line-utilities", "chess"]
 keywords = ["chess", "opening", "book", "ctg", "polyglot", "epd", "pgn", "cbh", "scid", "si4", "si5"]
 build = "build.rs"
+repository = "https://git.sr.ht/~alip/jja"
 
 [dependencies]
 clap = "4.1.8"
