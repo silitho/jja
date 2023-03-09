@@ -50,11 +50,11 @@ pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
     let mut hash: i32 = 0;
     let mut tmp: i16 = 0;
 
-    for i in 0..len {
-        let ch: i16 = ptr[i] as i16;
-        tmp += (((0x0f - (ch & 0x0f)) << 2) + 1) as i16;
+    for ch in ptr.iter().take(len) {
+        let ch: i16 = *ch as i16;
+        tmp += ((0x0f - (ch & 0x0f)) << 2) + 1;
         hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
-        tmp += (((0xf0 - (ch & 0xf0)) >> 2) + 1) as i16;
+        tmp += ((0xf0 - (ch & 0xf0)) >> 2) + 1;
         hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
     }
 
@@ -113,9 +113,7 @@ pub fn invert_board(board: &str) -> String {
     // flip the board
     for y in 0..4 {
         for x in 0..8 {
-            let tmp = chars[y * 8 + x];
-            chars[y * 8 + x] = chars[(7 - y) * 8 + x];
-            chars[(7 - y) * 8 + x] = tmp;
+            chars.swap(y * 8 + x, (7 - y) * 8 + x)
         }
     }
 

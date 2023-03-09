@@ -10,6 +10,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess};
@@ -51,10 +52,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(1..2),
                 )
                 .arg(
-                    Arg::new("epd")
-                        .short('e')
-                        .required(true)
+                    Arg::new("fen")
+                        .short('f')
                         .help("Query the given position in EPD format")
+                        .num_args(1..2),
+                )
+                .arg(
+                    Arg::new("pgn")
+                        .short('p')
+                        .help("Query the leaf node of the given PGN line")
                         .num_args(1..2),
                 ),
         )
@@ -64,21 +70,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("info", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
-            command_info(&path)?
+            command_info(path)?
         }
         ("find", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
 
-            let epd = matches
-                .get_one::<String>("epd")
-                .expect("EPD")
-                .split_whitespace()
-                .take(4)
-                .collect::<Vec<&str>>()
-                .join(" ");
+            let has_fen = matches.contains_id("fen");
+            let has_pgn = matches.contains_id("pgn");
 
-            command_find(&path, &epd)?
+            if !has_fen && !has_pgn {
+                eprintln!("At least one of --fen or --pgn must be given.");
+                std::process::exit(1);
+            }
+
+            let epd = if has_fen {
+                matches
+                    .get_one::<String>("fen")
+                    .expect("missing FEN")
+                    .split_whitespace()
+                    .take(4)
+                    .collect::<Vec<&str>>()
+                    .join(" ")
+            } else {
+                /* has_pgn */
+                let pgn = matches.get_one::<String>("pgn").expect("missing PGN");
+                let pgn = parse_pgn_to_rust_struct(pgn);
+                pgn.moves
+                    .last()
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                    .epd_after
+                    .clone()
+            };
+
+            command_find(path, &epd)?
         }
         _ => unreachable!("Exhausted list of subcommands and subcommand_required prevents `None`"),
     }
@@ -111,9 +136,9 @@ fn command_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     println!("Type: {}", ext);
 
     if ext == "bin" {
-        polyglot_info(&path)?;
+        polyglot_info(path)?;
     } else if ext == "ctg" {
-        ctg_info(&path)?
+        ctg_info(path)?
     }
 
     Ok(())
@@ -158,9 +183,9 @@ fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if ext == "bin" {
-        polyglot_find(&path, &epd)?;
+        polyglot_find(path, epd)?;
     } else if ext == "ctg" {
-        ctg_find(&path, &epd)?;
+        ctg_find(path, epd)?;
     }
 
     Ok(())
@@ -169,13 +194,13 @@ fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>
 fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::open(filename)?;
 
-    if let Some(moves) = db.lookup_moves(&epd)? {
+    if let Some(moves) = db.lookup_moves(epd)? {
         println!("*,uci,nag,win,draw,loss,perf");
         let mut i = 1;
         for entry in &moves {
             let mut display = format!("{},{},", i, entry.uci);
             if let Some(nags) = &entry.nags {
-                display.push_str(&nags);
+                display.push_str(nags);
             }
             let perf = if entry.rating2_div == 0 {
                 0.0

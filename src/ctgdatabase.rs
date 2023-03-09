@@ -9,6 +9,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::cmp::Ordering;
 use std::io::{Error, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -166,10 +167,8 @@ impl CtgDatabase {
         let mut mask = 1;
         while key <= self.page_bounds.high as u32 {
             key = ((hash as u32) & mask) + mask;
-            if key >= self.page_bounds.low as u32 {
-                if self.search_position(key, result)? {
-                    return Ok(true);
-                }
+            if key >= self.page_bounds.low as u32 && self.search_position(key, result)? {
+                return Ok(true);
             }
             mask = (mask << 1) + 1;
         }
@@ -309,9 +308,6 @@ impl CtgDatabase {
         }
 
         // really odd padding
-        /////////////////////
-        let mut nb = 0;
-
         // find the right number of bits
         let mut right = if ep_any { 3 } else { 8 };
 
@@ -323,11 +319,11 @@ impl CtgDatabase {
             }
         }
 
-        if self.bits_left > right {
-            nb = self.bits_left - right;
-        } else if self.bits_left < right {
-            nb = self.bits_left + 8 - right;
-        }
+        let mut nb = match self.bits_left.cmp(&right) {
+            Ordering::Greater => self.bits_left - right,
+            Ordering::Less => self.bits_left + 8 - right,
+            Ordering::Equal => 0,
+        };
 
         if self.bits_left == 8 && castling_rights == "-" && !ep_any {
             nb = 8;
@@ -418,12 +414,10 @@ impl CtgDatabase {
                 } else if from_square == 63 {
                     black_ks = false;
                 }
-            } else {
-                if from_square == 56 {
-                    white_qs = false;
-                } else if from_square == 63 {
-                    white_ks = false;
-                }
+            } else if from_square == 56 {
+                white_qs = false;
+            } else if from_square == 63 {
+                white_ks = false;
             }
         }
         if board[to_square] == b'r' {
@@ -433,18 +427,15 @@ impl CtgDatabase {
                 } else if to_square == 7 {
                     white_ks = false;
                 }
-            } else {
-                if to_square == 0 {
-                    black_qs = false;
-                } else if to_square == 7 {
-                    black_ks = false;
-                }
+            } else if to_square == 0 {
+                black_qs = false;
+            } else if to_square == 7 {
+                black_ks = false;
             }
         }
 
-        let castling_rights;
-        if !(black_ks || black_qs || white_ks || white_qs) {
-            castling_rights = "-".to_string();
+        let castling_rights = if !(black_ks || black_qs || white_ks || white_qs) {
+            "-".to_string()
         } else {
             let mut new_rights = String::new();
             if white_ks {
@@ -459,8 +450,8 @@ impl CtgDatabase {
             if black_qs {
                 new_rights.push('q');
             }
-            castling_rights = new_rights;
-        }
+            new_rights
+        };
 
         // now the ep square
         let ep_square =
@@ -531,7 +522,7 @@ impl CtgDatabase {
 
     pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
-        let mut board = decode_fen_board(&epd)?;
+        let mut board = decode_fen_board(epd)?;
         let mut result = [0; 256];
         let mut invert = false;
 
@@ -547,12 +538,12 @@ impl CtgDatabase {
         }
 
         // and the white king is always in the right half
-        let flip = needs_flipping(&board, &castling_rights);
+        let flip = needs_flipping(&board, castling_rights);
         if flip {
             (board, ep_column) = flip_board(&board, &ep_column);
         }
 
-        self.encode_position(&board, invert, &castling_rights, &ep_column);
+        self.encode_position(&board, invert, castling_rights, &ep_column);
         let found = self.lookup_position(&mut result)?;
         if !found {
             //eprintln!("Not found in book.");
@@ -565,8 +556,7 @@ impl CtgDatabase {
         for i in 0..book_moves {
             if let Some(entry) = self.process_move(
                 &board,
-                &castling_rights,
-                &ep_column,
+                castling_rights,
                 invert,
                 flip,
                 result[i as usize * 2 + 1],
@@ -583,32 +573,31 @@ impl CtgDatabase {
         &mut self,
         board: &str,
         castling_rights: &str,
-        _ep_column: &str,
         invert: bool,
         flip: bool,
         move_: u8,
         annotation: u8,
     ) -> Result<Option<CtgEntry>, Error> {
         let mut flip = flip;
-        for i in 0..MOVETABLE_MAX {
-            if move_ != MOVETABLE[i].encoding as u8 {
+        for movetable in MOVETABLE.iter().take(MOVETABLE_MAX) {
+            if move_ != movetable.encoding as u8 {
                 continue;
             }
 
-            let from_square = find_piece(&board, MOVETABLE[i].piece, MOVETABLE[i].num)?;
+            let from_square = find_piece(board, movetable.piece, movetable.num)?;
             let from_row = from_square / 8;
             let from_col = from_square % 8;
 
-            let to_row = (from_row + 8 + MOVETABLE[i].forward) % 8;
-            let to_col = (from_col + 8 + MOVETABLE[i].right) % 8;
+            let to_row = (from_row + 8 + movetable.forward) % 8;
+            let to_col = (from_col + 8 + movetable.right) % 8;
             let to_square = to_row * 8 + to_col;
 
             let mut result = [0; 256];
 
             // do the move, and look up the new position
             let (mut newboard, newcastling_rights, mut new_epsquare) = self.execute_move(
-                &board,
-                &castling_rights,
+                board,
+                castling_rights,
                 invert,
                 from_square as usize,
                 to_square as usize,
@@ -641,9 +630,9 @@ impl CtgDatabase {
              */
             let uci = format!(
                 "{}{}{}{}",
-                ('a' as u8 + from_col as u8) as char,
+                (b'a' + from_col as u8) as char,
                 from_row + 1,
-                ('a' as u8 + to_col as u8) as char,
+                (b'a' + to_col as u8) as char,
                 to_row + 1
             );
 

@@ -78,7 +78,7 @@ impl PolyGlotDatabase {
         // the target key.
         while low < high {
             mid = (high + low) / 2;
-            entry = self.read_book_entry(mid as usize)?;
+            entry = self.read_book_entry(mid)?;
             if target_key <= entry.key {
                 high = mid;
             } else {
@@ -86,7 +86,7 @@ impl PolyGlotDatabase {
             }
         }
 
-        entry = self.read_book_entry(low as usize)?;
+        entry = self.read_book_entry(low)?;
         assert_eq!(high, low);
 
         if entry.key == target_key {
@@ -130,7 +130,7 @@ impl PolyGlotDatabase {
 
         let castles = position.castles();
         if castles.has(Color::White, CastlingSide::KingSide) {
-            hash ^= BOOK_RANDOM[CASTLE_OFFSET + 0];
+            hash ^= BOOK_RANDOM[CASTLE_OFFSET];
         }
         if castles.has(Color::White, CastlingSide::QueenSide) {
             hash ^= BOOK_RANDOM[CASTLE_OFFSET + 1];
