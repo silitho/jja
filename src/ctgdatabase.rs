@@ -21,8 +21,10 @@ pub struct CtgEntry {
     pub win: u32,
     pub draw: u32,
     pub loss: u32,
+    /*
     pub rating_sum: u32,
     pub rating_div: u32,
+    */
 }
 
 pub struct CtgDatabase {
@@ -639,12 +641,14 @@ impl CtgDatabase {
                     win: 0,
                     draw: 0,
                     loss: 0,
+                    /*
                     rating_div: 0,
                     rating_sum: 0,
+                    */
                 };
 
                 let ptr = &result;
-                let mut idx = result[0] as usize + 3;
+                let idx = result[0] as usize + 3;
 
                 if invert {
                     entry.win = (ptr[idx + 0] as u32) << 16
@@ -668,6 +672,7 @@ impl CtgDatabase {
                         | ptr[idx + 2] as u32;
                 }
 
+                /*
                 idx += 9;
                 idx += 4;
                 idx += 7;
@@ -679,6 +684,7 @@ impl CtgDatabase {
                     | ((ptr[idx + 4] as u32) << 16)
                     | ((ptr[idx + 5] as u32) << 8)
                     | ptr[idx + 6] as u32;
+                */
 
                 book.push(entry);
 
