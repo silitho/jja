@@ -10,11 +10,17 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use shakmaty::{Chess, CastlingMode};
+use shakmaty::fen::Epd;
+use shakmaty::uci::Uci;
+
 use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
 use jja::ctgdatabase::CtgDatabase;
+use jja::polyglot::to_move;
+use jja::polyglotdatabase::PolyGlotDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     //eprintln!("Jin, Jîyan, Azadî!");
@@ -104,7 +110,9 @@ fn command_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     println!("Size: {} ({} bytes)", format_size(size, DECIMAL), size);
     println!("Type: {}", ext);
 
-    if ext == "ctg" {
+    if ext == "bin" {
+        polyglot_info(&path)?;
+    } else if ext == "ctg" {
         ctg_info(&path)?
     }
 
@@ -125,6 +133,17 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = PolyGlotDatabase::open(filename)?;
+
+    println!("## jja PolyGlot File Information");
+    println!("Number of entries: {}", db.num_entries);
+
+    db.close()?;
+
+    Ok(())
+}
+
 fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -138,7 +157,9 @@ fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if ext == "ctg" {
+    if ext == "bin" {
+        polyglot_find(&path, &epd)?;
+    } else if ext == "ctg" {
         ctg_find(&path, &epd)?;
     }
 
@@ -162,6 +183,27 @@ fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>>
     }
 
     db.close()?;
+
+    Ok(())
+}
+
+fn polyglot_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = PolyGlotDatabase::open(filename)?;
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+
+    if let Some(entries) = db.lookup_moves(&pos)? {
+        println!("*,uci,weight");
+        let mut i = 1;
+        for entry in &entries {
+            if let Some(mv) = to_move(&pos, entry.mv) {
+                let uci = Uci::from_standard(&mv);
+                let weight = entry.weight;
+                println!("{},{},{}", i, uci, weight);
+            }
+            i += 1;
+        }
+    }
 
     Ok(())
 }

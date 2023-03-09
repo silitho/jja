@@ -17,7 +17,7 @@ use shakmaty::{CastlingSide, Color, EnPassantMode, Position, Square};
 use crate::polyglot::*;
 
 pub struct PolyGlotDatabase {
-    num_entries: usize,
+    pub num_entries: usize,
     book: File,
 }
 
@@ -30,6 +30,10 @@ impl PolyGlotDatabase {
         let num_entries = (num_bytes / BOOK_ENTRY_SIZE as u64) as usize;
 
         Ok(Self { num_entries, book })
+    }
+
+    pub fn close(&mut self) -> Result<(), Error> {
+        Ok(())
     }
 
     pub fn lookup_moves(
@@ -118,10 +122,10 @@ impl PolyGlotDatabase {
             }
 
             let piece = position.board().piece_at(square).unwrap();
-            let piece_idx = piece_index(piece);
-            let index = 64 * piece_idx + 8 * square.rank() as u8 + square.file() as u8;
+            let piece_idx = piece_index(piece) as usize;
+            let index = 64usize * piece_idx + 8 * square.rank() as usize + square.file() as usize;
 
-            hash ^= BOOK_RANDOM[PIECE_OFFSET + index as usize];
+            hash ^= BOOK_RANDOM[PIECE_OFFSET + index];
         }
 
         let castles = position.castles();

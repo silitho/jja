@@ -9,7 +9,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use shakmaty::{Color, Piece, Role};
+use shakmaty::{Color, Move, Piece, Role, Square, File, Rank, Position};
 
 pub const BOOK_ENTRY_SIZE: usize = 16;
 
@@ -20,6 +20,44 @@ pub struct BookEntry {
     pub mv: u16,
     pub weight: u16,
     pub learn: u32,
+}
+
+pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
+    let to_ = Square::from_coords(File::new(book_move as u32 & 0x7), Rank::new((book_move as u32 >> 3) & 0x07));
+    let from_ = Square::from_coords(File::new((book_move as u32 >> 6) & 0x7), Rank::new((book_move as u32 >> 9) & 0x07));
+    let promotion_role = match book_move >> 12 {
+        0 => None,
+        1 => Some(Role::Knight),
+        2 => Some(Role::Bishop),
+        3 => Some(Role::Rook),
+        4 => Some(Role::Queen),
+        _ => { return None; }
+    };
+
+    let moves = position.legal_moves();
+
+    for chess_move in moves.into_iter() {
+        match chess_move {
+            Move::Normal{from, to, promotion, ..} => {
+                if from == from_ && to == to_ && promotion == promotion_role {
+                    return Some(chess_move)
+                }
+            },
+            Move::Castle{..} => {
+                if from_.file() == File::E && (to_.file() == File::C || to_.file() == File::G) {
+                    return Some(chess_move);
+                }
+            },
+            Move::EnPassant{from, to} => {
+                if from == from_ && to == to_ {
+                    return Some(chess_move);
+                }
+            },
+            _ => { unreachable!(); } /* No Move::Put in opening book :) */
+        };
+    }
+
+    None
 }
 
 pub fn piece_index(piece: Piece) -> u8 {
