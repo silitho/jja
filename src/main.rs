@@ -25,12 +25,10 @@ use jja::polyglot::to_move;
 use jja::polyglotdatabase::PolyGlotDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    //eprintln!("Jin, Jîyan, Azadî!");
-
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
         .author(built_info::PKG_AUTHORS)
-        .about(built_info::PKG_DESCRIPTION)
+        .about("jja: swiss army knife for chess file formats")
         .arg_required_else_help(true)
         .help_expected(true)
         .infer_long_args(true)
