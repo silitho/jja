@@ -1,6 +1,6 @@
 //
 // jja: swiss army knife for chess file formats
-// src/ctg.rs: CTG book file interface
+// src/ctgdatabase.rs: CTG book file interface
 //
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 // Based in part upon remoteglot which is:
@@ -141,10 +141,7 @@ impl CtgDatabase {
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
 
         let position_u8 = unsafe {
-            std::slice::from_raw_parts(
-                self.position.as_ptr() as *const u8,
-                self.pos_len as usize,
-            )
+            std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize)
         };
         while pos < page_end {
             if pagebuf[pos] != position_u8[0]

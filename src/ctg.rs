@@ -1,6 +1,6 @@
 //
 // jja: swiss army knife for chess file formats
-// src/ctg.rs: CTG constants
+// src/ctg.rs: CTG constants and utilities
 //
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 // Based in part upon remoteglot which is:
