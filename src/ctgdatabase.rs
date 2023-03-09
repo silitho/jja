@@ -387,14 +387,15 @@ impl CtgDatabase {
         from_square: usize,
         to_square: usize,
     ) -> (String, String, String) {
+        // fudge
+        let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
+        let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
+
+        // compute the new castling rights
         let mut black_ks = castling_rights.contains('k');
         let mut black_qs = castling_rights.contains('q');
         let mut white_ks = castling_rights.contains('K');
         let mut white_qs = castling_rights.contains('Q');
-
-        // fudge
-        let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
-        let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
 
         let mut board = String::from(board);
         let board = unsafe { board.as_bytes_mut() };
@@ -410,26 +411,34 @@ impl CtgDatabase {
         if board[from_square] == b'R' {
             if inverted {
                 if from_square == 56 {
+                    // h1
                     black_qs = false;
                 } else if from_square == 63 {
+                    // h8
                     black_ks = false;
                 }
             } else if from_square == 56 {
+                // a1
                 white_qs = false;
             } else if from_square == 63 {
+                // a8
                 white_ks = false;
             }
         }
         if board[to_square] == b'r' {
             if inverted {
                 if to_square == 0 {
+                    // h1
                     white_qs = false;
                 } else if to_square == 7 {
+                    // h8
                     white_ks = false;
                 }
             } else if to_square == 0 {
+                // a1
                 black_qs = false;
             } else if to_square == 7 {
+                // a8
                 black_ks = false;
             }
         }
