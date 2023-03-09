@@ -483,11 +483,11 @@ impl CtgDatabase {
             board[to_square] = b'Q';
         }
 
-        if board[to_square] == b'K' && to_square - from_square == 2 {
+        if board[to_square] == b'K' && to_square.saturating_sub(from_square) == 2 {
             // short castling
             board[to_square - 1] = b'R';
             board[to_square + 1] = b' ';
-        } else if board[to_square] == b'K' && (to_square - from_square) as isize == -2 {
+        } else if board[to_square] == b'K' && to_square as isize - from_square as isize == -2 {
             // long castling
             board[to_square + 1] = b'R';
             board[to_square - 2] = b' ';
