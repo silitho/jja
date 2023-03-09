@@ -28,7 +28,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
         .author(built_info::PKG_AUTHORS)
-        .about("jja: swiss army knife for chess file formats")
+        .about(format!("{}: {}",
+                built_info::PKG_NAME,
+                built_info::PKG_DESCRIPTION))
         .arg_required_else_help(true)
         .help_expected(true)
         .infer_long_args(true)
