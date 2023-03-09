@@ -170,14 +170,22 @@ fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>>
     let mut db = CtgDatabase::open(filename)?;
 
     if let Some(moves) = db.lookup_moves(&epd)? {
-        println!("*,uci,nag,win,draw,loss");
+        println!("*,uci,nag,win,draw,loss,perf");
         let mut i = 1;
         for entry in &moves {
             let mut display = format!("{},{},", i, entry.uci);
             if let Some(nags) = &entry.nags {
                 display.push_str(&nags);
             }
-            println!("{},{},{},{}", display, entry.win, entry.draw, entry.loss);
+            let perf = if entry.rating2_div == 0 {
+                0.0
+            } else {
+                entry.rating2_sum as f64 / entry.rating2_div as f64
+            };
+            println!(
+                "{},{},{},{},{:.2}",
+                display, entry.win, entry.draw, entry.loss, perf
+            );
             i += 1;
         }
     }

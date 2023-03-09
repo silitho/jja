@@ -21,10 +21,8 @@ pub struct CtgEntry {
     pub win: u32,
     pub draw: u32,
     pub loss: u32,
-    /*
-    pub rating_sum: u32,
-    pub rating_div: u32,
-    */
+    pub rating2_sum: u32,
+    pub rating2_div: u32,
 }
 
 pub struct CtgDatabase {
@@ -154,8 +152,7 @@ impl CtgDatabase {
             }
             pos += (pagebuf[pos] & 0x1f) as usize;
             let len = pagebuf[pos] as usize + 33;
-            let slice = &pagebuf[pos..pos + len];
-            result[..len].copy_from_slice(slice);
+            result[..len].copy_from_slice(&pagebuf[pos..pos + len]);
             return Ok(true);
         }
 
@@ -386,133 +383,131 @@ impl CtgDatabase {
         }
     }
 
-    /*
-        fn execute_move(
-            &mut self,
-            board: &str,
-            castling_rights: &str,
-            inverted: bool,
-            from_square: usize,
-            to_square: usize,
-        ) -> (String, String, String) {
-            let mut black_ks = castling_rights.contains('k');
-            let mut black_qs = castling_rights.contains('q');
-            let mut white_ks = castling_rights.contains('K');
-            let mut white_qs = castling_rights.contains('Q');
+    fn execute_move(
+        &mut self,
+        board: &str,
+        castling_rights: &str,
+        inverted: bool,
+        from_square: usize,
+        to_square: usize,
+    ) -> (String, String, String) {
+        let mut black_ks = castling_rights.contains('k');
+        let mut black_qs = castling_rights.contains('q');
+        let mut white_ks = castling_rights.contains('K');
+        let mut white_qs = castling_rights.contains('Q');
 
-            // fudge
-            let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
-            let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
+        // fudge
+        let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
+        let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
 
-            let mut board = String::from(board);
-            let board = unsafe { board.as_bytes_mut() };
-            if board[from_square] == b'K' {
-                if inverted {
-                    black_ks = false;
-                    black_qs = false;
-                } else {
-                    white_ks = false;
-                    white_qs = false;
-                }
-            }
-            if board[from_square] == b'R' {
-                if inverted {
-                    if from_square == 56 {
-                        black_qs = false;
-                    } else if from_square == 63 {
-                        black_ks = false;
-                    }
-                } else {
-                    if from_square == 56 {
-                        white_qs = false;
-                    } else if from_square == 63 {
-                        white_ks = false;
-                    }
-                }
-            }
-            if board[to_square] == b'r' {
-                if inverted {
-                    if to_square == 0 {
-                        white_qs = false;
-                    } else if to_square == 7 {
-                        white_ks = false;
-                    }
-                } else {
-                    if to_square == 0 {
-                        black_qs = false;
-                    } else if to_square == 7 {
-                        black_ks = false;
-                    }
-                }
-            }
-
-            let castling_rights;
-            if !(black_ks || black_qs || white_ks || white_qs) {
-                castling_rights = "-".to_string();
+        let mut board = String::from(board);
+        let board = unsafe { board.as_bytes_mut() };
+        if board[from_square] == b'K' {
+            if inverted {
+                black_ks = false;
+                black_qs = false;
             } else {
-                let mut new_rights = String::new();
-                if white_ks {
-                    new_rights.push('K');
-                }
-                if white_qs {
-                    new_rights.push('Q');
-                }
-                if black_ks {
-                    new_rights.push('k');
-                }
-                if black_qs {
-                    new_rights.push('q');
-                }
-                castling_rights = new_rights;
+                white_ks = false;
+                white_qs = false;
             }
-
-            // now the ep square
-            let ep_square =
-                if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                    format!(
-                        "{}{}",
-                        "abcdefgh".chars().nth(from_square % 8).unwrap(),
-                        from_square / 8
-                    )
-                } else {
-                    "-".to_string()
-                };
-
-            // is this move an en passant capture?
-            if board[from_square] == b'P'
-                && board[to_square] == b' '
-                && (to_square as isize - from_square as isize == -9
-                    || to_square as isize - from_square as isize == -7)
-            {
-                board[to_square + 8] = b' ';
-            }
-
-            // make the move
-            board[to_square] = board[from_square];
-            board[from_square] = b' ';
-
-            // promotion
-            if board[to_square] == b'P' && to_square < 8 {
-                board[to_square] = b'Q';
-            }
-
-            if board[to_square] == b'K' && to_square - from_square == 2 {
-                // short castling
-                board[to_square - 1] = b'R';
-                board[to_square + 1] = b' ';
-            } else if board[to_square] == b'K' && (to_square - from_square) as isize == -2 {
-                // long castling
-                board[to_square + 1] = b'R';
-                board[to_square - 2] = b' ';
-            }
-
-            (
-                String::from_utf8(board.to_vec()).expect("utf-8"),
-                castling_rights,
-                ep_square,
-            )
         }
-    */
+        if board[from_square] == b'R' {
+            if inverted {
+                if from_square == 56 {
+                    black_qs = false;
+                } else if from_square == 63 {
+                    black_ks = false;
+                }
+            } else {
+                if from_square == 56 {
+                    white_qs = false;
+                } else if from_square == 63 {
+                    white_ks = false;
+                }
+            }
+        }
+        if board[to_square] == b'r' {
+            if inverted {
+                if to_square == 0 {
+                    white_qs = false;
+                } else if to_square == 7 {
+                    white_ks = false;
+                }
+            } else {
+                if to_square == 0 {
+                    black_qs = false;
+                } else if to_square == 7 {
+                    black_ks = false;
+                }
+            }
+        }
+
+        let castling_rights;
+        if !(black_ks || black_qs || white_ks || white_qs) {
+            castling_rights = "-".to_string();
+        } else {
+            let mut new_rights = String::new();
+            if white_ks {
+                new_rights.push('K');
+            }
+            if white_qs {
+                new_rights.push('Q');
+            }
+            if black_ks {
+                new_rights.push('k');
+            }
+            if black_qs {
+                new_rights.push('q');
+            }
+            castling_rights = new_rights;
+        }
+
+        // now the ep square
+        let ep_square =
+            if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
+                format!(
+                    "{}{}",
+                    "abcdefgh".chars().nth(from_square % 8).unwrap(),
+                    from_square / 8
+                )
+            } else {
+                "-".to_string()
+            };
+
+        // is this move an en passant capture?
+        if board[from_square] == b'P'
+            && board[to_square] == b' '
+            && (to_square as isize - from_square as isize == -9
+                || to_square as isize - from_square as isize == -7)
+        {
+            board[to_square + 8] = b' ';
+        }
+
+        // make the move
+        board[to_square] = board[from_square];
+        board[from_square] = b' ';
+
+        // promotion
+        if board[to_square] == b'P' && to_square < 8 {
+            board[to_square] = b'Q';
+        }
+
+        if board[to_square] == b'K' && to_square - from_square == 2 {
+            // short castling
+            board[to_square - 1] = b'R';
+            board[to_square + 1] = b' ';
+        } else if board[to_square] == b'K' && (to_square - from_square) as isize == -2 {
+            // long castling
+            board[to_square + 1] = b'R';
+            board[to_square - 2] = b' ';
+        }
+
+        (
+            String::from_utf8(board.to_vec()).expect("utf-8"),
+            castling_rights,
+            ep_square,
+        )
+    }
 
     /*
     fn dump_info(&mut self, board: &str, castling_rights: &str, ep_col: &str, invert: bool, flip: bool, result: &mut [u8]) -> Result<(), String> {
@@ -568,138 +563,147 @@ impl CtgDatabase {
         let book_moves = result[0] >> 1;
 
         for i in 0..book_moves {
-            let book_move = result[i as usize * 2 + 1];
-            let annotation = result[i as usize * 2 + 2];
-
-            for i in 0..MOVETABLE_MAX {
-                if book_move != MOVETABLE[i].encoding as u8 {
-                    continue;
-                }
-
-                let from_square = find_piece(&board, MOVETABLE[i].piece, MOVETABLE[i].num)?;
-                let from_row = from_square / 8;
-                let from_col = from_square % 8;
-
-                let to_row = (from_row + 8 + MOVETABLE[i].forward) % 8;
-                let to_col = (from_col + 8 + MOVETABLE[i].right) % 8;
-                let to_square = to_row * 8 + to_col;
-
-                // output the move
-                let mut from_col = from_square % 8;
-                let mut from_row = from_square / 8;
-                let mut to_col = to_square % 8;
-                let mut to_row = to_square / 8;
-
-                if invert {
-                    from_row = 7 - from_row;
-                    to_row = 7 - to_row;
-                }
-                if flip {
-                    from_col = 7 - from_col;
-                    to_col = 7 - to_col;
-                }
-
-                /* Note: CTG does not support underpromotion.
-                 * FIXME: Support queen promotion here.
-                 */
-                let uci = format!(
-                    "{}{}{}{}",
-                    ('a' as u8 + from_col as u8) as char,
-                    from_row + 1,
-                    ('a' as u8 + to_col as u8) as char,
-                    to_row + 1
-                );
-
-                let nags = annotation & 31; /* NAGs */
-                let comm = annotation & !nags; /* Comments, recommended, colours etc. */
-
-                let nags = match nags {
-                    0x00 => None,
-                    0x01 => Some("!".to_string()),
-                    0x02 => Some("?".to_string()),
-                    0x03 => Some("!!".to_string()),
-                    0x04 => Some("??".to_string()),
-                    0x05 => Some("!?".to_string()),
-                    0x06 => Some("?!".to_string()),
-                    0x08 => Some("□".to_string()),
-                    0x16 => Some("⊙".to_string()),
-                    _ => Some(format!("${}", nags)),
-                };
-
-                let comm = if comm == 0 {
-                    None
-                } else {
-                    Some(comm.to_string())
-                };
-                let mut entry = CtgEntry {
-                    uci,
-                    nags,
-                    comm,
-                    win: 0,
-                    draw: 0,
-                    loss: 0,
-                    /*
-                    rating_div: 0,
-                    rating_sum: 0,
-                    */
-                };
-
-                let ptr = &result;
-                let idx = result[0] as usize + 3;
-
-                if invert {
-                    entry.win = (ptr[idx + 0] as u32) << 16
-                        | (ptr[idx + 1] as u32) << 8
-                        | ptr[idx + 2] as u32;
-                    entry.draw = (ptr[idx + 6] as u32) << 16
-                        | (ptr[idx + 7] as u32) << 8
-                        | ptr[idx + 8] as u32;
-                    entry.loss = (ptr[idx + 3] as u32) << 16
-                        | (ptr[idx + 4] as u32) << 8
-                        | ptr[idx + 5] as u32;
-                } else {
-                    entry.win = (ptr[idx + 3] as u32) << 16
-                        | (ptr[idx + 4] as u32) << 8
-                        | ptr[idx + 5] as u32;
-                    entry.draw = (ptr[idx + 6] as u32) << 16
-                        | (ptr[idx + 7] as u32) << 8
-                        | ptr[idx + 8] as u32;
-                    entry.loss = (ptr[idx + 0] as u32) << 16
-                        | (ptr[idx + 1] as u32) << 8
-                        | ptr[idx + 2] as u32;
-                }
-
-                /*
-                idx += 9;
-                idx += 4;
-                idx += 7;
-
-                entry.rating_div = ((ptr[idx] as u32) << 16)
-                    | ((ptr[idx + 1] as u32) << 8)
-                    | (ptr[idx + 2] as u32);
-                entry.rating_sum = ((ptr[idx + 3] as u32) << 24)
-                    | ((ptr[idx + 4] as u32) << 16)
-                    | ((ptr[idx + 5] as u32) << 8)
-                    | ptr[idx + 6] as u32;
-                */
-
+            if let Some(entry) = self.process_move(
+                &board,
+                &castling_rights,
+                &ep_column,
+                invert,
+                flip,
+                result[i as usize * 2 + 1],
+                result[i as usize * 2 + 2],
+            )? {
                 book.push(entry);
-
-                /*
-                // do the move, and look up the new position
-                let (newboard, newcastling_rights, new_epsquare) =
-                    self.execute_move(&board, &castling_rights, invert, from_square, to_square);
-                let newboard = invert_board(&newboard);
-                if needs_flipping(&newboard, new_castling_rights) {
-                    let (newboard, new_epsquare) = flip_board(&newboard, &new_epsquare);
-                    flip = !flip;
-                }
-                self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);
-                let ret = self.lookup_position(newboard.as_bytes(), &mut result);
-                */
             }
         }
 
         Ok(Some(book))
+    }
+
+    pub fn process_move(
+        &mut self,
+        board: &str,
+        castling_rights: &str,
+        _ep_column: &str,
+        invert: bool,
+        flip: bool,
+        move_: u8,
+        annotation: u8,
+    ) -> Result<Option<CtgEntry>, Error> {
+        let mut flip = flip;
+        for i in 0..MOVETABLE_MAX {
+            if move_ != MOVETABLE[i].encoding as u8 {
+                continue;
+            }
+
+            let from_square = find_piece(&board, MOVETABLE[i].piece, MOVETABLE[i].num)?;
+            let from_row = from_square / 8;
+            let from_col = from_square % 8;
+
+            let to_row = (from_row + 8 + MOVETABLE[i].forward) % 8;
+            let to_col = (from_col + 8 + MOVETABLE[i].right) % 8;
+            let to_square = to_row * 8 + to_col;
+
+            let mut result = [0; 256];
+
+            // do the move, and look up the new position
+            let (mut newboard, newcastling_rights, mut new_epsquare) = self.execute_move(
+                &board,
+                &castling_rights,
+                invert,
+                from_square as usize,
+                to_square as usize,
+            );
+            newboard = invert_board(&newboard);
+            if needs_flipping(&newboard, &newcastling_rights) {
+                (newboard, new_epsquare) = flip_board(&newboard, &new_epsquare);
+                flip = !flip;
+            }
+            self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);
+            self.lookup_position(&mut result)?;
+
+            // output the move
+            let mut from_col = from_square % 8;
+            let mut from_row = from_square / 8;
+            let mut to_col = to_square % 8;
+            let mut to_row = to_square / 8;
+
+            if invert {
+                from_row = 7 - from_row;
+                to_row = 7 - to_row;
+            }
+            if flip {
+                from_col = 7 - from_col;
+                to_col = 7 - to_col;
+            }
+
+            /* Note: CTG does not support underpromotion.
+             * FIXME: Support queen promotion here.
+             */
+            let uci = format!(
+                "{}{}{}{}",
+                ('a' as u8 + from_col as u8) as char,
+                from_row + 1,
+                ('a' as u8 + to_col as u8) as char,
+                to_row + 1
+            );
+
+            let nags = annotation & 31; /* NAGs */
+            let comm = annotation & !nags; /* Comments, recommended, colours etc. */
+
+            let nags = match nags {
+                0x00 => None,
+                0x01 => Some("!".to_string()),
+                0x02 => Some("?".to_string()),
+                0x03 => Some("!!".to_string()),
+                0x04 => Some("??".to_string()),
+                0x05 => Some("!?".to_string()),
+                0x06 => Some("?!".to_string()),
+                0x08 => Some("□".to_string()),
+                0x16 => Some("⊙".to_string()),
+                _ => Some(format!("${}", nags)),
+            };
+
+            let comm = if comm == 0 {
+                None
+            } else {
+                Some(comm.to_string())
+            };
+            let mut entry = CtgEntry {
+                uci,
+                nags,
+                comm,
+                win: 0,
+                draw: 0,
+                loss: 0,
+                rating2_div: 0,
+                rating2_sum: 0,
+            };
+
+            let offset = result[0] as usize + 3;
+            let win_offset = if invert { offset + 3 } else { offset };
+            let loss_offset = if invert { offset } else { offset + 3 };
+
+            entry.win = ((result[win_offset] as u32) << 16)
+                | (result[win_offset + 1] as u32) << 8
+                | result[win_offset + 2] as u32;
+            entry.draw = ((result[offset + 6] as u32) << 16)
+                | ((result[offset + 7] as u32) << 8)
+                | result[offset + 8] as u32;
+            entry.loss = ((result[loss_offset] as u32) << 16)
+                | ((result[loss_offset + 1] as u32) << 8)
+                | result[loss_offset + 2] as u32;
+
+            let rating_offset = offset + 9 + 4 + 7;
+            entry.rating2_div = ((result[rating_offset] as u32) << 16)
+                | ((result[rating_offset + 1] as u32) << 8)
+                | (result[rating_offset + 2] as u32);
+            entry.rating2_sum = ((result[rating_offset + 3] as u32) << 24)
+                | ((result[rating_offset + 4] as u32) << 16)
+                | ((result[rating_offset + 5] as u32) << 8)
+                | result[rating_offset + 6] as u32;
+
+            return Ok(Some(entry));
+        }
+        Ok(None)
     }
 }
