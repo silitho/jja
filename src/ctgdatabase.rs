@@ -138,11 +138,11 @@ impl CtgDatabase {
         let mut pos = 4;
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
 
-        let p: &[u8] = unsafe{ std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize) };
+        let p: &[u8] = unsafe {
+            std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize)
+        };
         while pos < page_end {
-            if pagebuf[pos] != p[0]
-                || &pagebuf[pos..pos + self.pos_len as usize] != p
-            {
+            if pagebuf[pos] != p[0] || &pagebuf[pos..pos + self.pos_len as usize] != p {
                 pos += (pagebuf[pos] & 0x1f) as usize;
                 pos += pagebuf[pos] as usize;
                 pos += 33;
@@ -150,7 +150,7 @@ impl CtgDatabase {
             }
             pos += (pagebuf[pos] & 0x1f) as usize;
             let len = pagebuf[pos] as usize + 33;
-            let slice = &pagebuf[pos..pos+len];
+            let slice = &pagebuf[pos..pos + len];
             result[..len].copy_from_slice(slice);
             return Ok(true);
         }
@@ -597,7 +597,7 @@ impl CtgDatabase {
                  * FIXME: Support queen promotion here.
                  */
                 let uci = format!(
-                    "{}{}{}{},",
+                    "{}{}{}{}",
                     ('a' as u8 + from_col as u8) as char,
                     from_row + 1,
                     ('a' as u8 + to_col as u8) as char,

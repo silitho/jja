@@ -162,11 +162,8 @@ fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>>
             if let Some(comm) = &entry.comm {
                 display.push_str(&comm);
             }
-            display.push_str(&format!(",{},{},{},{},{}",
-                    entry.win, entry.draw, entry.loss,
-                    entry.rating_sum, entry.rating_div));
+            println!("{},{},{},{}", display, entry.win, entry.draw, entry.loss);
             i += 1;
-            println!("{}", display);
         }
     }
 
