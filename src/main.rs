@@ -149,16 +149,12 @@ fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>>
     let mut db = CtgDatabase::open(filename)?;
 
     if let Some(moves) = db.lookup_moves(&epd)? {
-        println!("index,uci_move,nags,comments,win,draw,loss,rating_sum,rating_div");
+        println!("*,uci,nag,win,draw,loss");
         let mut i = 1;
         for entry in &moves {
             let mut display = format!("{},{},", i, entry.uci);
             if let Some(nags) = &entry.nags {
                 display.push_str(&nags);
-            }
-            display.push_str(",");
-            if let Some(comm) = &entry.comm {
-                display.push_str(&comm);
             }
             println!("{},{},{},{}", display, entry.win, entry.draw, entry.loss);
             i += 1;
