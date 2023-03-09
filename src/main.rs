@@ -296,15 +296,42 @@ fn polyglot_find(
     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
     if let Some(entries) = db.lookup_moves(&pos)? {
-        println!("*,uci,weight");
-        let mut i = 1;
-        for entry in &entries {
-            if let Some(mv) = to_move(&pos, entry.mv) {
-                let uci = Uci::from_standard(&mv);
-                let weight = entry.weight;
-                println!("{},{},{}", i, uci, weight);
+        if porcelain {
+            println!("*,uci,weight");
+            let mut i = 1;
+            for entry in &entries {
+                if let Some(mv) = to_move(&pos, entry.mv) {
+                    let uci = Uci::from_standard(&mv);
+                    let weight = entry.weight;
+                    println!("{},{},{}", i, uci, weight);
+                }
+                i += 1;
             }
-            i += 1;
+        } else {
+            let mut tbl = Vec::new();
+            let mut i = 1;
+            for entry in &entries {
+                if let Some(mv) = to_move(&pos, entry.mv) {
+                    let uci = Uci::from_standard(&mv);
+                    let weight = entry.weight;
+                    let mut tblent = Vec::new();
+                    tblent.push(format!("{}", i).cell());
+                    tblent.push(format!("{}", uci).cell());
+                    tblent.push(format!("{}", weight).cell());
+                    tbl.push(tblent);
+                }
+                i += 1;
+            }
+            let table = tbl
+                .table()
+                .title(vec![
+                    "*",
+                    "UCI",
+                    "Weight",
+                ])
+                .bold(true);
+
+            print_stdout(table)?;
         }
     }
 
