@@ -138,11 +138,16 @@ impl CtgDatabase {
         let mut pos = 4;
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
 
-        let p: &[u8] = unsafe {
-            std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize)
+        let position_u8 = unsafe {
+            std::slice::from_raw_parts(
+                self.position.as_ptr() as *const u8,
+                self.pos_len as usize,
+            )
         };
         while pos < page_end {
-            if pagebuf[pos] != p[0] || &pagebuf[pos..pos + self.pos_len as usize] != p {
+            if pagebuf[pos] != position_u8[0]
+                || &pagebuf[pos..pos + self.pos_len as usize] != position_u8
+            {
                 pos += (pagebuf[pos] & 0x1f) as usize;
                 pos += pagebuf[pos] as usize;
                 pos += 33;
@@ -383,132 +388,132 @@ impl CtgDatabase {
     }
 
     /*
-    fn execute_move(
-        &mut self,
-        board: &str,
-        castling_rights: &str,
-        inverted: bool,
-        from_square: usize,
-        to_square: usize,
-    ) -> (String, String, String) {
-        let mut black_ks = castling_rights.contains('k');
-        let mut black_qs = castling_rights.contains('q');
-        let mut white_ks = castling_rights.contains('K');
-        let mut white_qs = castling_rights.contains('Q');
+        fn execute_move(
+            &mut self,
+            board: &str,
+            castling_rights: &str,
+            inverted: bool,
+            from_square: usize,
+            to_square: usize,
+        ) -> (String, String, String) {
+            let mut black_ks = castling_rights.contains('k');
+            let mut black_qs = castling_rights.contains('q');
+            let mut white_ks = castling_rights.contains('K');
+            let mut white_qs = castling_rights.contains('Q');
 
-        // fudge
-        let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
-        let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
+            // fudge
+            let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
+            let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
 
-        let mut board = String::from(board);
-        let board = unsafe { board.as_bytes_mut() };
-        if board[from_square] == b'K' {
-            if inverted {
-                black_ks = false;
-                black_qs = false;
-            } else {
-                white_ks = false;
-                white_qs = false;
-            }
-        }
-        if board[from_square] == b'R' {
-            if inverted {
-                if from_square == 56 {
-                    black_qs = false;
-                } else if from_square == 63 {
+            let mut board = String::from(board);
+            let board = unsafe { board.as_bytes_mut() };
+            if board[from_square] == b'K' {
+                if inverted {
                     black_ks = false;
-                }
-            } else {
-                if from_square == 56 {
-                    white_qs = false;
-                } else if from_square == 63 {
-                    white_ks = false;
-                }
-            }
-        }
-        if board[to_square] == b'r' {
-            if inverted {
-                if to_square == 0 {
-                    white_qs = false;
-                } else if to_square == 7 {
-                    white_ks = false;
-                }
-            } else {
-                if to_square == 0 {
                     black_qs = false;
-                } else if to_square == 7 {
-                    black_ks = false;
+                } else {
+                    white_ks = false;
+                    white_qs = false;
                 }
             }
-        }
+            if board[from_square] == b'R' {
+                if inverted {
+                    if from_square == 56 {
+                        black_qs = false;
+                    } else if from_square == 63 {
+                        black_ks = false;
+                    }
+                } else {
+                    if from_square == 56 {
+                        white_qs = false;
+                    } else if from_square == 63 {
+                        white_ks = false;
+                    }
+                }
+            }
+            if board[to_square] == b'r' {
+                if inverted {
+                    if to_square == 0 {
+                        white_qs = false;
+                    } else if to_square == 7 {
+                        white_ks = false;
+                    }
+                } else {
+                    if to_square == 0 {
+                        black_qs = false;
+                    } else if to_square == 7 {
+                        black_ks = false;
+                    }
+                }
+            }
 
-        let castling_rights;
-        if !(black_ks || black_qs || white_ks || white_qs) {
-            castling_rights = "-".to_string();
-        } else {
-            let mut new_rights = String::new();
-            if white_ks {
-                new_rights.push('K');
-            }
-            if white_qs {
-                new_rights.push('Q');
-            }
-            if black_ks {
-                new_rights.push('k');
-            }
-            if black_qs {
-                new_rights.push('q');
-            }
-            castling_rights = new_rights;
-        }
-
-        // now the ep square
-        let ep_square =
-            if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                format!(
-                    "{}{}",
-                    "abcdefgh".chars().nth(from_square % 8).unwrap(),
-                    from_square / 8
-                )
+            let castling_rights;
+            if !(black_ks || black_qs || white_ks || white_qs) {
+                castling_rights = "-".to_string();
             } else {
-                "-".to_string()
-            };
+                let mut new_rights = String::new();
+                if white_ks {
+                    new_rights.push('K');
+                }
+                if white_qs {
+                    new_rights.push('Q');
+                }
+                if black_ks {
+                    new_rights.push('k');
+                }
+                if black_qs {
+                    new_rights.push('q');
+                }
+                castling_rights = new_rights;
+            }
 
-        // is this move an en passant capture?
-        if board[from_square] == b'P'
-            && board[to_square] == b' '
-            && (to_square as isize - from_square as isize == -9
-                || to_square as isize - from_square as isize == -7)
-        {
-            board[to_square + 8] = b' ';
+            // now the ep square
+            let ep_square =
+                if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
+                    format!(
+                        "{}{}",
+                        "abcdefgh".chars().nth(from_square % 8).unwrap(),
+                        from_square / 8
+                    )
+                } else {
+                    "-".to_string()
+                };
+
+            // is this move an en passant capture?
+            if board[from_square] == b'P'
+                && board[to_square] == b' '
+                && (to_square as isize - from_square as isize == -9
+                    || to_square as isize - from_square as isize == -7)
+            {
+                board[to_square + 8] = b' ';
+            }
+
+            // make the move
+            board[to_square] = board[from_square];
+            board[from_square] = b' ';
+
+            // promotion
+            if board[to_square] == b'P' && to_square < 8 {
+                board[to_square] = b'Q';
+            }
+
+            if board[to_square] == b'K' && to_square - from_square == 2 {
+                // short castling
+                board[to_square - 1] = b'R';
+                board[to_square + 1] = b' ';
+            } else if board[to_square] == b'K' && (to_square - from_square) as isize == -2 {
+                // long castling
+                board[to_square + 1] = b'R';
+                board[to_square - 2] = b' ';
+            }
+
+            (
+                String::from_utf8(board.to_vec()).expect("utf-8"),
+                castling_rights,
+                ep_square,
+            )
         }
-
-        // make the move
-        board[to_square] = board[from_square];
-        board[from_square] = b' ';
-
-        // promotion
-        if board[to_square] == b'P' && to_square < 8 {
-            board[to_square] = b'Q';
-        }
-
-        if board[to_square] == b'K' && to_square - from_square == 2 {
-            // short castling
-            board[to_square - 1] = b'R';
-            board[to_square + 1] = b' ';
-        } else if board[to_square] == b'K' && (to_square - from_square) as isize == -2 {
-            // long castling
-            board[to_square + 1] = b'R';
-            board[to_square - 2] = b' ';
-        }
-
-        (
-            String::from_utf8(board.to_vec()).expect("utf-8"),
-            castling_rights,
-            ep_square,
-        )
-    }
-*/
+    */
 
     /*
     fn dump_info(&mut self, board: &str, castling_rights: &str, ep_col: &str, invert: bool, flip: bool, result: &mut [u8]) -> Result<(), String> {
