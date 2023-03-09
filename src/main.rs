@@ -10,6 +10,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
@@ -30,8 +31,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .version(built_info::PKG_VERSION)
         .author(built_info::PKG_AUTHORS)
         .about(built_info::PKG_DESCRIPTION)
+        .arg_required_else_help(true)
+        .help_expected(true)
+        .infer_long_args(true)
+        .infer_subcommands(true)
         .propagate_version(true)
         .subcommand_required(true)
+        .arg(
+            Arg::new("porcelain")
+                .long("porcelain")
+                .help("Give the output in an easy-to-parse format for scripts")
+                .global(true)
+                .num_args(0..=1)
+                .require_equals(true)
+                .value_name("FORMAT")
+                .value_parser(["auto", "csv"])
+                .default_value("auto")
+                .default_missing_value("csv"),
+        )
         .subcommand(
             Command::new("info")
                 .about("Show brief information about the given file")
@@ -39,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Arg::new("input")
                         .required(true)
                         .help("Path to the chess file")
-                        .num_args(1..2),
+                        .num_args(1),
                 ),
         )
         .subcommand(
@@ -49,28 +66,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Arg::new("input")
                         .required(true)
                         .help("Path to the chess file")
-                        .num_args(1..2),
+                        .num_args(1),
                 )
                 .arg(
                     Arg::new("fen")
                         .short('f')
                         .help("Query the given position in EPD format")
-                        .num_args(1..2),
+                        .num_args(1),
                 )
                 .arg(
                     Arg::new("pgn")
                         .short('p')
                         .help("Query the leaf node of the given PGN line")
-                        .num_args(1..2),
+                        .num_args(1),
                 ),
         )
         .get_matches();
+
+    /* Porcelain */
+    let porcelain = matches.get_one::<String>("porcelain").expect("porcelain");
+    let porcelain = if porcelain == "auto" {
+        unsafe { libc::isatty(1) == 0 }
+    } else {
+        /* csv */
+        true
+    };
 
     match matches.subcommand().unwrap() {
         ("info", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
-            command_info(path)?
+            command_info(porcelain, path)?
         }
         ("find", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
@@ -103,7 +129,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .clone()
             };
 
-            command_find(path, &epd)?
+            command_find(porcelain, path, &epd)?
         }
         _ => unreachable!("Exhausted list of subcommands and subcommand_required prevents `None`"),
     }
@@ -111,7 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn command_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+fn command_info(porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let stat = fs::metadata(path)?;
     if !stat.is_file() {
         return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
@@ -169,7 +195,7 @@ fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
@@ -183,35 +209,75 @@ fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if ext == "bin" {
-        polyglot_find(path, epd)?;
+        polyglot_find(porcelain, path, epd)?;
     } else if ext == "ctg" {
-        ctg_find(path, epd)?;
+        ctg_find(porcelain, path, epd)?;
     }
 
     Ok(())
 }
 
-fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::open(filename)?;
 
     if let Some(moves) = db.lookup_moves(epd)? {
-        println!("*,uci,nag,win,draw,loss,perf");
-        let mut i = 1;
-        for entry in &moves {
-            let mut display = format!("{},{},", i, entry.uci);
-            if let Some(nags) = &entry.nags {
-                display.push_str(nags);
+        if porcelain {
+            println!("*,uci,nag,win,draw,loss,perf");
+            let mut i = 1;
+            for entry in &moves {
+                let mut display = format!("{},{},", i, entry.uci);
+                if let Some(nags) = &entry.nags {
+                    display.push_str(nags);
+                }
+                let perf = if entry.rating2_div == 0 {
+                    0.0
+                } else {
+                    entry.rating2_sum as f64 / entry.rating2_div as f64
+                };
+                println!(
+                    "{},{},{},{},{:.2}",
+                    display, entry.win, entry.draw, entry.loss, perf
+                );
+                i += 1;
             }
-            let perf = if entry.rating2_div == 0 {
-                0.0
-            } else {
-                entry.rating2_sum as f64 / entry.rating2_div as f64
-            };
-            println!(
-                "{},{},{},{},{:.2}",
-                display, entry.win, entry.draw, entry.loss, perf
-            );
-            i += 1;
+        } else {
+            let mut i = 1;
+            let mut tbl = Vec::new();
+            for entry in &moves {
+                let mut tblent = Vec::new();
+                tblent.push(format!("{}", i).cell());
+                tblent.push(entry.uci.to_string().cell());
+                if let Some(nags) = &entry.nags {
+                    tblent.push(nags.cell());
+                } else {
+                    tblent.push("".cell());
+                }
+                tblent.push(format!("{}", entry.win).cell());
+                tblent.push(format!("{}", entry.draw).cell());
+                tblent.push(format!("{}", entry.loss).cell());
+                let perf = if entry.rating2_div == 0 {
+                    0.0
+                } else {
+                    entry.rating2_sum as f64 / entry.rating2_div as f64
+                };
+                tblent.push(format!("{:.2}", perf).cell());
+                tbl.push(tblent);
+                i += 1;
+            }
+            let table = tbl
+                .table()
+                .title(vec![
+                    "*",
+                    "UCI",
+                    "NAG",
+                    "Wins",
+                    "Draws",
+                    "Losses",
+                    "Performance",
+                ])
+                .bold(true);
+
+            print_stdout(table)?;
         }
     }
 
@@ -220,7 +286,11 @@ fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>>
     Ok(())
 }
 
-fn polyglot_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn polyglot_find(
+    porcelain: bool,
+    filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotDatabase::open(filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
