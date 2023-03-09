@@ -36,7 +36,7 @@ const DATA: [u8; 22] = [
     0x0a, 0x69, 0xbd, 0x61, 0x61, 0xc5,
 ];
 
-fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
+pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     let mut num = num;
     for y in 0..8 {
         for x in 0..8 {
@@ -111,8 +111,8 @@ pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
     Ok(board)
 }
 
-pub fn invert_board(board: &mut str) -> String {
-    // SAFETY: Board is fen, ie ascii, ie valid utf-8.
+pub fn invert_board(board: &str) -> String {
+    let mut board = String::from(board);
     let board = unsafe { board.as_bytes_mut() };
 
     // flip the board
@@ -138,7 +138,7 @@ pub fn invert_board(board: &mut str) -> String {
     String::from_utf8(board.to_vec()).expect("utf-8")
 }
 
-fn needs_flipping(board: &str, castling_rights: &str) -> bool {
+pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {
     let board = board.as_bytes();
 
     // never flip if either side can castle
@@ -157,7 +157,7 @@ fn needs_flipping(board: &str, castling_rights: &str) -> bool {
     false
 }
 
-fn flip_board(board: &str, eps: &str) -> (String, String) {
+pub fn flip_board(board: &str, eps: &str) -> (String, String) {
     let mut flipped_board = String::new();
     let mut flipped_eps = String::new();
 
@@ -178,15 +178,16 @@ fn flip_board(board: &str, eps: &str) -> (String, String) {
     (flipped_board, flipped_eps)
 }
 
-struct MoveEnc {
-    encoding: char,
-    piece: char,
-    num: i32,
-    forward: i32,
-    right: i32,
+pub struct MoveEnc {
+    pub encoding: char,
+    pub piece: char,
+    pub num: i32,
+    pub forward: i32,
+    pub right: i32,
 }
 
-static MOVETABLE: [MoveEnc; 166] = [
+pub const MOVETABLE_MAX: usize = 166;
+pub static MOVETABLE: [MoveEnc; MOVETABLE_MAX] = [
     MoveEnc {
         encoding: 0x00 as char,
         piece: 'P',
@@ -642,7 +643,8 @@ static MOVETABLE: [MoveEnc; 166] = [
         forward: 4,
         right: 4,
     },
-    MoveEnc { /* short castling */
+    MoveEnc {
+        /* short castling */
         encoding: 0x6b as char,
         piece: 'K',
         num: 1,
@@ -1293,7 +1295,8 @@ static MOVETABLE: [MoveEnc; 166] = [
         forward: 1,
         right: 1,
     },
-    MoveEnc { /* long castling */
+    MoveEnc {
+        /* long castling */
         encoding: 0xf6 as char,
         piece: 'K',
         num: 1,

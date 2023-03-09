@@ -8,7 +8,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use shakmaty::{File, Position, Piece, Role, Square, Move};
+use shakmaty::{File, Move, Piece, Position, Role, Square};
 
 pub fn square_mirror_rank(s: Square) -> Square {
     Square::try_from(s as u8 ^ 0x38).expect("mirror rank square")

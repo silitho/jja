@@ -12,10 +12,11 @@ use std::path::Path;
 
 use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
-use shakmaty::fen::Epd;
-use shakmaty::{CastlingMode, Chess};
+use shakmaty::fen::{Epd, Fen};
+use shakmaty::{CastlingMode, Chess, EnPassantMode};
 
 use jja::built_info;
+use jja::ctgdatabase::CtgDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     //eprintln!("Jin, Jîyan, Azadî!");
@@ -45,11 +46,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Path to the chess file")
                         .num_args(1..2),
                 )
-                .arg(Arg::new("epd")
-                    .short('e')
-                    .required(true)
-                    .help("Query the given position in EPD format")
-                    .num_args(1..2),
+                .arg(
+                    Arg::new("epd")
+                        .short('e')
+                        .required(true)
+                        .help("Query the given position in EPD format")
+                        .num_args(1..2),
                 ),
         )
         .get_matches();
@@ -64,13 +66,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
 
-            let pos: Chess = matches
+            let epd = matches
                 .get_one::<String>("epd")
                 .expect("EPD")
-                .parse::<Epd>()?
-                .into_position(CastlingMode::Standard)?;
+                .split_whitespace()
+                .take(4)
+                .collect::<Vec<&str>>()
+                .join(" ");
 
-            command_find(&path, &pos)?
+            command_find(&path, &epd)?
         }
         _ => unreachable!("Exhausted list of subcommands and subcommand_required prevents `None`"),
     }
@@ -102,19 +106,15 @@ fn command_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     println!("Size: {} ({} bytes)", format_size(size, DECIMAL), size);
     println!("Type: {}", ext);
 
-    /*
     if ext == "ctg" {
         ctg_info(&path)?
     }
-    */
 
     Ok(())
 }
 
-/*
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgDatabase::new();
-    db.open(filename, true)?;
+    let mut db = CtgDatabase::open(filename)?;
 
     println!("## jja CTG File Information");
     println!(
@@ -126,9 +126,8 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
-*/
 
-fn command_find(path: &Path, position: &Chess) -> Result<(), Box<dyn std::error::Error>> {
+fn command_find(path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
@@ -141,29 +140,17 @@ fn command_find(path: &Path, position: &Chess) -> Result<(), Box<dyn std::error:
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    /*
     if ext == "ctg" {
-        ctg_find(&path, &position)?;
+        ctg_find(&path, &epd)?;
     }
-    */
 
     Ok(())
 }
 
-/*
-fn ctg_find(filename: &str, position: &Chess) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgDatabase::new();
-    db.open(filename, true)?;
-
-    if let Some(entry) = db.ctg_get_entry(&position) {
-        println!("## jja CTG Entry");
-        println!("Number of moves: {}", entry.num_moves);
-    }
-    let sig = db.position_to_ctg_signature(&position);
-    println!("ctg_sig: {:?}", sig);
+fn ctg_find(filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = CtgDatabase::open(filename)?;
 
     db.close()?;
 
     Ok(())
 }
-*/
