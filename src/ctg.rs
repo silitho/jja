@@ -46,16 +46,16 @@ pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     Err(Error::from(ErrorKind::InvalidInput))
 }
 
-pub fn gen_hash(ptr: &[i8], len: usize) -> u32 {
-    let mut hash: u32 = 0;
+pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
+    let mut hash: i32 = 0;
     let mut tmp: i16 = 0;
 
     for i in 0..len {
         let ch: i16 = ptr[i] as i16;
         tmp += (((0x0f - (ch & 0x0f)) << 2) + 1) as i16;
-        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize]);
+        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
         tmp += (((0xf0 - (ch & 0xf0)) >> 2) + 1) as i16;
-        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize]);
+        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
     }
 
     hash
@@ -108,30 +108,27 @@ pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
 }
 
 pub fn invert_board(board: &str) -> String {
-    let mut board = String::from(board);
-    let board = unsafe { board.as_bytes_mut() };
+    let mut chars: Vec<char> = board.chars().collect();
 
     // flip the board
     for y in 0..4 {
         for x in 0..8 {
-            let tmp = board[y * 8 + x];
-            board[y * 8 + x] = board[(7 - y) * 8 + x];
-            board[(7 - y) * 8 + x] = tmp;
+            let tmp = chars[y * 8 + x];
+            chars[y * 8 + x] = chars[(7 - y) * 8 + x];
+            chars[(7 - y) * 8 + x] = tmp;
         }
     }
 
     // invert the colors
-    for y in 0..8 {
-        for x in 0..8 {
-            if board[y * 8 + x].is_ascii_uppercase() {
-                board[y * 8 + x] = board[y * 8 + x].to_ascii_lowercase();
-            } else {
-                board[y * 8 + x] = board[y * 8 + x].to_ascii_uppercase();
-            }
+    for c in &mut chars {
+        if c.is_ascii_uppercase() {
+            *c = c.to_ascii_lowercase();
+        } else {
+            *c = c.to_ascii_uppercase();
         }
     }
 
-    String::from_utf8(board.to_vec()).expect("utf-8")
+    chars.iter().collect()
 }
 
 pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {

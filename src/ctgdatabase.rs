@@ -169,7 +169,7 @@ impl CtgDatabase {
 
         let mut mask = 1;
         while key <= self.page_bounds.high as u32 {
-            key = (hash & mask) + mask;
+            key = ((hash as u32) & mask) + mask;
             if key >= self.page_bounds.low as u32 {
                 if self.search_position(key, result)? {
                     return Ok(true);
@@ -549,7 +549,7 @@ impl CtgDatabase {
         // always from white's position
         if turn == "b" {
             invert = true;
-            invert_board(&mut board);
+            board = invert_board(&board);
         }
 
         // and the white king is always in the right half
