@@ -382,6 +382,7 @@ impl CtgDatabase {
         }
     }
 
+    /*
     fn execute_move(
         &mut self,
         board: &str,
@@ -507,6 +508,7 @@ impl CtgDatabase {
             ep_square,
         )
     }
+*/
 
     /*
     fn dump_info(&mut self, board: &str, castling_rights: &str, ep_col: &str, invert: bool, flip: bool, result: &mut [u8]) -> Result<(), String> {

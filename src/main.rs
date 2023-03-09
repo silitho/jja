@@ -12,8 +12,6 @@ use std::path::Path;
 
 use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::{CastlingMode, Chess, EnPassantMode};
 
 use jja::built_info;
 use jja::ctgdatabase::CtgDatabase;

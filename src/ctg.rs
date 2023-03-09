@@ -11,8 +11,6 @@
 
 use std::io::{Error, ErrorKind};
 
-const FEN_MAX: usize = 128;
-
 #[derive(Debug)]
 pub struct PageBounds {
     pub pad: i32,
