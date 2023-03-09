@@ -9,6 +9,8 @@
 pub mod chess;
 pub mod ctg;
 pub mod ctgdatabase;
+pub mod polyglot;
+pub mod polyglotdatabase;
 
 pub mod built_info {
     // The file has been placed there by the build script.
