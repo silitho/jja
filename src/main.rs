@@ -10,9 +10,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use shakmaty::{Chess, CastlingMode};
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
+use shakmaty::{CastlingMode, Chess};
 
 use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
