@@ -509,26 +509,6 @@ impl CtgDatabase {
         )
     }
 
-    /*
-    fn dump_info(&mut self, board: &str, castling_rights: &str, ep_col: &str, invert: bool, flip: bool, result: &mut [u8]) -> Result<(), String> {
-        let book_moves = result[0] >> 1;
-        let mut ret = Ok(());
-
-        //output_stats(result, !invert);
-
-        for i in 0..book_moves {
-            if let Some(error) = self.dump_move(board, castling_rights, ep_col, invert, flip, result[i as usize * 2 + 1], result[i as usize * 2 + 2]) {
-                ret = Err(error);
-                if i == 0 {
-                    break;
-                }
-            }
-        }
-
-        ret
-    }
-    */
-
     pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
         let mut board = decode_fen_board(epd)?;
