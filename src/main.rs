@@ -430,7 +430,10 @@ fn polyglot_find(
                 }
                 i += 1;
             }
-            let table = tbl.table().title(vec!["*", "UCI", "Weight", "Learn"]).bold(true);
+            let table = tbl
+                .table()
+                .title(vec!["*", "UCI", "Weight", "Learn"])
+                .bold(true);
 
             print_stdout(table)?;
         }
