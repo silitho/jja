@@ -29,6 +29,7 @@ use jja::polyglot::{
     POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotdatabase::PolyGlotDatabase;
+use jja::reexec::jja_exec;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let matches = Command::new(built_info::PKG_NAME)
@@ -643,8 +644,8 @@ fn polyglot_edit(
         );
 
         progress_bar::finalize_progress_bar();
-        db.close()?;
-        return Ok(());
+        jja_exec(&["find", "--fen", &format!("{}", epd), "--input", output_filename]);
+        return Err(Box::new(io::Error::last_os_error()));
     }
 
     db.close()?;

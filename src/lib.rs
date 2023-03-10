@@ -15,6 +15,7 @@ pub mod ctgdatabase;
 pub mod editor;
 pub mod polyglot;
 pub mod polyglotdatabase;
+pub mod reexec;
 
 pub mod built_info {
     // The file has been placed there by the build script.
