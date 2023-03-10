@@ -6,20 +6,89 @@
 // Based in part upon PolyGlot 1.4 which is:
 //     Copyright 2004-2006 Fabien Letouzey.
 //     Licensed under the GNU General Public License, version 2.
+// Based in part upon pg_utils-0.2 which is:
+//     Copyright 2008 Michel Van den Bergh <michel.vandenbergh@uhasselt.be>.
+//     All rights reserved.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use shakmaty::{Color, File, Move, Piece, Position, Rank, Role, Square};
+use std::io::{self, Read, Write};
+
+use shakmaty::uci::Uci;
+use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 pub const BOOK_ENTRY_SIZE: usize = 16;
 
-#[derive(Default)]
+#[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
 pub struct BookEntry {
     pub key: u64,
-    pub mv: u16,
+    pub mov: u16,
     pub weight: u16,
     pub learn: u32,
+}
+
+pub fn format_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
+    let mut ret = String::new();
+
+    ret.push_str("*,uci,weight\n");
+    let mut i = 1;
+    for entry in &entries {
+        if let Some(mv) = to_move(position, entry.mov) {
+            let uci = Uci::from_standard(&mv);
+            let weight = entry.weight;
+            ret.push_str(&format!("{},{},{}\n", i, uci, weight));
+        }
+        i += 1;
+    }
+
+    ret
+}
+
+pub fn entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
+    int_to_file(&mut f, 8, entry.key)?;
+    int_to_file(&mut f, 2, entry.mov as u64)?;
+    int_to_file(&mut f, 2, entry.weight as u64)?;
+    int_to_file(&mut f, 4, entry.learn as u64)?;
+    Ok(())
+}
+
+pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
+    let key = int_from_file(&mut f, 8)?;
+    let mov = int_from_file(&mut f, 2)? as u16;
+    let weight = int_from_file(&mut f, 2)? as u16;
+    let learn = int_from_file(&mut f, 4)? as u32;
+    Ok(BookEntry {
+        key,
+        mov,
+        weight,
+        learn,
+    })
+}
+
+pub fn from_uci(uci: Uci) -> u16 {
+    match uci {
+        Uci::Null => 0,
+        Uci::Normal {
+            from,
+            to,
+            promotion,
+        } => {
+            let ff = from.file() as u16;
+            let fr = from.rank() as u16;
+            let tf = to.file() as u16;
+            let tr = to.rank() as u16;
+            let p = match promotion {
+                Some(Role::Knight) => 1,
+                Some(Role::Bishop) => 2,
+                Some(Role::Rook) => 3,
+                Some(Role::Queen) => 4,
+                _ => 0,
+            };
+            (p << 12) + (fr << 9) + (ff << 6) + (tr << 3) + tf
+        }
+        _ => unreachable!(), /* No put moves */
+    }
 }
 
 pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
@@ -128,12 +197,31 @@ pub fn piece_index(piece: Piece) -> u8 {
     }
 }
 
+fn int_to_file<W: Write>(mut f: W, l: usize, r: u64) -> io::Result<()> {
+    for i in 0..l {
+        let c = ((r >> (8 * (l - i - 1))) & 0xff) as u8;
+        f.write_all(&[c])?;
+    }
+    Ok(())
+}
+
+fn int_from_file<R: Read>(mut f: R, l: usize) -> io::Result<u64> {
+    let mut r: u64 = 0;
+    let mut buf = [0; 1];
+    for _i in 0..l {
+        f.read_exact(&mut buf)?;
+        let c = buf[0];
+        r = (r << 8) + u64::from(c);
+    }
+    Ok(r)
+}
+
+// Polyglot zobrist hash keys.
 pub const PIECE_OFFSET: usize = 0;
 pub const CASTLE_OFFSET: usize = 768;
 pub const EP_OFFSET: usize = 772;
 pub const TURN_OFFSET: usize = 780;
 
-// Polyglot zobrist hash keys.
 pub const BOOK_RANDOM: [u64; 781] = [
     0x9D39247E33776D41,
     0x2AF7398005AAA5C7,

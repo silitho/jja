@@ -18,7 +18,7 @@ use crate::polyglot::*;
 
 pub struct PolyGlotDatabase {
     pub num_entries: usize,
-    book: File,
+    pub book: File,
 }
 
 impl PolyGlotDatabase {
@@ -105,13 +105,13 @@ impl PolyGlotDatabase {
             std::slice::from_raw_parts_mut(enptr as *mut BookEntry as *mut u8, 16)
         })?;
         entry.key = entry.key.to_be();
-        entry.mv = entry.mv.to_be();
+        entry.mov = entry.mov.to_be();
         entry.weight = entry.weight.to_be();
         entry.learn = entry.learn.to_be();
         Ok(entry)
     }
 
-    fn book_hash(&self, position: &dyn Position) -> u64 {
+    pub fn book_hash(&self, position: &dyn Position) -> u64 {
         let mut hash = 0;
 
         for sq in 0..64 {

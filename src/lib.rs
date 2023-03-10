@@ -9,6 +9,7 @@
 pub mod chess;
 pub mod ctg;
 pub mod ctgdatabase;
+pub mod editor;
 pub mod polyglot;
 pub mod polyglotdatabase;
 

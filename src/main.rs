@@ -8,9 +8,11 @@
 
 use std::fs;
 use std::io;
+use std::io::Seek;
 use std::path::Path;
+use std::str;
 
-use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
+use cli_table::{print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
@@ -21,16 +23,19 @@ use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
 use jja::ctgdatabase::CtgDatabase;
-use jja::polyglot::to_move;
+use jja::editor::edit_tempfile;
+use jja::polyglot::{entry_from_file, entry_to_file, format_entries, from_uci, to_move, BookEntry};
 use jja::polyglotdatabase::PolyGlotDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
         .author(built_info::PKG_AUTHORS)
-        .about(format!("{}: {}",
-                built_info::PKG_NAME,
-                built_info::PKG_DESCRIPTION))
+        .about(format!(
+            "{}: {}",
+            built_info::PKG_NAME,
+            built_info::PKG_DESCRIPTION
+        ))
         .arg_required_else_help(true)
         .help_expected(true)
         .infer_long_args(true)
@@ -60,23 +65,59 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ),
         )
         .subcommand(
+            Command::new("edit")
+                .about("Edit the given chess file")
+                .arg(
+                    Arg::new("edit-input")
+                        .short('i')
+                        .long("input")
+                        .required(true)
+                        .help("Path to the input chess file"),
+                )
+                .arg(
+                    Arg::new("edit-output")
+                        .short('o')
+                        .long("output")
+                        .required(true)
+                        .help("Path to the output chess file"),
+                )
+                .arg(
+                    Arg::new("edit-fen")
+                        .short('f')
+                        .long("fen")
+                        .help("Query the given position in EPD format")
+                        .num_args(1),
+                )
+                .arg(
+                    Arg::new("edit-pgn")
+                        .short('p')
+                        .long("pgn")
+                        .help("Query the leaf node of the given PGN line")
+                        .num_args(1),
+                ),
+        )
+        .subcommand(
             Command::new("find")
                 .about("Query the given file")
                 .arg(
-                    Arg::new("input")
+                    Arg::new("find-input")
+                        .short('i')
+                        .long("input")
                         .required(true)
                         .help("Path to the chess file")
                         .num_args(1),
                 )
                 .arg(
-                    Arg::new("fen")
+                    Arg::new("find-fen")
                         .short('f')
+                        .long("fen")
                         .help("Query the given position in EPD format")
                         .num_args(1),
                 )
                 .arg(
-                    Arg::new("pgn")
+                    Arg::new("find-pgn")
                         .short('p')
+                        .long("pgn")
                         .help("Query the leaf node of the given PGN line")
                         .num_args(1),
                 ),
@@ -92,44 +133,71 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         true
     };
 
+    /* Epd */
+    let mut epd: Option<String> = None;
+    let (subcommand, submatches) = matches.subcommand().unwrap();
+
+    if subcommand == "edit" || subcommand == "find" {
+        let fen_id;
+        let pgn_id;
+        if subcommand == "edit" {
+            fen_id = "edit-fen";
+            pgn_id = "edit-pgn";
+        } else {
+            /* find */
+            fen_id = "find-fen";
+            pgn_id = "find-pgn";
+        }
+
+        let has_fen = submatches.contains_id(fen_id);
+        let has_pgn = submatches.contains_id(pgn_id);
+
+        if !has_fen && !has_pgn {
+            eprintln!("At least one of --fen or --pgn must be given.");
+            std::process::exit(1);
+        }
+
+        epd = Some(if has_fen {
+            submatches
+                .get_one::<String>(fen_id)
+                .expect("missing FEN")
+                .split_whitespace()
+                .take(4)
+                .collect::<Vec<&str>>()
+                .join(" ")
+        } else {
+            /* has_pgn */
+            let pgn = submatches.get_one::<String>(pgn_id).expect("missing PGN");
+            let pgn = parse_pgn_to_rust_struct(pgn);
+            pgn.moves
+                .last()
+                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                .epd_after
+                .clone()
+        });
+    }
+
     match matches.subcommand().unwrap() {
         ("info", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
             command_info(porcelain, path)?
         }
+        ("edit", matches) => {
+            let file = matches.get_one::<String>("edit-input").expect("input file");
+            let input = Path::new(file);
+            let file = matches
+                .get_one::<String>("edit-output")
+                .expect("output file");
+            let output = Path::new(file);
+
+            command_edit(porcelain, input, output, &epd.unwrap())?
+        }
         ("find", matches) => {
-            let file = matches.get_one::<String>("input").expect("input file");
+            let file = matches.get_one::<String>("find-input").expect("input file");
             let path = Path::new(file);
 
-            let has_fen = matches.contains_id("fen");
-            let has_pgn = matches.contains_id("pgn");
-
-            if !has_fen && !has_pgn {
-                eprintln!("At least one of --fen or --pgn must be given.");
-                std::process::exit(1);
-            }
-
-            let epd = if has_fen {
-                matches
-                    .get_one::<String>("fen")
-                    .expect("missing FEN")
-                    .split_whitespace()
-                    .take(4)
-                    .collect::<Vec<&str>>()
-                    .join(" ")
-            } else {
-                /* has_pgn */
-                let pgn = matches.get_one::<String>("pgn").expect("missing PGN");
-                let pgn = parse_pgn_to_rust_struct(pgn);
-                pgn.moves
-                    .last()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
-                    .epd_after
-                    .clone()
-            };
-
-            command_find(porcelain, path, &epd)?
+            command_find(porcelain, path, &epd.unwrap())?
         }
         _ => unreachable!("Exhausted list of subcommands and subcommand_required prevents `None`"),
     }
@@ -137,7 +205,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn command_info(porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let stat = fs::metadata(path)?;
     if !stat.is_file() {
         return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
@@ -195,6 +263,45 @@ fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn command_edit(
+    porcelain: bool,
+    input: &Path,
+    output: &Path,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    /* No filetype detection, we rely on file extension,
+     * we also do not handle invalid UTF-8 in file extensions.
+     */
+    let input_ext = input
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let input_path = input
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let output_ext = output
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let output_path = output
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    if input_ext != output_ext {
+        eprintln!("Input and output formats must be the same to edit");
+        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+    }
+
+    if input_ext == "bin" {
+        return polyglot_edit(porcelain, input_path, output_path, epd);
+    }
+
+    eprintln!("Unsupported chess file extension `{}'.", input_ext);
+    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+}
+
 fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -209,12 +316,13 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if ext == "bin" {
-        polyglot_find(porcelain, path, epd)?;
+        return polyglot_find(porcelain, path, epd);
     } else if ext == "ctg" {
-        ctg_find(porcelain, path, epd)?;
+        return ctg_find(porcelain, path, epd);
     }
 
-    Ok(())
+    eprintln!("Unsupported chess file extension `{}'.", ext);
+    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
 fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -279,11 +387,15 @@ fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
             print_stdout(table)?;
         }
+
+        db.close()?;
+        return Ok(());
     }
 
     db.close()?;
 
-    Ok(())
+    eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
 fn polyglot_find(
@@ -293,25 +405,16 @@ fn polyglot_find(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotDatabase::open(filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(entries) = db.lookup_moves(&pos)? {
         if porcelain {
-            println!("*,uci,weight");
-            let mut i = 1;
-            for entry in &entries {
-                if let Some(mv) = to_move(&pos, entry.mv) {
-                    let uci = Uci::from_standard(&mv);
-                    let weight = entry.weight;
-                    println!("{},{},{}", i, uci, weight);
-                }
-                i += 1;
-            }
+            println!("{}", format_entries(&pos, entries));
         } else {
             let mut tbl = Vec::new();
             let mut i = 1;
             for entry in &entries {
-                if let Some(mv) = to_move(&pos, entry.mv) {
+                if let Some(mv) = to_move(&pos, entry.mov) {
                     let uci = Uci::from_standard(&mv);
                     let weight = entry.weight;
                     let mut tblent = Vec::new();
@@ -322,18 +425,153 @@ fn polyglot_find(
                 }
                 i += 1;
             }
-            let table = tbl
-                .table()
-                .title(vec![
-                    "*",
-                    "UCI",
-                    "Weight",
-                ])
-                .bold(true);
+            let table = tbl.table().title(vec!["*", "UCI", "Weight"]).bold(true);
 
             print_stdout(table)?;
         }
+
+        db.close()?;
+        return Ok(());
     }
 
-    Ok(())
+    db.close()?;
+
+    eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
+}
+
+fn polyglot_edit(
+    _porcelain: bool,
+    input_filename: &str,
+    output_filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = PolyGlotDatabase::open(input_filename)?;
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let key = db.book_hash(&pos);
+
+    if let Some(entries) = db.lookup_moves(&pos)? {
+        /* Input */
+        let contents = format_entries(&pos, entries);
+        let contents = edit_tempfile(Some(contents))?;
+
+        let mut reader = csv::ReaderBuilder::new()
+            .has_headers(true)
+            .delimiter(b',')
+            .comment(Some(b'#'))
+            .double_quote(false)
+            .escape(Some(b'\\'))
+            .flexible(false)
+            .from_reader(contents.as_bytes());
+
+        let mut entries_edit = Vec::new();
+        for record in reader.records() {
+            let record = record?;
+            entries_edit.push(BookEntry {
+                key,
+                learn: 0,
+                mov: from_uci(Uci::from_ascii(
+                    record
+                        .get(1)
+                        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                        .as_bytes(),
+                )?),
+                weight: str::parse::<u16>(
+                    record
+                        .get(2)
+                        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+                )?,
+            });
+        }
+
+        /* Output */
+        let output_file = fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?;
+
+        progress_bar::init_progress_bar(db.num_entries);
+
+        let mut entry: BookEntry;
+        loop {
+            entry = match entry_from_file(&db.book) {
+                Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                    break;
+                }
+                Err(err) => {
+                    return Err(Box::new(err));
+                }
+                Ok(entry) => entry,
+            };
+
+            if key != entry.key {
+                progress_bar::inc_progress_bar();
+                entry_to_file(&output_file, &entry)?;
+            } else {
+                break;
+            }
+        }
+
+        let mut edit_saved: bool = false;
+        db.book.rewind()?;
+        loop {
+            entry = match entry_from_file(&db.book) {
+                Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                    break;
+                }
+                Err(err) => {
+                    return Err(Box::new(err));
+                }
+                Ok(entry) => entry,
+            };
+
+            if entry.key == key {
+                if !edit_saved {
+                    // rescaling
+                    let mut max_weight = 0;
+                    for entry in entries_edit.iter() {
+                        if entry.weight > max_weight {
+                            max_weight = entry.weight;
+                        }
+                    }
+                    // theoretically we prefer 0xffff but we stay on the safe side
+                    let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+                    /* Enter the edited entries */
+                    for entry in entries_edit.iter_mut() {
+                        entry.weight = (scale * entry.weight as f64) as u16;
+                        entry_to_file(&output_file, entry)?;
+                        progress_bar::inc_progress_bar();
+                    }
+                    edit_saved = true;
+                    progress_bar::print_progress_bar_info(
+                        "Success",
+                        &format!(
+                            "saving {} moves for the edited position.",
+                            entries_edit.len()
+                        ),
+                        progress_bar::Color::Green,
+                        progress_bar::Style::Bold,
+                    );
+                }
+                continue;
+            }
+
+            if entry.key != key {
+                /* Skip the old entries */
+                entry_to_file(&output_file, &entry)?;
+                progress_bar::inc_progress_bar();
+            }
+        }
+
+        progress_bar::finalize_progress_bar();
+        db.close()?;
+        return Ok(());
+    }
+
+    db.close()?;
+
+    eprintln!("Position `{}' not found in file `{}'.", epd, input_filename);
+    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
