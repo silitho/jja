@@ -29,6 +29,7 @@ use jja::polyglot::{
     POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotdatabase::PolyGlotDatabase;
+use jja::quote::print_quote;
 use jja::reexec::jja_exec;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -126,6 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(1),
                 ),
         )
+        .subcommand(Command::new("quote").about("Print a chess quote"))
         .get_matches();
 
     /* Porcelain */
@@ -182,6 +184,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     match matches.subcommand().unwrap() {
+        ("quote", _) => {
+            print_quote();
+            return Ok(());
+        }
         ("info", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
