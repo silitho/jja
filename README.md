@@ -20,3 +20,23 @@ dreams. I also honor the memory of Mahsa Amini, whose tragic death reminds us
 of the urgent need to fight for women's freedom and safety.
 
 More on Wikipedia, https://en.wikipedia.org/wiki/Woman,_Life,_Freedom
+
+# Formats
+
+jja can read and edit PolyGlot opening book files.
+jja can read CTG opening book files.
+
+# Usage
+
+Use `jja info` to get brief information about the chess file.
+Use `jja find` to search for a position in a chess file.
+Use `jja edit` to edit PolyGlot opening book files.
+
+jja determines the type of the file using its file extension.
+Files with the extension `.bin` are considered PolyGlot books.
+Files with the extension `.ctg` are considered CTG books.
+
+By defalt if the standard output is a TTY, `jja` will display
+information using fancy tables. Use `--porcelain` command line
+option to get the output in CSV (comma-separated values) format
+instead.
