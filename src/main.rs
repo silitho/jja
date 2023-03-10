@@ -459,197 +459,193 @@ fn polyglot_edit(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let key = db.book_hash(&pos);
+    let entries = match db.lookup_moves(&pos)? {
+        None => Vec::new(),
+        Some(entries) => entries
+    };
 
-    if let Some(entries) = db.lookup_moves(&pos)? {
-        /* Input */
-        let contents = format!(
-            "{}\n{}\n\n{}\n{}",
-            "# jja: polyglot edit screen",
-            "# vim: set ft=conf :",
-            format_entries(&pos, entries),
-            *POLYGLOT_EDIT_COMMENT
-        );
-        let contents = edit_tempfile(Some(contents))?;
+    /* Input */
+    let contents = format!(
+        "{}\n{}\n\n{}\n{}",
+        "# jja: polyglot edit screen",
+        "# vim: set ft=conf :",
+        format_entries(&pos, entries),
+        *POLYGLOT_EDIT_COMMENT
+    );
+    let contents = edit_tempfile(Some(contents))?;
 
-        progress_bar::init_progress_bar(db.num_entries);
+    progress_bar::init_progress_bar(db.num_entries);
 
-        let mut reader = csv::ReaderBuilder::new()
-            .has_headers(true)
-            .delimiter(b',')
-            .comment(Some(b'#'))
-            .double_quote(false)
-            .escape(Some(b'\\'))
-            .flexible(false)
-            .from_reader(contents.as_bytes());
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(true)
+        .delimiter(b',')
+        .comment(Some(b'#'))
+        .double_quote(false)
+        .escape(Some(b'\\'))
+        .flexible(false)
+        .from_reader(contents.as_bytes());
 
-        progress_bar::print_progress_bar_info(
-            "Parsing",
-            "user submitted CSV file",
-            progress_bar::Color::Yellow,
-            progress_bar::Style::Bold,
-        );
+    progress_bar::print_progress_bar_info(
+        "Parsing",
+        "user submitted CSV file",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
 
-        let mut entries_edit = Vec::new();
-        for record in reader.records() {
-            let record = record?;
-            entries_edit.push(BookEntry {
-                key,
-                mov: from_uci(Uci::from_ascii(
-                    record
-                        .get(1)
-                        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
-                        .as_bytes(),
-                )?),
-                weight: str::parse::<u16>(
-                    record
-                        .get(2)
-                        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-                )?,
-                learn: str::parse::<u32>(
-                    record
-                        .get(3)
-                        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-                )?,
-            });
-        }
-
-        progress_bar::print_progress_bar_info(
-            "Success",
-            "parsing user submitted CSV file.",
-            progress_bar::Color::Green,
-            progress_bar::Style::Bold,
-        );
-
-        progress_bar::print_progress_bar_info(
-            "Creating",
-            "output PolyGlot opening book.",
-            progress_bar::Color::Yellow,
-            progress_bar::Style::Bold,
-        );
-
-        /* Output */
-        let output_file = fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(output_filename)?;
-
-        progress_bar::print_progress_bar_info(
-            "Success",
-            "creating output PolyGlot opening book.",
-            progress_bar::Color::Green,
-            progress_bar::Style::Bold,
-        );
-
-        progress_bar::print_progress_bar_info(
-            "Copying",
-            &format!(
-                "{} entries from input book to the output book.",
-                db.num_entries
-            ),
-            progress_bar::Color::Yellow,
-            progress_bar::Style::Bold,
-        );
-
-        let mut entry: BookEntry;
-        db.book.rewind()?;
-        loop {
-            entry = match entry_from_file(&db.book) {
-                Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                    break;
-                }
-                Err(err) => {
-                    return Err(Box::new(err));
-                }
-                Ok(entry) => entry,
-            };
-
-            if key != entry.key {
-                progress_bar::inc_progress_bar();
-                entry_to_file(&output_file, &entry)?;
-            } else {
-                break;
-            }
-        }
-
-        let mut edit_saved: bool = false;
-        loop {
-            entry = match entry_from_file(&db.book) {
-                Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                    break;
-                }
-                Err(err) => {
-                    return Err(Box::new(err));
-                }
-                Ok(entry) => entry,
-            };
-
-            if entry.key == key {
-                if !edit_saved {
-                    progress_bar::print_progress_bar_info(
-                        "Saving",
-                        "user submitted edits to the output file.",
-                        progress_bar::Color::Yellow,
-                        progress_bar::Style::Bold,
-                    );
-
-                    progress_bar::print_progress_bar_info(
-                        "Rescaling",
-                        "user submitted move weights.",
-                        progress_bar::Color::Yellow,
-                        progress_bar::Style::Bold,
-                    );
-
-                    // rescaling
-                    let mut max_weight = 0;
-                    for entry in entries_edit.iter() {
-                        if entry.weight > max_weight {
-                            max_weight = entry.weight;
-                        }
-                    }
-                    // theoretically we prefer 0xffff but we stay on the safe side
-                    let scale: f64 = 0xfff0 as f64 / max_weight as f64;
-
-                    /* Enter the edited entries */
-                    for entry in entries_edit.iter_mut() {
-                        entry.weight = (scale * entry.weight as f64) as u16;
-                        entry_to_file(&output_file, entry)?;
-                        progress_bar::inc_progress_bar();
-                    }
-                    edit_saved = true;
-                    progress_bar::print_progress_bar_info(
-                        "Success",
-                        &format!(
-                            "saving {} moves submitted by the user to the output file.",
-                            entries_edit.len()
-                        ),
-                        progress_bar::Color::Green,
-                        progress_bar::Style::Bold,
-                    );
-                }
-                continue;
-            }
-
-            if entry.key != key {
-                /* Skip the old entries */
-                entry_to_file(&output_file, &entry)?;
-                progress_bar::inc_progress_bar();
-            }
-        }
-
-        progress_bar::print_progress_bar_info(
-            "Success",
-            "copying entries from the input book to the output book.",
-            progress_bar::Color::Green,
-            progress_bar::Style::Bold,
-        );
-
-        progress_bar::finalize_progress_bar();
-        jja_exec(&["find", "--fen", &format!("{}", epd), "--input", output_filename]);
-        return Err(Box::new(io::Error::last_os_error()));
+    let mut entries_edit = Vec::new();
+    for record in reader.records() {
+        let record = record?;
+        entries_edit.push(BookEntry {
+            key,
+            mov: from_uci(Uci::from_ascii(
+                record
+                    .get(1)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                    .as_bytes(),
+            )?),
+            weight: str::parse::<u16>(
+                record
+                    .get(2)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            learn: str::parse::<u32>(
+                record
+                    .get(3)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+        });
     }
 
-    db.close()?;
+    progress_bar::print_progress_bar_info(
+        "Success",
+        &format!("parsing user submitted CSV file with {} entries.", entries_edit.len()),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
 
-    eprintln!("Position `{}' not found in file `{}'.", epd, input_filename);
-    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
+    progress_bar::print_progress_bar_info(
+        "Creating",
+        "output PolyGlot opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+
+    /* Output */
+    let output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)?;
+
+    progress_bar::print_progress_bar_info(
+        "Success",
+        "creating output PolyGlot opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
+
+    progress_bar::print_progress_bar_info(
+        "Copying",
+        &format!(
+            "{} entries from input book to the output book.",
+            db.num_entries
+        ),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+
+    let mut entry: BookEntry;
+    db.book.rewind()?;
+    loop {
+        entry = match entry_from_file(&db.book) {
+            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                break;
+            }
+            Err(err) => {
+                return Err(Box::new(err));
+            }
+            Ok(entry) => entry,
+        };
+
+        if key != entry.key {
+            progress_bar::inc_progress_bar();
+            entry_to_file(&output_file, &entry)?;
+        } else {
+            break;
+        }
+    }
+
+    let mut edit_saved = false;
+    loop {
+        entry = match entry_from_file(&db.book) {
+            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                break;
+            }
+            Err(err) => {
+                return Err(Box::new(err));
+            }
+            Ok(entry) => entry,
+        };
+
+        if entry.key == key {
+            if !edit_saved {
+                progress_bar::print_progress_bar_info(
+                    "Saving",
+                    "user submitted edits to the output file.",
+                    progress_bar::Color::Yellow,
+                    progress_bar::Style::Bold,
+                );
+
+                progress_bar::print_progress_bar_info(
+                    "Rescaling",
+                    "user submitted move weights.",
+                    progress_bar::Color::Yellow,
+                    progress_bar::Style::Bold,
+                );
+
+                // rescaling
+                let mut max_weight = 0;
+                for entry in entries_edit.iter() {
+                    if entry.weight > max_weight {
+                        max_weight = entry.weight;
+                    }
+                }
+                // theoretically we prefer 0xffff but we stay on the safe side
+                let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+                /* Enter the edited entries */
+                for entry in entries_edit.iter_mut() {
+                    entry.weight = (scale * entry.weight as f64) as u16;
+                    entry_to_file(&output_file, entry)?;
+                    progress_bar::inc_progress_bar();
+                }
+                progress_bar::print_progress_bar_info(
+                    "Success",
+                    &format!(
+                        "saving {} moves submitted by the user to the output file.",
+                        entries_edit.len()
+                    ),
+                    progress_bar::Color::Green,
+                    progress_bar::Style::Bold,
+                );
+            }
+            edit_saved = true;
+
+            /* Skip the old entries */
+            continue;
+        }
+
+        entry_to_file(&output_file, &entry)?;
+        progress_bar::inc_progress_bar();
+    }
+
+    progress_bar::print_progress_bar_info(
+        "Success",
+        "copying entries from the input book to the output book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
+
+    progress_bar::finalize_progress_bar();
+    jja_exec(&["find", "--fen", &format!("{}", epd), "--input", output_filename]);
+    return Err(Box::new(io::Error::last_os_error()));
 }
