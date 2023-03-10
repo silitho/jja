@@ -420,15 +420,17 @@ fn polyglot_find(
                 if let Some(mv) = to_move(&pos, entry.mov) {
                     let uci = Uci::from_standard(&mv);
                     let weight = entry.weight;
+                    let learn = entry.learn;
                     let mut tblent = Vec::new();
                     tblent.push(format!("{}", i).cell());
                     tblent.push(format!("{}", uci).cell());
                     tblent.push(format!("{}", weight).cell());
+                    tblent.push(format!("{}", learn).cell());
                     tbl.push(tblent);
                 }
                 i += 1;
             }
-            let table = tbl.table().title(vec!["*", "UCI", "Weight"]).bold(true);
+            let table = tbl.table().title(vec!["*", "UCI", "Weight", "Learn"]).bold(true);
 
             print_stdout(table)?;
         }
@@ -456,9 +458,13 @@ fn polyglot_edit(
 
     if let Some(entries) = db.lookup_moves(&pos)? {
         /* Input */
-        let contents = format!("{}{}",
-            POLYGLOT_EDIT_COMMENT,
-            format_entries(&pos, entries));
+        let contents = format!(
+            "{}\n{}\n\n{}\n{}",
+            "# jja: polyglot edit screen",
+            "# vim: set ft=conf :",
+            format_entries(&pos, entries),
+            *POLYGLOT_EDIT_COMMENT
+        );
         let contents = edit_tempfile(Some(contents))?;
 
         progress_bar::init_progress_bar(db.num_entries);
@@ -475,7 +481,7 @@ fn polyglot_edit(
         progress_bar::print_progress_bar_info(
             "Parsing",
             "user submitted CSV file",
-            progress_bar::Color::Green,
+            progress_bar::Color::Yellow,
             progress_bar::Style::Bold,
         );
 
@@ -484,7 +490,6 @@ fn polyglot_edit(
             let record = record?;
             entries_edit.push(BookEntry {
                 key,
-                learn: 0,
                 mov: from_uci(Uci::from_ascii(
                     record
                         .get(1)
@@ -494,6 +499,11 @@ fn polyglot_edit(
                 weight: str::parse::<u16>(
                     record
                         .get(2)
+                        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+                )?,
+                learn: str::parse::<u32>(
+                    record
+                        .get(3)
                         .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
                 )?,
             });
@@ -509,7 +519,7 @@ fn polyglot_edit(
         progress_bar::print_progress_bar_info(
             "Creating",
             "output PolyGlot opening book.",
-            progress_bar::Color::Green,
+            progress_bar::Color::Yellow,
             progress_bar::Style::Bold,
         );
 
@@ -528,13 +538,16 @@ fn polyglot_edit(
 
         progress_bar::print_progress_bar_info(
             "Copying",
-            &format!("{} entries from input book to the output book.",
-                db.num_entries),
-            progress_bar::Color::Green,
+            &format!(
+                "{} entries from input book to the output book.",
+                db.num_entries
+            ),
+            progress_bar::Color::Yellow,
             progress_bar::Style::Bold,
         );
 
         let mut entry: BookEntry;
+        db.book.rewind()?;
         loop {
             entry = match entry_from_file(&db.book) {
                 Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
@@ -555,7 +568,6 @@ fn polyglot_edit(
         }
 
         let mut edit_saved: bool = false;
-        db.book.rewind()?;
         loop {
             entry = match entry_from_file(&db.book) {
                 Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
@@ -572,14 +584,14 @@ fn polyglot_edit(
                     progress_bar::print_progress_bar_info(
                         "Saving",
                         "user submitted edits to the output file.",
-                        progress_bar::Color::Green,
+                        progress_bar::Color::Yellow,
                         progress_bar::Style::Bold,
                     );
 
                     progress_bar::print_progress_bar_info(
                         "Rescaling",
                         "user submitted move weights.",
-                        progress_bar::Color::Green,
+                        progress_bar::Color::Yellow,
                         progress_bar::Style::Bold,
                     );
 

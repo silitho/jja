@@ -1027,6 +1027,7 @@ dependencies = [
  "default-editor",
  "humansize",
  "hyperfine",
+ "lazy_static",
  "libc",
  "pgnparse",
  "progress_bar",

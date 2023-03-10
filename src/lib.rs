@@ -6,6 +6,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#[macro_use]
+extern crate lazy_static;
+
 pub mod chess;
 pub mod ctg;
 pub mod ctgdatabase;

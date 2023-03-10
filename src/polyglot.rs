@@ -18,9 +18,10 @@ use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 pub const BOOK_ENTRY_SIZE: usize = 16;
-pub const POLYGLOT_EDIT_COMMENT: &str = "#
-# jja: polyglot edit screen
-#
+lazy_static! {
+    pub static ref POLYGLOT_EDIT_COMMENT: String = {
+        format!(
+            "#
 # The file is in CSV (comma-separated-values) format.
 # Lines starting with `#' are comments and ignored.
 #
@@ -29,15 +30,24 @@ pub const POLYGLOT_EDIT_COMMENT: &str = "#
 # moves commonly used by chess engines.
 #
 # Examples:
-# - e2e4
-# - e7e5
-# - e1g1 (white short castling)
-# - e7e8q (for promotion)
+#   e2e4, e7e5, e1g1 (white short castling), e7e8q (for promotion)
+#
+# Weight is a measure for the quality of the move.
+# Learn is used by some programs to save learning information,
+# however this field is commonly unused.
+#
+# Both weight and learn are positive integers.
+# Weight has a maximum of {} whereas Learn has a maximum of {}.
 #
 # Edit the file as you like, the moves you deleted will be removed from the book.
-# If you delete everything but leave the CSV header intact, the position will be
-# deleted from the book. If you save an empty file, the action will be aborted.
-";
+# If you delete all the movest the position will be removed from the book.
+# Exit without saving to abort the action.
+",
+            u16::MAX,
+            u32::MAX
+        )
+    };
+}
 
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
@@ -51,13 +61,14 @@ pub struct BookEntry {
 pub fn format_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
     let mut ret = String::new();
 
-    ret.push_str("*,uci,weight\n");
+    ret.push_str("*,uci,weight,learn\n");
     let mut i = 1;
     for entry in &entries {
         if let Some(mv) = to_move(position, entry.mov) {
             let uci = Uci::from_standard(&mv);
             let weight = entry.weight;
-            ret.push_str(&format!("{},{},{}\n", i, uci, weight));
+            let learn = entry.learn;
+            ret.push_str(&format!("{},{},{},{}\n", i, uci, weight, learn));
         }
         i += 1;
     }
