@@ -24,7 +24,10 @@ use humansize::{format_size, DECIMAL};
 use jja::built_info;
 use jja::ctgdatabase::CtgDatabase;
 use jja::editor::edit_tempfile;
-use jja::polyglot::{entry_from_file, entry_to_file, format_entries, from_uci, to_move, BookEntry};
+use jja::polyglot::{
+    entry_from_file, entry_to_file, format_entries, from_uci, to_move, BookEntry,
+    POLYGLOT_EDIT_COMMENT,
+};
 use jja::polyglotdatabase::PolyGlotDatabase;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -453,8 +456,12 @@ fn polyglot_edit(
 
     if let Some(entries) = db.lookup_moves(&pos)? {
         /* Input */
-        let contents = format_entries(&pos, entries);
+        let contents = format!("{}{}",
+            POLYGLOT_EDIT_COMMENT,
+            format_entries(&pos, entries));
         let contents = edit_tempfile(Some(contents))?;
+
+        progress_bar::init_progress_bar(db.num_entries);
 
         let mut reader = csv::ReaderBuilder::new()
             .has_headers(true)
@@ -464,6 +471,13 @@ fn polyglot_edit(
             .escape(Some(b'\\'))
             .flexible(false)
             .from_reader(contents.as_bytes());
+
+        progress_bar::print_progress_bar_info(
+            "Parsing",
+            "user submitted CSV file",
+            progress_bar::Color::Green,
+            progress_bar::Style::Bold,
+        );
 
         let mut entries_edit = Vec::new();
         for record in reader.records() {
@@ -485,13 +499,40 @@ fn polyglot_edit(
             });
         }
 
+        progress_bar::print_progress_bar_info(
+            "Success",
+            "parsing user submitted CSV file.",
+            progress_bar::Color::Green,
+            progress_bar::Style::Bold,
+        );
+
+        progress_bar::print_progress_bar_info(
+            "Creating",
+            "output PolyGlot opening book.",
+            progress_bar::Color::Green,
+            progress_bar::Style::Bold,
+        );
+
         /* Output */
         let output_file = fs::OpenOptions::new()
             .create_new(true)
             .write(true)
             .open(output_filename)?;
 
-        progress_bar::init_progress_bar(db.num_entries);
+        progress_bar::print_progress_bar_info(
+            "Success",
+            "creating output PolyGlot opening book.",
+            progress_bar::Color::Green,
+            progress_bar::Style::Bold,
+        );
+
+        progress_bar::print_progress_bar_info(
+            "Copying",
+            &format!("{} entries from input book to the output book.",
+                db.num_entries),
+            progress_bar::Color::Green,
+            progress_bar::Style::Bold,
+        );
 
         let mut entry: BookEntry;
         loop {
@@ -528,6 +569,20 @@ fn polyglot_edit(
 
             if entry.key == key {
                 if !edit_saved {
+                    progress_bar::print_progress_bar_info(
+                        "Saving",
+                        "user submitted edits to the output file.",
+                        progress_bar::Color::Green,
+                        progress_bar::Style::Bold,
+                    );
+
+                    progress_bar::print_progress_bar_info(
+                        "Rescaling",
+                        "user submitted move weights.",
+                        progress_bar::Color::Green,
+                        progress_bar::Style::Bold,
+                    );
+
                     // rescaling
                     let mut max_weight = 0;
                     for entry in entries_edit.iter() {
@@ -548,7 +603,7 @@ fn polyglot_edit(
                     progress_bar::print_progress_bar_info(
                         "Success",
                         &format!(
-                            "saving {} moves for the edited position.",
+                            "saving {} moves submitted by the user to the output file.",
                             entries_edit.len()
                         ),
                         progress_bar::Color::Green,
@@ -564,6 +619,13 @@ fn polyglot_edit(
                 progress_bar::inc_progress_bar();
             }
         }
+
+        progress_bar::print_progress_bar_info(
+            "Success",
+            "copying entries from the input book to the output book.",
+            progress_bar::Color::Green,
+            progress_bar::Style::Bold,
+        );
 
         progress_bar::finalize_progress_bar();
         db.close()?;

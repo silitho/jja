@@ -18,6 +18,26 @@ use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 pub const BOOK_ENTRY_SIZE: usize = 16;
+pub const POLYGLOT_EDIT_COMMENT: &str = "#
+# jja: polyglot edit screen
+#
+# The file is in CSV (comma-separated-values) format.
+# Lines starting with `#' are comments and ignored.
+#
+# Moves are given in UCI (universal chess interface) format
+# which is a variation of a long algebraic format for chess
+# moves commonly used by chess engines.
+#
+# Examples:
+# - e2e4
+# - e7e5
+# - e1g1 (white short castling)
+# - e7e8q (for promotion)
+#
+# Edit the file as you like, the moves you deleted will be removed from the book.
+# If you delete everything but leave the CSV header intact, the position will be
+# deleted from the book. If you save an empty file, the action will be aborted.
+";
 
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
