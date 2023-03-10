@@ -459,9 +459,16 @@ fn polyglot_edit(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let key = db.book_hash(&pos);
+    let new: bool;
     let entries = match db.lookup_moves(&pos)? {
-        None => Vec::new(),
-        Some(entries) => entries
+        None => {
+            new = true;
+            Vec::new()
+        }
+        Some(entries) => {
+            new = entries.is_empty();
+            entries
+        }
     };
 
     /* Input */
@@ -518,7 +525,10 @@ fn polyglot_edit(
 
     progress_bar::print_progress_bar_info(
         "Success",
-        &format!("parsing user submitted CSV file with {} entries.", entries_edit.len()),
+        &format!(
+            "parsing user submitted CSV file with {} entries.",
+            entries_edit.len()
+        ),
         progress_bar::Color::Green,
         progress_bar::Style::Bold,
     );
@@ -554,6 +564,7 @@ fn polyglot_edit(
     );
 
     let mut entry: BookEntry;
+    let mut edit_saved = false;
     db.book.rewind()?;
     loop {
         entry = match entry_from_file(&db.book) {
@@ -566,76 +577,55 @@ fn polyglot_edit(
             Ok(entry) => entry,
         };
 
-        if key != entry.key {
-            progress_bar::inc_progress_bar();
-            entry_to_file(&output_file, &entry)?;
-        } else {
-            break;
-        }
-    }
+        if !edit_saved && ((new && entry.key > key) || key == entry.key) {
+            progress_bar::print_progress_bar_info(
+                "Saving",
+                "user submitted edits to the output file.",
+                progress_bar::Color::Yellow,
+                progress_bar::Style::Bold,
+            );
 
-    let mut edit_saved = false;
-    loop {
-        entry = match entry_from_file(&db.book) {
-            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break;
-            }
-            Err(err) => {
-                return Err(Box::new(err));
-            }
-            Ok(entry) => entry,
-        };
+            progress_bar::print_progress_bar_info(
+                "Rescaling",
+                "user submitted move weights.",
+                progress_bar::Color::Yellow,
+                progress_bar::Style::Bold,
+            );
 
-        if entry.key == key {
-            if !edit_saved {
-                progress_bar::print_progress_bar_info(
-                    "Saving",
-                    "user submitted edits to the output file.",
-                    progress_bar::Color::Yellow,
-                    progress_bar::Style::Bold,
-                );
-
-                progress_bar::print_progress_bar_info(
-                    "Rescaling",
-                    "user submitted move weights.",
-                    progress_bar::Color::Yellow,
-                    progress_bar::Style::Bold,
-                );
-
-                // rescaling
-                let mut max_weight = 0;
-                for entry in entries_edit.iter() {
-                    if entry.weight > max_weight {
-                        max_weight = entry.weight;
-                    }
+            // rescaling
+            let mut max_weight = 0;
+            for entry in entries_edit.iter() {
+                if entry.weight > max_weight {
+                    max_weight = entry.weight;
                 }
-                // theoretically we prefer 0xffff but we stay on the safe side
-                let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+            }
+            // theoretically we prefer 0xffff but we stay on the safe side
+            let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
-                /* Enter the edited entries */
-                for entry in entries_edit.iter_mut() {
-                    entry.weight = (scale * entry.weight as f64) as u16;
-                    entry_to_file(&output_file, entry)?;
-                    progress_bar::inc_progress_bar();
-                }
-                progress_bar::print_progress_bar_info(
-                    "Success",
-                    &format!(
-                        "saving {} moves submitted by the user to the output file.",
-                        entries_edit.len()
-                    ),
-                    progress_bar::Color::Green,
-                    progress_bar::Style::Bold,
-                );
+            /* Enter the edited entries */
+            for entry in entries_edit.iter_mut() {
+                entry.weight = (scale * entry.weight as f64) as u16;
+                entry_to_file(&output_file, entry)?;
+                progress_bar::inc_progress_bar();
             }
             edit_saved = true;
+            progress_bar::print_progress_bar_info(
+                "Success",
+                &format!(
+                    "saving {} moves submitted by the user to the output file.",
+                    entries_edit.len()
+                ),
+                progress_bar::Color::Green,
+                progress_bar::Style::Bold,
+            );
+        }
 
-            /* Skip the old entries */
+        if key == entry.key {
             continue;
         }
 
-        entry_to_file(&output_file, &entry)?;
         progress_bar::inc_progress_bar();
+        entry_to_file(&output_file, &entry)?;
     }
 
     progress_bar::print_progress_bar_info(
@@ -646,6 +636,12 @@ fn polyglot_edit(
     );
 
     progress_bar::finalize_progress_bar();
-    jja_exec(&["find", "--fen", &format!("{}", epd), "--input", output_filename]);
-    return Err(Box::new(io::Error::last_os_error()));
+    jja_exec(&[
+        "find",
+        "--fen",
+        &format!("{}", epd),
+        "--input",
+        output_filename,
+    ]);
+    Err(Box::new(io::Error::last_os_error()))
 }

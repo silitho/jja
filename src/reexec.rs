@@ -6,10 +6,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::process::Command;
-use std::os::unix::process::CommandExt;
-use std::io::Error;
 use std::env::current_exe;
+use std::io::Error;
+use std::os::unix::process::CommandExt;
+use std::process::Command;
 
 pub fn jja_exec(args: &[&str]) -> Error {
     let jja = current_exe().expect("jja");
