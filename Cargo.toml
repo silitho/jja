@@ -6,6 +6,7 @@ authors = ["Ali Polatel <alip@exherbo.org>"]
 description = "swiss army knife for chess file formats"
 readme = "README.md"
 license = "GPL-3.0-or-later"
+license-file = "COPYING"
 categories = ["command-line-utilities", "chess"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 build = "build.rs"
