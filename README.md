@@ -19,7 +19,7 @@ human being is granted the freedom to express themselves and pursue their
 dreams. I also honor the memory of Mahsa Amini, whose tragic death reminds us
 of the urgent need to fight for women's freedom and safety.
 
-More on Wikipedia, https://en.wikipedia.org/wiki/Woman,_Life,_Freedom
+More on Wikipedia, [https://en.wikipedia.org/wiki/Woman,_Life,_Freedom]()
 
 # Formats
 
