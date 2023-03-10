@@ -14,7 +14,7 @@ use rand::Rng;
 use hyphenation::{Language, Load, Standard};
 use textwrap::{wrap, Options, WordSplitter};
 
-pub fn print_quote() -> () {
+pub fn print_quote() {
     let (quote, author) = QUOTE[rand::thread_rng().gen_range(0..QUOTE_MAX)];
     let dictionary = Standard::from_embedded(Language::EnglishUS).unwrap();
     let options = Options::new(72).word_splitter(WordSplitter::Hyphenation(dictionary));
