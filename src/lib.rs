@@ -12,6 +12,7 @@ extern crate lazy_static;
 pub mod chess;
 pub mod ctg;
 pub mod ctgdatabase;
+pub mod eco;
 pub mod editor;
 pub mod polyglot;
 pub mod polyglotdatabase;

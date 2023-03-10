@@ -12,7 +12,7 @@ use std::io::Seek;
 use std::path::Path;
 use std::str;
 
-use cli_table::{print_stdout, Cell, Style, Table};
+use cli_table::{print_stdout, Cell, Style, Table, format::Justify};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
@@ -22,6 +22,7 @@ use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
+use jja::eco::{ECO, ECO_MAX};
 use jja::ctgdatabase::CtgDatabase;
 use jja::editor::edit_tempfile;
 use jja::polyglot::{
@@ -127,6 +128,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(1),
                 ),
         )
+        .subcommand(
+            Command::new("open")
+                .about("Browse ECO classification")
+                .arg(
+                    Arg::new("open-eco")
+                        .short('e')
+                        .long("eco")
+                        .help("Specify (partial) ECO code")
+                        .required(true)
+                        .num_args(1)
+                )
+        )
         .subcommand(Command::new("quote").about("Print a chess quote"))
         .get_matches();
 
@@ -192,6 +205,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let file = matches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
             command_info(porcelain, path)?
+        }
+        ("open", matches) => {
+            let eco = matches.get_one::<String>("open-eco").expect("ECO code");
+            command_open(porcelain, eco)?;
         }
         ("edit", matches) => {
             let file = matches.get_one::<String>("edit-input").expect("input file");
@@ -269,6 +286,42 @@ fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     println!("Number of entries: {}", db.num_entries);
 
     db.close()?;
+
+    Ok(())
+}
+
+fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Error>> {
+    if porcelain {
+        println!("*,eco,pgn");
+        for i in 0..ECO_MAX {
+            let (eco_, _, pgn) = ECO[i];
+            if !eco_.starts_with(eco) {
+                continue;
+            }
+            println!("{},{}", eco_, pgn);
+        }
+    } else {
+        let mut tbl = Vec::new();
+        for i in 0..ECO_MAX {
+            let (eco_, _, moves) = ECO[i];
+            if !eco_.starts_with(eco) {
+                continue;
+            }
+            let mut tblent = Vec::new();
+            tblent.push(eco_.cell());
+            tblent.push(moves.cell().justify(Justify::Left));
+            tbl.push(tblent);
+        }
+        let table = tbl
+            .table()
+            .title(vec![
+                "ECO",
+                "Variation",
+            ])
+            .bold(true);
+
+        print_stdout(table)?;
+    }
 
     Ok(())
 }
