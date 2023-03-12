@@ -50,6 +50,10 @@ title="jja intro"
 
 # ChangeLog
 
+## ?
+
+- info counts number of entries in CTG books
+
 ## 0.1.1
 
 - new positions can be added to polyglot files

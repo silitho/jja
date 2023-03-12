@@ -266,13 +266,22 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::open(filename)?;
 
+    progress_bar::init_progress_bar(0);
+    progress_bar::print_progress_bar_info(
+        "Counting",
+        "number of entries in the CTG file",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    let map = db.extract_all("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -")?;
+    progress_bar::finalize_progress_bar();
+
     println!("## jja CTG File Information");
+    println!("Number of entries: {}", map.len());
     println!(
         "Page Bounds (pad/low/high): {}/{}/{}",
         db.page_bounds.pad, db.page_bounds.low, db.page_bounds.high
     );
-
-    db.close()?;
 
     Ok(())
 }
