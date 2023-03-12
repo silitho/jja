@@ -15,7 +15,9 @@
 use std::io::{self, Read, Write};
 
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{
+    CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square,
+};
 
 pub const BOOK_ENTRY_SIZE: usize = 16;
 lazy_static! {
@@ -56,6 +58,48 @@ pub struct BookEntry {
     pub mov: u16,
     pub weight: u16,
     pub learn: u32,
+}
+
+pub fn zobrist_hash(position: &dyn Position) -> u64 {
+    let mut hash = 0;
+
+    for sq in 0..64 {
+        let square = Square::new(sq);
+
+        if position.board().piece_at(square).is_none() {
+            continue;
+        }
+
+        let piece = position.board().piece_at(square).unwrap();
+        let piece_idx = piece_index(piece) as usize;
+        let index = 64usize * piece_idx + 8 * square.rank() as usize + square.file() as usize;
+
+        hash ^= BOOK_RANDOM[PIECE_OFFSET + index];
+    }
+
+    let castles = position.castles();
+    if castles.has(Color::White, CastlingSide::KingSide) {
+        hash ^= BOOK_RANDOM[CASTLE_OFFSET];
+    }
+    if castles.has(Color::White, CastlingSide::QueenSide) {
+        hash ^= BOOK_RANDOM[CASTLE_OFFSET + 1];
+    }
+    if castles.has(Color::Black, CastlingSide::KingSide) {
+        hash ^= BOOK_RANDOM[CASTLE_OFFSET + 2];
+    }
+    if castles.has(Color::Black, CastlingSide::QueenSide) {
+        hash ^= BOOK_RANDOM[CASTLE_OFFSET + 3];
+    }
+
+    if let Some(ep_square) = position.ep_square(EnPassantMode::Legal) {
+        hash ^= BOOK_RANDOM[EP_OFFSET + ep_square.file() as usize];
+    }
+
+    if position.turn() == Color::White {
+        hash ^= BOOK_RANDOM[TURN_OFFSET];
+    }
+
+    hash
 }
 
 pub fn format_entries(position: &Chess, entries: Vec<BookEntry>) -> String {

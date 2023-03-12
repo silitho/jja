@@ -12,7 +12,7 @@ use std::io::Seek;
 use std::path::Path;
 use std::str;
 
-use cli_table::{print_stdout, Cell, Style, Table, format::Justify};
+use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
@@ -22,11 +22,11 @@ use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
-use jja::eco::{ECO, ECO_MAX};
 use jja::ctgdatabase::CtgDatabase;
+use jja::eco::{ECO, ECO_MAX};
 use jja::editor::edit_tempfile;
 use jja::polyglot::{
-    entry_from_file, entry_to_file, format_entries, from_uci, to_move, BookEntry,
+    entry_from_file, entry_to_file, format_entries, from_uci, to_move, zobrist_hash, BookEntry,
     POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotdatabase::PolyGlotDatabase;
@@ -129,16 +129,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ),
         )
         .subcommand(
-            Command::new("open")
-                .about("Browse ECO classification")
-                .arg(
-                    Arg::new("open-eco")
-                        .short('e')
-                        .long("eco")
-                        .help("Specify (partial) ECO code")
-                        .required(true)
-                        .num_args(1)
-                )
+            Command::new("open").about("Browse ECO classification").arg(
+                Arg::new("open-eco")
+                    .short('e')
+                    .long("eco")
+                    .help("Specify (partial) ECO code")
+                    .required(true)
+                    .num_args(1),
+            ),
         )
         .subcommand(Command::new("quote").about("Print a chess quote"))
         .get_matches();
@@ -307,17 +305,9 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
             if !eco_.starts_with(eco) {
                 continue;
             }
-            tbl.push(vec![
-                eco_.cell(),
-                moves.cell().justify(Justify::Left)]);
+            tbl.push(vec![eco_.cell(), moves.cell().justify(Justify::Left)]);
         }
-        let table = tbl
-            .table()
-            .title(vec![
-                "ECO",
-                "Variation",
-            ])
-            .bold(true);
+        let table = tbl.table().title(vec!["ECO", "Variation"]).bold(true);
 
         print_stdout(table)?;
     }
@@ -516,7 +506,7 @@ fn polyglot_edit(
     let mut db = PolyGlotDatabase::open(input_filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let key = db.book_hash(&pos);
+    let key = zobrist_hash(&pos);
     let new: bool;
     let entries = match db.lookup_moves(&pos)? {
         None => {

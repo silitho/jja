@@ -12,7 +12,7 @@
 use std::fs::File;
 use std::io::{Error, Read, Seek, SeekFrom};
 
-use shakmaty::{CastlingSide, Color, EnPassantMode, Position, Square};
+use shakmaty::Position;
 
 use crate::polyglot::*;
 
@@ -40,7 +40,7 @@ impl PolyGlotDatabase {
         &mut self,
         position: &dyn Position,
     ) -> Result<Option<Vec<BookEntry>>, Error> {
-        let key = self.book_hash(position);
+        let key = zobrist_hash(position);
         let offset = self.find_book_key(key)?;
         if offset.is_none() {
             return Ok(None);
@@ -109,47 +109,5 @@ impl PolyGlotDatabase {
         entry.weight = entry.weight.to_be();
         entry.learn = entry.learn.to_be();
         Ok(entry)
-    }
-
-    pub fn book_hash(&self, position: &dyn Position) -> u64 {
-        let mut hash = 0;
-
-        for sq in 0..64 {
-            let square = Square::new(sq);
-
-            if position.board().piece_at(square).is_none() {
-                continue;
-            }
-
-            let piece = position.board().piece_at(square).unwrap();
-            let piece_idx = piece_index(piece) as usize;
-            let index = 64usize * piece_idx + 8 * square.rank() as usize + square.file() as usize;
-
-            hash ^= BOOK_RANDOM[PIECE_OFFSET + index];
-        }
-
-        let castles = position.castles();
-        if castles.has(Color::White, CastlingSide::KingSide) {
-            hash ^= BOOK_RANDOM[CASTLE_OFFSET];
-        }
-        if castles.has(Color::White, CastlingSide::QueenSide) {
-            hash ^= BOOK_RANDOM[CASTLE_OFFSET + 1];
-        }
-        if castles.has(Color::Black, CastlingSide::KingSide) {
-            hash ^= BOOK_RANDOM[CASTLE_OFFSET + 2];
-        }
-        if castles.has(Color::Black, CastlingSide::QueenSide) {
-            hash ^= BOOK_RANDOM[CASTLE_OFFSET + 3];
-        }
-
-        if let Some(ep_square) = position.ep_square(EnPassantMode::Legal) {
-            hash ^= BOOK_RANDOM[EP_OFFSET + ep_square.file() as usize];
-        }
-
-        if position.turn() == Color::White {
-            hash ^= BOOK_RANDOM[TURN_OFFSET];
-        }
-
-        hash
     }
 }
