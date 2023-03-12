@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pub const ECO_MAX: usize = 10359;
-pub const ECO: [(&'static str, &'static str, &'static str); ECO_MAX] = [
+pub const ECO: [(&str, &str, & str); ECO_MAX] = [
 ("A00a", "Start position", "*"),
 ("A00b", "Barnes Opening", "1.f3 *"),
 ("A00b", "Fried fox", "1.f3 e5 2.Kf2 *"),

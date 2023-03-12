@@ -293,8 +293,8 @@ fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Error>> {
     if porcelain {
         println!("*,eco,pgn");
-        for i in 0..ECO_MAX {
-            let (eco_, _, pgn) = ECO[i];
+        for item in ECO.iter().take(ECO_MAX) {
+            let (eco_, _, pgn) = item;
             if !eco_.starts_with(eco) {
                 continue;
             }
@@ -302,15 +302,14 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
         }
     } else {
         let mut tbl = Vec::new();
-        for i in 0..ECO_MAX {
-            let (eco_, _, moves) = ECO[i];
+        for item in ECO.iter().take(ECO_MAX) {
+            let (eco_, _, moves) = item;
             if !eco_.starts_with(eco) {
                 continue;
             }
-            let mut tblent = Vec::new();
-            tblent.push(eco_.cell());
-            tblent.push(moves.cell().justify(Justify::Left));
-            tbl.push(tblent);
+            tbl.push(vec![
+                eco_.cell(),
+                moves.cell().justify(Justify::Left)]);
         }
         let table = tbl
             .table()
