@@ -1,6 +1,6 @@
 [package]
 name = "jja"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 authors = ["Ali Polatel <alip@exherbo.org>"]
 description = "swiss army knife for chess file formats"

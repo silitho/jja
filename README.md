@@ -40,3 +40,25 @@ By default if the standard output is a TTY, `jja` will display
 information using fancy tables. Use `--porcelain` command line
 option to get the output in CSV (comma-separated values) format
 instead.
+
+# Demo
+
+<img src="https://dev.exherbo.org/~alip/images/jja-intro.gif"
+alt="jja intro"
+title="jja intro"
+/>
+
+# ChangeLog
+
+## 0.1.1
+
+- new positions can be added to polyglot files
+- many bugs fixed with polyglot edit
+- quote command added to print a random chess quote
+- open command added to query ECO classification
+
+## 0.1.0
+
+- edit polyglot files, only editing present positions work
+- read polyglot files
+- read ctg files
