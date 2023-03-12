@@ -52,7 +52,7 @@ title="jja intro"
 
 ## ?
 
-- info counts number of entries in CTG books
+- info prints number of total pages in CTG books
 
 ## 0.1.1
 
