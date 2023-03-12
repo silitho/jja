@@ -124,9 +124,16 @@ impl CtgDatabase {
         &mut self,
         epd: &str,
     ) -> Result<&HashMap<u64, bool>, Box<dyn std::error::Error>> {
-        let epd_str = epd;
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let root: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+        self.extract_all2(root)
+    }
+
+    pub fn extract_all2(
+        &mut self,
+        root: Chess,
+    ) -> Result<&HashMap<u64, bool>, Box<dyn std::error::Error>> {
         let hash = zobrist_hash(&root);
 
         // Check if this position has already been visited
@@ -134,7 +141,8 @@ impl CtgDatabase {
             return Ok(&self.map);
         }
 
-        if let Some(moves) = self.lookup_moves(epd_str)? {
+        let epd = format!("{}", Epd::from_position(root.clone(), EnPassantMode::Legal));
+        if let Some(moves) = self.lookup_moves(&epd)? {
             self.map.insert(hash, true);
             progress_bar::inc_progress_bar();
 
@@ -183,6 +191,10 @@ impl CtgDatabase {
             return Ok(false);
         }
 
+        self.read_page(page, result)
+    }
+
+    fn read_page(&mut self, page: i32, result: &mut [u8]) -> Result<bool, Error> {
         let mut pagebuf = [0u8; 4096];
         self.ctg_file
             .as_mut()
