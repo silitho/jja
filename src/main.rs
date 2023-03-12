@@ -22,6 +22,7 @@ use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
+use jja::chess::ROOT;
 use jja::ctgdatabase::CtgDatabase;
 use jja::eco::{ECO, ECO_MAX};
 use jja::editor::edit_tempfile;
@@ -169,11 +170,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let has_fen = submatches.contains_id(fen_id);
         let has_pgn = submatches.contains_id(pgn_id);
 
-        if !has_fen && !has_pgn {
-            eprintln!("At least one of --fen or --pgn must be given.");
-            std::process::exit(1);
-        }
-
         epd = Some(if has_fen {
             submatches
                 .get_one::<String>(fen_id)
@@ -182,7 +178,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .take(4)
                 .collect::<Vec<&str>>()
                 .join(" ")
-        } else {
+        } else if has_pgn {
             /* has_pgn */
             let pgn = submatches.get_one::<String>(pgn_id).expect("missing PGN");
             let pgn = parse_pgn_to_rust_struct(pgn);
@@ -191,6 +187,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
                 .epd_after
                 .clone()
+        } else { /* default to start position */
+            String::from(ROOT)
         });
     }
 
@@ -277,7 +275,7 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold,
     );
-    let map = db.extract_all("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -")?;
+    let map = db.extract_all(ROOT)?;
     progress_bar::finalize_progress_bar();
 
     println!("Number of entries: {}", map.len());

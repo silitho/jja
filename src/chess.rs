@@ -10,6 +10,8 @@
 
 use shakmaty::{File, Move, Piece, Position, Role, Square};
 
+pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+
 pub fn square_mirror_rank(s: Square) -> Square {
     Square::try_from(s as u8 ^ 0x38).expect("mirror rank square")
 }

@@ -52,6 +52,7 @@ title="jja intro"
 
 ## ?
 
+- default to start position when no --fen or --pgn is given for edit and find
 - info prints number of total pages in CTG books
 
 ## 0.1.1
