@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::io::{Error, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -19,8 +19,6 @@ use crate::ctg::*;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
-
-use crate::polyglot::zobrist_hash;
 
 #[derive(Debug)]
 pub struct CtgEntry {
@@ -45,7 +43,7 @@ pub struct CtgDatabase {
     position: [i8; 32],
     pos_len: u8,
     bits_left: u8,
-    map: HashMap<u64, bool>,
+    set: HashSet<Chess>,
 }
 
 impl CtgDatabase {
@@ -66,7 +64,7 @@ impl CtgDatabase {
             position: [0; 32],
             pos_len: 0,
             bits_left: 0,
-            map: HashMap::new(),
+            set: HashSet::new(),
         };
 
         db.filename = filename.to_string();
@@ -123,7 +121,7 @@ impl CtgDatabase {
     pub fn extract_all(
         &mut self,
         epd: &str,
-    ) -> Result<&HashMap<u64, bool>, Box<dyn std::error::Error>> {
+    ) -> Result<&HashSet<Chess>, Box<dyn std::error::Error>> {
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let root: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
@@ -133,17 +131,15 @@ impl CtgDatabase {
     pub fn extract_all2(
         &mut self,
         root: Chess,
-    ) -> Result<&HashMap<u64, bool>, Box<dyn std::error::Error>> {
-        let hash = zobrist_hash(&root);
-
+    ) -> Result<&HashSet<Chess>, Box<dyn std::error::Error>> {
         // Check if this position has already been visited
-        if self.map.contains_key(&hash) {
-            return Ok(&self.map);
+        if self.set.contains(&root) {
+            return Ok(&self.set);
         }
 
         let epd = format!("{}", Epd::from_position(root.clone(), EnPassantMode::Legal));
         if let Some(moves) = self.lookup_moves(&epd)? {
-            self.map.insert(hash, true);
+            self.set.insert(root.clone());
             progress_bar::inc_progress_bar();
 
             for entry in moves.iter() {
@@ -162,17 +158,15 @@ impl CtgDatabase {
                 };
                 pos.play_unchecked(&mov);
 
-                let hash = zobrist_hash(&pos);
-                if !self.map.get(&hash).is_none() {
+                if self.set.contains(&pos) {
                     continue;
                 }
 
-                let new_epd = Epd::from_position(pos, EnPassantMode::Legal);
-                self.extract_all(&format!("{}", new_epd))?;
+                self.extract_all2(pos)?;
             }
         }
 
-        Ok(&self.map)
+        Ok(&self.set)
     }
 
     fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {
