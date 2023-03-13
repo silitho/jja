@@ -152,7 +152,7 @@ impl CtgDatabase {
         epd: &str,
     ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
         let epd = Epd::from_ascii(epd.as_bytes())?;
-        let root: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+        let root: Chess = epd.into_position(CastlingMode::Standard)?;
 
         self.extract_all2(root)
     }
@@ -658,8 +658,8 @@ impl CtgDatabase {
                 castling_rights,
                 invert,
                 flip,
-                result[i * 2 + 1] as u8,
-                result[i * 2 + 2] as u8,
+                result[i * 2 + 1],
+                result[i * 2 + 2],
             )? {
                 book.push(entry);
             }

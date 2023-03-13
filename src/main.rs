@@ -888,14 +888,13 @@ fn polyglot_edit(
     /* Make sure the output file is closed. */
     drop(output_file);
 
-    let filename;
-    if suffix.is_some() {
+    let filename = if suffix.is_some() {
         /* in-place editing, rename output to input */
         std::fs::rename(output_filename, input_filename)?;
-        filename = input_filename;
+        input_filename
     } else {
-        filename = output_filename;
-    }
+        output_filename
+    };
 
     jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
     Err(Box::new(io::Error::last_os_error()))
