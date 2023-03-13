@@ -269,17 +269,8 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     println!("## jja CTG File Information");
     println!("Total pages: {}", total_pages);
 
-    progress_bar::init_progress_bar(0);
-    progress_bar::print_progress_bar_info(
-        "Counting",
-        "number of entries in the CTG file",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold,
-    );
-    let map = db.extract_all(ROOT)?;
-    progress_bar::finalize_progress_bar();
-
-    println!("Number of entries: {}", map.len());
+    let num = db.num_entries()?;
+    println!("Number of entries: {}", num);
 
     Ok(())
 }

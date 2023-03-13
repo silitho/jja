@@ -11,7 +11,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
-use std::io::{Error, Read, Seek, SeekFrom, Write};
+use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use crate::ctg::*;
@@ -117,6 +117,34 @@ impl CtgDatabase {
         }
 
         Ok(())
+    }
+
+    pub fn num_entries(&mut self) -> Result<usize, Error> {
+        let mut num: usize = 0;
+
+        // Pages are a uniform 4096 bytes.
+        let mut buf = [0u8; 4096];
+
+        for page_index in self.page_bounds.low..=self.page_bounds.high {
+            self.ctg_file
+                .as_mut()
+                .expect("database closed")
+                .seek(SeekFrom::Start(4096 * (page_index + 1) as u64))?;
+            match self
+                .ctg_file
+                .as_mut()
+                .expect("database closed")
+                .read_exact(&mut buf)
+            {
+                Ok(_) => {}
+                Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => break,
+                Err(err) => return Err(err),
+            };
+
+            num += (buf[0] as usize) << 8 | (buf[1] as usize);
+        }
+
+        Ok(num)
     }
 
     pub fn extract_all(
@@ -241,13 +269,13 @@ impl CtgDatabase {
         let hash = gen_hash(&self.position, self.pos_len as usize);
         let mut key = 0u32;
 
-        let mut mask = 1;
+        let mut mask = 0;
         while key <= self.page_bounds.high as u32 {
             key = ((hash as u32) & mask) + mask;
             if key >= self.page_bounds.low as u32 && self.search_position(key, result)? {
                 return Ok(true);
             }
-            mask = (mask << 1) + 1;
+            mask = 2 * mask + 1;
         }
 
         Ok(false)
@@ -456,136 +484,6 @@ impl CtgDatabase {
         }
     }
 
-    fn execute_move(
-        &mut self,
-        board: &str,
-        castling_rights: &str,
-        inverted: bool,
-        from_square: usize,
-        to_square: usize,
-    ) -> (String, String, String) {
-        // fudge
-        let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
-        let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
-
-        // compute the new castling rights
-        let mut black_ks = castling_rights.contains('k');
-        let mut black_qs = castling_rights.contains('q');
-        let mut white_ks = castling_rights.contains('K');
-        let mut white_qs = castling_rights.contains('Q');
-
-        let mut board = String::from(board);
-        let board = unsafe { board.as_bytes_mut() };
-        if board[from_square] == b'K' {
-            if inverted {
-                black_ks = false;
-                black_qs = false;
-            } else {
-                white_ks = false;
-                white_qs = false;
-            }
-        }
-        if board[from_square] == b'R' {
-            if inverted {
-                if from_square == 56 {
-                    // h1
-                    black_qs = false;
-                } else if from_square == 63 {
-                    // h8
-                    black_ks = false;
-                }
-            } else if from_square == 56 {
-                // a1
-                white_qs = false;
-            } else if from_square == 63 {
-                // a8
-                white_ks = false;
-            }
-        }
-        if board[to_square] == b'r' {
-            if inverted {
-                if to_square == 0 {
-                    // h1
-                    white_qs = false;
-                } else if to_square == 7 {
-                    // h8
-                    white_ks = false;
-                }
-            } else if to_square == 0 {
-                // a1
-                black_qs = false;
-            } else if to_square == 7 {
-                // a8
-                black_ks = false;
-            }
-        }
-
-        let castling_rights = if !(black_ks || black_qs || white_ks || white_qs) {
-            "-".to_string()
-        } else {
-            let mut new_rights = String::new();
-            if white_ks {
-                new_rights.push('K');
-            }
-            if white_qs {
-                new_rights.push('Q');
-            }
-            if black_ks {
-                new_rights.push('k');
-            }
-            if black_qs {
-                new_rights.push('q');
-            }
-            new_rights
-        };
-
-        // now the ep square
-        let ep_square =
-            if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                format!(
-                    "{}{}",
-                    "abcdefgh".chars().nth(from_square % 8).unwrap(),
-                    from_square / 8
-                )
-            } else {
-                "-".to_string()
-            };
-
-        // is this move an en passant capture?
-        if board[from_square] == b'P'
-            && board[to_square] == b' '
-            && (to_square as isize - from_square as isize == -9
-                || to_square as isize - from_square as isize == -7)
-        {
-            board[to_square + 8] = b' ';
-        }
-
-        // make the move
-        board[to_square] = board[from_square];
-        board[from_square] = b' ';
-
-        // promotion
-        if board[to_square] == b'P' && to_square < 8 {
-            board[to_square] = b'Q';
-        }
-
-        if board[to_square] == b'K' && to_square.saturating_sub(from_square) == 2 {
-            // short castling
-            board[to_square - 1] = b'R';
-            board[to_square + 1] = b' ';
-        } else if board[to_square] == b'K' && to_square as isize - from_square as isize == -2 {
-            // long castling
-            board[to_square + 1] = b'R';
-            board[to_square - 2] = b' ';
-        }
-
-        (
-            String::from_utf8(board.to_vec()).expect("utf-8"),
-            castling_rights,
-            ep_square,
-        )
-    }
-
     pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
         let mut board = decode_fen_board(epd)?;
@@ -625,8 +523,7 @@ impl CtgDatabase {
                 castling_rights,
                 invert,
                 flip,
-                result[i as usize * 2 + 1],
-                result[i as usize * 2 + 2],
+                &result[i as usize * 2..],
             )? {
                 book.push(entry);
             }
@@ -638,50 +535,27 @@ impl CtgDatabase {
     pub fn process_move(
         &mut self,
         board: &str,
-        castling_rights: &str,
+        _castling_rights: &str,
         invert: bool,
         flip: bool,
-        move_: u8,
-        annotation: u8,
+        result: &[u8],
     ) -> Result<Option<CtgEntry>, Error> {
-        let mut flip = flip;
+        let move_: u8 = result[1];
+        let annotation = result[2];
+
         for movetable in MOVETABLE.iter().take(MOVETABLE_MAX) {
             if move_ != movetable.encoding as u8 {
                 continue;
             }
 
             let from_square = find_piece(board, movetable.piece, movetable.num)?;
-            let from_row = from_square / 8;
-            let from_col = from_square % 8;
+            let mut from_row = from_square / 8;
+            let mut from_col = from_square % 8;
 
-            let to_row = (from_row + 8 + movetable.forward) % 8;
-            let to_col = (from_col + 8 + movetable.right) % 8;
-            let to_square = to_row * 8 + to_col;
-
-            let mut result = [0; 256];
-
-            // do the move, and look up the new position
-            let (mut newboard, newcastling_rights, mut new_epsquare) = self.execute_move(
-                board,
-                castling_rights,
-                invert,
-                from_square as usize,
-                to_square as usize,
-            );
-            newboard = invert_board(&newboard);
-            if needs_flipping(&newboard, &newcastling_rights) {
-                (newboard, new_epsquare) = flip_board(&newboard, &new_epsquare);
-                flip = !flip;
-            }
-            self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);
-            self.lookup_position(&mut result)?;
+            let mut to_row = (from_row + 8 + movetable.forward) % 8;
+            let mut to_col = (from_col + 8 + movetable.right) % 8;
 
             // output the move
-            let mut from_col = from_square % 8;
-            let mut from_row = from_square / 8;
-            let mut to_col = to_square % 8;
-            let mut to_row = to_square / 8;
-
             if invert {
                 from_row = 7 - from_row;
                 to_row = 7 - to_row;

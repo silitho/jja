@@ -130,12 +130,12 @@ pub fn invert_board(board: &str) -> String {
 }
 
 pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {
-    let board = board.as_bytes();
-
     // never flip if either side can castle
     if castling_rights != "-" {
         return false;
     }
+
+    let board = board.as_bytes();
 
     for y in 0..8 {
         for x in 0..4 {
@@ -149,16 +149,17 @@ pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {
 }
 
 pub fn flip_board(board: &str, eps: &str) -> (String, String) {
-    let mut flipped_board = String::new();
-    let mut flipped_eps = String::new();
+    let mut chars: Vec<char> = board.chars().collect();
 
-    for row in board.split('/') {
-        let flipped_row: String = row.chars().rev().collect();
-        flipped_board.push_str(&flipped_row);
-        flipped_board.push('/');
+    // flip the board
+    for y in 0..4 {
+        for x in 0..8 {
+            chars.swap(y * 8 + x, (7 - y) * 8 + x)
+        }
     }
 
-    flipped_board = flipped_board.trim_end_matches('/').to_owned();
+    let flipped_board = chars.iter().collect();
+    let mut flipped_eps = String::new();
 
     if eps != "-" {
         let epsc = eps.chars().next().unwrap() as u8 - b'a';
