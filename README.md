@@ -50,7 +50,7 @@ title="jja intro"
 
 # ChangeLog
 
-## ?
+## 0.2.0
 
 - edit window lists position info (key, epd, legal moves) as comment
 - edit no longer silently discards illegal moves
