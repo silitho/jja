@@ -187,7 +187,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
                 .epd_after
                 .clone()
-        } else { /* default to start position */
+        } else {
+            /* default to start position */
             String::from(ROOT)
         });
     }
@@ -347,13 +348,10 @@ fn command_edit(
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if input_ext != output_ext {
-        eprintln!("Input and output formats must be the same to edit");
-        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
-    }
-
     if input_ext == "bin" {
         return polyglot_edit(porcelain, input_path, output_path, epd);
+    } else if input_ext == "ctg" && output_ext == "bin" {
+        return ctg_edit(porcelain, input_path, output_path, epd);
     }
 
     eprintln!("Unsupported chess file extension `{}'.", input_ext);
@@ -501,6 +499,121 @@ fn polyglot_find(
 
     eprintln!("Position `{}' not found in file `{}'.", epd, filename);
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
+}
+
+fn ctg_edit(
+    _porcelain: bool,
+    input_filename: &str,
+    output_filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = CtgDatabase::open(input_filename)?;
+
+    progress_bar::init_progress_bar(0);
+
+    progress_bar::print_progress_bar_info(
+        "Creating",
+        "output PolyGlot opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+
+    /* Output */
+    let output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)?;
+
+    progress_bar::print_progress_bar_info(
+        "Searching",
+        "for positions in the CTG input file.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    progress_bar::set_progress_bar_action(
+        "Searching",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold,
+    );
+
+    let tree = db.extract_all(epd)?;
+
+    progress_bar::print_progress_bar_info(
+        "Found",
+        &format!("{} chess positions in the CTG input file.", tree.len()),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
+
+    progress_bar::init_progress_bar(0);
+    progress_bar::print_progress_bar_info(
+        "Saving",
+        &format!("{} entries from input book to the output book.", tree.len()),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    progress_bar::set_progress_bar_max(tree.len());
+    progress_bar::set_progress_bar_action(
+        "Saving",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold,
+    );
+
+    for (hash, epd) in tree.clone() {
+        progress_bar::inc_progress_bar();
+        if let Some(entries) = db.lookup_moves(&epd)? {
+            if entries.is_empty() {
+                continue;
+            }
+
+            let mut moves = Vec::new();
+            for entry in entries {
+                let weight = match entry.nags {
+                    Some(nag) if nag == "!!" => 1000,
+                    Some(nag) if nag == "□" => 1000,
+                    Some(nag) if nag == "!" => 500,
+                    Some(nag) if nag == "!?" => 400,
+                    Some(nag) if nag == "?!" => 90,
+                    Some(nag) if nag == "?" => 60,
+                    Some(nag) if nag == "??" => 10,
+                    _ => 250,
+                };
+
+                moves.push(BookEntry {
+                    weight,
+                    key: hash,
+                    mov: from_uci(Uci::from_ascii(entry.uci.as_bytes())?),
+                    learn: 0,
+                });
+            }
+
+            // rescaling
+            moves.sort_unstable_by_key(|mov| mov.weight);
+            moves.reverse();
+            let max_weight = moves[0].weight;
+            // theoretically we prefer 0xffff but we stay on the safe side
+            let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+            /* Enter the edited entries */
+            for entry in moves.iter_mut() {
+                entry.weight = (scale * entry.weight as f64) as u16;
+                entry_to_file(&output_file, entry)?;
+            }
+        } else {
+            unreachable!();
+        }
+    }
+
+    progress_bar::print_progress_bar_info(
+        "Success",
+        "copying entries from the input book to the output book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
+
+    progress_bar::finalize_progress_bar();
+
+    Ok(())
 }
 
 fn polyglot_edit(

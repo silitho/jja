@@ -10,11 +10,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Error, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use crate::ctg::*;
+use crate::polyglot::zobrist_hash;
 
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
@@ -43,7 +44,7 @@ pub struct CtgDatabase {
     position: [i8; 32],
     pos_len: u8,
     bits_left: u8,
-    set: HashSet<Chess>,
+    tree: BTreeMap<u64, String>,
 }
 
 impl CtgDatabase {
@@ -64,7 +65,7 @@ impl CtgDatabase {
             position: [0; 32],
             pos_len: 0,
             bits_left: 0,
-            set: HashSet::new(),
+            tree: BTreeMap::new(),
         };
 
         db.filename = filename.to_string();
@@ -121,7 +122,7 @@ impl CtgDatabase {
     pub fn extract_all(
         &mut self,
         epd: &str,
-    ) -> Result<&HashSet<Chess>, Box<dyn std::error::Error>> {
+    ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let root: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
@@ -131,42 +132,55 @@ impl CtgDatabase {
     pub fn extract_all2(
         &mut self,
         root: Chess,
-    ) -> Result<&HashSet<Chess>, Box<dyn std::error::Error>> {
-        // Check if this position has already been visited
-        if self.set.contains(&root) {
-            return Ok(&self.set);
-        }
+    ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
+        let mut stack: Vec<Chess> = Vec::new();
+        let mut visited: HashSet<u64> = HashSet::new();
 
-        let epd = format!("{}", Epd::from_position(root.clone(), EnPassantMode::Legal));
-        if let Some(moves) = self.lookup_moves(&epd)? {
-            self.set.insert(root.clone());
-            progress_bar::inc_progress_bar();
+        stack.push(root.clone());
 
-            for entry in moves.iter() {
-                let mut pos = root.clone();
-                let mov = match Uci::from_ascii(entry.uci.as_bytes())?.to_move(&pos) {
-                    Ok(mov) => mov,
-                    Err(_) => {
-                        progress_bar::print_progress_bar_info(
-                            "Skipping",
-                            &format!("illegal move with fen:{} uci:{}", epd, entry.uci),
-                            progress_bar::Color::Red,
-                            progress_bar::Style::Bold,
-                        );
-                        continue;
+        let hash = zobrist_hash(&root);
+        visited.insert(hash);
+
+        self.tree.clear();
+
+        while !stack.is_empty() {
+            let pos = stack.pop().unwrap();
+
+            let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+            if let Some(moves) = self.lookup_moves(&epd)? {
+                let hash = zobrist_hash(&pos);
+                self.tree.insert(hash, epd.clone());
+                progress_bar::inc_progress_bar();
+
+                for entry in moves.iter() {
+                    let mut child_pos = pos.clone();
+                    let mov = match Uci::from_ascii(entry.uci.as_bytes())?.to_move(&child_pos) {
+                        Ok(mov) => mov,
+                        Err(err) => {
+                            progress_bar::print_progress_bar_info(
+                                "Skipping",
+                                &format!(
+                                    "illegal move with fen:{} uci:{} err:{:?}",
+                                    epd, entry.uci, err
+                                ),
+                                progress_bar::Color::Red,
+                                progress_bar::Style::Bold,
+                            );
+                            continue;
+                        }
+                    };
+                    child_pos.play_unchecked(&mov);
+
+                    let hash = zobrist_hash(&child_pos);
+                    if !visited.contains(&hash) {
+                        stack.push(child_pos.clone());
+                        visited.insert(hash);
                     }
-                };
-                pos.play_unchecked(&mov);
-
-                if self.set.contains(&pos) {
-                    continue;
                 }
-
-                self.extract_all2(pos)?;
             }
         }
 
-        Ok(&self.set)
+        Ok(&self.tree)
     }
 
     fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {

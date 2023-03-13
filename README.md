@@ -52,6 +52,7 @@ title="jja intro"
 
 ## ?
 
+- edit can convert CTG opening books into PolyGlot opening books
 - default to start position when no --fen or --pgn is given for edit and find
 - info prints number of total pages in CTG books
 
