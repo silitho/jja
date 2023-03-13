@@ -560,15 +560,20 @@ fn ctg_edit(
 
             let mut moves = Vec::new();
             for entry in entries {
+                /* Weight calculation is very primitive:
+                 * Use performance but override if the move is either
+                 * a brilliant, good or only move.
+                 */
                 let weight = match entry.nags {
-                    Some(nag) if nag == "!!" => 1000,
-                    Some(nag) if nag == "□" => 1000,
-                    Some(nag) if nag == "!" => 500,
-                    Some(nag) if nag == "!?" => 400,
-                    Some(nag) if nag == "?!" => 90,
-                    Some(nag) if nag == "?" => 60,
-                    Some(nag) if nag == "??" => 10,
-                    _ => 250,
+                    Some(nag) if nag == "!!" || nag == "□" => 10000,
+                    Some(nag) if nag == "!" => 9000,
+                    _ => {
+                        (if entry.rating2_div == 0 {
+                            0.0
+                        } else {
+                            entry.rating2_sum as f64 / entry.rating2_div as f64
+                        }) as u16
+                    }
                 };
 
                 moves.push(BookEntry {

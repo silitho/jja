@@ -677,8 +677,6 @@ impl CtgDatabase {
         move_: u8,
         annotation: u8,
     ) -> Result<Option<CtgEntry>, Error> {
-        let mut flip = flip;
-
         for movetable in MOVETABLE.iter().take(MOVETABLE_MAX) {
             if move_ != movetable.encoding as u8 {
                 continue;
@@ -757,7 +755,7 @@ impl CtgDatabase {
             newboard = invert_board(&newboard);
             if needs_flipping(&newboard, &newcastling_rights) {
                 (newboard, new_epsquare) = flip_board(&newboard, &new_epsquare);
-                flip = !flip;
+                // flip = !flip;
             }
             self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);
             self.lookup_position(&mut result)?;
