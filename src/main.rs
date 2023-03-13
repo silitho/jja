@@ -524,7 +524,7 @@ fn ctg_edit(
 
     progress_bar::print_progress_bar_info(
         "Searching",
-        "for positions in the CTG input file.",
+        "for positions in the CTG input file. This may take a while.",
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold,
     );
