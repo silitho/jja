@@ -573,6 +573,9 @@ fn ctg_edit(
                 let weight = match entry.nags {
                     Some(nag) if nag == "!!" || nag == "□" => 10000,
                     Some(nag) if nag == "!" => 9000,
+                    Some(nag) if nag == "?!" => 1000,
+                    Some(nag) if nag == "?" => 500,
+                    Some(nag) if nag == "??" => 1,
                     _ => {
                         (if entry.rating2_div == 0 {
                             0.0
