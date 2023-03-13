@@ -52,6 +52,7 @@ title="jja intro"
 
 ## ?
 
+- edit no longer silently discards illegal moves
 - edit can edit PolyGlot files in-place with -i, --in-place=SUFFIX
 - edit can convert CTG opening books into PolyGlot opening books
 - default to start position when no --fen or --pgn is given for edit and find

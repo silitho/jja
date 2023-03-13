@@ -737,14 +737,25 @@ fn polyglot_edit(
     let mut entries_edit = Vec::new();
     for record in reader.records() {
         let record = record?;
+        let uci = Uci::from_ascii(
+            record
+                .get(1)
+                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                .as_bytes(),
+        )?;
+        /* check for legality */
+        match uci.to_move(&pos) {
+            Ok(_) => {}
+            Err(err) => {
+                progress_bar::finalize_progress_bar();
+                eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
+                return Err(Box::new(err));
+            }
+        };
+
         entries_edit.push(BookEntry {
             key,
-            mov: from_uci(Uci::from_ascii(
-                record
-                    .get(1)
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
-                    .as_bytes(),
-            )?),
+            mov: from_uci(uci),
             weight: str::parse::<u16>(
                 record
                     .get(2)
