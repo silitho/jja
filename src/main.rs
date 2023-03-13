@@ -22,7 +22,7 @@ use clap::{Arg, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
-use jja::chess::ROOT;
+use jja::chess::{edit_comment, ROOT};
 use jja::ctgdatabase::CtgDatabase;
 use jja::eco::{ECO, ECO_MAX};
 use jja::editor::edit_tempfile;
@@ -707,13 +707,15 @@ fn polyglot_edit(
     };
 
     /* Input */
-    let contents = format!(
-        "{}\n{}\n\n{}\n{}",
-        "# jja: polyglot edit screen",
-        "# vim: set ft=conf :",
+    let mut contents = String::new();
+    contents.push_str("# jja: polyglot edit screen\n");
+    contents.push_str("# vim: set ft=conf :\n#\n");
+    contents.push_str(&edit_comment(pos.clone()));
+    contents.push_str(&format!(
+        "\n\n{}\n\n{}",
         format_entries(&pos, entries),
         *POLYGLOT_EDIT_COMMENT
-    );
+    ));
     let contents = edit_tempfile(Some(contents))?;
 
     progress_bar::init_progress_bar(db.num_entries);

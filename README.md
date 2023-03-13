@@ -52,6 +52,7 @@ title="jja intro"
 
 ## ?
 
+- edit window lists position info (key, epd, legal moves) as comment
 - edit no longer silently discards illegal moves
 - edit can edit PolyGlot files in-place with -i, --in-place=SUFFIX
 - edit can convert CTG opening books into PolyGlot opening books
