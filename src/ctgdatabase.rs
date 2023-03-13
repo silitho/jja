@@ -175,37 +175,42 @@ impl CtgDatabase {
             let pos = stack.pop().unwrap();
 
             let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
-            if let Some(moves) = self.lookup_moves(&epd)? {
-                let hash = zobrist_hash(&pos);
-                self.tree.insert(hash, epd.clone());
-                progress_bar::inc_progress_bar();
+            match self.lookup_moves(&epd) {
+                Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => {}
+                Err(e) => return Err(Box::new(e)),
+                Ok(None) => {}
+                Ok(Some(moves)) => {
+                    let hash = zobrist_hash(&pos);
+                    self.tree.insert(hash, epd.clone());
+                    progress_bar::inc_progress_bar();
 
-                for entry in moves.iter() {
-                    let mut child_pos = pos.clone();
-                    let mov = match Uci::from_ascii(entry.uci.as_bytes())?.to_move(&child_pos) {
-                        Ok(mov) => mov,
-                        Err(err) => {
-                            progress_bar::print_progress_bar_info(
-                                "Skipping",
-                                &format!(
-                                    "illegal move with fen:{} uci:{} err:{:?}",
-                                    epd, entry.uci, err
-                                ),
-                                progress_bar::Color::Red,
-                                progress_bar::Style::Bold,
-                            );
-                            continue;
+                    for entry in moves.iter() {
+                        let mut child_pos = pos.clone();
+                        let mov = match Uci::from_ascii(entry.uci.as_bytes())?.to_move(&child_pos) {
+                            Ok(mov) => mov,
+                            Err(err) => {
+                                progress_bar::print_progress_bar_info(
+                                    "Skipping",
+                                    &format!(
+                                        "illegal move with fen:{} uci:{} err:{:?}",
+                                        epd, entry.uci, err
+                                    ),
+                                    progress_bar::Color::Red,
+                                    progress_bar::Style::Bold,
+                                );
+                                continue;
+                            }
+                        };
+                        child_pos.play_unchecked(&mov);
+
+                        let hash = zobrist_hash(&child_pos);
+                        if !visited.contains(&hash) {
+                            stack.push(child_pos.clone());
+                            visited.insert(hash);
                         }
-                    };
-                    child_pos.play_unchecked(&mov);
-
-                    let hash = zobrist_hash(&child_pos);
-                    if !visited.contains(&hash) {
-                        stack.push(child_pos.clone());
-                        visited.insert(hash);
                     }
                 }
-            }
+            };
         }
 
         Ok(&self.tree)

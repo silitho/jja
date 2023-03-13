@@ -499,8 +499,9 @@ fn ctg_edit(
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::open(input_filename)?;
+    let num = db.num_entries()?;
 
-    progress_bar::init_progress_bar(0);
+    progress_bar::init_progress_bar(num);
 
     progress_bar::print_progress_bar_info(
         "Creating",
