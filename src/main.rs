@@ -263,14 +263,17 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
 }
 
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgDatabase::open(filename)?;
+    let db = CtgDatabase::open(filename)?;
     let total_pages = db.page_bounds.high - db.page_bounds.low + 1;
 
     println!("## jja CTG File Information");
     println!("Total pages: {}", total_pages);
 
+    /*
+     * FIXME: Does not return the correct number.
     let num = db.num_entries()?;
     println!("Number of entries: {}", num);
+    */
 
     Ok(())
 }
@@ -499,9 +502,12 @@ fn ctg_edit(
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::open(input_filename)?;
-    let num = db.num_entries()?;
+    /*
+     * FIXME: Does not return the correct number.
+     * let num = db.num_entries()?;
+     */
 
-    progress_bar::init_progress_bar(num);
+    progress_bar::init_progress_bar(0 /* num */);
 
     progress_bar::print_progress_bar_info(
         "Creating",
