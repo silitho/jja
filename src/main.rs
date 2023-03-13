@@ -68,6 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Arg::new("input")
                         .required(true)
                         .help("Path to the chess file")
+                        .value_name("input-file")
                         .num_args(1),
                 ),
         )
@@ -76,9 +77,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .about("Edit the given chess file")
                 .arg(
                     Arg::new("edit-input")
-                        .short('i')
-                        .long("input")
                         .required(true)
+                        .num_args(1)
+                        .value_name("input-file")
                         .help("Path to the input chess file"),
                 )
                 .arg(
@@ -86,21 +87,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .short('o')
                         .long("output")
                         .required(true)
+                        .value_name("output-file")
                         .help("Path to the output chess file"),
                 )
                 .arg(
                     Arg::new("edit-fen")
                         .short('f')
                         .long("fen")
-                        .help("Query the given position in EPD format")
-                        .num_args(1),
+                        .num_args(1)
+                        .value_name("EPD")
+                        .help("Query the given position in EPD format"),
                 )
                 .arg(
                     Arg::new("edit-pgn")
                         .short('p')
                         .long("pgn")
-                        .help("Query the leaf node of the given PGN line")
-                        .num_args(1),
+                        .num_args(1)
+                        .value_name("PGN")
+                        .help("Query the leaf node of the given PGN line"),
+                )
+                .arg(
+                    Arg::new("edit-in-place")
+                        .short('i')
+                        .long("in-place")
+                        .required(true)
+                        .require_equals(true)
+                        .conflicts_with("edit-output")
+                        .num_args(0..=1)
+                        .value_name("SUFFIX")
+                        .help("edit files in place (makes backup if SUFFIX supplied)"),
                 ),
         )
         .subcommand(
@@ -108,25 +123,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .about("Query the given file")
                 .arg(
                     Arg::new("find-input")
-                        .short('i')
-                        .long("input")
                         .required(true)
-                        .help("Path to the chess file")
-                        .num_args(1),
+                        .num_args(1)
+                        .value_name("input-file")
+                        .help("Path to the chess file"),
                 )
                 .arg(
                     Arg::new("find-fen")
                         .short('f')
                         .long("fen")
-                        .help("Query the given position in EPD format")
-                        .num_args(1),
+                        .num_args(1)
+                        .value_name("EPD")
+                        .help("Query the given position in EPD format"),
                 )
                 .arg(
                     Arg::new("find-pgn")
                         .short('p')
                         .long("pgn")
-                        .help("Query the leaf node of the given PGN line")
-                        .num_args(1),
+                        .num_args(1)
+                        .value_name("PGN")
+                        .help("Query the leaf node of the given PGN line"),
                 ),
         )
         .subcommand(
@@ -134,9 +150,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Arg::new("open-eco")
                     .short('e')
                     .long("eco")
-                    .help("Specify (partial) ECO code")
                     .required(true)
-                    .num_args(1),
+                    .num_args(1)
+                    .value_name("eco-code")
+                    .help("Specify (partial) ECO code"),
             ),
         )
         .subcommand(Command::new("quote").about("Print a chess quote"))
@@ -210,12 +227,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("edit", matches) => {
             let file = matches.get_one::<String>("edit-input").expect("input file");
             let input = Path::new(file);
-            let file = matches
-                .get_one::<String>("edit-output")
-                .expect("output file");
-            let output = Path::new(file);
 
-            command_edit(porcelain, input, output, &epd.unwrap())?
+            let in_place = matches.contains_id("edit-in-place");
+            let suffix: Option<String>;
+            let tmpfile;
+            let output = if in_place {
+                suffix = match matches.try_get_one::<String>("edit-in-place") {
+                    Ok(None) => Some("".to_string()),
+                    Ok(suffix) => suffix.cloned(),
+                    Err(e) => {
+                        return Err(Box::new(e));
+                    }
+                };
+                tmpfile = input
+                    .parent()
+                    .unwrap_or(Path::new(""))
+                    .join("tmp")
+                    .with_file_name(format!(
+                        ".jja-{}",
+                        input
+                            .file_stem()
+                            .map_or("tmp".to_string(), |stem| stem.to_string_lossy().to_string())
+                    ))
+                    .with_extension("bin");
+                tmpfile.as_path()
+            } else {
+                suffix = None;
+
+                Path::new(
+                    matches
+                        .get_one::<String>("edit-output")
+                        .expect("output file"),
+                )
+            };
+
+            command_edit(porcelain, suffix, input, output, &epd.unwrap())?
         }
         ("find", matches) => {
             let file = matches.get_one::<String>("find-input").expect("input file");
@@ -318,6 +364,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 
 fn command_edit(
     porcelain: bool,
+    suffix: Option<String>,
     input: &Path,
     output: &Path,
     epd: &str,
@@ -342,8 +389,13 @@ fn command_edit(
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
+    if suffix.is_some() && input_ext == "ctg" {
+        eprintln!("In place editing is not supported for CTG books.");
+        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+    }
+
     if input_ext == "bin" {
-        return polyglot_edit(porcelain, input_path, output_path, epd);
+        return polyglot_edit(porcelain, suffix, input_path, output_path, epd);
     } else if input_ext == "ctg" && output_ext == "bin" {
         return ctg_edit(porcelain, input_path, output_path, epd);
     }
@@ -624,10 +676,20 @@ fn ctg_edit(
 
 fn polyglot_edit(
     _porcelain: bool,
+    suffix: Option<String>,
     input_filename: &str,
     output_filename: &str,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    /* Make a backup for in-place editing if requested */
+    if let Some(ref suffix) = suffix {
+        if !suffix.is_empty() {
+            /* --in-place=SUFFIX given */
+            let backup = Path::new(input_filename).with_extension(suffix);
+            std::fs::copy(input_filename, backup.as_path())?;
+        }
+    }
+
     let mut db = PolyGlotDatabase::open(input_filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
@@ -809,12 +871,19 @@ fn polyglot_edit(
     );
 
     progress_bar::finalize_progress_bar();
-    jja_exec(&[
-        "find",
-        "--fen",
-        &format!("{}", epd),
-        "--input",
-        output_filename,
-    ]);
+
+    /* Make sure the output file is closed. */
+    drop(output_file);
+
+    let filename;
+    if suffix.is_some() {
+        /* in-place editing, rename output to input */
+        std::fs::rename(output_filename, input_filename)?;
+        filename = input_filename;
+    } else {
+        filename = output_filename;
+    }
+
+    jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
     Err(Box::new(io::Error::last_os_error()))
 }
