@@ -11,6 +11,7 @@
 
 use std::io::{Error, ErrorKind};
 
+/// A structure representing page boundaries.
 #[derive(Debug)]
 pub struct PageBounds {
     pub pad: i32,
@@ -18,6 +19,7 @@ pub struct PageBounds {
     pub high: i32,
 }
 
+// A constant table of 64-bit values used in the `gen_hash` function.
 const TBL2: [u32; 64] = [
     0x3100d2bf, 0x3118e3de, 0x34ab1372, 0x2807a847, 0x1633f566, 0x2143b359, 0x26d56488, 0x3b9e6f59,
     0x37755656, 0x3089ca7b, 0x18e92d85, 0x0cd0e9d8, 0x1a9e3b54, 0x3eaa902f, 0x0d9bfaae, 0x2f32b45b,
@@ -29,6 +31,23 @@ const TBL2: [u32; 64] = [
     0x0f7b3a39, 0x328e8a16, 0x1e7d1388, 0x0fba78f5, 0x274c7e7c, 0x1e8be65c, 0x2fa0b0bb, 0x1eb6c371,
 ];
 
+/// Searches for a specific chess piece on the board and returns its position.
+///
+/// This function searches for the given `piece` character in the `board` string
+/// and returns the position of the `num`-th occurrence of the piece.
+/// Board positions are represented as i32 values (0 to 63).
+///
+/// # Arguments
+///
+/// * `board` - A string representing the chessboard, with each character
+///   representing a piece or an empty square.
+/// * `piece` - The character representing the chess piece to search for.
+/// * `num` - The occurrence number of the piece to search for.
+///
+/// # Returns
+///
+/// * `Ok(i32)` - The position of the `num`-th occurrence of `piece` on the board.
+/// * `Err(Error)` - An error if the piece is not found.
 pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     let mut num = num;
     for x in 0..8 {
@@ -46,6 +65,19 @@ pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
     Err(Error::from(ErrorKind::InvalidInput))
 }
 
+/// Generates a hash value for the input slice of i8 integers.
+///
+/// This function takes a slice of i8 integers and generates a hash value
+/// using a custom algorithm that incorporates the values in the `TBL2` constant.
+///
+/// # Arguments
+///
+/// * `ptr` - A slice of i8 integers to generate the hash value for.
+/// * `len` - The length of the input slice.
+///
+/// # Returns
+///
+/// * `i32` - The generated hash value.
 pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
     let mut hash: i32 = 0;
     let mut tmp: i16 = 0;
@@ -61,6 +93,20 @@ pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
     hash
 }
 
+/// Decodes a FEN (Forsyth-Edwards Notation) string into a chessboard string.
+///
+/// This function converts a FEN string representing a chessboard position
+/// into a simple 64-character string where each character represents a piece
+/// or an empty square.
+///
+/// # Arguments
+///
+/// * `fen` - A FEN string representing the chessboard position.
+///
+/// # Returns
+///
+/// * `Ok(String)` - A 64-character string representing the chessboard.
+/// * `Err(Error)` - An error if the input FEN string is invalid.
 pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
     let mut board = String::new();
     for ch in fen.chars() {
@@ -107,6 +153,18 @@ pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
     Ok(board)
 }
 
+/// Inverts the colors of the pieces on the given chessboard.
+///
+/// This function takes a chessboard string and inverts the colors of the pieces
+/// by changing the case of each character.
+///
+/// # Arguments
+///
+/// * `board` - A 64-character string representing the chessboard.
+///
+/// # Returns
+///
+/// * `String` - A new 64-character string representing the inverted chessboard.
 pub fn invert_board(board: &str) -> String {
     let mut chars: Vec<char> = board.chars().collect();
 
@@ -129,6 +187,20 @@ pub fn invert_board(board: &str) -> String {
     chars.iter().collect()
 }
 
+/// Determines if a chessboard should be flipped based on the castling rights.
+///
+/// This function checks if the given chessboard should be flipped based on the
+/// castling rights. A board is flipped when neither side can castle, and the
+/// white king is on the lower half of the board.
+///
+/// # Arguments
+///
+/// * `board` - A 64-character string representing the chessboard.
+/// * `castling_rights` - A string representing the castling rights.
+///
+/// # Returns
+///
+/// * `bool` - `true` if the board should be flipped, `false` otherwise.
 pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {
     // never flip if either side can castle
     if castling_rights != "-" {
@@ -148,6 +220,21 @@ pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {
     false
 }
 
+/// Flips a chessboard and en passant square.
+///
+/// This function takes a chessboard string and an en passant square string,
+/// flips the board vertically, and returns a tuple containing the flipped
+/// board and the flipped en passant square.
+///
+/// # Arguments
+///
+/// * `board` - A 64-character string representing the chessboard.
+/// * `eps` - A string representing the en passant square.
+///
+/// # Returns
+///
+/// * `(String, String)` - A tuple containing the flipped board and the
+///   flipped en passant square.
 pub fn flip_board(board: &str, eps: &str) -> (String, String) {
     let mut chars: Vec<char> = board.chars().collect();
 
@@ -170,6 +257,19 @@ pub fn flip_board(board: &str, eps: &str) -> (String, String) {
     (flipped_board, flipped_eps)
 }
 
+/// A struct representing an encoded chess move.
+///
+/// This struct is used to store information about a chess move, including the
+/// move encoding, the piece involved, the number of moves, and the directions
+/// of the move (forward and right).
+///
+/// # Fields
+///
+/// * `encoding` - A `char` representing the move encoding.
+/// * `piece` - A `char` representing the chess piece involved in the move.
+/// * `num` - An `i32` representing the number of moves.
+/// * `forward` - An `i32` representing the forward direction of the move.
+/// * `right` - An `i32` representing the right direction of the move.
 pub struct MoveEnc {
     pub encoding: char,
     pub piece: char,
@@ -178,7 +278,13 @@ pub struct MoveEnc {
     pub right: i32,
 }
 
+/// A constant representing the maximum number of elements in the `MOVETABLE`.
 pub const MOVETABLE_MAX: usize = 166;
+
+/// A static array of `MoveEnc` structs representing a table of encoded chess moves.
+///
+/// This table is used to store information about encoded chess moves for use
+/// in move generation and validation.
 pub static MOVETABLE: [MoveEnc; MOVETABLE_MAX] = [
     MoveEnc {
         encoding: 0x00 as char,
