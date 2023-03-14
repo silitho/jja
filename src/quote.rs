@@ -14,6 +14,19 @@ use rand::Rng;
 use hyphenation::{Language, Load, Standard};
 use textwrap::{wrap, Options, WordSplitter};
 
+/// The `quote` module provides a function to print a random quote related to chess.
+///
+/// # Functions
+///
+/// * `print_quote()` - Prints a random quote from a predefined list of chess-related quotes.
+///
+/// # Constants
+///
+/// * `QUOTE_MAX: usize` - The number of quotes in the predefined list.
+/// * `QUOTE: [(&str, &str); QUOTE_MAX]` - An array containing tuples of quotes and their respective authors.
+
+/// Prints a random quote from a predefined list of chess-related quotes.
+/// The quote is formatted with a maximum line width of 72 characters.
 pub fn print_quote() {
     let (quote, author) = QUOTE[rand::thread_rng().gen_range(0..QUOTE_MAX)];
     let dictionary = Standard::from_embedded(Language::EnglishUS).unwrap();
@@ -24,7 +37,10 @@ pub fn print_quote() {
     println!("\t-- {}", author);
 }
 
+// The maximum number of quotes in the predefined list.
 const QUOTE_MAX: usize = 550;
+
+// An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"When you see a good move, look for a better one."#,
