@@ -644,6 +644,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ctrlc"
+version = "3.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbcf33c2a618cbe41ee43ae6e9f2e48368cd9f9db2896f10167d8d762679f639"
+dependencies = [
+ "nix 0.26.2",
+ "windows-sys 0.45.0",
+]
+
+[[package]]
 name = "cvss"
 version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -961,7 +971,7 @@ dependencies = [
  "csv",
  "indicatif",
  "libc",
- "nix",
+ "nix 0.25.1",
  "once_cell",
  "rand 0.8.5",
  "rust_decimal",
@@ -1110,6 +1120,7 @@ dependencies = [
  "clap 4.1.8",
  "cli-table",
  "csv",
+ "ctrlc",
  "default-editor",
  "humansize",
  "hyperfine",
@@ -1288,6 +1299,18 @@ dependencies = [
  "libc",
  "memoffset 0.6.5",
  "pin-utils",
+]
+
+[[package]]
+name = "nix"
+version = "0.26.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bfdda3d196821d6af13126e40375cdf7da646a96114af134d5f417a9a1dc8e1a"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "libc",
+ "static_assertions",
 ]
 
 [[package]]

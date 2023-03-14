@@ -11,6 +11,7 @@ use std::io;
 use std::io::Seek;
 use std::path::Path;
 use std::str;
+use std::sync::{Arc, Mutex};
 
 use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
@@ -394,7 +395,9 @@ fn command_edit(
 
     let output_ext;
     let output_path;
-    let output_ptmp; /* keep a reference to the TempPath */
+    /* keep a reference to the TempFile for in-place editing. */
+    let output_temp;
+    let output_ptmp;
     if let Some(output) = output {
         output_ext = output
             .extension()
@@ -406,21 +409,24 @@ fn command_edit(
             .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
     } else {
         /* In place editing, create a temporary file in the same directory. */
-        let file =
+        output_temp =
             tempfile::Builder::new().tempfile_in(input.parent().unwrap_or(Path::new("./")))?;
 
-        // Close the file, but keep the path to it around.
-        let path = file.into_temp_path();
+        let tmp = Arc::new(Mutex::new(
+            output_temp.path().to_string_lossy().into_owned(),
+        ));
+        let tmp_clone = tmp.clone();
 
-        output_ptmp = path.to_string_lossy().into_owned();
+        ctrlc::set_handler(move || {
+            let tmp = tmp_clone.lock().unwrap();
+            fs::remove_file(&*tmp).unwrap();
+            std::process::exit(1);
+        })?;
+
+        output_ptmp = tmp.clone().lock().unwrap().to_string();
+
         output_path = &output_ptmp;
         output_ext = "bin";
-
-        // By closing the `TempPath` explicitly, we can check that it has
-        // been deleted successfully. If we don't close it explicitly, the
-        // file will still be deleted when `file` goes out of scope, but we
-        // won't know whether deleting the file succeeded.
-        path.close()?;
     }
 
     if input_ext == "bin" {
@@ -830,10 +836,15 @@ fn polyglot_edit(
     );
 
     /* Output */
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_opts = fs::OpenOptions::new();
+    let mut output_file = output_opts.write(true);
+    if suffix.is_none() {
+        /* for in-place editing,
+         * we let tempfile crate create the file,
+         * and drop it on interruption. */
+        output_file = output_file.create_new(true);
+    }
+    let output_file = output_file.open(output_filename)?;
 
     progress_bar::print_progress_bar_info(
         "Success",
