@@ -50,7 +50,7 @@ title="jja intro"
 
 # ChangeLog
 
-## ?
+## 0.2.1
 
 - weight conversion in ctg to polyglot edit can be tuned with
   --nag-weight-{good,mistake,hard,blunder,interesting,dubious,forced}=<WEIGHT>
