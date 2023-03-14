@@ -16,8 +16,19 @@ use shakmaty::{CastlingMode, Chess, EnPassantMode, File, Move, Piece, Position, 
 
 use crate::polyglot::zobrist_hash;
 
+/// A constant representing the initial FEN string for a standard chess game.
 pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
 
+/// Generates a comment string for editing a Polyglot book entry based on the
+/// given chess position.
+///
+/// # Arguments
+///
+/// * `position` - A `Chess` position for which to generate the comment.
+///
+/// # Returns
+///
+/// A `String` containing the generated comment.
 pub fn edit_comment(position: Chess) -> String {
     let hash = zobrist_hash(&position);
     let epd = format!(
@@ -48,14 +59,41 @@ pub fn edit_comment(position: Chess) -> String {
     format!("{}\n{}\n{}", header, san_line, uci_line)
 }
 
+/// Returns the square with the rank mirrored along the center of the board.
+///
+/// # Arguments
+///
+/// * `s` - A `Square` to be mirrored.
+///
+/// # Returns
+///
+/// A `Square` with the mirrored rank.
 pub fn square_mirror_rank(s: Square) -> Square {
     Square::try_from(s as u8 ^ 0x38).expect("mirror rank square")
 }
 
+/// Returns the square with the file mirrored along the center of the board.
+///
+/// # Arguments
+///
+/// * `s` - A `Square` to be mirrored.
+///
+/// # Returns
+///
+/// A `Square` with the mirrored file.
 pub fn square_mirror_file(s: Square) -> Square {
     Square::try_from(s as u8 ^ 0x07).expect("mirror file square")
 }
 
+/// Returns the file of the king for the side to move in the given position.
+///
+/// # Arguments
+///
+/// * `position` - A reference to a `dyn Position` object representing the chess position.
+///
+/// # Returns
+///
+/// A `File` representing the file of the king for the side to move.
 pub fn king_file(position: &dyn Position) -> File {
     position
         .board()
@@ -68,6 +106,15 @@ pub fn king_file(position: &dyn Position) -> File {
         .file()
 }
 
+/// Checks if there is an en passant square in the given position.
+///
+/// # Arguments
+///
+/// * `position` - A reference to a `dyn Position` object representing the chess position.
+///
+/// # Returns
+///
+/// A `bool` indicating if there is an en passant square in the position.
 pub fn has_en_passant(position: &dyn Position) -> bool {
     for mv in position.legal_moves() {
         if let Move::EnPassant { from: _, to: _ } = mv {
