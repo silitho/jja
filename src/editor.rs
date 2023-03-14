@@ -17,6 +17,22 @@ use sha2::{Digest, Sha256};
 
 use crate::quote::print_quote;
 
+/// `edit_tempfile` allows the user to edit a temporary file using their system's default text editor.
+///
+/// # Arguments
+///
+/// * `contents: Option<String>` - The initial content of the temporary file. Pass `Some(contents)`
+/// to set the initial content, or `None` for an empty file.
+///
+/// # Returns
+///
+/// * `Result<String, Box<dyn std::error::Error>>` - Returns a `Result` containing a `String` with
+/// the edited content of the temporary file if successful, or an error if there was an issue.
+///
+/// # Errors
+///
+/// This function will return an error if there is an issue creating the temporary file, invoking
+/// the editor, or reading the edited content.
 pub fn edit_tempfile(contents: Option<String>) -> Result<String, Box<dyn std::error::Error>> {
     let editor = default_editor::get()?;
 
