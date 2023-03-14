@@ -16,12 +16,27 @@ use shakmaty::Position;
 
 use crate::polyglot::*;
 
+/// `PolyGlotDatabase` is a struct that represents a PolyGlot opening book database.
+///
+/// # Fields
+///
+/// * `num_entries: usize` - The number of entries in the PolyGlot opening book.
+/// * `book: File` - The `File` handle to the PolyGlot opening book file.
 pub struct PolyGlotDatabase {
     pub num_entries: usize,
     pub book: File,
 }
 
 impl PolyGlotDatabase {
+    /// Opens a PolyGlot opening book file.
+    ///
+    /// # Arguments
+    ///
+    /// * `filename: &str` - The path to the opening book file.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Self, Error>` - Returns a `Result` containing a `PolyGlotDatabase` instance if successful, or an error if there was an issue opening the file.
     pub fn open(filename: &str) -> Result<Self, Error> {
         assert_eq!(std::mem::size_of::<BookEntry>(), BOOK_ENTRY_SIZE);
 
@@ -32,10 +47,22 @@ impl PolyGlotDatabase {
         Ok(Self { num_entries, book })
     }
 
+    /// Closes the PolyGlotDatabase. Currently, this function does nothing and always returns `Ok(())`.
     pub fn close(&mut self) -> Result<(), Error> {
         Ok(())
     }
 
+    /// Looks up the moves available in the opening book for the given chess position.
+    ///
+    /// # Arguments
+    ///
+    /// * `position: &dyn Position` - A reference to a chess position.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Option<Vec<BookEntry>>, Error>` - Returns a `Result` containing an `Option` with
+    /// a vector of `BookEntry` instances representing the possible moves if found, or `None` if no
+    /// moves are found, or an error if there was an issue reading the book.
     pub fn lookup_moves(
         &mut self,
         position: &dyn Position,
@@ -68,6 +95,7 @@ impl PolyGlotDatabase {
         }
     }
 
+    // Helper function to find the book key for a target key.
     fn find_book_key(&mut self, target_key: u64) -> Result<Option<usize>, Error> {
         let mut high = self.num_entries;
         let mut low = 0;
@@ -96,6 +124,7 @@ impl PolyGlotDatabase {
         }
     }
 
+    // Helper function to read a book entry from the opening book file.
     fn read_book_entry(&mut self, index: usize) -> Result<BookEntry, Error> {
         let mut entry = BookEntry::default();
         let enptr = &mut entry;
