@@ -4,8 +4,8 @@ This is `jja`, a command line utility to interact with various chess file
 formats. It is still in its very early stages of development. The initial
 intention of the author was to convert their opening books which were saved with
 ChessBase's proprietary CTG format to the free and open PolyGlot format.
-Overtime they intend to add support for other chess file formats (cbh, epd, pgn,
-si4, si5 and so on).
+Overtime they intend to add support for other chess file formats (abk, cbh, epd,
+pgn, si4, si5 and so on).
 
 # Jin, Jîyan, Azadî
 
