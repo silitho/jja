@@ -8,7 +8,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+/// `ECO_MAX` is a constant representing the maximum number of ECO (Encyclopedia of Chess Openings)
+/// codes
 pub const ECO_MAX: usize = 10359;
+
+/// `ECO` is an array of tuples containing ECO codes and their descriptions. Each tuple has three elements:
+/// 1. The ECO code as a &str (e.g., "A00a")
+/// 2. The name of the opening as a &str (e.g., "Start position")
+/// 3. The moves of the opening as a &str (e.g., "*")
 pub const ECO: [(&str, &str, & str); ECO_MAX] = [
 ("A00a", "Start position", "*"),
 ("A00b", "Barnes Opening", "1.f3 *"),
