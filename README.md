@@ -50,6 +50,10 @@ title="jja intro"
 
 # ChangeLog
 
+## ?
+
+- edit filters out moves with zero weights, use -0, --null to preserve them
+
 ## 0.2.0
 
 - edit window lists position info (key, epd, legal moves) as comment

@@ -18,7 +18,7 @@ use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess};
 
-use clap::{Arg, Command};
+use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
@@ -116,6 +116,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(0..=1)
                         .value_name("SUFFIX")
                         .help("edit files in place (makes backup if SUFFIX supplied)"),
+                )
+                .arg(
+                    Arg::new("edit-preserve-null")
+                        .short('0')
+                        .long("null")
+                        .action(ArgAction::SetTrue)
+                        .help("Preserve moves with zero weights in the output book"),
                 ),
         )
         .subcommand(
@@ -261,7 +268,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )
             };
 
-            command_edit(porcelain, suffix, input, output, &epd.unwrap())?
+            let preserve_null = submatches.get_flag("edit-preserve-null");
+            command_edit(
+                porcelain,
+                preserve_null,
+                suffix,
+                input,
+                output,
+                &epd.unwrap(),
+            )?
         }
         ("find", matches) => {
             let file = matches.get_one::<String>("find-input").expect("input file");
@@ -364,6 +379,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 
 fn command_edit(
     porcelain: bool,
+    preserve_null: bool,
     suffix: Option<String>,
     input: &Path,
     output: &Path,
@@ -395,9 +411,16 @@ fn command_edit(
     }
 
     if input_ext == "bin" {
-        return polyglot_edit(porcelain, suffix, input_path, output_path, epd);
+        return polyglot_edit(
+            porcelain,
+            preserve_null,
+            suffix,
+            input_path,
+            output_path,
+            epd,
+        );
     } else if input_ext == "ctg" && output_ext == "bin" {
-        return ctg_edit(porcelain, input_path, output_path, epd);
+        return ctg_edit(porcelain, preserve_null, input_path, output_path, epd);
     }
 
     eprintln!("Unsupported chess file extension `{}'.", input_ext);
@@ -549,6 +572,7 @@ fn polyglot_find(
 
 fn ctg_edit(
     _porcelain: bool,
+    preserve_null: bool,
     input_filename: &str,
     output_filename: &str,
     epd: &str,
@@ -654,6 +678,9 @@ fn ctg_edit(
 
             /* Enter the edited entries */
             for entry in moves.iter_mut() {
+                if !preserve_null && entry.weight == 0 {
+                    continue;
+                }
                 entry.weight = (scale * entry.weight as f64) as u16;
                 entry_to_file(&output_file, entry)?;
             }
@@ -676,6 +703,7 @@ fn ctg_edit(
 
 fn polyglot_edit(
     _porcelain: bool,
+    preserve_null: bool,
     suffix: Option<String>,
     input_filename: &str,
     output_filename: &str,
@@ -825,6 +853,10 @@ fn polyglot_edit(
             Ok(entry) => entry,
         };
 
+        if !preserve_null && entry.weight == 0 {
+            continue;
+        }
+
         if !edit_saved && ((new && entry.key > key) || key == entry.key) {
             progress_bar::print_progress_bar_info(
                 "Saving",
@@ -852,6 +884,9 @@ fn polyglot_edit(
 
             /* Enter the edited entries */
             for entry in entries_edit.iter_mut() {
+                if !preserve_null && entry.weight == 0 {
+                    continue;
+                }
                 entry.weight = (scale * entry.weight as f64) as u16;
                 entry_to_file(&output_file, entry)?;
                 progress_bar::inc_progress_bar();
