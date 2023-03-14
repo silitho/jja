@@ -125,6 +125,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("null")
                         .action(ArgAction::SetTrue)
                         .help("Preserve moves with zero weights in the output book"),
+                )
+                .arg(
+                    Arg::new("edit-scale")
+                        .long("no-scale")
+                        .action(ArgAction::SetFalse)
+                        .help("Avoid scaling weights globally to fit into 16 bits"),
                 ),
         )
         .subcommand(
@@ -260,10 +266,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ))
             };
 
+            let scale_weights = submatches.get_flag("edit-scale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
             command_edit(
                 porcelain,
                 preserve_null,
+                scale_weights,
                 suffix,
                 input,
                 output,
@@ -397,6 +405,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// # Arguments
 /// * `porcelain: bool` - Unused parameter.
 /// * `preserve_null: bool` - Whether to preserve null entries in the book.
+/// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
 /// * `input: &Path` - The input chess opening book's path.
 /// * `output: Option<&Path>` - An optional output path for the edited book.
@@ -404,6 +413,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 fn command_edit(
     porcelain: bool,
     preserve_null: bool,
+    scale_weights: bool,
     suffix: Option<String>,
     input: &Path,
     output: Option<&Path>,
@@ -456,7 +466,7 @@ fn command_edit(
             std::process::exit(1);
         })?;
 
-        output_ptmp = tmp.clone().lock().unwrap().to_string();
+        output_ptmp = tmp.lock().unwrap().to_string();
 
         output_path = &output_ptmp;
         output_ext = "bin";
@@ -466,13 +476,21 @@ fn command_edit(
         return polyglot_edit(
             porcelain,
             preserve_null,
+            scale_weights,
             suffix,
             input_path,
             output_path,
             epd,
         );
     } else if input_ext == "ctg" && output_ext == "bin" {
-        return ctg_edit(porcelain, preserve_null, input_path, output_path, epd);
+        return ctg_edit(
+            porcelain,
+            preserve_null,
+            scale_weights,
+            input_path,
+            output_path,
+            epd,
+        );
     }
 
     eprintln!("Unsupported chess file extension `{}'.", input_ext);
@@ -657,6 +675,7 @@ fn polyglot_find(
 ///
 /// * `_porcelain` - Unused parameter.
 /// * `preserve_null` - If true, preserve null moves in the output.
+/// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `input_filename` - The CTG database file to edit.
 /// * `output_filename` - The output file to save the edited database to.
 /// * `epd` - The EPD position to edit.
@@ -667,6 +686,7 @@ fn polyglot_find(
 fn ctg_edit(
     _porcelain: bool,
     preserve_null: bool,
+    scale_weights: bool,
     input_filename: &str,
     output_filename: &str,
     epd: &str,
@@ -775,7 +795,9 @@ fn ctg_edit(
                 if !preserve_null && entry.weight == 0 {
                     continue;
                 }
-                entry.weight = (scale * entry.weight as f64) as u16;
+                if scale_weights {
+                    entry.weight = (scale * entry.weight as f64) as u16;
+                }
                 entry_to_file(&output_file, entry)?;
             }
         } else {
@@ -801,6 +823,7 @@ fn ctg_edit(
 ///
 /// * `_porcelain` - Unused parameter.
 /// * `preserve_null` - If true, preserve null moves in the output.
+/// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `suffix` - An optional backup file extension for in-place editing.
 /// * `input_filename` - The PolyGlot database file to edit.
 /// * `output_filename` - The output file to save the edited database to.
@@ -812,6 +835,7 @@ fn ctg_edit(
 fn polyglot_edit(
     _porcelain: bool,
     preserve_null: bool,
+    scale_weights: bool,
     suffix: Option<String>,
     input_filename: &str,
     output_filename: &str,
@@ -1000,7 +1024,9 @@ fn polyglot_edit(
                 if !preserve_null && entry.weight == 0 {
                     continue;
                 }
-                entry.weight = (scale * entry.weight as f64) as u16;
+                if scale_weights {
+                    entry.weight = (scale * entry.weight as f64) as u16;
+                }
                 entry_to_file(&output_file, entry)?;
                 progress_bar::inc_progress_bar();
             }
