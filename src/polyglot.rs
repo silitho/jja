@@ -19,8 +19,15 @@ use shakmaty::{
     CastlingSide, Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square,
 };
 
+/// Size of a Polyglot book entry in bytes.
 pub const BOOK_ENTRY_SIZE: usize = 16;
+
 lazy_static! {
+    /// A static string containing comments about the CSV file format used for Polyglot book entries.
+    ///
+    /// This string contains detailed information about the file format, UCI moves, and the role of
+    /// weight and learn fields in the book entries. It can be used as a comment in a CSV file or
+    /// displayed to users when editing Polyglot book entries.
     pub static ref POLYGLOT_EDIT_COMMENT: String = {
         format!(
             "#
@@ -51,6 +58,17 @@ lazy_static! {
     };
 }
 
+/// A struct representing a Polyglot book entry.
+///
+/// Polyglot book entries store information about specific positions in a chess game. They are used
+/// by chess engines to store and access opening books efficiently.
+///
+/// # Fields
+///
+/// * `key` - A 64-bit Zobrist hash of the position.
+/// * `mov` - A 16-bit compact representation of the move in UCI format.
+/// * `weight` - A 16-bit weight value representing the quality of the move.
+/// * `learn` - A 32-bit learn value used for learning information (often unused).
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
 pub struct BookEntry {
@@ -60,6 +78,33 @@ pub struct BookEntry {
     pub learn: u32,
 }
 
+/// Calculates the Zobrist hash of a given chess position.
+///
+/// Zobrist hashing is a method of hashing chess positions to create a unique
+/// identifier for each position. This function takes a reference to a
+/// `Position` trait object and returns a 64-bit unsigned integer representing
+/// the Zobrist hash of the position.
+///
+/// # Arguments
+///
+/// * `position` - A reference to a `Position` trait object representing the
+///   chess position to hash.
+///
+/// # Returns
+///
+/// A 64-bit unsigned integer representing the Zobrist hash of the given
+/// chess position.
+///
+/// # Example
+///
+/// ```
+/// use shakmaty::{Chess, Position};
+/// use jja::polyglot::zobrist_hash;
+///
+/// let position = Chess::default();
+/// let hash = zobrist_hash(&position);
+/// println!("Zobrist hash: {}", hash);
+/// ```
 pub fn zobrist_hash(position: &dyn Position) -> u64 {
     let mut hash = 0;
 
@@ -102,6 +147,37 @@ pub fn zobrist_hash(position: &dyn Position) -> u64 {
     hash
 }
 
+/// Formats a list of opening book entries as a CSV-like string.
+///
+/// This function takes a reference to a `Chess` position and a vector of
+/// `BookEntry` objects, and returns a formatted string representing the
+/// book entries in a CSV-like format. Each line in the output string
+/// contains the index, UCI notation of the move, weight, and learn value
+/// of a book entry, separated by commas.
+///
+/// # Arguments
+///
+/// * `position` - A reference to a `Chess` position.
+/// * `entries` - A vector of `BookEntry` objects to format.
+///
+/// # Returns
+///
+/// A `String` containing the formatted book entries in a CSV-like format.
+///
+/// # Example
+///
+/// ```
+/// use shakmaty::Chess;
+/// use jja::polyglot::{BookEntry, format_entries};
+///
+/// let position = Chess::default();
+/// let entries = vec![
+///     BookEntry { key: 0 /* Zobrist Hash */, mov: 0 /* Move object */, weight: 1, learn: 0 },
+///     // ... more BookEntry objects
+/// ];
+/// let formatted = format_entries(&position, entries);
+/// println!("{}", formatted);
+/// ```
 pub fn format_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
     let mut ret = String::new();
 
@@ -120,6 +196,19 @@ pub fn format_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
     ret
 }
 
+/// Writes a `BookEntry` to a file in a binary format.
+///
+/// This function takes a mutable reference to a type implementing the `Write` trait and a reference
+/// to a `BookEntry` object. It writes the `BookEntry` to the file in a binary format.
+///
+/// # Arguments
+///
+/// * `f` - A mutable reference to a type implementing the `Write` trait.
+/// * `entry` - A reference to the `BookEntry` object to write to the file.
+///
+/// # Returns
+///
+/// A `Result<(), io::Error>` indicating success or failure.
 pub fn entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
     int_to_file(&mut f, 8, entry.key)?;
     int_to_file(&mut f, 2, entry.mov as u64)?;
@@ -128,6 +217,19 @@ pub fn entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
     Ok(())
 }
 
+/// Reads a `BookEntry` from a file in a binary format.
+///
+/// This function takes a mutable reference to a type implementing the `Read` trait and reads a
+/// `BookEntry` object from the file in a binary format.
+///
+/// # Arguments
+///
+/// * `f` - A mutable reference to a type implementing the `Read` trait.
+///
+/// # Returns
+///
+/// A `Result<BookEntry, io::Error>` containing the `BookEntry` object read from the file or an
+/// error if reading fails.
 pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
     let key = int_from_file(&mut f, 8)?;
     let mov = int_from_file(&mut f, 2)? as u16;
@@ -141,6 +243,17 @@ pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
     })
 }
 
+/// Converts a UCI move to its compact 16-bit representation.
+///
+/// This function takes a `Uci` object and converts it to a 16-bit integer representation.
+///
+/// # Arguments
+///
+/// * `uci` - The UCI move to be converted.
+///
+/// # Returns
+///
+/// A `u16` representing the compact form of the UCI move.
 pub fn from_uci(uci: Uci) -> u16 {
     match uci {
         Uci::Null => 0,
@@ -166,6 +279,20 @@ pub fn from_uci(uci: Uci) -> u16 {
     }
 }
 
+/// Finds the corresponding `Move` object for a given compact book move.
+///
+/// This function takes a reference to a `Position` and a 16-bit integer representing a compact
+/// book move. It returns the corresponding `Move` object if the move is legal in the given position.
+///
+/// # Arguments
+///
+/// * `position` - A reference to a type implementing the `Position` trait.
+/// * `book_move` - A `u16` representing the compact form of the book move.
+///
+/// # Returns
+///
+/// An `Option<Move>` containing the corresponding `Move` object if it is legal in the given position,
+/// otherwise `None`.
 pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
     let to_ = Square::from_coords(
         File::new(book_move as u32 & 0x7),
@@ -219,6 +346,17 @@ pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
     None
 }
 
+/// Returns the index of a given `Piece` object.
+///
+/// This function takes a `Piece` object and returns its index based on its color and role.
+///
+/// # Arguments
+///
+/// * `piece` - The `Piece` object to find the index for.
+///
+/// # Returns
+///
+/// A `u8` representing the index of the given `Piece` object.
 pub fn piece_index(piece: Piece) -> u8 {
     match piece {
         Piece {
@@ -272,6 +410,21 @@ pub fn piece_index(piece: Piece) -> u8 {
     }
 }
 
+/// Writes an integer to a file using a specified number of bytes.
+///
+/// This function takes a mutable reference to a type implementing the `Write` trait, a length
+/// (number of bytes), and an integer value. It writes the integer to the file using the specified
+/// number of bytes in big-endian format.
+///
+/// # Arguments
+///
+/// * `f` - A mutable reference to a type implementing the `Write` trait.
+/// * `l` - The length (number of bytes) to use when writing the integer.
+/// * `r` - The integer value to write to the file.
+///
+/// # Returns
+///
+/// A `Result<(), io::Error>` indicating success or failure.
 fn int_to_file<W: Write>(mut f: W, l: usize, r: u64) -> io::Result<()> {
     for i in 0..l {
         let c = ((r >> (8 * (l - i - 1))) & 0xff) as u8;
@@ -280,6 +433,21 @@ fn int_to_file<W: Write>(mut f: W, l: usize, r: u64) -> io::Result<()> {
     Ok(())
 }
 
+/// Reads an integer from a file using a specified number of bytes.
+///
+/// This function takes a mutable reference to a type implementing the `Read` trait and a length
+/// (number of bytes). It reads an integer from the file using the specified number of bytes in
+/// big-endian format.
+///
+/// # Arguments
+///
+/// * `f` - A mutable reference to a type implementing the `Read` trait.
+/// * `l` - The length (number of bytes) to use when reading the integer.
+///
+/// # Returns
+///
+/// A `Result<u64, io::Error>` containing the integer value read from the file or an error if
+/// reading fails.
 fn int_from_file<R: Read>(mut f: R, l: usize) -> io::Result<u64> {
     let mut r: u64 = 0;
     let mut buf = [0; 1];
@@ -292,11 +460,31 @@ fn int_from_file<R: Read>(mut f: R, l: usize) -> io::Result<u64> {
 }
 
 // Polyglot zobrist hash keys.
+
+/// Offset for piece-related Zobrist hash values in the `BOOK_RANDOM` array.
 pub const PIECE_OFFSET: usize = 0;
+
+/// Offset for castling-related Zobrist hash values in the `BOOK_RANDOM` array.
 pub const CASTLE_OFFSET: usize = 768;
+
+/// Offset for en passant-related Zobrist hash values in the `BOOK_RANDOM` array.
 pub const EP_OFFSET: usize = 772;
+
+/// Offset for the turn-related Zobrist hash value in the `BOOK_RANDOM` array.
 pub const TURN_OFFSET: usize = 780;
 
+/// An array of Zobrist hash values for various elements of a chess position.
+///
+/// The `BOOK_RANDOM` array contains precomputed 64-bit hash values used to calculate Zobrist hashes
+/// for chess positions. These hash values are utilized for indexing chess positions in a Polyglot
+/// opening book.
+///
+/// The array is organized into the following sections:
+///
+/// * `PIECE_OFFSET` (0) - Zobrist hash values for each piece type on each square (768 values).
+/// * `CASTLE_OFFSET` (768) - Zobrist hash values for castling rights (4 values).
+/// * `EP_OFFSET` (772) - Zobrist hash values for en passant squares (8 values).
+/// * `TURN_OFFSET` (780) - A single Zobrist hash value for the active turn (1 value).
 pub const BOOK_RANDOM: [u64; 781] = [
     0x9D39247E33776D41,
     0x2AF7398005AAA5C7,
