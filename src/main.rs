@@ -236,36 +236,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let input = Path::new(file);
 
             let in_place = matches.contains_id("edit-in-place");
-            let suffix: Option<String>;
-            let tmpfile;
-            let output = if in_place {
-                suffix = match matches.try_get_one::<String>("edit-in-place") {
+            let suffix = if in_place {
+                match matches.try_get_one::<String>("edit-in-place") {
                     Ok(None) => Some("".to_string()),
                     Ok(suffix) => suffix.cloned(),
                     Err(e) => {
                         return Err(Box::new(e));
                     }
-                };
-                tmpfile = input
-                    .parent()
-                    .unwrap_or(Path::new(""))
-                    .join("tmp")
-                    .with_file_name(format!(
-                        ".jja-{}",
-                        input
-                            .file_stem()
-                            .map_or("tmp".to_string(), |stem| stem.to_string_lossy().to_string())
-                    ))
-                    .with_extension("bin");
-                tmpfile.as_path()
+                }
             } else {
-                suffix = None;
+                None
+            };
 
-                Path::new(
+            let output = if in_place {
+                None
+            } else {
+                Some(Path::new(
                     matches
                         .get_one::<String>("edit-output")
                         .expect("output file"),
-                )
+                ))
             };
 
             let preserve_null = submatches.get_flag("edit-preserve-null");
@@ -382,7 +372,7 @@ fn command_edit(
     preserve_null: bool,
     suffix: Option<String>,
     input: &Path,
-    output: &Path,
+    output: Option<&Path>,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
@@ -396,18 +386,41 @@ fn command_edit(
     let input_path = input
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
-    let output_ext = output
-        .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
-    let output_path = output
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if suffix.is_some() && input_ext == "ctg" {
+    if output.is_none() && input_ext == "ctg" {
         eprintln!("In place editing is not supported for CTG books.");
         return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+    }
+
+    let output_ext;
+    let output_path;
+    let output_ptmp; /* keep a reference to the TempPath */
+    if let Some(output) = output {
+        output_ext = output
+            .extension()
+            .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+            .to_str()
+            .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+        output_path = output
+            .to_str()
+            .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    } else {
+        /* In place editing, create a temporary file in the same directory. */
+        let file =
+            tempfile::Builder::new().tempfile_in(input.parent().unwrap_or(Path::new("./")))?;
+
+        // Close the file, but keep the path to it around.
+        let path = file.into_temp_path();
+
+        output_ptmp = path.to_string_lossy().into_owned();
+        output_path = &output_ptmp;
+        output_ext = "bin";
+
+        // By closing the `TempPath` explicitly, we can check that it has
+        // been deleted successfully. If we don't close it explicitly, the
+        // file will still be deleted when `file` goes out of scope, but we
+        // won't know whether deleting the file succeeded.
+        path.close()?;
     }
 
     if input_ext == "bin" {

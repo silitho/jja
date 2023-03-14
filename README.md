@@ -52,6 +52,7 @@ title="jja intro"
 
 ## ?
 
+- edit --in-place now properly deletes the output temp file on interrupt
 - edit filters out moves with zero weights, use -0, --null to preserve them
 
 ## 0.2.0
