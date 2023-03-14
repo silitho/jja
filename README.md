@@ -52,6 +52,8 @@ title="jja intro"
 
 ## ?
 
+- weight conversion in ctg to polyglot edit can be tuned with
+  --nag-weight-{good,mistake,hard,blunder,interesting,dubious,forced}=<WEIGHT>
 - edit learned --no-scale to avoid scaling weights globally to fit into 16 bits
 - the code is now relatively well documented
 - edit --in-place now properly deletes the output temp file on interrupt

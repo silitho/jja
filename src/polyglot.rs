@@ -78,6 +78,29 @@ pub struct BookEntry {
     pub learn: u32,
 }
 
+/// NagWeight is a structure to store weights associated with
+/// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).
+///
+/// The structure contains the following fields:
+/// * good - Represents a good move, also denoted by "!".
+/// * mistake - Represents a mistake in the move, also denoted by "?".
+/// * hard - Represents a hard-to-find good move, also denoted by "!!".
+/// * blunder - Represents a significantly bad move, a major mistake or howler, also denoted by "??".
+/// * interesting - Represents a speculative or interesting move, traditionally denoted by "!?", Nunn Convention.
+/// * dubious - Represents a questionable or dubious move, traditionally denoted by "?!", Nunn Convention.
+/// * forced - Represents a forced move, a move that is the only reasonable option in a given position.
+///
+/// Each field is a u16 representing the weight associated with the corresponding move type.
+pub struct NagWeight {
+    pub good: u16,
+    pub mistake: u16,
+    pub hard: u16,
+    pub blunder: u16,
+    pub interesting: u16,
+    pub dubious: u16,
+    pub forced: u16,
+}
+
 /// Calculates the Zobrist hash of a given chess position.
 ///
 /// Zobrist hashing is a method of hashing chess positions to create a unique

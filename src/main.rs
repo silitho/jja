@@ -29,7 +29,7 @@ use jja::eco::{ECO, ECO_MAX};
 use jja::editor::edit_tempfile;
 use jja::polyglot::{
     entry_from_file, entry_to_file, format_entries, from_uci, to_move, zobrist_hash, BookEntry,
-    POLYGLOT_EDIT_COMMENT,
+    NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotdatabase::PolyGlotDatabase;
 use jja::quote::print_quote;
@@ -131,6 +131,55 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("no-scale")
                         .action(ArgAction::SetFalse)
                         .help("Avoid scaling weights globally to fit into 16 bits"),
+                )
+                .arg(
+                    Arg::new("nag-weight-good")
+                        .long("nag-weight-good")
+                        .default_value("9000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for good moves (aka \"!\" or $1)"),
+                )
+                .arg(
+                    Arg::new("nag-weight-mistake")
+                        .long("nag-weight-mistake")
+                        .default_value("500")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for bad moves (aka \"?\" or $2)"),
+                )
+                .arg(
+                    Arg::new("nag-weight-hard")
+                        .long("nag-weight-hard")
+                        .default_value("10000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for hard moves (aka \"!!\" or $3)"),
+                )
+                .arg(
+                    Arg::new("nag-weight-blunder")
+                        .long("nag-weight-blunder")
+                        .default_value("1")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for very bad moves (aka \"??\" or $4)"),
+                )
+                .arg(
+                    Arg::new("nag-weight-interesting")
+                        .long("nag-weight-interesting")
+                        .default_value("7500")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for interesting moves (aka \"!?\" or $5)"),
+                )
+                .arg(
+                    Arg::new("nag-weight-dubious")
+                        .long("nag-weight-dubious")
+                        .default_value("1000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for dubious moves (aka \"?!\" or $6)"),
+                )
+                .arg(
+                    Arg::new("nag-weight-forced")
+                        .long("nag-weight-forced")
+                        .default_value("10000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify weight for forced moves (aka \"□\" or $7)"),
                 ),
         )
         .subcommand(
@@ -268,10 +317,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             let scale_weights = submatches.get_flag("edit-scale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
+            let nag_weights = NagWeight {
+                good: *submatches
+                    .get_one::<u64>("nag-weight-good")
+                    .expect("nag weight good") as u16,
+                mistake: *submatches
+                    .get_one::<u64>("nag-weight-mistake")
+                    .expect("nag weight mistake") as u16,
+                hard: *submatches
+                    .get_one::<u64>("nag-weight-hard")
+                    .expect("nag weight hard") as u16,
+                blunder: *submatches
+                    .get_one::<u64>("nag-weight-blunder")
+                    .expect("nag weight blunder") as u16,
+                interesting: *submatches
+                    .get_one::<u64>("nag-weight-interesting")
+                    .expect("nag weight interesting") as u16,
+                dubious: *submatches
+                    .get_one::<u64>("nag-weight-dubious")
+                    .expect("nag weight dubious") as u16,
+                forced: *submatches
+                    .get_one::<u64>("nag-weight-forced")
+                    .expect("nag weight forced") as u16,
+            };
             command_edit(
                 porcelain,
                 preserve_null,
                 scale_weights,
+                nag_weights,
                 suffix,
                 input,
                 output,
@@ -406,6 +479,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `porcelain: bool` - Unused parameter.
 /// * `preserve_null: bool` - Whether to preserve null entries in the book.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
+/// * `nag_weights: NagWeight` - Convert CTG nags to weights
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
 /// * `input: &Path` - The input chess opening book's path.
 /// * `output: Option<&Path>` - An optional output path for the edited book.
@@ -414,6 +488,7 @@ fn command_edit(
     porcelain: bool,
     preserve_null: bool,
     scale_weights: bool,
+    nag_weights: NagWeight,
     suffix: Option<String>,
     input: &Path,
     output: Option<&Path>,
@@ -487,6 +562,7 @@ fn command_edit(
             porcelain,
             preserve_null,
             scale_weights,
+            nag_weights,
             input_path,
             output_path,
             epd,
@@ -676,6 +752,7 @@ fn polyglot_find(
 /// * `_porcelain` - Unused parameter.
 /// * `preserve_null` - If true, preserve null moves in the output.
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
+/// * `nag_weights: NagWeight` - Convert CTG nags to weights
 /// * `input_filename` - The CTG database file to edit.
 /// * `output_filename` - The output file to save the edited database to.
 /// * `epd` - The EPD position to edit.
@@ -687,6 +764,7 @@ fn ctg_edit(
     _porcelain: bool,
     preserve_null: bool,
     scale_weights: bool,
+    nag_weights: NagWeight,
     input_filename: &str,
     output_filename: &str,
     epd: &str,
@@ -761,11 +839,13 @@ fn ctg_edit(
                  * a brilliant, good or only move.
                  */
                 let weight = match entry.nags {
-                    Some(nag) if nag == "!!" || nag == "□" => 10000,
-                    Some(nag) if nag == "!" => 9000,
-                    Some(nag) if nag == "?!" => 1000,
-                    Some(nag) if nag == "?" => 500,
-                    Some(nag) if nag == "??" => 1,
+                    Some(nag) if nag == "!" => nag_weights.good,
+                    Some(nag) if nag == "?" => nag_weights.mistake,
+                    Some(nag) if nag == "!!" => nag_weights.hard,
+                    Some(nag) if nag == "??" => nag_weights.blunder,
+                    Some(nag) if nag == "!?" => nag_weights.interesting,
+                    Some(nag) if nag == "?!" => nag_weights.dubious,
+                    Some(nag) if nag == "□" => nag_weights.forced,
                     _ => {
                         (if entry.rating2_div == 0 {
                             0.0
