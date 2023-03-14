@@ -35,6 +35,7 @@ use jja::polyglotdatabase::PolyGlotDatabase;
 use jja::quote::print_quote;
 use jja::reexec::jja_exec;
 
+// The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
@@ -281,6 +282,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// `command_info` function takes a `Path` reference and prints information
+/// about the given file path, such as path, size, and type.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `path: &Path` - Reference to the path of the file.
 fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let stat = fs::metadata(path)?;
     if !stat.is_file() {
@@ -314,6 +321,11 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
     Ok(())
 }
 
+/// `ctg_info` function takes a filename and prints information
+/// about the given CTG file, such as total pages.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the CTG file.
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db = CtgDatabase::open(filename)?;
     let total_pages = db.page_bounds.high - db.page_bounds.low + 1;
@@ -330,6 +342,11 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// `polyglot_info` function takes a filename and prints information
+/// about the given PolyGlot file, such as the number of entries.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the PolyGlot file.
 fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotDatabase::open(filename)?;
 
@@ -341,6 +358,12 @@ fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// `command_open` function takes a boolean and an ECO code prefix
+/// and prints all ECO entries with the given prefix.
+///
+/// # Arguments
+/// * `porcelain: bool` - If true, prints output in a machine-readable format.
+/// * `eco: &str` - The ECO code prefix to filter the results.
 fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Error>> {
     if porcelain {
         println!("*,eco,pgn");
@@ -368,6 +391,16 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
     Ok(())
 }
 
+/// `command_edit` function takes several parameters and edits a given
+/// chess opening book based on the specified EPD.
+///
+/// # Arguments
+/// * `porcelain: bool` - Unused parameter.
+/// * `preserve_null: bool` - Whether to preserve null entries in the book.
+/// * `suffix: Option<String>` - An optional suffix for the edited book.
+/// * `input: &Path` - The input chess opening book's path.
+/// * `output: Option<&Path>` - An optional output path for the edited book.
+/// * `epd: &str` - The EPD to apply the changes.
 fn command_edit(
     porcelain: bool,
     preserve_null: bool,
@@ -446,6 +479,13 @@ fn command_edit(
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
+/// `command_find` function takes a `Path` reference and an EPD,
+/// and finds the corresponding entries in the given chess file.
+///
+/// # Arguments
+/// * `porcelain: bool` - If true, prints output in a machine-readable format.
+/// * `path: &Path` - Reference to the path of the file.
+/// * `epd: &str` - The EPD to search for in the file.
 fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -469,6 +509,17 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
+/// Find moves in a CTG database and print them in a table or porcelain format.
+///
+/// # Arguments
+///
+/// * `porcelain` - If true, output moves in a machine-readable format.
+/// * `filename` - The CTG database file to search.
+/// * `epd` - The EPD position to look up.
+///
+/// # Returns
+///
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the CTG database.
 fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgDatabase::open(filename)?;
 
@@ -542,6 +593,17 @@ fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
+/// Find moves in a PolyGlot database and print them in a table or porcelain format.
+///
+/// # Arguments
+///
+/// * `porcelain` - If true, output moves in a machine-readable format.
+/// * `filename` - The PolyGlot database file to search.
+/// * `epd` - The EPD position to look up.
+///
+/// # Returns
+///
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the PolyGlot database.
 fn polyglot_find(
     porcelain: bool,
     filename: &str,
@@ -589,6 +651,19 @@ fn polyglot_find(
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
+/// Edit a CTG database, preserving or discarding null moves, and save the results to an output file.
+///
+/// # Arguments
+///
+/// * `_porcelain` - Unused parameter.
+/// * `preserve_null` - If true, preserve null moves in the output.
+/// * `input_filename` - The CTG database file to edit.
+/// * `output_filename` - The output file to save the edited database to.
+/// * `epd` - The EPD position to edit.
+///
+/// # Returns
+///
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the CTG database.
 fn ctg_edit(
     _porcelain: bool,
     preserve_null: bool,
@@ -720,6 +795,20 @@ fn ctg_edit(
     Ok(())
 }
 
+/// Edit a PolyGlot database, preserving or discarding null moves, and save the results to an output file.
+///
+/// # Arguments
+///
+/// * `_porcelain` - Unused parameter.
+/// * `preserve_null` - If true, preserve null moves in the output.
+/// * `suffix` - An optional backup file extension for in-place editing.
+/// * `input_filename` - The PolyGlot database file to edit.
+/// * `output_filename` - The output file to save the edited database to.
+/// * `epd` - The EPD position to edit.
+///
+/// # Returns
+///
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the PolyGlot database.
 fn polyglot_edit(
     _porcelain: bool,
     preserve_null: bool,
