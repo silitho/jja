@@ -21,6 +21,7 @@ use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
+/// A structure representing a ChessBase CTG entry with data on the move and game statistics.
 #[derive(Debug)]
 pub struct CtgEntry {
     pub uci: String,
@@ -33,6 +34,7 @@ pub struct CtgEntry {
     pub rating2_div: u32,
 }
 
+/// A structure representing a ChessBase CTG database with associated files and metadata.
 pub struct CtgDatabase {
     /* ctg */
     filename: String,
@@ -47,10 +49,19 @@ pub struct CtgDatabase {
     tree: BTreeMap<u64, String>,
 }
 
+/*
+ * Database Interface Implementation
+ */
 impl CtgDatabase {
-    /*
-     * Database Interface Implementation
-     */
+    /// Opens a CTG database with the given filename.
+    ///
+    /// # Arguments
+    ///
+    /// * `filename` - A string slice containing the filename of the CTG database.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing a `CtgDatabase` instance if successful, or an `Error` otherwise.
     pub fn open(filename: &str) -> Result<CtgDatabase, Error> {
         let mut db = CtgDatabase {
             filename: String::new(),
@@ -83,6 +94,15 @@ impl CtgDatabase {
         Ok(db)
     }
 
+    /// Opens the associated CTG, CTO, and CTB files.
+    ///
+    /// # Arguments
+    ///
+    /// * `_read_only` - A boolean indicating if the files should be opened in read-only mode.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing an empty `()` if successful, or an `Error` otherwise.
     fn open_file(&mut self, _read_only: bool) -> Result<(), Error> {
         let fi = Path::new(&self.filename);
         let filename_cto = fi.with_extension("cto");
@@ -99,6 +119,11 @@ impl CtgDatabase {
         Ok(())
     }
 
+    /// Closes the associated CTG, CTO, and CTB files.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing an empty `()` if successful, or an `Error` otherwise.
     pub fn close(&mut self) -> Result<(), Error> {
         if let Some(mut ctg_file) = self.ctg_file.take() {
             ctg_file.flush()?;
@@ -119,6 +144,11 @@ impl CtgDatabase {
         Ok(())
     }
 
+    /// Returns the total number of entries in the CTG database.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing the number of entries as `usize` if successful, or an `Error` otherwise.
     pub fn num_entries(&mut self) -> Result<usize, Error> {
         let mut num: usize = 0;
 
@@ -147,6 +177,16 @@ impl CtgDatabase {
         Ok(num)
     }
 
+    /// Extracts all positions from the CTG database, starting from the given EPD string.
+    ///
+    /// # Arguments
+    ///
+    /// * `epd` - A string slice containing the EPD of the initial position.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing a reference to a `BTreeMap` with positions if successful,
+    /// or a `Box<dyn std::error::Error>` otherwise.
     pub fn extract_all(
         &mut self,
         epd: &str,
@@ -157,6 +197,16 @@ impl CtgDatabase {
         self.extract_all2(root)
     }
 
+    /// Extracts all positions from the CTG database, starting from the given `root` position.
+    ///
+    /// # Arguments
+    ///
+    /// * `root` - A `Chess` instance representing the initial position.
+    ///
+    /// # Returns
+    ///
+    /// A Result containing a reference to a BTreeMap with positions if successful,
+    /// or a Box<dyn std::error::Error> otherwise.
     pub fn extract_all2(
         &mut self,
         root: Chess,
@@ -216,6 +266,17 @@ impl CtgDatabase {
         Ok(&self.tree)
     }
 
+    /// Searches for a position in the CTG database.
+    ///
+    /// # Arguments
+    ///
+    /// * `c` - A `u32` value representing the position index.
+    /// * `result` - A mutable byte slice to store the result.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing a boolean value indicating whether the position is found if successful,
+    /// or an `Error` otherwise.
     fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {
         let mut buf = [0u8; 4];
         self.cto_file
@@ -235,6 +296,17 @@ impl CtgDatabase {
         self.read_page(page, result)
     }
 
+    /// Reads a page from the CTG database.
+    ///
+    /// # Arguments
+    ///
+    /// * `page` - An `i32` value representing the page index.
+    /// * `result` - A mutable byte slice to store the result.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing a boolean value indicating whether the position is found if successful,
+    /// or an `Error` otherwise.
     fn read_page(&mut self, page: i32, result: &mut [u8]) -> Result<bool, Error> {
         let mut pagebuf = [0u8; 4096];
         self.ctg_file
@@ -270,6 +342,16 @@ impl CtgDatabase {
         Ok(false)
     }
 
+    /// Looks up the position in the CTG database.
+    ///
+    /// # Arguments
+    ///
+    /// * `result` - A mutable byte slice to store the result.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing a boolean value indicating whether the position is found if successful,
+    /// or an `Error` otherwise.
     fn lookup_position(&mut self, result: &mut [u8]) -> Result<bool, Error> {
         let hash = gen_hash(&self.position, self.pos_len as usize);
         let mut key = 0u32;
@@ -286,6 +368,11 @@ impl CtgDatabase {
         Ok(false)
     }
 
+    /// Puts a bit into the position array.
+    ///
+    /// # Arguments
+    ///
+    /// * `x` - A boolean value representing the bit to put.
     fn put_bit(&mut self, x: bool) {
         self.position[self.pos_len as usize] <<= 1;
         if x {
@@ -300,6 +387,14 @@ impl CtgDatabase {
         }
     }
 
+    /// Encodes the position into a CTG format.
+    ///
+    /// # Arguments
+    ///
+    /// * `board` - A string representing the board position.
+    /// * `invert` - A boolean value indicating whether the position should be inverted.
+    /// * `castling_rights` - A string representing the castling rights.
+    /// * `ep_column` - A string representing the en passant column.
     fn encode_position(
         &mut self,
         board: &str,
@@ -489,6 +584,19 @@ impl CtgDatabase {
         }
     }
 
+    /// Executes a move on the board.
+    ///
+    /// # Arguments
+    ///
+    /// * `board` - A string representing the board position.
+    /// * `castling_rights` - A string representing the castling rights.
+    /// * `inverted` - A boolean value indicating whether the position is inverted.
+    /// * `from_square` - A usize value representing the from square index.
+    /// * `to_square` - A usize value representing the to square index.
+    ///
+    /// # Returns
+    ///
+    /// A tuple containing the new board position, castling rights, and en passant square.
     fn execute_move(
         &mut self,
         board: &str,
@@ -619,6 +727,10 @@ impl CtgDatabase {
         )
     }
 
+    /// `lookup_moves` takes a mutable reference to `CtgDatabase`, an EPD (Extended Position Description)
+    /// string, and returns a `Result` type containing an `Option` of a vector of `CtgEntry` structures
+    /// or an `Error`. This function is responsible for encoding the position, processing the moves, and
+    /// returning a vector of `CtgEntry` structures corresponding to the available moves in the position.
     pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
         let mut board = decode_fen_board(epd)?;
@@ -668,6 +780,11 @@ impl CtgDatabase {
         Ok(Some(book))
     }
 
+    /// `process_move` takes a mutable reference to `CtgDatabase`, a board string, castling rights string,
+    /// two booleans representing whether the board should be inverted or flipped, and two u8 values for
+    /// the move and annotation. It returns a `Result` type containing an `Option` of a `CtgEntry` structure
+    /// or an `Error`. This function is responsible for processing the move and creating a `CtgEntry` based
+    /// on the given parameters.
     pub fn process_move(
         &mut self,
         board: &str,
