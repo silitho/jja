@@ -9,15 +9,71 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
+use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, File, Move, Piece, Position, Role, Square};
 
 use crate::polyglot::zobrist_hash;
 
 /// A constant representing the initial FEN string for a standard chess game.
 pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+
+/// Represents a chess move as a UCI (Universal Chess Interface) string.
+#[derive(Clone, Debug)]
+pub struct ChessMove(pub Uci);
+
+/// Implements a `ValueParserFactory` for the `ChessMove` type.
+impl clap::builder::ValueParserFactory for ChessMove {
+    type Parser = ChessMoveValueParser;
+    fn value_parser() -> Self::Parser {
+        ChessMoveValueParser
+    }
+}
+
+/// Provides a value parser to parse a UCI chess move from command line arguments.
+#[derive(Clone, Debug)]
+pub struct ChessMoveValueParser;
+
+/// Implements the `TypedValueParser` trait for `ChessMoveValueParser`.
+impl clap::builder::TypedValueParser for ChessMoveValueParser {
+    type Value = ChessMove;
+
+    ///
+    /// # Arguments
+    ///
+    /// * `cmd` - A reference to the `clap::Command`.
+    /// * `_arg` - An optional reference to the `clap::Arg`.
+    /// * `value` - A reference to the `OsStr` value containing the UCI move to parse.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Self::Value, clap::Error>` - Returns a `ChessMove` if the parsing is successful,
+    /// otherwise returns a `clap::Error`.
+    fn parse_ref(
+        &self,
+        cmd: &clap::Command,
+        _arg: Option<&clap::Arg>,
+        value: &OsStr,
+    ) -> Result<Self::Value, clap::Error> {
+        let value_str = value.to_str().ok_or_else(|| {
+            let mut cmd = cmd.clone();
+            cmd.error(
+                clap::error::ErrorKind::InvalidValue,
+                "Unable to parse UCI move",
+            )
+        })?;
+
+        let uci = Uci::from_ascii(value_str.as_bytes()).map_err(|_| {
+            let mut cmd = cmd.clone();
+            cmd.error(clap::error::ErrorKind::InvalidValue, "Invalid UCI move")
+        })?;
+
+        Ok(ChessMove(uci))
+    }
+}
 
 /// Generates a comment string for editing a Polyglot book entry based on the
 /// given chess position.

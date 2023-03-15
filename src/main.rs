@@ -6,24 +6,28 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::io::Seek;
 use std::path::Path;
 use std::str;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 
 use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess};
+use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position};
 
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
 
 use jja::built_info;
-use jja::chess::{edit_comment, ROOT};
+use jja::chess::{edit_comment, ChessMove, ROOT};
 use jja::ctgdatabase::CtgDatabase;
 use jja::eco::{ECO, ECO_MAX};
 use jja::editor::edit_tempfile;
@@ -33,6 +37,7 @@ use jja::polyglot::{
 };
 use jja::polyglotdatabase::PolyGlotDatabase;
 use jja::quote::print_quote;
+use jja::random::play_random_game;
 use jja::reexec::jja_exec;
 
 // The main function for the application.
@@ -210,6 +215,59 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ),
         )
         .subcommand(
+            Command::new("play")
+                .about("Make random playouts, optionally using books")
+                .arg(
+                    Arg::new("play-count")
+                        .short('c')
+                        .long("count")
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .help("Count of playouts, 0 to play until interrupted"),
+                )
+                .arg(
+                    Arg::new("play-fen")
+                        .short('f')
+                        .long("fen")
+                        .num_args(1)
+                        .value_name("EPD")
+                        .help("Start from this position in EPD format"),
+                )
+                .arg(
+                    Arg::new("play-pgn")
+                        .short('p')
+                        .long("pgn")
+                        .num_args(1)
+                        .value_name("PGN")
+                        .help("Start from the leaf node of the given PGN line"),
+                )
+                .arg(
+                    Arg::new("play-chess960")
+                        .short('9')
+                        .long("chess960")
+                        .action(ArgAction::SetTrue)
+                        .help("Activate Chess960 (aka \"Fischer Random\") mode"),
+                )
+                .arg(
+                    Arg::new("play-book")
+                        .short('b')
+                        .long("book")
+                        .num_args(1)
+                        .conflicts_with("play-move")
+                        .help("Specify an opening book to pick the candidates moves"),
+                )
+                .arg(
+                    Arg::new("play-move")
+                        .short('m')
+                        .long("move")
+                        .value_parser(clap::value_parser!(ChessMove))
+                        .action(ArgAction::Append)
+                        .help(
+                            "Specify candidate move in UCI format, may be specified multiple times",
+                        ),
+                ),
+        )
+        .subcommand(
             Command::new("open").about("Browse ECO classification").arg(
                 Arg::new("open-eco")
                     .short('e')
@@ -236,16 +294,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut epd: Option<String> = None;
     let (subcommand, submatches) = matches.subcommand().unwrap();
 
-    if subcommand == "edit" || subcommand == "find" {
+    if subcommand == "edit" || subcommand == "find" || subcommand == "play" {
         let fen_id;
         let pgn_id;
         if subcommand == "edit" {
             fen_id = "edit-fen";
             pgn_id = "edit-pgn";
-        } else {
-            /* find */
+        } else if subcommand == "find" {
             fen_id = "find-fen";
             pgn_id = "find-pgn";
+        } else {
+            // play
+            fen_id = "play-fen";
+            pgn_id = "play-pgn";
         }
 
         let has_fen = submatches.contains_id(fen_id);
@@ -356,6 +417,67 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let path = Path::new(file);
 
             command_find(porcelain, path, &epd.unwrap())?
+        }
+        ("play", matches) => {
+            let epd = epd.unwrap();
+            let count = matches.get_one::<u64>("play-count").expect("play count");
+            let chess960 = matches.get_flag("play-chess960");
+            let candidate_moves = if matches.contains_id("play-move") {
+                Some(
+                    matches
+                        .get_many::<ChessMove>("play-move")
+                        .unwrap_or_default()
+                        .map(|uci| uci.0.clone())
+                        .collect::<Vec<_>>(),
+                )
+            } else if matches.contains_id("play-book") {
+                let file = matches.get_one::<String>("play-book").expect("play book");
+                let path_ext = Path::new(file)
+                    .extension()
+                    .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+                    .to_str()
+                    .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+                if path_ext == "bin" {
+                    let mut db = PolyGlotDatabase::open(file)?;
+                    let epd = Epd::from_ascii(epd.as_bytes())?;
+                    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+
+                    let mut candidate_moves = Vec::new();
+                    if let Some(entries) = db.lookup_moves(&pos)? {
+                        for entry in &entries {
+                            if let Some(mv) = to_move(&pos, entry.mov) {
+                                candidate_moves.push(Uci::from_standard(&mv));
+                            }
+                        }
+                    }
+                    if candidate_moves.is_empty() {
+                        eprintln!("Position does not exist in the book!");
+                        std::process::exit(1);
+                    }
+                    Some(candidate_moves)
+                } else if path_ext == "ctg" {
+                    let mut db = CtgDatabase::open(file)?;
+
+                    let mut candidate_moves = Vec::new();
+                    if let Some(entries) = db.lookup_moves(&epd)? {
+                        for entry in &entries {
+                            candidate_moves.push(Uci::from_ascii(entry.uci.as_bytes())?);
+                        }
+                    }
+                    if candidate_moves.is_empty() {
+                        eprintln!("Position does not exist in the book!");
+                        std::process::exit(1);
+                    }
+                    Some(candidate_moves)
+                } else {
+                    eprintln!("Unknown opening book format `{}'", path_ext);
+                    std::process::exit(1);
+                }
+            } else {
+                None
+            };
+
+            command_play(porcelain, *count, chess960, candidate_moves, &epd)?
         }
         _ => unreachable!("Exhausted list of subcommands and subcommand_required prevents `None`"),
     }
@@ -1152,4 +1274,152 @@ fn polyglot_edit(
 
     jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
     Err(Box::new(io::Error::last_os_error()))
+}
+
+/// Executes a series of chess games, playing through the specified candidate moves and reporting the outcomes.
+///
+/// # Arguments
+///
+/// * porcelain - A boolean indicating whether the output should be in a machine-readable format.
+/// * count - A u64 representing the number of games to play. If count is 0, the function will loop
+/// indefinitely.
+/// * chess960 - A boolean indicating whether the Chess960 variant should be used.
+/// * candidate_moves - An Option wrapping a Vec<Uci>. If provided, these moves will be used as the
+/// candidate moves for the games. If None, legal moves for the current position will be used.
+/// * epd - A string containing the EPD (Extended Position Description) of the starting position.
+///
+/// # Returns
+///
+/// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
+fn command_play(
+    porcelain: bool,
+    count: u64,
+    chess960: bool,
+    candidate_moves: Option<Vec<Uci>>,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let castling_mode = if chess960 {
+        CastlingMode::Chess960
+    } else {
+        CastlingMode::Standard
+    };
+    let position: Chess = epd.into_position(castling_mode)?;
+    let my_color: Color = position.turn();
+
+    let candidate_moves: Vec<Move> = match candidate_moves {
+        Some(cm) => cm
+            .iter()
+            .map(|uci| match uci.to_move(&position) {
+                Ok(move_) => move_,
+                Err(err) => {
+                    eprintln!("Illegal UCI move `{}': {}", uci, err);
+                    std::process::exit(1);
+                }
+            })
+            .collect(),
+        None => position.legal_moves().as_slice().to_vec(),
+    };
+
+    // Create an Arc<AtomicBool> to share between the main thread and the Ctrl+C handler
+    let interrupted = Arc::new(AtomicBool::new(false));
+    let interrupted_clone = interrupted.clone();
+
+    // Set the Ctrl+C handler
+    ctrlc::set_handler(move || {
+        interrupted_clone.store(true, Ordering::SeqCst);
+    })?;
+
+    progress_bar::init_progress_bar(count.try_into().unwrap_or(usize::MAX));
+
+    progress_bar::print_progress_bar_info(
+        "Starting",
+        &format!("playout with {} candidate moves", candidate_moves.len()),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+
+    progress_bar::set_progress_bar_action(
+        "Playing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold,
+    );
+
+    let mut n: u64 = 0;
+    let mut wdl = HashMap::new();
+    for move_ in candidate_moves.into_iter().cycle() {
+        // Break out of the loop if a Ctrl+C signal has been received
+        if interrupted.load(Ordering::SeqCst) {
+            break;
+        }
+
+        let outcome = play_random_game(&mut position.clone(), &move_);
+
+        // Update the wdl hashmap
+        let uci_move = move_.to_uci(castling_mode);
+        let entry = wdl.entry(uci_move).or_insert((0, 0, 0));
+        match outcome {
+            Outcome::Draw => entry.1 += 1,
+            Outcome::Decisive { winner } if winner == my_color => entry.0 += 1,
+            Outcome::Decisive { .. } => entry.2 += 1,
+        };
+
+        progress_bar::inc_progress_bar();
+        if count != 0 {
+            n = n.saturating_add(1);
+            if n >= count {
+                break;
+            }
+        }
+    }
+
+    progress_bar::finalize_progress_bar();
+
+    // Sort the wdl hashmap by total points and print the sorted results
+    let mut sorted_wdl: Vec<(&Uci, &(u64, u64, u64))> = wdl.iter().collect();
+    sorted_wdl.sort_by(|a, b| {
+        let a_points = a.1 .0 as f64 + a.1 .1 as f64 * 0.5;
+        let b_points = b.1 .0 as f64 + b.1 .1 as f64 * 0.5;
+        b_points.partial_cmp(&a_points).unwrap()
+    });
+
+    // Calculate totals and report them with null move as key.
+    let (total_wins, total_draws, total_losses) = wdl.values().fold(
+        (0, 0, 0),
+        |(acc_wins, acc_draws, acc_losses), &(wins, draws, losses)| {
+            (acc_wins + wins, acc_draws + draws, acc_losses + losses)
+        },
+    );
+
+    if porcelain {
+        println!("uci,win,draw,loss");
+        println!("0000,{},{},{}", total_wins, total_draws, total_losses);
+        for (uci, &(win, draw, loss)) in &sorted_wdl {
+            println!("{},{},{},{}", uci, win, draw, loss);
+        }
+    } else {
+        let mut tbl = Vec::new();
+        tbl.push(vec![
+            "0000".to_string(),
+            total_wins.to_string(),
+            total_draws.to_string(),
+            total_losses.to_string(),
+        ]);
+        for (uci, &(win, draw, loss)) in &sorted_wdl {
+            tbl.push(vec![
+                uci.to_string(),
+                win.to_string(),
+                draw.to_string(),
+                loss.to_string(),
+            ]);
+        }
+        let table = tbl
+            .table()
+            .title(vec!["UCI", "Win", "Draw", "Loss"])
+            .bold(true);
+
+        print_stdout(table)?;
+    }
+
+    Ok(())
 }

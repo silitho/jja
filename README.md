@@ -50,6 +50,10 @@ title="jja intro"
 
 # ChangeLog
 
+## ?
+
+- new play command can be used to make random playouts using opening books
+
 ## 0.2.1
 
 - weight conversion in ctg to polyglot edit can be tuned with

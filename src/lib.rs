@@ -33,6 +33,7 @@ pub mod editor;
 pub mod polyglot;
 pub mod polyglotdatabase;
 pub mod quote;
+pub mod random;
 pub mod reexec;
 
 pub mod built_info {
