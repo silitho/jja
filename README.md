@@ -19,6 +19,7 @@ As of version 0.3.0, `jja` supports reading/querying:
 opening book files, wheras it supports writing/converting to:
 
 - PolyGlot, aka `bin`
+
 opening book files.
 
 During opening book conversion, `jja` uses the information provided in various input
