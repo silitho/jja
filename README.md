@@ -10,11 +10,14 @@ pgn, si4, si5 and so on).
 # Formats
 
 As of version 0.3.0, `jja` supports reading/querying:
+
 - PolyGlot, aka `bin`
 - Arena, aka `abk`
 - ChessBase, aka `ctg`
 - ChessMaster, aka `obk` (version 1 and 2)
+
 opening book files, wheras it supports writing/converting to:
+
 - PolyGlot, aka `bin`
 opening book files.
 
