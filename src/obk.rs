@@ -260,7 +260,11 @@ impl ObkReader {
         let mut position_stack: Vec<Chess> = Vec::new();
         let mut unique_key_uci_pairs: HashSet<(u64, Uci)> = HashSet::new();
 
-        let mut book_index: usize = if self.version == 2 { 12 } else { 8 /* no notes, -4 bytes */ };
+        let mut book_index: usize = if self.version == 2 {
+            12
+        } else {
+            8 /* no notes, -4 bytes */
+        };
         for _ in 0..self.move_count {
             let key = zobrist_hash(&pos);
             let move_bytes = [self.book[book_index], self.book[book_index + 1]];

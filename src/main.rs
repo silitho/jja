@@ -846,10 +846,11 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     if let Some(moves) = moves {
         if porcelain {
-            println!("uci,games,win,loss,priority");
-            for book_move in moves.iter() {
+            println!("*,uci,games,win,loss,priority");
+            for (idx, book_move) in moves.iter().enumerate() {
                 println!(
-                    "{},{},{},{},{}",
+                    "{},{},{},{},{},{}",
+                    idx,
                     Uci::from(*book_move),
                     book_move.ngames,
                     book_move.nwon,
@@ -859,8 +860,9 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             }
         } else {
             let mut tbl = Vec::new();
-            for book_move in moves.iter() {
+            for (idx, book_move) in moves.iter().enumerate() {
                 tbl.push(vec![
+                    idx.to_string(),
                     format!("{}", Uci::from(*book_move)),
                     book_move.ngames.to_string(),
                     book_move.nwon.to_string(),
@@ -870,7 +872,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             }
             let table = tbl
                 .table()
-                .title(vec!["UCI", "Games", "Win", "Loss", "Priority"])
+                .title(vec!["*", "UCI", "Games", "Win", "Loss", "Priority"])
                 .bold(true);
             print_stdout(table)?;
         }
