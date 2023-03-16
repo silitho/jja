@@ -36,7 +36,7 @@ use jja::polyglot::{
     entry_from_file, entry_to_file, format_entries, from_uci, to_move, zobrist_hash, BookEntry,
     NagWeight, POLYGLOT_EDIT_COMMENT,
 };
-use jja::polyglotdatabase::PolyGlotDatabase;
+use jja::polyglotbook::PolyGlotBook;
 use jja::quote::print_quote;
 use jja::random::play_random_game;
 use jja::reexec::jja_exec;
@@ -453,7 +453,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .to_str()
                     .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
                 if path_ext == "bin" {
-                    let mut db = PolyGlotDatabase::open(file)?;
+                    let mut db = PolyGlotBook::open(file)?;
                     let epd = Epd::from_ascii(epd.as_bytes())?;
                     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
@@ -615,7 +615,7 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// # Arguments
 /// * `filename: &str` - The filename of the PolyGlot file.
 fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = PolyGlotDatabase::open(filename)?;
+    let mut db = PolyGlotBook::open(filename)?;
 
     println!("## jja PolyGlot File Information");
     println!("Number of entries: {}", db.num_entries);
@@ -1110,7 +1110,7 @@ fn polyglot_find(
     filename: &str,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = PolyGlotDatabase::open(filename)?;
+    let mut db = PolyGlotBook::open(filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
@@ -1615,7 +1615,7 @@ fn polyglot_edit(
         }
     }
 
-    let mut db = PolyGlotDatabase::open(input_filename)?;
+    let mut db = PolyGlotBook::open(input_filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let key = zobrist_hash(&pos);

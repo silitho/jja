@@ -1,6 +1,6 @@
 //
 // jja: swiss army knife for chess file formats
-// src/polyglotdatabase.rs: PolyGlot book file interface
+// src/polyglotbook.rs: PolyGlot book file interface
 //
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 // Based in part upon PolyGlot 1.4 which is:
@@ -16,38 +16,39 @@ use shakmaty::Position;
 
 use crate::polyglot::*;
 
-/// `PolyGlotDatabase` is a struct that represents a PolyGlot opening book database.
+/// `PolyGlotBook` is a struct that represents a PolyGlot opening book.
 ///
 /// # Fields
 ///
 /// * `num_entries: usize` - The number of entries in the PolyGlot opening book.
 /// * `book: File` - The `File` handle to the PolyGlot opening book file.
-pub struct PolyGlotDatabase {
+pub struct PolyGlotBook {
     pub num_entries: usize,
     pub book: File,
 }
 
-impl PolyGlotDatabase {
+impl PolyGlotBook {
     /// Opens a PolyGlot opening book file.
     ///
     /// # Arguments
     ///
-    /// * `filename: &str` - The path to the opening book file.
+    /// * `file_name: &str` - The path to the opening book file.
     ///
     /// # Returns
     ///
-    /// * `Result<Self, Error>` - Returns a `Result` containing a `PolyGlotDatabase` instance if successful, or an error if there was an issue opening the file.
-    pub fn open(filename: &str) -> Result<Self, Error> {
+    /// * `Result<Self, Error>` - Returns a `Result` containing a `PolyGlotBook` instance if
+    /// successful, or an error if there was an issue opening the file.
+    pub fn open(file_name: &str) -> Result<Self, Error> {
         assert_eq!(std::mem::size_of::<BookEntry>(), BOOK_ENTRY_SIZE);
 
-        let book = File::open(filename)?;
+        let book = File::open(file_name)?;
         let num_bytes = book.metadata()?.len();
         let num_entries = (num_bytes / BOOK_ENTRY_SIZE as u64) as usize;
 
         Ok(Self { num_entries, book })
     }
 
-    /// Closes the PolyGlotDatabase. Currently, this function does nothing and always returns `Ok(())`.
+    /// Closes the PolyGlotBook. Currently, this function does nothing and always returns `Ok(())`.
     pub fn close(&mut self) -> Result<(), Error> {
         Ok(())
     }

@@ -32,7 +32,7 @@ pub mod ctgdatabase;
 pub mod eco;
 pub mod obk;
 pub mod polyglot;
-pub mod polyglotdatabase;
+pub mod polyglotbook;
 pub mod quote;
 pub mod random;
 pub mod reexec;
