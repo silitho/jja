@@ -4,8 +4,49 @@ This is `jja`, a command line utility to interact with various chess file
 formats. It is still in its very early stages of development. The initial
 intention of the author was to convert their opening books which were saved with
 ChessBase's proprietary CTG format to the free and open PolyGlot format.
-Overtime they intend to add support for other chess file formats (abk, cbh, epd,
+Overtime they intend to add support for other chess file formats (cbh, epd,
 pgn, si4, si5 and so on).
+
+# Formats
+
+As of version 0.3.0, `jja` supports reading/querying:
+- PolyGlot, aka `bin`
+- Arena, aka `abk`
+- ChessBase, aka `ctg`
+- ChessMaster, aka `obk` (version 1 and 2)
+opening book files, wheras it supports writing/converting to:
+- PolyGlot, aka `bin`
+opening book files.
+
+During opening book conversion, `jja` uses the information provided in various input
+opening book formats to come up with a **move weight** which accompanies the move in
+the PolyGlot opening file. `jja` also writes some custom numbers in the **learn**
+field, such as *NAGs* during `ctg` conversion or *priority* during `abk` conversion.
+You may disable this custom usage using `--no-learn` as it may confuse other
+software making use of this field.
+
+# Usage
+
+Use `jja info` to get brief information about the chess file.
+Use `jja find` to search for a position in a chess file.
+Use `jja edit` to edit opening book files and convert to PolyGlot files.
+
+jja determines the type of the file using its file extension.  Files with the
+extension `.bin` are considered PolyGlot books.  Files with the extension `.ctg` are
+considered ChessBase books. Files with the extension `.abk` are considered Arena
+books.  Files with extension `.obk` are considered ChessMaster books.
+
+By default if the standard output is a TTY, `jja` will display
+information using fancy tables. Use `--porcelain` command line
+option to get the output in CSV (comma-separated values) format
+instead.
+
+# Demo
+
+<img src="https://dev.exherbo.org/~alip/images/jja-intro.gif"
+alt="jja intro"
+title="jja intro"
+/>
 
 # Jin, Jîyan, Azadî
 
@@ -21,37 +62,11 @@ of the urgent need to fight for women's freedom and safety.
 
 More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 
-# Formats
-
-jja can read and edit PolyGlot opening book files.
-jja can read CTG opening book files.
-
-# Usage
-
-Use `jja info` to get brief information about the chess file.
-Use `jja find` to search for a position in a chess file.
-Use `jja edit` to edit PolyGlot opening book files.
-
-jja determines the type of the file using its file extension.
-Files with the extension `.bin` are considered PolyGlot books.
-Files with the extension `.ctg` are considered CTG books.
-
-By default if the standard output is a TTY, `jja` will display
-information using fancy tables. Use `--porcelain` command line
-option to get the output in CSV (comma-separated values) format
-instead.
-
-# Demo
-
-<img src="https://dev.exherbo.org/~alip/images/jja-intro.gif"
-alt="jja intro"
-title="jja intro"
-/>
-
 # ChangeLog
 
 ## ?
 
+- refactor code to unify various opening book reader interfaces
 - support obk version 1 as well as 2 (ChessMaster books with and without notes)
 - support for reading obk (ChessMaster) books and converting them to polyglot books
 - do not display progress bar if standard output is not a TTY
