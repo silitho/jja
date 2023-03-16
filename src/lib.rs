@@ -32,6 +32,7 @@ pub mod ctg;
 pub mod ctgbook;
 pub mod eco;
 pub mod obk;
+pub mod obkbook;
 pub mod polyglot;
 pub mod polyglotbook;
 pub mod quote;

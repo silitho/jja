@@ -32,7 +32,8 @@ use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
 use jja::ctgbook::CtgBook;
 use jja::eco::{ECO, ECO_MAX};
-use jja::obk::{ObkMoveEntry, ObkReader};
+use jja::obk::ObkMoveEntry;
+use jja::obkbook::ObkBook;
 use jja::polyglot::{
     entry_from_file, entry_to_file, format_entries, from_uci, to_move, zobrist_hash, BookEntry,
     NagWeight, POLYGLOT_EDIT_COMMENT,
@@ -573,8 +574,7 @@ fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = ObkReader::new();
-    db.read_file(filename)?;
+    let db: ObkBook = ObkBook::open(filename)?;
 
     println!("## jja OBK File Information");
     println!("Version: {}", db.version);
@@ -892,8 +892,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Result indicating whether the operation was successful.
 fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: ObkReader = Default::default();
-    db.read_file(filename)?;
+    let mut db: ObkBook = ObkBook::open(filename)?;
 
     init_progress_bar_if_tty!(db.move_count.try_into().unwrap_or(usize::MAX));
 
@@ -1273,8 +1272,7 @@ fn obk_edit(
     output_filename: &str,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: ObkReader = Default::default();
-    db.read_file(input_filename)?;
+    let mut db: ObkBook = ObkBook::open(input_filename)?;
 
     /* Output */
     init_progress_bar_if_tty!(db.move_count.try_into().unwrap_or(usize::MAX));
