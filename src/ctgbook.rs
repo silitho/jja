@@ -39,7 +39,7 @@ pub struct CtgEntry {
 /// A structure representing a ChessBase CTG database with associated files and metadata.
 pub struct CtgBook {
     /* ctg */
-    file_name: String,
+    path: Box<Path>,
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
@@ -64,9 +64,9 @@ impl CtgBook {
     /// # Returns
     ///
     /// A `Result` containing a `CtgBook` instance if successful, or an `Error` otherwise.
-    pub fn open(file_name: &str) -> Result<CtgBook, Error> {
+    pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let mut db = CtgBook {
-            file_name: String::new(),
+            path: file_name.as_ref().into(),
             ctg_file: None,
             cto_file: None,
             ctb_file: None,
@@ -81,7 +81,6 @@ impl CtgBook {
             tree: BTreeMap::new(),
         };
 
-        db.file_name = file_name.to_string();
         db.open_file(true)?;
 
         let mut buf = [0; 12];
@@ -106,11 +105,10 @@ impl CtgBook {
     ///
     /// A `Result` containing an empty `()` if successful, or an `Error` otherwise.
     fn open_file(&mut self, _read_only: bool) -> Result<(), Error> {
-        let fi = Path::new(&self.file_name);
-        let filename_cto = fi.with_extension("cto");
-        let filename_ctb = fi.with_extension("ctb");
+        let filename_cto = self.path.with_extension("cto");
+        let filename_ctb = self.path.with_extension("ctb");
 
-        let file = std::fs::File::open(&self.file_name)?;
+        let file = std::fs::File::open(&self.path)?;
         let file_cto = std::fs::File::open(filename_cto)?;
         let file_ctb = std::fs::File::open(filename_ctb)?;
 

@@ -26,7 +26,8 @@ use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position, Rank, Role};
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
 
-use jja::abk::{traverse_tree, AbkReader};
+use jja::abk::traverse_tree;
+use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
 use jja::ctgbook::CtgBook;
@@ -546,8 +547,7 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
 }
 
 fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = AbkReader::new();
-    db.read_file(filename)?;
+    let db = AbkBook::open(filename)?;
 
     println!("## jja ABK File Information");
     println!("Author: \"{}\"", db.author);
@@ -822,8 +822,7 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
 }
 
 fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: AbkReader = Default::default();
-    db.read_file(filename)?;
+    let mut db: AbkBook = AbkBook::open(filename)?;
 
     init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     print_progress_bar_info_if_tty!(
@@ -1161,8 +1160,7 @@ fn abk_edit(
     output_filename: &str,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: AbkReader = Default::default();
-    db.read_file(input_filename)?;
+    let mut db: AbkBook = AbkBook::open(input_filename)?;
 
     /* Output */
     init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));

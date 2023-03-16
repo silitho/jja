@@ -11,6 +11,7 @@
 
 use std::fs::File;
 use std::io::{Error, Read, Seek, SeekFrom};
+use std::path::Path;
 
 use shakmaty::Position;
 
@@ -32,13 +33,13 @@ impl PolyGlotBook {
     ///
     /// # Arguments
     ///
-    /// * `file_name: &str` - The path to the opening book file.
+    /// * `file_name` - The path to the opening book file.
     ///
     /// # Returns
     ///
     /// * `Result<Self, Error>` - Returns a `Result` containing a `PolyGlotBook` instance if
     /// successful, or an error if there was an issue opening the file.
-    pub fn open(file_name: &str) -> Result<Self, Error> {
+    pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         assert_eq!(std::mem::size_of::<BookEntry>(), BOOK_ENTRY_SIZE);
 
         let book = File::open(file_name)?;
