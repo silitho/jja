@@ -849,7 +849,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             for (idx, book_move) in moves.iter().enumerate() {
                 println!(
                     "{},{},{},{},{},{}",
-                    idx,
+                    idx + 1,
                     Uci::from(*book_move),
                     book_move.ngames,
                     book_move.nwon,
@@ -861,7 +861,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             let mut tbl = Vec::new();
             for (idx, book_move) in moves.iter().enumerate() {
                 tbl.push(vec![
-                    idx.to_string(),
+                    (idx + 1).to_string(),
                     format!("{}", Uci::from(*book_move)),
                     book_move.ngames.to_string(),
                     book_move.nwon.to_string(),
@@ -961,7 +961,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 _ => unreachable!("Unexpected null move or put move in book?"),
             };
 
-            println!("{},{},{}", idx, uci, entry.weight,);
+            println!("{},{},{}", idx + 1, uci, entry.weight,);
         }
     } else {
         let mut tbl = Vec::new();
@@ -995,7 +995,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 _ => unreachable!("Unexpected null move or put move in book?"),
             };
             tbl.push(vec![
-                idx.to_string(),
+                (idx + 1).to_string(),
                 format!("{}", uci),
                 entry.weight.to_string(),
             ]);
