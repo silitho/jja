@@ -21,7 +21,7 @@ use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position};
+use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position, Rank, Role};
 
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
@@ -577,8 +577,13 @@ fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     db.read_file(filename)?;
 
     println!("## jja OBK File Information");
+    println!("Version: {}", db.version);
     println!("Move count: {}", db.move_count);
-    println!("Text notes count: {}", db.text_notes_count);
+    if let Some(text_notes_count) = db.text_notes_count {
+        println!("Text notes count: {}", text_notes_count);
+    } else {
+        println!("Text notes count: N/A");
+    }
 
     Ok(())
 }
@@ -927,22 +932,73 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
     if porcelain {
         println!("*,uci,weight");
         for (idx, entry) in entries.iter().enumerate() {
-            let uci = Uci::from(**entry);
-            println!(
-                "{},{},{}",
-                idx,
-                uci,
-                entry.weight,
-            );
+            let mut uci = Uci::from(**entry);
+            /* Check for promotion */
+            uci = match uci {
+                Uci::Normal {
+                    from,
+                    to,
+                    promotion: _,
+                } => {
+                    let piece_at_from = pos
+                        .board()
+                        .piece_at(from)
+                        .expect("No piece on 'from' square");
+                    let promotion = if piece_at_from.role == Role::Pawn
+                        && ((piece_at_from.color == Color::White && to.rank() == Rank::Eighth)
+                            || (piece_at_from.color == Color::Black && to.rank() == Rank::First))
+                    {
+                        Some(Role::Queen)
+                    } else {
+                        None
+                    };
+                    Uci::Normal {
+                        from,
+                        to,
+                        promotion,
+                    }
+                }
+                _ => unreachable!("Unexpected null move or put move in book?"),
+            };
+
+            println!("{},{},{}", idx, uci, entry.weight,);
         }
     } else {
         let mut tbl = Vec::new();
         for (idx, entry) in entries.iter().enumerate() {
-            let uci = Uci::from(**entry);
+            let mut uci = Uci::from(**entry);
+            /* Check for promotion */
+            uci = match uci {
+                Uci::Normal {
+                    from,
+                    to,
+                    promotion: _,
+                } => {
+                    let piece_at_from = pos
+                        .board()
+                        .piece_at(from)
+                        .expect("No piece on 'from' square");
+                    let promotion = if piece_at_from.role == Role::Pawn
+                        && ((piece_at_from.color == Color::White && to.rank() == Rank::Eighth)
+                            || (piece_at_from.color == Color::Black && to.rank() == Rank::First))
+                    {
+                        Some(Role::Queen)
+                    } else {
+                        None
+                    };
+                    Uci::Normal {
+                        from,
+                        to,
+                        promotion,
+                    }
+                }
+                _ => unreachable!("Unexpected null move or put move in book?"),
+            };
             tbl.push(vec![
                 idx.to_string(),
                 format!("{}", uci),
-                entry.weight.to_string()]);
+                entry.weight.to_string(),
+            ]);
         }
         let table = tbl.table().title(vec!["*", "UCI", "Weight"]).bold(true);
 

@@ -14,7 +14,7 @@ use std::path::Path;
 
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, EnPassantMode, Position, Square};
+use shakmaty::{Chess, Color, EnPassantMode, Position, Rank, Role, Square};
 
 use crate::inc_progress_bar_if_tty;
 use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
@@ -60,10 +60,12 @@ pub struct ObkNoteEntry {
 }
 
 pub struct ObkReader {
+    /// The version of the OBK file.
+    pub version: u8,
     /// The total number of moves in the opening book.
     pub move_count: u32,
     /// The total number of bytes of names and notes in the opening book.
-    pub text_notes_count: u32,
+    pub text_notes_count: Option<u32>,
     /// The raw data of the opening book.
     book: Vec<u8>,
     /// A list of move entries in the book.
@@ -72,6 +74,7 @@ pub struct ObkReader {
     pub notes: Vec<ObkNoteEntry>,
 }
 
+/* FIXME: This function does not honour promotion! */
 /// Implementing the conversion of an `ObkMoveEntry` into a `shakmaty::Uci`.
 impl From<ObkMoveEntry> for Uci {
     /// Converts an `ObkMoveEntry` into a `shakmaty::Uci`.
@@ -80,20 +83,56 @@ impl From<ObkMoveEntry> for Uci {
     /// valid move information. It will create a `shakmaty::Uci` using the from/to
     /// rank and file information from the `ObkMoveEntry`.
     fn from(obk_move: ObkMoveEntry) -> Self {
-        let from_square = Square::from_coords(
+        let from = Square::from_coords(
             shakmaty::File::new(obk_move.from_file as u32),
             shakmaty::Rank::new(obk_move.from_rank as u32),
         );
-        let to_square = Square::from_coords(
+        let to = Square::from_coords(
             shakmaty::File::new(obk_move.to_file as u32),
             shakmaty::Rank::new(obk_move.to_rank as u32),
         );
 
         Uci::Normal {
-            from: from_square,
-            to: to_square,
-            promotion: None, // No promotion for ObkMoveEntry
+            from,
+            to,
+            promotion: None,
         }
+    }
+}
+
+/// Converts an `ObkMoveEntry` into a `shakmaty::Uci`.
+///
+/// This implementation assumes that the given `ObkMoveEntry` contains
+/// valid move information. It will create a `shakmaty::Uci` using the from/to
+/// rank and file information from the `ObkMoveEntry`.
+pub fn uci_from_obk_move_and_position(obk_move: ObkMoveEntry, pos: &Chess) -> Uci {
+    let from = Square::from_coords(
+        shakmaty::File::new(obk_move.from_file as u32),
+        shakmaty::Rank::new(obk_move.from_rank as u32),
+    );
+    let to = Square::from_coords(
+        shakmaty::File::new(obk_move.to_file as u32),
+        shakmaty::Rank::new(obk_move.to_rank as u32),
+    );
+
+    // Check if the move is a pawn promotion
+    let piece_at_from = pos
+        .board()
+        .piece_at(from)
+        .expect("No piece on 'from' square");
+    let promotion = if piece_at_from.role == Role::Pawn
+        && ((piece_at_from.color == Color::White && to.rank() == Rank::Eighth)
+            || (piece_at_from.color == Color::Black && to.rank() == Rank::First))
+    {
+        Some(Role::Queen)
+    } else {
+        None
+    };
+
+    Uci::Normal {
+        from,
+        to,
+        promotion,
     }
 }
 
@@ -112,6 +151,11 @@ impl ObkMoveEntry {
         let byte1 = bytes[0];
         let byte2 = bytes[1];
 
+        let from_file = byte1 & 0b111;
+        let from_rank = (byte1 >> 3) & 0b111;
+        let to_file = byte2 & 0b111;
+        let to_rank = (byte2 >> 3) & 0b111;
+
         let weight = match (byte2 >> 6) & 0x03 {
             0 => 0,
             1 => 25,
@@ -123,12 +167,12 @@ impl ObkMoveEntry {
         ObkMoveEntry {
             key,
             weight,
+            from_rank,
+            from_file,
+            to_rank,
+            to_file,
             is_last_in_variation: (byte1 & 0x80) != 0,
             is_last_at_level: (byte1 & 0x40) != 0,
-            from_rank: (byte1 >> 3) & 0x07,
-            from_file: byte1 & 0x07,
-            to_rank: (byte2 >> 3) & 0x07,
-            to_file: byte2 & 0x07,
         }
     }
 }
@@ -146,8 +190,9 @@ impl ObkReader {
     /// Creates a new ObkReader instance.
     pub fn new() -> Self {
         Self {
+            version: 0,
             move_count: 0,
-            text_notes_count: 0,
+            text_notes_count: None,
             book: Vec::new(),
             moves: Vec::new(),
             notes: Vec::new(),
@@ -161,7 +206,7 @@ impl ObkReader {
     ///
     /// # Arguments
     ///
-    /// * `filename` - The name of the OBK file to read.
+    /// * `file_name` - The name of the OBK file to read.
     ///
     /// # Errors
     ///
@@ -176,18 +221,31 @@ impl ObkReader {
         file.read_to_end(&mut self.book)?;
 
         // Read and validate the header bytes
-        let header = &self.book[0..12];
-
-        if &header[0..4] != b"BOO!" {
-            return Err(format!("File `{}' is not a Chessmaster book", file_name).into());
-        }
+        let header = if self.book.starts_with(b"BOO!") {
+            self.version = 0;
+            &self.book[0..12]
+        } else if self.book.starts_with(b"UGWS") {
+            self.version = 1;
+            &self.book[0..8]
+        } else {
+            return Err(format!(
+                "File `{}' is not a Chessmaster book, invalid header `{}'",
+                file_name,
+                String::from_utf8_lossy(&self.book[0..4])
+            )
+            .into());
+        };
 
         self.move_count = u32::from_le_bytes(header[4..8].try_into().unwrap());
         if self.move_count == 0 {
             return Err(format!("File `{}' has no moves", file_name).into());
         }
 
-        self.text_notes_count = u32::from_le_bytes(header[8..12].try_into().unwrap());
+        self.text_notes_count = if self.version == 0 {
+            Some(u32::from_le_bytes(header[8..12].try_into().unwrap()))
+        } else {
+            None
+        };
 
         Ok(())
     }
@@ -200,13 +258,28 @@ impl ObkReader {
     pub fn read_moves(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let mut pos: Chess = Chess::default();
         let mut position_stack: Vec<Chess> = Vec::new();
+        let mut unique_key_uci_pairs: HashSet<(u64, Uci)> = HashSet::new();
 
-        let mut book_index: usize = 12;
+        let mut book_index: usize = if self.version == 0 { 12 } else { 8 };
         for _ in 0..self.move_count {
+            let key = zobrist_hash(&pos);
             let move_bytes = [self.book[book_index], self.book[book_index + 1]];
-            let obk_move = ObkMoveEntry::from_bytes(move_bytes, zobrist_hash(&pos));
+            let obk_move = ObkMoveEntry::from_bytes(move_bytes, key);
 
-            let uci = Uci::from(obk_move);
+            let uci = uci_from_obk_move_and_position(obk_move, &pos);
+            match uci {
+                Uci::Normal {
+                    from,
+                    to,
+                    promotion: _,
+                } => {
+                    if from == Square::A1 && to == Square::A1 {
+                        book_index += 2;
+                        continue;
+                    }
+                }
+                _ => unreachable!("Unexpected null move or put move in book?"),
+            };
             let mov = match uci.to_move(&pos) {
                 Ok(mov) => mov,
                 Err(err) => {
@@ -219,7 +292,12 @@ impl ObkReader {
 
             let prev_pos = pos.clone();
             pos.play_unchecked(&mov);
-            self.moves.push(obk_move);
+
+            /* Avoid duplicate UCI moves */
+            let key_uci_pair = (key, uci.clone());
+            if unique_key_uci_pairs.insert(key_uci_pair) {
+                self.moves.push(obk_move);
+            }
 
             if !obk_move.is_last_at_level {
                 position_stack.push(prev_pos);
@@ -236,7 +314,7 @@ impl ObkReader {
         }
 
         /*
-        // Read the notes
+        // TODO: Read the notes
         let mut note_index: usize = 0;
         while note_index < self.text_notes_count as usize {
             let note_type = self.book[book_index];
@@ -290,7 +368,7 @@ impl ObkReader {
             let mut book_entries = Vec::new();
 
             for entry in entries {
-                let uci = Uci::from(*entry);
+                let uci = uci_from_obk_move_and_position(*entry, &pos);
                 let chess_move = match uci.to_move(&pos) {
                     Ok(move_) => move_,
                     Err(_) => {
