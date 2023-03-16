@@ -34,9 +34,9 @@ pub const FIELDS: [&str; 64] = [
 #[derive(Clone, Copy, Debug)]
 pub struct SBookMoveEntry {
     /// The origin square of the move, from 0 to 63 (a1 to h8).
-    from: u8,      // a1 0, b1 1, ..., h1 7, ... h8 63
+    from: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
     /// The target square of the move, from 0 to 63 (a1 to h8).
-    to: u8,        // a1 0, b1 1, ..., h1 7, ... h8 63
+    to: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
     /// The promotion piece, if any.
     /// Values: 0 for none, ±1 for rook, ±2 for knight, ±3 for bishop, ±4 for queen.
     promotion: i8, // 0 none, +-1 rook, +-2 knight, +-3 bishop, +-4 queen
@@ -73,6 +73,22 @@ pub struct AbkReader {
     book: Vec<u8>,
     /// A list of move entries in the book.
     moves: Vec<SBookMoveEntry>,
+    /// The minimum number of games for moves in the opening book.
+    pub min_games: u32,
+    /// The minimum number of wins for moves in the opening book.
+    pub min_wins: u32,
+    /// The win percentage for white in the opening book.
+    pub win_percent_white: u32,
+    /// The win percentage for black in the opening book.
+    pub win_percent_black: u32,
+    /// The priority probability used for move selection in the opening book.
+    pub probability_priority: u32,
+    /// The number of games probability used for move selection in the opening book.
+    pub probability_games: u32,
+    /// The win percentage probability used for move selection in the opening book.
+    pub probability_win_percent: u32,
+    /// The maximum half move depth the book can be used for.
+    pub use_book_half_move: u32,
 }
 
 /// Implement conversion from `SBookMoveEntry` to `Uci`.
@@ -116,6 +132,14 @@ impl AbkReader {
             book_moves: 0,
             book: Vec::new(),
             moves: Vec::new(),
+            min_games: 0,
+            min_wins: 0,
+            win_percent_white: 0,
+            win_percent_black: 0,
+            probability_priority: 0,
+            probability_games: 0,
+            probability_win_percent: 0,
+            use_book_half_move: 0,
         }
     }
 
@@ -142,6 +166,15 @@ impl AbkReader {
 
         self.book_depth = u32::from_le_bytes(header[214..218].try_into().unwrap());
         self.book_moves = u32::from_le_bytes(header[218..222].try_into().unwrap());
+
+        self.min_games = u32::from_le_bytes(header[222..226].try_into().unwrap());
+        self.min_wins = u32::from_le_bytes(header[226..230].try_into().unwrap());
+        self.win_percent_white = u32::from_le_bytes(header[230..234].try_into().unwrap());
+        self.win_percent_black = u32::from_le_bytes(header[234..238].try_into().unwrap());
+        self.probability_priority = u32::from_le_bytes(header[238..242].try_into().unwrap());
+        self.probability_games = u32::from_le_bytes(header[242..246].try_into().unwrap());
+        self.probability_win_percent = u32::from_le_bytes(header[246..250].try_into().unwrap());
+        self.use_book_half_move = u32::from_le_bytes(header[250..254].try_into().unwrap());
 
         Ok(())
     }

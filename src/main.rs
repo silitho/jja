@@ -133,6 +133,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Preserve moves with zero weights in the output book"),
                 )
                 .arg(
+                    Arg::new("edit-learn")
+                        .long("no-learn")
+                        .action(ArgAction::SetFalse)
+                        .help("Avoid preserving CTG nags and ABK priorities in the learn field"),
+                )
+                .arg(
                     Arg::new("edit-scale")
                         .long("no-scale")
                         .action(ArgAction::SetFalse)
@@ -377,6 +383,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ))
             };
 
+            let edit_learn = submatches.get_flag("edit-learn");
             let scale_weights = submatches.get_flag("edit-scale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
             let nag_weights = NagWeight {
@@ -405,6 +412,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             command_edit(
                 porcelain,
                 preserve_null,
+                edit_learn,
                 scale_weights,
                 nag_weights,
                 suffix,
@@ -532,10 +540,24 @@ fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     db.read_file(filename)?;
 
     println!("## jja ABK File Information");
-    println!("Author: {}", db.author);
-    println!("Comment: {}", db.comment);
+    println!("Author: \"{}\"", db.author);
+    println!("Comment: \"{}\"", db.comment);
     println!("Book Depth: {}", db.book_depth);
     println!("Book Moves: {}", db.book_moves);
+    println!("Minimum number of games: {}", db.min_games);
+    println!("Minimum number of wins: {}", db.min_wins);
+    println!("Win percentage for white: {}", db.win_percent_white);
+    println!("Win percentage for black: {}", db.win_percent_black);
+    println!("Priority probability: {}", db.probability_priority);
+    println!(
+        "Number of games for probability move selection: {}",
+        db.probability_games
+    );
+    println!(
+        "Win percentage for probability move selection: {}",
+        db.probability_win_percent
+    );
+    println!("Maximum half move depth: {}", db.use_book_half_move);
 
     Ok(())
 }
@@ -616,6 +638,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// # Arguments
 /// * `porcelain: bool` - Unused parameter.
 /// * `preserve_null: bool` - Whether to preserve null entries in the book.
+/// * `edit_learn: bool` - Whether to preserve CTG nags and ABK priorities in the learn field.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `nag_weights: NagWeight` - Convert CTG nags to weights
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
@@ -625,6 +648,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 fn command_edit(
     porcelain: bool,
     preserve_null: bool,
+    edit_learn: bool,
     scale_weights: bool,
     nag_weights: NagWeight,
     suffix: Option<String>,
@@ -704,6 +728,7 @@ fn command_edit(
         return abk_edit(
             porcelain,
             preserve_null,
+            edit_learn,
             scale_weights,
             input_path,
             output_path,
@@ -713,6 +738,7 @@ fn command_edit(
         return ctg_edit(
             porcelain,
             preserve_null,
+            edit_learn,
             scale_weights,
             nag_weights,
             input_path,
@@ -961,6 +987,7 @@ fn polyglot_find(
 fn abk_edit(
     _porcelain: bool,
     preserve_null: bool,
+    edit_learn: bool,
     scale_weights: bool,
     input_filename: &str,
     output_filename: &str,
@@ -992,7 +1019,7 @@ fn abk_edit(
     /* Traverse the input file */
     progress_bar::print_progress_bar_info(
         "Traversing",
-        "the input opening book.",
+        "the input opening book. This may take a while.",
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold,
     );
@@ -1052,6 +1079,9 @@ fn abk_edit(
             if scale_weights {
                 entry.weight = (scale * entry.weight as f64) as u16;
             }
+            if !edit_learn {
+                entry.learn = 0;
+            }
             entry_to_file(&output_file, entry)?;
         }
         progress_bar::inc_progress_bar();
@@ -1069,6 +1099,7 @@ fn abk_edit(
 /// * `_porcelain` - Unused parameter.
 /// * `preserve_null` - If true, preserve null moves in the output.
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
+/// * `edit_learn` - If true, preserve CTG nags and ABK priorities in the learn field.
 /// * `nag_weights: NagWeight` - Convert CTG nags to weights
 /// * `input_filename` - The CTG database file to edit.
 /// * `output_filename` - The output file to save the edited database to.
@@ -1080,6 +1111,7 @@ fn abk_edit(
 fn ctg_edit(
     _porcelain: bool,
     preserve_null: bool,
+    edit_learn: bool,
     scale_weights: bool,
     nag_weights: NagWeight,
     input_filename: &str,
@@ -1094,18 +1126,23 @@ fn ctg_edit(
 
     progress_bar::init_progress_bar(0 /* num */);
 
+    /* Output */
     progress_bar::print_progress_bar_info(
         "Creating",
         "output PolyGlot opening book.",
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold,
     );
-
-    /* Output */
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
+    progress_bar::print_progress_bar_info(
+        "Success",
+        "creating output PolyGlot opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
 
     progress_bar::print_progress_bar_info(
         "Searching",
@@ -1155,28 +1192,56 @@ fn ctg_edit(
                  * Use performance but override if the move is either
                  * a brilliant, good or only move.
                  */
-                let weight = match entry.nags {
-                    Some(nag) if nag == "!" => nag_weights.good,
-                    Some(nag) if nag == "?" => nag_weights.mistake,
-                    Some(nag) if nag == "!!" => nag_weights.hard,
-                    Some(nag) if nag == "??" => nag_weights.blunder,
-                    Some(nag) if nag == "!?" => nag_weights.interesting,
-                    Some(nag) if nag == "?!" => nag_weights.dubious,
-                    Some(nag) if nag == "□" => nag_weights.forced,
+                let weight;
+                let mut learn;
+                match entry.nags {
+                    Some(nag) if nag == "!" => {
+                        learn = 1;
+                        weight = nag_weights.good;
+                    }
+                    Some(nag) if nag == "?" => {
+                        learn = 2;
+                        weight = nag_weights.mistake;
+                    }
+                    Some(nag) if nag == "!!" => {
+                        learn = 3;
+                        weight = nag_weights.hard;
+                    }
+                    Some(nag) if nag == "??" => {
+                        learn = 4;
+                        weight = nag_weights.blunder;
+                    }
+                    Some(nag) if nag == "!?" => {
+                        learn = 5;
+                        weight = nag_weights.interesting;
+                    }
+                    Some(nag) if nag == "?!" => {
+                        learn = 6;
+                        weight = nag_weights.dubious;
+                    }
+                    Some(nag) if nag == "□" => {
+                        learn = 7;
+                        weight = nag_weights.forced;
+                    }
                     _ => {
-                        (if entry.rating2_div == 0 {
+                        learn = 0;
+                        weight = (if entry.rating2_div == 0 {
                             0.0
                         } else {
                             entry.rating2_sum as f64 / entry.rating2_div as f64
-                        }) as u16
+                        }) as u16;
                     }
                 };
 
+                if !edit_learn {
+                    learn = 0;
+                }
+
                 moves.push(BookEntry {
+                    learn,
                     weight,
                     key: hash,
                     mov: from_uci(Uci::from_ascii(entry.uci.as_bytes())?),
-                    learn: 0,
                 });
             }
 
