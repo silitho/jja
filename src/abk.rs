@@ -27,29 +27,57 @@ pub const FIELDS: [&str; 64] = [
     "a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7", "a8", "b8", "c8", "d8", "e8", "f8", "g8", "h8",
 ];
 
+/// `SBookMoveEntry` represents an entry in the opening book.
+///
+/// The struct contains information about a move, such as the origin square, the target square, the
+/// promotion piece, and other statistics (priority, number of games, wins, losses, etc.).
 #[derive(Clone, Copy, Debug)]
 pub struct SBookMoveEntry {
+    /// The origin square of the move, from 0 to 63 (a1 to h8).
     from: u8,      // a1 0, b1 1, ..., h1 7, ... h8 63
+    /// The target square of the move, from 0 to 63 (a1 to h8).
     to: u8,        // a1 0, b1 1, ..., h1 7, ... h8 63
+    /// The promotion piece, if any.
+    /// Values: 0 for none, ±1 for rook, ±2 for knight, ±3 for bishop, ±4 for queen.
     promotion: i8, // 0 none, +-1 rook, +-2 knight, +-3 bishop, +-4 queen
+    /// The priority of the move.
     pub priority: u8,
+    /// The number of games in which the move was played.
     pub ngames: u32,
+    /// The number of games in which the move led to a win.
     pub nwon: u32,
+    /// The number of games in which the move led to a loss.
     pub nlost: u32,
+    /// The number of ply in the book for this move.
     plycount: u32,
+    /// The index of the next move in the book.
     next_move: u32,
+    /// The index of the next sibling move in the book.
     next_sibling: u32,
 }
 
+/// `AbkReader` is a reader for the ABK format used for opening books in chess engines.
+///
+/// The struct contains the author, a comment, the depth of the book, the number of moves in the
+/// book, the raw book data, and a list of move entries.
 pub struct AbkReader {
+    /// The author of the opening book.
     pub author: String,
+    /// A comment about the opening book.
     pub comment: String,
+    /// The depth of the book, measured in ply.
     pub book_depth: u32,
+    /// The total number of moves in the book.
     pub book_moves: u32,
+    /// The raw data of the opening book.
     book: Vec<u8>,
+    /// A list of move entries in the book.
     moves: Vec<SBookMoveEntry>,
 }
 
+/// Implement conversion from `SBookMoveEntry` to `Uci`.
+///
+/// This implementation allows converting an opening book move entry into a UCI format move.
 impl From<SBookMoveEntry> for Uci {
     fn from(entry: SBookMoveEntry) -> Uci {
         let from = Square::new(entry.from as u32);
@@ -69,6 +97,9 @@ impl From<SBookMoveEntry> for Uci {
     }
 }
 
+/// Provide a default implementation for `AbkReader`.
+///
+/// This implementation initializes a new `AbkReader` with default values.
 impl Default for AbkReader {
     fn default() -> Self {
         Self::new()
@@ -76,6 +107,7 @@ impl Default for AbkReader {
 }
 
 impl AbkReader {
+    /// Creates a new AbkReader instance.
     pub fn new() -> Self {
         Self {
             author: String::new(),
@@ -87,6 +119,15 @@ impl AbkReader {
         }
     }
 
+    /// Reads an ABK file and populates the fields of the `AbkReader` instance.
+    ///
+    /// # Arguments
+    ///
+    /// * `file_name` - A file path reference to the ABK file to be read.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be opened or read.
     pub fn read_file<P: AsRef<Path>>(&mut self, file_name: P) -> Result<(), Error> {
         let mut file = File::open(file_name)?;
         self.book = Vec::new();
@@ -105,7 +146,16 @@ impl AbkReader {
         Ok(())
     }
 
-    // Write the entries to an ABK file
+    /// Writes the entries to an ABK file.
+    ///
+    /// # Arguments
+    ///
+    /// * `path` - A file path reference to the output ABK file.
+    /// * `entries` - A slice of `SBookMoveEntry` to be written to the file.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be created or written to.
     pub fn write_file<P: AsRef<Path>>(
         &self,
         path: P,
@@ -129,6 +179,16 @@ impl AbkReader {
         Ok(())
     }
 
+    /// Looks up moves from the book for a given position.
+    ///
+    /// # Arguments
+    ///
+    /// * `position` - A reference to a `Chess` position.
+    ///
+    /// # Returns
+    ///
+    /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
+    /// `None` if no moves are found.
     pub fn lookup_moves(&mut self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
         let mut stack = vec![(Chess::default(), 900)];
 
@@ -168,6 +228,12 @@ impl AbkReader {
         None
     }
 
+    /// Traverses the book and builds a `HashMap` with the Zobrist hash of the position as the key
+    /// and the corresponding moves as the value.
+    ///
+    /// # Returns
+    ///
+    /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
     pub fn traverse_book(&mut self) -> HashMap<u64, Vec<SBookMoveEntry>> {
         let mut opening_book: HashMap<u64, Vec<SBookMoveEntry>> = HashMap::new();
 
@@ -292,6 +358,17 @@ impl AbkReader {
     }
 }
 
+/// Traverses a tree of moves and builds a BTreeMap containing the Zobrist hash of the position as
+/// the key and the corresponding moves as the value.
+///
+/// # Arguments
+///
+/// * tree - A reference to a HashMap containing the Zobrist hash of positions and their
+/// corresponding moves.  * pos - A Chess position.
+///
+/// # Returns
+///
+/// Returns a BTreeMap containing the Zobrist hash of positions and their corresponding moves.
 pub fn traverse_tree(
     tree: &HashMap<u64, Vec<SBookMoveEntry>>,
     pos: Chess,
