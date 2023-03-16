@@ -222,7 +222,7 @@ impl ObkReader {
 
         // Read and validate the header bytes
         let header = if self.book.starts_with(b"BOO!") {
-            self.version = 0;
+            self.version = 2;
             &self.book[0..12]
         } else if self.book.starts_with(b"UGWS") {
             self.version = 1;
@@ -241,10 +241,10 @@ impl ObkReader {
             return Err(format!("File `{}' has no moves", file_name).into());
         }
 
-        self.text_notes_count = if self.version == 0 {
+        self.text_notes_count = if self.version == 2 {
             Some(u32::from_le_bytes(header[8..12].try_into().unwrap()))
         } else {
-            None
+            None /* Version 1 has no notes */
         };
 
         Ok(())
@@ -260,7 +260,7 @@ impl ObkReader {
         let mut position_stack: Vec<Chess> = Vec::new();
         let mut unique_key_uci_pairs: HashSet<(u64, Uci)> = HashSet::new();
 
-        let mut book_index: usize = if self.version == 0 { 12 } else { 8 };
+        let mut book_index: usize = if self.version == 2 { 12 } else { 8 /* no notes, -4 bytes */ };
         for _ in 0..self.move_count {
             let key = zobrist_hash(&pos);
             let move_bytes = [self.book[book_index], self.book[book_index + 1]];

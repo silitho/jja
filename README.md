@@ -52,7 +52,7 @@ title="jja intro"
 
 ## ?
 
-- support obk version 0 as well as 1 (ChessMaster books with and without notes
+- support obk version 1 as well as 2 (ChessMaster books with and without notes)
 - support for reading obk (ChessMaster) books and converting them to polyglot books
 - do not display progress bar if standard output is not a TTY
 - support for reading abk (Arena) books and converting them to polyglot books
