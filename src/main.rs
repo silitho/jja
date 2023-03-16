@@ -915,7 +915,6 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     finalize_progress_bar_if_tty!();
 
-    let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
     let key = zobrist_hash(&pos);
@@ -933,17 +932,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 "{},{},{}",
                 idx,
                 uci,
-                match entry.weight {
-                    0 => 0,
-                    1 => 25,
-                    2 => 50,
-                    3 => 100,
-                    _ => {
-                        eprintln!("Invalid weight `{}' in input opening book for uci:{} epd:`{}', expected 0..3, using 0",
-                            entry.weight, uci, epd_str);
-                        0
-                    }
-                }
+                entry.weight,
             );
         }
     } else {
@@ -953,17 +942,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             tbl.push(vec![
                 idx.to_string(),
                 format!("{}", uci),
-                match entry.weight {
-                    0 => 0,
-                    1 => 25,
-                    2 => 50,
-                    3 => 100,
-                    _ => {
-                        eprintln!("Invalid weight `{}' in input opening book for uci:{} epd:`{}', expected 0..3, using 0",
-                            entry.weight, uci, epd_str);
-                        0
-                    }
-                }.to_string()]);
+                entry.weight.to_string()]);
         }
         let table = tbl.table().title(vec!["*", "UCI", "Weight"]).bold(true);
 
