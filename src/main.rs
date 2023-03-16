@@ -29,7 +29,7 @@ use humansize::{format_size, DECIMAL};
 use jja::abk::{traverse_tree, AbkReader};
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
-use jja::ctgdatabase::CtgDatabase;
+use jja::ctgbook::CtgBook;
 use jja::eco::{ECO, ECO_MAX};
 use jja::obk::{ObkMoveEntry, ObkReader};
 use jja::polyglot::{
@@ -471,7 +471,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     Some(candidate_moves)
                 } else if path_ext == "ctg" {
-                    let mut db = CtgDatabase::open(file)?;
+                    let mut db = CtgBook::open(file)?;
 
                     let mut candidate_moves = Vec::new();
                     if let Some(entries) = db.lookup_moves(&epd)? {
@@ -594,7 +594,7 @@ fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// # Arguments
 /// * `filename: &str` - The filename of the CTG file.
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db = CtgDatabase::open(filename)?;
+    let db = CtgBook::open(filename)?;
     let total_pages = db.page_bounds.high - db.page_bounds.low + 1;
 
     println!("## jja CTG File Information");
@@ -1022,7 +1022,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the CTG database.
 fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgDatabase::open(filename)?;
+    let mut db = CtgBook::open(filename)?;
 
     if let Some(moves) = db.lookup_moves(epd)? {
         if porcelain {
@@ -1419,7 +1419,7 @@ fn ctg_edit(
     output_filename: &str,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgDatabase::open(input_filename)?;
+    let mut db = CtgBook::open(input_filename)?;
     /*
      * FIXME: Does not return the correct number.
      * let num = db.num_entries()?;

@@ -37,9 +37,9 @@ pub struct CtgEntry {
 }
 
 /// A structure representing a ChessBase CTG database with associated files and metadata.
-pub struct CtgDatabase {
+pub struct CtgBook {
     /* ctg */
-    filename: String,
+    file_name: String,
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
@@ -54,19 +54,19 @@ pub struct CtgDatabase {
 /*
  * Database Interface Implementation
  */
-impl CtgDatabase {
+impl CtgBook {
     /// Opens a CTG database with the given filename.
     ///
     /// # Arguments
     ///
-    /// * `filename` - A string slice containing the filename of the CTG database.
+    /// * `file_name` - A string slice containing the filename of the CTG database.
     ///
     /// # Returns
     ///
-    /// A `Result` containing a `CtgDatabase` instance if successful, or an `Error` otherwise.
-    pub fn open(filename: &str) -> Result<CtgDatabase, Error> {
-        let mut db = CtgDatabase {
-            filename: String::new(),
+    /// A `Result` containing a `CtgBook` instance if successful, or an `Error` otherwise.
+    pub fn open(file_name: &str) -> Result<CtgBook, Error> {
+        let mut db = CtgBook {
+            file_name: String::new(),
             ctg_file: None,
             cto_file: None,
             ctb_file: None,
@@ -81,7 +81,7 @@ impl CtgDatabase {
             tree: BTreeMap::new(),
         };
 
-        db.filename = filename.to_string();
+        db.file_name = file_name.to_string();
         db.open_file(true)?;
 
         let mut buf = [0; 12];
@@ -106,11 +106,11 @@ impl CtgDatabase {
     ///
     /// A `Result` containing an empty `()` if successful, or an `Error` otherwise.
     fn open_file(&mut self, _read_only: bool) -> Result<(), Error> {
-        let fi = Path::new(&self.filename);
+        let fi = Path::new(&self.file_name);
         let filename_cto = fi.with_extension("cto");
         let filename_ctb = fi.with_extension("ctb");
 
-        let file = std::fs::File::open(&self.filename)?;
+        let file = std::fs::File::open(&self.file_name)?;
         let file_cto = std::fs::File::open(filename_cto)?;
         let file_ctb = std::fs::File::open(filename_ctb)?;
 
@@ -736,7 +736,7 @@ impl CtgDatabase {
         )
     }
 
-    /// `lookup_moves` takes a mutable reference to `CtgDatabase`, an EPD (Extended Position Description)
+    /// `lookup_moves` takes a mutable reference to `CtgBook`, an EPD (Extended Position Description)
     /// string, and returns a `Result` type containing an `Option` of a vector of `CtgEntry` structures
     /// or an `Error`. This function is responsible for encoding the position, processing the moves, and
     /// returning a vector of `CtgEntry` structures corresponding to the available moves in the position.
@@ -789,7 +789,7 @@ impl CtgDatabase {
         Ok(Some(book))
     }
 
-    /// `process_move` takes a mutable reference to `CtgDatabase`, a board string, castling rights string,
+    /// `process_move` takes a mutable reference to `CtgBook`, a board string, castling rights string,
     /// two booleans representing whether the board should be inverted or flipped, and two u8 values for
     /// the move and annotation. It returns a `Result` type containing an `Option` of a `CtgEntry` structure
     /// or an `Error`. This function is responsible for processing the move and creating a `CtgEntry` based
