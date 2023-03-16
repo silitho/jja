@@ -25,5 +25,6 @@ use std::process::Command;
 /// * `Error`: If an error occurs during the execution, it returns an `io::Error`.
 pub fn jja_exec(args: &[&str]) -> Error {
     let jja = current_exe().expect("jja");
+    eprintln!("+ {} {}", jja.display(), args.join(" "));
     Command::new(jja.as_path()).args(args).exec()
 }
