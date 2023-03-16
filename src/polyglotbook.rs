@@ -70,7 +70,11 @@ impl PolyGlotBook {
         position: &dyn Position,
     ) -> Result<Option<Vec<BookEntry>>, Error> {
         let key = zobrist_hash(position);
-        let offset = self.find_book_key(key)?;
+        let offset = match self.find_book_key(key) {
+            Ok(offset) => offset,
+            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
+            Err(e) => return Err(e),
+        };
         if offset.is_none() {
             return Ok(None);
         }
@@ -79,15 +83,26 @@ impl PolyGlotBook {
         // contiguously, so just scan through as long as the key matches.
         let mut book = Vec::new();
         let mut index = 0;
-        let mut entry: BookEntry;
         let offset = offset.unwrap();
         loop {
-            entry = self.read_book_entry(offset + index)?;
-            if entry.key != key {
-                break;
+            match self.read_book_entry(offset + index) {
+                Ok(entry) => {
+                    if entry.key != key {
+                        break;
+                    }
+                    book.push(entry);
+                    index += 1;
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                    // If we've hit EOF, return the moves we've read so far.
+                    if index == 0 {
+                        return Ok(None);
+                    } else {
+                        return Ok(Some(book));
+                    }
+                }
+                Err(err) => return Err(err),
             }
-            book.push(entry);
-            index += 1;
         }
 
         if index == 0 {
