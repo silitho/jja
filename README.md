@@ -68,7 +68,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 # ChangeLog
 
-## ?
+## 0.3.0
 
 - refactor code to unify various opening book reader interfaces
 - support obk version 1 as well as 2 (ChessMaster books with and without notes)
