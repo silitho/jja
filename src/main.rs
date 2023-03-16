@@ -26,6 +26,7 @@ use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position};
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
 
+use jja::abk::{traverse_tree, AbkReader};
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
 use jja::ctgdatabase::CtgDatabase;
@@ -515,11 +516,26 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
     println!("Size: {} ({} bytes)", format_size(size, DECIMAL), size);
     println!("Type: {}", ext);
 
-    if ext == "bin" {
+    if ext == "abk" {
+        abk_info(path)?;
+    } else if ext == "bin" {
         polyglot_info(path)?;
     } else if ext == "ctg" {
         ctg_info(path)?
     }
+
+    Ok(())
+}
+
+fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = AbkReader::new();
+    db.read_file(filename)?;
+
+    println!("## jja ABK File Information");
+    println!("Author: {}", db.author);
+    println!("Comment: {}", db.comment);
+    println!("Book Depth: {}", db.book_depth);
+    println!("Book Moves: {}", db.book_moves);
 
     Ok(())
 }
@@ -628,9 +644,14 @@ fn command_edit(
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if output.is_none() && input_ext == "ctg" {
-        eprintln!("In place editing is not supported for CTG books.");
-        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+    if output.is_none() {
+        if input_ext == "abk" {
+            eprintln!("In place editing is not supported for ABK books.");
+            return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+        } else if input_ext == "ctg" {
+            eprintln!("In place editing is not supported for CTG books.");
+            return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+        }
     }
 
     let output_ext;
@@ -679,6 +700,15 @@ fn command_edit(
             output_path,
             epd,
         );
+    } else if input_ext == "abk" && output_ext == "bin" {
+        return abk_edit(
+            porcelain,
+            preserve_null,
+            scale_weights,
+            input_path,
+            output_path,
+            epd,
+        );
     } else if input_ext == "ctg" && output_ext == "bin" {
         return ctg_edit(
             porcelain,
@@ -715,7 +745,9 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if ext == "bin" {
+    if ext == "abk" {
+        return abk_find(porcelain, path, epd);
+    } else if ext == "bin" {
         return polyglot_find(porcelain, path, epd);
     } else if ext == "ctg" {
         return ctg_find(porcelain, path, epd);
@@ -723,6 +755,65 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
 
     eprintln!("Unsupported chess file extension `{}'.", ext);
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+}
+
+fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db: AbkReader = Default::default();
+    db.read_file(filename)?;
+
+    progress_bar::init_progress_bar(db.book_moves.try_into().unwrap_or(usize::MAX));
+
+    progress_bar::print_progress_bar_info(
+        "Searching",
+        &format!("position `{}' in the opening book.", epd),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    progress_bar::set_progress_bar_action(
+        "Searching",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold,
+    );
+
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+    let moves = db.lookup_moves(&pos);
+
+    progress_bar::finalize_progress_bar();
+
+    if let Some(moves) = moves {
+        if porcelain {
+            println!("uci,games,win,loss,priority");
+            for book_move in moves.iter() {
+                println!(
+                    "{},{},{},{},{}",
+                    Uci::from(*book_move),
+                    book_move.ngames,
+                    book_move.nwon,
+                    book_move.nlost,
+                    book_move.priority
+                );
+            }
+        } else {
+            let mut tbl = Vec::new();
+            for book_move in moves.iter() {
+                tbl.push(vec![
+                    format!("{}", Uci::from(*book_move)),
+                    book_move.ngames.to_string(),
+                    book_move.nwon.to_string(),
+                    book_move.nlost.to_string(),
+                    book_move.priority.to_string(),
+                ]);
+            }
+            let table = tbl
+                .table()
+                .title(vec!["UCI", "Games", "Win", "Loss", "Priority"])
+                .bold(true);
+            print_stdout(table)?;
+        }
+    }
+
+    Ok(())
 }
 
 /// Find moves in a CTG database and print them in a table or porcelain format.
@@ -865,6 +956,110 @@ fn polyglot_find(
 
     eprintln!("Position `{}' not found in file `{}'.", epd, filename);
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
+}
+
+fn abk_edit(
+    _porcelain: bool,
+    preserve_null: bool,
+    scale_weights: bool,
+    input_filename: &str,
+    output_filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db: AbkReader = Default::default();
+    db.read_file(input_filename)?;
+
+    progress_bar::init_progress_bar(db.book_moves.try_into().unwrap_or(usize::MAX));
+
+    /* Output */
+    progress_bar::print_progress_bar_info(
+        "Creating",
+        "output PolyGlot opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    let output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)?;
+    progress_bar::print_progress_bar_info(
+        "Success",
+        "creating output PolyGlot opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
+
+    /* Traverse the input file */
+    progress_bar::print_progress_bar_info(
+        "Traversing",
+        "the input opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    progress_bar::set_progress_bar_action(
+        "Traversing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold,
+    );
+    let tree = db.traverse_book();
+
+    /* Write all entries starting from root to the output book. */
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+    /* This returns a binary tree sorted by Zobrist Hash. */
+    let book = traverse_tree(&tree, pos);
+
+    progress_bar::set_progress_bar_progression(0);
+    progress_bar::set_progress_bar_max(book.len());
+
+    progress_bar::print_progress_bar_info(
+        "Found",
+        &format!("{} chess positions in the ABK input file.", book.len()),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold,
+    );
+
+    progress_bar::print_progress_bar_info(
+        "Saving",
+        &format!("entries starting from root `{}' to the output book.", epd),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold,
+    );
+    progress_bar::set_progress_bar_action(
+        "Saving",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold,
+    );
+
+    for (_, mut moves) in book {
+        if moves.is_empty() {
+            continue;
+        }
+
+        // rescaling
+        moves.sort_unstable_by_key(|mov| mov.weight);
+        moves.reverse();
+        let max_weight = moves[0].weight;
+        // theoretically we prefer 0xffff but we stay on the safe side
+        let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+        /* Enter the edited entries */
+        for entry in moves.iter_mut() {
+            if !preserve_null && entry.weight == 0 {
+                continue;
+            }
+            if scale_weights {
+                entry.weight = (scale * entry.weight as f64) as u16;
+            }
+            entry_to_file(&output_file, entry)?;
+        }
+        progress_bar::inc_progress_bar();
+    }
+
+    progress_bar::finalize_progress_bar();
+
+    Ok(())
 }
 
 /// Edit a CTG database, preserving or discarding null moves, and save the results to an output file.

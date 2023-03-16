@@ -52,6 +52,7 @@ title="jja intro"
 
 ## ?
 
+- support for reading abk books and converting them to polyglot books
 - new play command can be used to make random playouts using opening books
 
 ## 0.2.1
