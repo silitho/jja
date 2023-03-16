@@ -20,6 +20,9 @@ use shakmaty::{Chess, Position, Role, Square};
 
 use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
 
+use crate::inc_progress_bar_if_tty;
+use crate::system::IS_TTY;
+
 pub const FIELDS: [&str; 64] = [
     "a1", "b1", "c1", "d1", "e1", "f1", "g1", "h1", "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2",
     "a3", "b3", "c3", "d3", "e3", "f3", "g3", "h3", "a4", "b4", "c4", "d4", "e4", "f4", "g4", "h4",
@@ -371,7 +374,7 @@ impl AbkReader {
             next_sibling: sibling_pointer,
         };
         self.moves.push(entry);
-        progress_bar::inc_progress_bar();
+        inc_progress_bar_if_tty!();
     }
 
     fn adjust_book_moves(&mut self) {

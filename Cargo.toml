@@ -12,6 +12,7 @@ build = "build.rs"
 repository = "https://git.sr.ht/~alip/jja"
 
 [dependencies]
+atty = "0.2.14"
 byteorder = "1.4.3"
 clap = "4.1.8"
 cli-table = "0.4.7"

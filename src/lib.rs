@@ -19,7 +19,7 @@ pub mod abk;
 /// * `ctg` - Utilities for working with CTG format.
 /// * `ctgdatabase` - An implementation of a CTG opening database.
 /// * `eco` - ECO classification module, providing opening names and ECO codes.
-/// * `editor` - Functions for working with text editors.
+/// * `system` - Functions for working with the external system (tty detection, invoke text editor).
 /// * `polyglot` - Utilities for working with PolyGlot format.
 /// * `polyglotdatabase` - An implementation of a PolyGlot opening database.
 /// * `quote` - A module for printing random chess-related quotes.
@@ -30,12 +30,13 @@ pub mod chess;
 pub mod ctg;
 pub mod ctgdatabase;
 pub mod eco;
-pub mod editor;
+pub mod obk;
 pub mod polyglot;
 pub mod polyglotdatabase;
 pub mod quote;
 pub mod random;
 pub mod reexec;
+pub mod system;
 
 pub mod built_info {
     // The file has been placed there by the build script.

@@ -14,12 +14,14 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use crate::ctg::*;
-use crate::polyglot::zobrist_hash;
-
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
+
+use crate::ctg::*;
+use crate::inc_progress_bar_if_tty;
+use crate::polyglot::zobrist_hash;
+use crate::system::IS_TTY;
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
 #[derive(Debug)]
@@ -232,22 +234,29 @@ impl CtgDatabase {
                 Ok(Some(moves)) => {
                     let hash = zobrist_hash(&pos);
                     self.tree.insert(hash, epd.clone());
-                    progress_bar::inc_progress_bar();
+                    inc_progress_bar_if_tty!();
 
                     for entry in moves.iter() {
                         let mut child_pos = pos.clone();
                         let mov = match Uci::from_ascii(entry.uci.as_bytes())?.to_move(&child_pos) {
                             Ok(mov) => mov,
                             Err(err) => {
-                                progress_bar::print_progress_bar_info(
-                                    "Skipping",
-                                    &format!(
-                                        "illegal move with fen:{} uci:{} err:{:?}",
+                                if *IS_TTY {
+                                    progress_bar::print_progress_bar_info(
+                                        "Skipping",
+                                        &format!(
+                                            "illegal move with fen:{} uci:{} err:{:?}",
+                                            epd, entry.uci, err
+                                        ),
+                                        progress_bar::Color::Red,
+                                        progress_bar::Style::Bold,
+                                    );
+                                } else {
+                                    eprintln!(
+                                        "Skipping illegal move with fen:{} uci:{} err:{:?}",
                                         epd, entry.uci, err
-                                    ),
-                                    progress_bar::Color::Red,
-                                    progress_bar::Style::Bold,
-                                );
+                                    );
+                                }
                                 continue;
                             }
                         };

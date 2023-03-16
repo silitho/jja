@@ -52,7 +52,9 @@ title="jja intro"
 
 ## ?
 
-- support for reading abk books and converting them to polyglot books
+- support for reading obk (ChessMaster) books and converting them to polyglot books
+- do not display progress bar if standard output is not a TTY
+- support for reading abk (Arena) books and converting them to polyglot books
 - new play command can be used to make random playouts using opening books
 
 ## 0.2.1
