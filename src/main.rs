@@ -26,6 +26,8 @@ use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position, Rank, Role};
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
 
+use rand::prelude::SliceRandom;
+
 use jja::abk::traverse_tree;
 use jja::abkbook::AbkBook;
 use jja::built_info;
@@ -41,7 +43,7 @@ use jja::polyglot::{
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::print_quote;
 use jja::random::play_random_game;
-use jja::reexec::jja_exec;
+use jja::reexec::{jja_call, jja_exec};
 use jja::system::{edit_tempfile, IS_TTY};
 use jja::{
     finalize_progress_bar_if_tty, inc_progress_bar_if_tty, init_progress_bar_if_tty,
@@ -230,6 +232,57 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ),
         )
         .subcommand(
+            Command::new("match")
+                .about("Arrange book matches using random playouts")
+                .arg(
+                    Arg::new("match-book1")
+                        .short('1')
+                        .long("book1")
+                        .num_args(1)
+                        .required(true)
+                        .help("First opening book"),
+                )
+                .arg(
+                    Arg::new("match-book2")
+                        .short('2')
+                        .long("book2")
+                        .num_args(1)
+                        .required(true)
+                        .help("Second opening book"),
+                )
+                .arg(
+                    Arg::new("match-count")
+                        .short('c')
+                        .long("count")
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .help("Count of playouts, 0 to play until interrupted"),
+                )
+                .arg(
+                    Arg::new("match-fen")
+                        .short('f')
+                        .long("fen")
+                        .num_args(1)
+                        .value_name("EPD")
+                        .help("Start from this position in EPD format"),
+                )
+                .arg(
+                    Arg::new("match-pgn")
+                        .short('p')
+                        .long("pgn")
+                        .num_args(1)
+                        .value_name("PGN")
+                        .help("Start from the leaf node of the given PGN line"),
+                )
+                .arg(
+                    Arg::new("match-chess960")
+                        .short('9')
+                        .long("chess960")
+                        .action(ArgAction::SetTrue)
+                        .help("Activate Chess960 (aka \"Fischer Random\") mode"),
+                ),
+        )
+        .subcommand(
             Command::new("play")
                 .about("Make random playouts, optionally using books")
                 .arg(
@@ -309,20 +362,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut epd: Option<String> = None;
     let (subcommand, submatches) = matches.subcommand().unwrap();
 
-    if subcommand == "edit" || subcommand == "find" || subcommand == "play" {
-        let fen_id;
-        let pgn_id;
-        if subcommand == "edit" {
-            fen_id = "edit-fen";
-            pgn_id = "edit-pgn";
-        } else if subcommand == "find" {
-            fen_id = "find-fen";
-            pgn_id = "find-pgn";
-        } else {
-            // play
-            fen_id = "play-fen";
-            pgn_id = "play-pgn";
-        }
+    if let "edit" | "find" | "match" | "play" = subcommand {
+        let (fen_id, pgn_id) = match subcommand {
+            "edit" => ("edit-fen", "edit-pgn"),
+            "find" => ("find-fen", "find-pgn"),
+            "match" => ("match-fen", "match-pgn"),
+            _ => ("play-fen", "play-pgn"), // play
+        };
 
         let has_fen = submatches.contains_id(fen_id);
         let has_pgn = submatches.contains_id(pgn_id);
@@ -435,6 +481,64 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             command_find(porcelain, path, &epd.unwrap())?
         }
+        ("match", matches) => {
+            let epd = epd.unwrap();
+            let count = matches.get_one::<u64>("match-count").expect("match count");
+            let chess960 = matches.get_flag("match-chess960");
+            let file1 = matches
+                .get_one::<String>("match-book1")
+                .expect("match book 1");
+            let file2 = matches
+                .get_one::<String>("match-book2")
+                .expect("match book 2");
+
+            let path1_ext = Path::new(&file1)
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(|s| s.to_ascii_lowercase());
+            let path2_ext = Path::new(&file2)
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(|s| s.to_ascii_lowercase());
+
+            let temp_dir = tempfile::tempdir()?;
+
+            let mut file1 = file1.to_string();
+            if path1_ext.as_deref() != Some("bin") {
+                let temp_file_path1 = temp_dir.path().join("book1.bin");
+                {
+                    let args1 = ["edit", &file1, "-o", temp_file_path1.to_str().unwrap()];
+                    let cmd_builder1 = jja_call(&args1);
+                    let status1 = cmd_builder1().status()?;
+                    if !status1.success() {
+                        return Err(Box::new(io::Error::from(io::ErrorKind::Other)));
+                    }
+                }
+                file1 = temp_file_path1.to_str().unwrap().to_string();
+            }
+
+            let mut file2 = file2.to_string();
+            if path2_ext.as_deref() != Some("bin") {
+                let temp_file_path2 = temp_dir.path().join("book2.bin");
+                {
+                    let args2 = ["edit", &file2, "-o", temp_file_path2.to_str().unwrap()];
+                    let cmd_builder2 = jja_call(&args2);
+                    let status2 = cmd_builder2().status()?;
+                    if !status2.success() {
+                        return Err(Box::new(io::Error::from(io::ErrorKind::Other)));
+                    }
+                }
+                file2 = temp_file_path2.to_str().unwrap().to_string();
+            }
+
+            let mut book1 = PolyGlotBook::open(file1)?;
+            let mut book2 = PolyGlotBook::open(file2)?;
+
+            command_play_book_match(porcelain, *count, chess960, &mut book1, &mut book2, &epd)?;
+
+            // The temporary files are automatically deleted when they go out of scope
+        }
+
         ("play", matches) => {
             let epd = epd.unwrap();
             let count = matches.get_one::<u64>("play-count").expect("play count");
@@ -453,7 +557,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .extension()
                     .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
                     .to_str()
-                    .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+                    .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+                    .to_ascii_lowercase();
                 if path_ext == "bin" {
                     let mut db = PolyGlotBook::open(file)?;
                     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -1976,6 +2081,178 @@ fn command_play(
             .table()
             .title(vec!["UCI", "Win", "Draw", "Loss"])
             .bold(true);
+
+        print_stdout(table)?;
+    }
+
+    Ok(())
+}
+
+/// Executes a series of chess games in a book match between two PolyGlot opening books, playing
+/// through the book moves and then randomly if no more book moves are available, and reporting the
+/// outcomes for book1.
+///
+/// # Arguments
+///
+/// * `porcelain` - A boolean indicating whether the output should be in a machine-readable format.
+/// * `count` - A u64 representing the number of games to play.
+/// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
+/// * `book1` - A reference to the first PolyGlotBook.
+/// * `book2` - A reference to the second PolyGlotBook.
+/// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
+///
+/// # Returns
+///
+/// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
+fn command_play_book_match<'a>(
+    porcelain: bool,
+    count: u64,
+    chess960: bool,
+    book1: &'a mut PolyGlotBook,
+    book2: &'a mut PolyGlotBook,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let castling_mode = if chess960 {
+        CastlingMode::Chess960
+    } else {
+        CastlingMode::Standard
+    };
+    let position: Chess = epd.into_position(castling_mode)?;
+
+    let interrupted = Arc::new(AtomicBool::new(false));
+    let interrupted_clone = interrupted.clone();
+
+    ctrlc::set_handler(move || {
+        interrupted_clone.store(true, Ordering::SeqCst);
+    })?;
+
+    init_progress_bar_if_tty!(count.try_into().unwrap_or(usize::MAX));
+    set_progress_bar_action_if_tty!(
+        "Playing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    let mut n: u64 = 0;
+    let mut wdl = (0, 0, 0); // (wins, draws, losses) for book1
+
+    let mut book1_miss = false;
+    let mut book2_miss = false;
+
+    while n < count || count == 0 {
+        if interrupted.load(Ordering::SeqCst) {
+            break;
+        }
+
+        let mut pos = position.clone();
+        let mut is_book1_turn = true;
+
+        loop {
+            let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
+            let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
+                match book.lookup_moves(&pos)? {
+                    Some(entries) => {
+                        let mut rng = rand::thread_rng();
+                        let chosen =
+                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?;
+                        to_move(&pos, chosen.mov).ok_or("Failed to convert the chosen move")?
+                    }
+                    None => {
+                        if is_book1_turn {
+                            book1_miss = true;
+                        } else {
+                            book2_miss = true;
+                        }
+                        let legal_moves = pos.legal_moves().as_slice().to_vec();
+                        legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+                    }
+                }
+            } else {
+                let legal_moves = pos.legal_moves().as_slice().to_vec();
+                legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+            };
+
+            pos.play_unchecked(&move_);
+
+            if let Some(outcome) = pos.outcome() {
+                inc_progress_bar_if_tty!();
+
+                if is_book1_turn {
+                    match outcome {
+                        Outcome::Draw => wdl.1 += 1,
+                        Outcome::Decisive { winner } if winner == pos.turn() => wdl.0 += 1,
+                        Outcome::Decisive { .. } => wdl.2 += 1,
+                    }
+                } else {
+                    match outcome {
+                        Outcome::Draw => wdl.1 += 1,
+                        Outcome::Decisive { winner } if winner != pos.turn() => wdl.0 += 1,
+                        Outcome::Decisive { .. } => wdl.2 += 1,
+                    }
+                }
+
+                if n > 0 && n % 100 == 0 {
+                    print_progress_bar_info_if_tty!(
+                        "Score:",
+                        &format!("Book1 {} - {} - {} Book2", wdl.0, wdl.1, wdl.2),
+                        progress_bar::Color::Yellow,
+                        progress_bar::Style::Bold
+                    );
+                }
+
+                break;
+            }
+
+            is_book1_turn = !is_book1_turn;
+        }
+
+        n += 1;
+    }
+
+    finalize_progress_bar_if_tty!();
+
+    let ngames = wdl.0 + wdl.1 + wdl.2;
+    if porcelain {
+        println!("book,games,win,draw,loss,score");
+        println!(
+            "book1,{},{},{},{},{}",
+            ngames,
+            wdl.0,
+            wdl.1,
+            wdl.2,
+            wdl.0 - wdl.2
+        );
+        println!(
+            "book2,{},{},{},{},{}",
+            ngames,
+            wdl.2,
+            wdl.1,
+            wdl.0,
+            wdl.2 - wdl.0
+        );
+    } else {
+        let table = vec![
+            vec![
+                "Book 1".to_string(),
+                ngames.to_string(),
+                wdl.0.to_string(),
+                wdl.1.to_string(),
+                wdl.2.to_string(),
+                (wdl.0 - wdl.2).to_string(),
+            ],
+            vec![
+                "Book 2".to_string(),
+                ngames.to_string(),
+                wdl.2.to_string(),
+                wdl.1.to_string(),
+                wdl.0.to_string(),
+                (wdl.2 - wdl.0).to_string(),
+            ],
+        ]
+        .table()
+        .title(vec!["Book", "Games", "Win", "Draw", "Loss", "Score"])
+        .bold(true);
 
         print_stdout(table)?;
     }

@@ -11,6 +11,17 @@ use std::io::Error;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
 
+pub fn jja_call<'a>(args: &'a [&'a str]) -> Box<dyn Fn() -> Command + 'a> {
+    let jja = current_exe().expect("jja");
+    let args = args.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+    eprintln!("+ {} {}", jja.display(), args.join(" "));
+    Box::new(move || {
+        let mut cmd = Command::new(jja.as_path());
+        cmd.args(&args);
+        cmd
+    })
+}
+
 /// Executes the current program with the provided arguments. It replaces the current process with
 /// the new instance of the program.
 ///
@@ -24,7 +35,6 @@ use std::process::Command;
 /// * jja_exec never returns on success
 /// * `Error`: If an error occurs during the execution, it returns an `io::Error`.
 pub fn jja_exec(args: &[&str]) -> Error {
-    let jja = current_exe().expect("jja");
-    eprintln!("+ {} {}", jja.display(), args.join(" "));
-    Command::new(jja.as_path()).args(args).exec()
+    let cmd_builder = jja_call(args);
+    cmd_builder().exec()
 }

@@ -68,6 +68,10 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 # ChangeLog
 
+## ?
+
+- new match command to arrange book matches with random playouts
+
 ## 0.3.0
 
 - refactor code to unify various opening book reader interfaces
