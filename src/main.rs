@@ -6,7 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
 use std::io::Seek;
@@ -229,6 +229,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(1)
                         .value_name("PGN")
                         .help("Query the leaf node of the given PGN line"),
+                ),
+        )
+        .subcommand(
+            Command::new("merge")
+                .about("Merge two opening books")
+                .arg(
+                    Arg::new("merge-input1")
+                        .short('1')
+                        .long("input1")
+                        .num_args(1)
+                        .required(true)
+                        .value_name("input-file-1")
+                        .help("First opening book"),
+                )
+                .arg(
+                    Arg::new("merge-input2")
+                        .short('2')
+                        .long("input2")
+                        .num_args(1)
+                        .required(true)
+                        .value_name("input-file-2")
+                        .help("Second opening book"),
+                )
+                .arg(
+                    Arg::new("merge-output")
+                        .short('o')
+                        .long("output")
+                        .required(true)
+                        .value_name("output-file")
+                        .help("Path to the output chess file"),
                 ),
         )
         .subcommand(
@@ -480,6 +510,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let path = Path::new(file);
 
             command_find(porcelain, path, &epd.unwrap())?
+        }
+        ("merge", matches) => {
+            let input_file1 = Path::new(
+                matches
+                    .get_one::<String>("merge-input1")
+                    .expect("input file 1"),
+            );
+            let input_file2 = Path::new(
+                matches
+                    .get_one::<String>("merge-input2")
+                    .expect("input file 2"),
+            );
+            let output_file = Path::new(
+                matches
+                    .get_one::<String>("merge-output")
+                    .expect("output file"),
+            );
+
+            command_merge(porcelain, input_file1, input_file2, output_file)?
         }
         ("match", matches) => {
             let epd = epd.unwrap();
@@ -887,7 +936,57 @@ fn command_edit(
         );
     }
 
-    eprintln!("Unsupported chess file extension `{}'.", input_ext);
+    eprintln!("Unsupported chess file extension `{}' for edit.", input_ext);
+    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+}
+
+fn command_merge(
+    porcelain: bool,
+    input1: &Path,
+    input2: &Path,
+    output: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    /* No filetype detection, we rely on file extension,
+     * we also do not handle invalid UTF-8 in file extensions.
+     */
+    let input1_ext = input1
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
+    let input1_path = input1
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    let input2_ext = input2
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
+    let input2_path = input2
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    let output_ext = output
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
+    let output_path = output
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    if input1_ext == "bin" && input2_ext == "bin" && output_ext == "bin" {
+        return polyglot_merge(porcelain, input1_path, input2_path, output_path);
+    }
+
+    eprintln!(
+        "Unsupported merge action `{}' + `{}' => `{}'.",
+        input1_ext, input2_ext, output_ext
+    );
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
@@ -1938,6 +2037,148 @@ fn polyglot_edit(
 
     jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
     Err(Box::new(io::Error::last_os_error()))
+}
+
+fn polyglot_merge(
+    _porcelain: bool,
+    input1_filename: &str,
+    input2_filename: &str,
+    output_filename: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let input1 = PolyGlotBook::open(input1_filename)?;
+    let input2 = PolyGlotBook::open(input2_filename)?;
+
+    let output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)?;
+
+    let mut map1: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
+    let mut map2: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
+
+    init_progress_bar_if_tty!(input1.num_entries);
+
+    print_progress_bar_info_if_tty!(
+        "Reading",
+        "entries from the first input book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Reading",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    /* Read the first input file */
+    loop {
+        let entry = match entry_from_file(&input1.book) {
+            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                break;
+            }
+            Err(err) => {
+                return Err(Box::new(err));
+            }
+            Ok(entry) => entry,
+        };
+
+        map1.entry(entry.key).or_insert_with(Vec::new).push(entry);
+        inc_progress_bar_if_tty!();
+    }
+
+    progress_bar::set_progress_bar_progression(0);
+    progress_bar::set_progress_bar_max(input2.num_entries);
+
+    print_progress_bar_info_if_tty!(
+        "Reading",
+        "entries from the second input book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    /* Read the second input file */
+    loop {
+        let entry = match entry_from_file(&input2.book) {
+            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                break;
+            }
+            Err(err) => {
+                return Err(Box::new(err));
+            }
+            Ok(entry) => entry,
+        };
+
+        map2.entry(entry.key).or_insert_with(Vec::new).push(entry);
+        inc_progress_bar_if_tty!();
+    }
+
+    progress_bar::set_progress_bar_progression(0);
+    progress_bar::set_progress_bar_max(input2.num_entries);
+
+    print_progress_bar_info_if_tty!(
+        "Merging",
+        "entries from both books.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Merging",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    /* Merge map1 and map2 */
+    for (key, entries2) in map2 {
+        if let Some(entries1) = map1.get_mut(&key) {
+            for entry2 in entries2 {
+                let mut found = false;
+                for entry1 in entries1.iter_mut() {
+                    if entry1.mov == entry2.mov {
+                        entry1.weight = entry1.weight.saturating_add(entry2.weight);
+                        found = true;
+                        break;
+                    }
+                }
+                if !found {
+                    entries1.push(entry2);
+                }
+            }
+        } else {
+            map1.insert(key, entries2);
+        }
+        inc_progress_bar_if_tty!();
+    }
+
+    print_progress_bar_info_if_tty!(
+        "Writing",
+        "entries to the output book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Writing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    progress_bar::set_progress_bar_progression(0);
+    progress_bar::set_progress_bar_max(0);
+
+    // Write the merged entries to the output file.
+    for entries in map1.values_mut() {
+        entries.sort_unstable_by_key(|entry| entry.weight);
+        for entry in entries.iter().rev() {
+            entry_to_file(&output_file, entry)?;
+            inc_progress_bar_if_tty!();
+        }
+    }
+
+    finalize_progress_bar_if_tty!();
+
+    Ok(())
 }
 
 /// Executes a series of chess games, playing through the specified candidate moves and reporting the outcomes.

@@ -16,7 +16,7 @@ As of version 0.3.0, `jja` supports reading/querying:
 - ChessBase, aka `ctg`
 - ChessMaster, aka `obk` (version 1 and 2, w\o,with text notes)
 
-opening book files, wheras it supports writing/converting to:
+opening book files, whereas it supports writing/converting to:
 
 - PolyGlot, aka `bin`
 
@@ -70,6 +70,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- new merge command to merge two PolyGlot opening books
 - new match command to arrange book matches with random playouts
 
 ## 0.3.0
