@@ -1107,7 +1107,10 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     finalize_progress_bar_if_tty!();
 
-    if let Some(moves) = moves {
+    if let Some(mut moves) = moves {
+        // highest priority first
+        moves.sort_unstable_by(|a, b| b.weight().cmp(&a.weight()));
+
         if porcelain {
             println!("*,uci,games,win,loss,priority");
             for (idx, book_move) in moves.iter().enumerate() {

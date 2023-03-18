@@ -73,6 +73,23 @@ impl From<SBookMoveEntry> for Uci {
     }
 }
 
+impl SBookMoveEntry {
+    /// Calculates the weight of a SBookMoveEntry.
+    ///
+    /// The weight is computed as follows:
+    /// * If the priority is greater than 0, the weight is the product of the priority and 2500,
+    /// limited by the maximum value representable by a u16.
+    /// * If the priority is 0, the weight is the product of the number of games and the number of
+    /// won games, limited by the maximum value representable by a u16.
+    pub fn weight(&self) -> u16 {
+        if self.priority > 0 {
+            (self.priority as u16).saturating_mul(2500)
+        } else {
+            (self.ngames as u16).saturating_mul(self.nwon as u16)
+        }
+    }
+}
+
 /// Traverses a tree of moves and builds a BTreeMap containing the Zobrist hash of the position as
 /// the key and the corresponding moves as the value.
 ///
@@ -112,14 +129,11 @@ pub fn traverse_tree(
                     }
                 };
                 let mov = from_uci(uci);
-                let ngames = std::cmp::max(entry.ngames, 1);
-                let nwon = std::cmp::max(entry.nwon, 1);
-                let weight = std::cmp::min(ngames.saturating_mul(nwon), u32::from(u16::MAX)) as u16;
 
                 let book_entry = BookEntry {
                     key,
                     mov,
-                    weight,
+                    weight: entry.weight(),
                     learn: entry.priority as u32,
                 };
 
