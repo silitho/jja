@@ -86,13 +86,15 @@ impl SBookMoveEntry {
     /// The weight is computed as follows:
     /// * If the priority is greater than 0, the weight is the product of the priority and 2500,
     /// limited by the maximum value representable by a u16.
-    /// * If the priority is 0, the weight is the product of the number of games and the number of
-    /// won games, limited by the maximum value representable by a u16.
+    /// * If the priority is 0, the weight is the difference between the number of won games and
+    /// the number of lost games, limited by the minimum and maximum values representable by a u16.
     pub fn weight(&self) -> u16 {
         if self.priority > 0 {
             (self.priority as u16).saturating_mul(2500)
+        } else if self.nwon > 0 {
+            (self.nwon as u16).saturating_sub(self.nlost as u16)
         } else {
-            (self.ngames as u16).saturating_mul(self.nwon as u16)
+            self.ngames as u16
         }
     }
 }
