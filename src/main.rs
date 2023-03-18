@@ -940,6 +940,18 @@ fn command_edit(
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
+/// Merges two input files into a single output file.
+///
+/// The command_merge function takes in four arguments:
+/// - `porcelain: bool`: A boolean flag determining if the output should be human-readable or not.
+/// - `input1: &Path`: A reference to the path of the first input file.
+/// - `input2: &Path`: A reference to the path of the second input file.
+/// - `output: &Path`: A reference to the path of the output file.
+///
+/// The function relies on file extensions to determine the file types and does not handle
+/// invalid UTF-8 in file extensions. It currently supports merging of "bin" file types only.
+///
+/// Returns a Result<(), Box<dyn std::error::Error>>
 fn command_merge(
     porcelain: bool,
     input1: &Path,
@@ -1025,6 +1037,18 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
+/// Searches for a given position in the opening book of a chess game.
+///
+/// The abk_find function takes in three arguments:
+/// - `porcelain: bool`: A boolean flag determining if the output should be human-readable or not.
+/// - `filename: &str`: A reference to the filename of the opening book (in ABK format).
+/// - `epd: &str`: A reference to the string representing the chess position in EPD format.
+///
+/// The function searches for the position in the opening book and returns the corresponding moves
+/// with their statistics.
+///
+/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// searching operation.
 fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: AbkBook = AbkBook::open(filename)?;
 
@@ -1354,6 +1378,22 @@ fn polyglot_find(
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
+/// Edits an opening book of a chess game by applying various options.
+///
+/// The abk_edit function takes in seven arguments:
+/// - _porcelain: bool: A boolean flag determining if the output should be human-readable or not (currently unused).
+/// - preserve_null: bool: A flag to determine if null moves should be preserved.
+/// - edit_learn: bool: A flag to determine if the 'learn' field should be edited.
+/// - scale_weights: bool: A flag to determine if move weights should be rescaled.
+/// - input_filename: &str: A reference to the filename of the input opening book (in ABK format).
+/// - output_filename: &str: A reference to the filename of the output opening book.
+/// - epd: &str: A reference to the string representing the starting position in EPD format.
+///
+/// The function edits the input opening book according to the provided options and writes the result
+/// to the specified output file.
+///
+/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// editing operation.
 fn abk_edit(
     _porcelain: bool,
     preserve_null: bool,
@@ -1467,6 +1507,22 @@ fn abk_edit(
     Ok(())
 }
 
+/// Edits an opening book of a chess game by applying various options.
+///
+/// The obk_edit function takes in seven arguments:
+/// - `_porcelain: bool`: A boolean flag determining if the output should be human-readable or not (currently unused).
+/// - `preserve_null: bool`: A flag to determine if null moves should be preserved.
+/// - `edit_learn: bool`: A flag to determine if the 'learn' field should be edited.
+/// - `scale_weights: bool`: A flag to determine if move weights should be rescaled.
+/// - `input_filename: &str`: A reference to the filename of the input opening book (in OBK format).
+/// - `output_filename: &str`: A reference to the filename of the output opening book.
+/// - `epd: &str`: A reference to the string representing the starting position in EPD format.
+///
+/// The function edits the input opening book according to the provided options and writes the result
+/// to the specified output file.
+///
+/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// editing operation.
 fn obk_edit(
     _porcelain: bool,
     preserve_null: bool,
@@ -2039,6 +2095,21 @@ fn polyglot_edit(
     Err(Box::new(io::Error::last_os_error()))
 }
 
+/// Merges two PolyGlot opening books into a single one.
+///
+/// The polyglot_merge function takes in four arguments:
+/// - `_porcelain: bool`: A boolean flag determining if the output should be human-readable or not (currently unused).
+/// - `input1_filename: &str`: A reference to the filename of the first input opening book (in PolyGlot format).
+/// - `input2_filename: &str`: A reference to the filename of the second input opening book (in PolyGlot format).
+/// - `output_filename: &str`: A reference to the filename of the output opening book.
+///
+/// The function merges the two input opening books into a single book, combining their entries,
+/// and writes the result to the specified output file.
+///
+/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// merging operation.
+///
+/// # Examples
 fn polyglot_merge(
     _porcelain: bool,
     input1_filename: &str,
