@@ -1067,7 +1067,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
     );
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let moves = db.lookup_moves(&pos);
 
     finalize_progress_bar_if_tty!();
@@ -1106,7 +1106,8 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
         }
     }
 
-    Ok(())
+    eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
 /// Finds moves in an opening book file for a given EPD position.
@@ -1150,11 +1151,17 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
     finalize_progress_bar_if_tty!();
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let key = zobrist_hash(&pos);
 
     let mut entries: Vec<&ObkMoveEntry> =
         db.moves.iter().filter(|entry| entry.key == key).collect();
+
+    if entries.is_empty() {
+        eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+        return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
+    }
+
     /* Reverse sort by weight */
     entries.sort_by(|a, b| b.weight.cmp(&a.weight));
 
@@ -1252,6 +1259,10 @@ fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
     let mut db = CtgBook::open(filename)?;
 
     if let Some(mut moves) = db.lookup_moves(epd)? {
+        if moves.is_empty() {
+            eprintln!("Position `{}' is a leaf node in file `{}'.", epd, filename);
+            return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
+        }
         if porcelain {
             println!("*,uci,nag,win,draw,loss,avg,perf,recommendation");
             let mut i = 1;

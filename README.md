@@ -70,6 +70,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- fix error return when no positions found in abk, obk and ctg find
 - fix promotion handling in ctg edit
 - many improvements to ctg find (move coloring & sorting, average statistics)
 - new merge command to merge two PolyGlot opening books
