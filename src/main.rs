@@ -32,7 +32,8 @@ use jja::abk::traverse_tree;
 use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
-use jja::ctgbook::CtgBook;
+use jja::ctg::colored_uci;
+use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
@@ -1250,33 +1251,38 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(filename)?;
 
-    if let Some(moves) = db.lookup_moves(epd)? {
+    if let Some(mut moves) = db.lookup_moves(epd)? {
         if porcelain {
-            println!("*,uci,nag,win,draw,loss,perf");
+            println!("*,uci,nag,win,draw,loss,avg,perf,recommendation");
             let mut i = 1;
+            sort_ctg_moves(&mut moves);
             for entry in &moves {
                 let mut display = format!("{},{},", i, entry.uci);
                 if let Some(nags) = &entry.nags {
                     display.push_str(nags);
                 }
-                let perf = if entry.rating2_div == 0 {
-                    0.0
-                } else {
-                    entry.rating2_sum as f64 / entry.rating2_div as f64
-                };
                 println!(
-                    "{},{},{},{},{:.2}",
-                    display, entry.win, entry.draw, entry.loss, perf
+                    "{},{},{},{},{:.2},{:.2},{:#02x}",
+                    display,
+                    entry.win,
+                    entry.draw,
+                    entry.loss,
+                    entry.avg(),
+                    entry.perf(),
+                    entry.recommendation,
+                    //entry.comment.as_deref().unwrap_or(""),
                 );
                 i += 1;
             }
         } else {
             let mut i = 1;
             let mut tbl = Vec::new();
+            sort_ctg_moves(&mut moves);
             for entry in &moves {
+                /* Color UCI depending on recommmendation */
                 let mut tblent = Vec::new();
                 tblent.push(format!("{}", i).cell());
-                tblent.push(entry.uci.to_string().cell());
+                tblent.push(colored_uci(entry.recommendation, &entry.nags, &entry.uci).cell());
                 if let Some(nags) = &entry.nags {
                     tblent.push(nags.cell());
                 } else {
@@ -1285,12 +1291,10 @@ fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 tblent.push(format!("{}", entry.win).cell());
                 tblent.push(format!("{}", entry.draw).cell());
                 tblent.push(format!("{}", entry.loss).cell());
-                let perf = if entry.rating2_div == 0 {
-                    0.0
-                } else {
-                    entry.rating2_sum as f64 / entry.rating2_div as f64
-                };
-                tblent.push(format!("{:.2}", perf).cell());
+                tblent.push(format!("{:.2}", entry.avg()).cell());
+                tblent.push(format!("{:.2}", entry.perf()).cell());
+                tblent.push(format!("{:#02x}", entry.recommendation).cell());
+                //tblent.push(entry.comment.as_deref().unwrap_or("").to_string().cell());
                 tbl.push(tblent);
                 i += 1;
             }
@@ -1300,10 +1304,13 @@ fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                     "*",
                     "UCI",
                     "NAG",
-                    "Wins",
-                    "Draws",
-                    "Losses",
+                    "Win",
+                    "Draw",
+                    "Loss",
+                    "Average",
                     "Performance",
+                    "Recommendation",
+                    //"Comment",
                 ])
                 .bold(true);
 
@@ -1784,10 +1791,10 @@ fn ctg_edit(
                     }
                     _ => {
                         learn = 0;
-                        weight = (if entry.rating2_div == 0 {
+                        weight = (if entry.perf_rating_score == 0 {
                             0.0
                         } else {
-                            entry.rating2_sum as f64 / entry.rating2_div as f64
+                            entry.perf_rating_games as f64 / entry.perf_rating_score as f64
                         }) as u16;
                     }
                 };

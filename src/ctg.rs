@@ -11,6 +11,8 @@
 
 use std::io::{Error, ErrorKind};
 
+use colorism::{foreground::Fore, util::RESET};
+
 /// A structure representing page boundaries.
 #[derive(Debug)]
 pub struct PageBounds {
@@ -30,6 +32,38 @@ const TBL2: [u32; 64] = [
     0x0ca4feb2, 0x1000b71e, 0x30566e32, 0x39447d31, 0x194e3752, 0x08233a95, 0x0f38fe36, 0x29c7cd57,
     0x0f7b3a39, 0x328e8a16, 0x1e7d1388, 0x0fba78f5, 0x274c7e7c, 0x1e8be65c, 0x2fa0b0bb, 0x1eb6c371,
 ];
+
+/// Returns a colored string representation of a UCI move according to the recommendation and NAGs.
+///
+/// This function takes a recommendation value, NAGs, and a UCI move as input.
+/// If the recommendation ix 0xa4, the move will be colored green.
+/// If the recommendation is 0x80, the move will be colored green, unless the NAGs
+/// include the '?' character, in which case the move will be colored blue.
+/// If the recommendation is 0x40, the move will be colored red.
+/// For any other recommendation, the UCI move will not be colored.
+///
+/// # Arguments
+///
+/// * `recommendation` - An unsigned 8-bit integer representing the recommendation value.
+/// * `nags` - An `Option<String>` containing the NAGs for the move.
+/// * `uci` - A string slice containing the UCI move.
+pub fn colored_uci(recommendation: u8, nags: &Option<String>, uci: &str) -> String {
+    let is_question_mark = nags.as_ref().map_or(false, |s| s.contains('?'));
+
+    let color = match recommendation {
+        0xa4 => Fore::color(Fore::Green),
+        0x80 => {
+            if is_question_mark {
+                Fore::color(Fore::Blue)
+            } else {
+                Fore::color(Fore::Green)
+            }
+        }
+        0x40 => Fore::color(Fore::Red),
+        _ => return uci.to_string(),
+    };
+    format!("{}{}{}", color, uci, RESET)
+}
 
 /// Searches for a specific chess piece on the board and returns its position.
 ///

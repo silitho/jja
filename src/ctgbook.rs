@@ -27,13 +27,16 @@ use crate::system::IS_TTY;
 #[derive(Debug)]
 pub struct CtgEntry {
     pub uci: String,
-    pub nags: Option<String>,
-    pub comm: Option<String>,
     pub win: u32,
     pub draw: u32,
     pub loss: u32,
-    pub rating2_sum: u32,
-    pub rating2_div: u32,
+    pub nags: Option<String>,
+    pub comment: Option<String>,
+    pub recommendation: u8,
+    pub avg_rating_games: u32,
+    pub avg_rating_score: u32,
+    pub perf_rating_games: u32,
+    pub perf_rating_score: u32,
 }
 
 /// A structure representing a ChessBase CTG database with associated files and metadata.
@@ -49,6 +52,83 @@ pub struct CtgBook {
     pos_len: u8,
     bits_left: u8,
     tree: BTreeMap<u64, String>,
+}
+
+impl CtgEntry {
+    pub fn avg(&self) -> f64 {
+        if self.avg_rating_games == 0 {
+            0.0
+        } else {
+            self.avg_rating_score as f64 / self.avg_rating_games as f64
+        }
+    }
+    pub fn perf(&self) -> f64 {
+        if self.perf_rating_games == 0 {
+            0.0
+        } else {
+            self.perf_rating_score as f64 / self.perf_rating_games as f64
+        }
+    }
+}
+
+/// Sorts a list of CtgEntry moves according to the following criteria:
+///
+/// 1. Moves with NAG "!!" are prioritized.
+/// 2. Moves with recommendation 0xa4 or 0x80 (without "?") are prioritized.
+/// 3. Moves with recommendation 0x80 are prioritized.
+/// 4. If no NAGs, no colors, and performance ratings are equal, prioritize moves with more points.
+///    Points are calculated as the sum of wins and half of draws.
+///
+/// # Arguments
+///
+/// * `moves` - A mutable slice of CtgEntry that needs to be sorted.
+///
+pub fn sort_ctg_moves(moves: &mut [CtgEntry]) {
+    moves.sort_by(|a, b| {
+        let a_color = if a.recommendation == 0xa4
+            || (a.recommendation == 0x80 && !a.nags.as_deref().unwrap_or("").contains('?'))
+        {
+            2
+        } else if a.nags.as_deref().unwrap_or("").contains("!!") {
+            1
+        } else if a.recommendation == 0x80 {
+            0
+        } else {
+            -1
+        };
+
+        let b_color = if b.recommendation == 0xa4
+            || (b.recommendation == 0x80 && !b.nags.as_deref().unwrap_or("").contains('?'))
+        {
+            2
+        } else if b.nags.as_deref().unwrap_or("").contains("!!") {
+            1
+        } else if b.recommendation == 0x80 {
+            0
+        } else {
+            -1
+        };
+
+        let a_points = a.win + a.draw / 2;
+        let b_points = b.win + b.draw / 2;
+
+        let a_priority = (
+            a_color,
+            a.nags.as_deref().unwrap_or("").contains("!!"),
+            a.perf(),
+            a_points,
+        );
+        let b_priority = (
+            b_color,
+            b.nags.as_deref().unwrap_or("").contains("!!"),
+            b.perf(),
+            b_points,
+        );
+
+        b_priority
+            .partial_cmp(&a_priority)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 }
 
 /*
@@ -836,7 +916,6 @@ impl CtgBook {
             );
 
             let nags = annotation & 31; /* NAGs */
-            let comm = annotation & !nags; /* Comments, recommended, colours etc. */
 
             let nags = match nags {
                 0x00 => None,
@@ -851,20 +930,18 @@ impl CtgBook {
                 _ => Some(format!("${}", nags)),
             };
 
-            let comm = if comm == 0 {
-                None
-            } else {
-                Some(comm.to_string())
-            };
             let mut entry = CtgEntry {
                 uci,
-                nags,
-                comm,
                 win: 0,
                 draw: 0,
                 loss: 0,
-                rating2_div: 0,
-                rating2_sum: 0,
+                nags,
+                comment: None,
+                recommendation: 0,
+                avg_rating_games: 0,
+                avg_rating_score: 0,
+                perf_rating_games: 0,
+                perf_rating_score: 0,
             };
 
             // do the move, and look up the new position
@@ -884,28 +961,55 @@ impl CtgBook {
             self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);
             self.lookup_position(&mut result)?;
 
-            let offset = result[0] as usize + 3;
+            let mut offset = result[0] as usize + 3;
             let win_offset = if invert { offset + 3 } else { offset };
             let loss_offset = if invert { offset } else { offset + 3 };
 
-            entry.win = ((result[win_offset] as u32) << 16)
-                | (result[win_offset + 1] as u32) << 8
-                | result[win_offset + 2] as u32;
             entry.draw = ((result[offset + 6] as u32) << 16)
                 | ((result[offset + 7] as u32) << 8)
                 | result[offset + 8] as u32;
-            entry.loss = ((result[loss_offset] as u32) << 16)
+            let win = ((result[win_offset] as u32) << 16)
+                | (result[win_offset + 1] as u32) << 8
+                | result[win_offset + 2] as u32;
+            let loss = ((result[loss_offset] as u32) << 16)
                 | ((result[loss_offset + 1] as u32) << 8)
                 | result[loss_offset + 2] as u32;
+            entry.win = if invert { loss } else { win };
+            entry.loss = if invert { win } else { loss };
 
-            let rating_offset = offset + 9 + 4 + 7;
-            entry.rating2_div = ((result[rating_offset] as u32) << 16)
-                | ((result[rating_offset + 1] as u32) << 8)
-                | (result[rating_offset + 2] as u32);
-            entry.rating2_sum = ((result[rating_offset + 3] as u32) << 24)
-                | ((result[rating_offset + 4] as u32) << 16)
-                | ((result[rating_offset + 5] as u32) << 8)
-                | result[rating_offset + 6] as u32;
+            offset += 9; /* win, draw, loss */
+            offset += 4; /* 4 bytes of unknown data */
+
+            entry.avg_rating_games = ((result[offset] as u32) << 16)
+                | ((result[offset + 1] as u32) << 8)
+                | result[offset + 2] as u32;
+            offset += 3;
+
+            entry.avg_rating_score = ((result[offset] as u32) << 24)
+                | ((result[offset + 1] as u32) << 16)
+                | ((result[offset + 2] as u32) << 8)
+                | result[offset + 3] as u32;
+            offset += 4;
+
+            entry.perf_rating_games = ((result[offset] as u32) << 16)
+                | ((result[offset + 1] as u32) << 8)
+                | result[offset + 2] as u32;
+            offset += 3;
+
+            entry.perf_rating_score = ((result[offset] as u32) << 24)
+                | ((result[offset + 1] as u32) << 16)
+                | ((result[offset + 2] as u32) << 8)
+                | result[offset + 3] as u32;
+            offset += 4;
+
+            entry.recommendation = result[offset];
+            offset += 1;
+
+            offset += 1; /* another unknown byte */
+            entry.comment = match result[offset] {
+                0 => None,
+                n => Some(char::from(n).to_string()),
+            };
 
             return Ok(Some(entry));
         }

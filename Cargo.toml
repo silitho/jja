@@ -16,6 +16,7 @@ atty = "0.2.14"
 byteorder = "1.4.3"
 clap = "4.1.8"
 cli-table = "0.4.7"
+colorism = "0.1.0"
 csv = "1.2.1"
 ctrlc = { version = "3.2.5", features = ["termination"] }
 default-editor = "0.1.0"

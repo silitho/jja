@@ -522,6 +522,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "colorism"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd4e227c95d68a1be684e47d5d90643158f2e5d9f269f647ce2a33c4c316a8bf"
+
+[[package]]
 name = "console"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1121,6 +1127,7 @@ dependencies = [
  "cargo-audit",
  "clap 4.1.8",
  "cli-table",
+ "colorism",
  "csv",
  "ctrlc",
  "default-editor",
