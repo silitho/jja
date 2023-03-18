@@ -1139,6 +1139,8 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 .bold(true);
             print_stdout(table)?;
         }
+
+        return Ok(());
     }
 
     eprintln!("Position `{}' not found in file `{}'.", epd, filename);
