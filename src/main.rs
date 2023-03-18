@@ -21,7 +21,7 @@ use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
 use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, Color, Move, Outcome, Position, Rank, Role};
+use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
 
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
@@ -51,6 +51,12 @@ use jja::{
     print_progress_bar_info_if_tty, set_progress_bar_action_if_tty, set_progress_bar_max_if_tty,
     set_progress_bar_progression_if_tty,
 };
+
+enum MoveSelection {
+    BestMove,
+    UniformRandom,
+    WeightedRandom,
+}
 
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -311,6 +317,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("chess960")
                         .action(ArgAction::SetTrue)
                         .help("Activate Chess960 (aka \"Fischer Random\") mode"),
+                )
+                .arg(
+                    Arg::new("match-move-selection")
+                        .short('m')
+                        .long("move-selection")
+                        .num_args(1)
+                        .value_name("ALGO")
+                        .default_value("weighted_random")
+                        .value_parser(["best_move", "uniform_random", "weighted_random"])
+                        .help("Specify book move selection algoritm"),
                 ),
         )
         .subcommand(
@@ -535,6 +551,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let epd = epd.unwrap();
             let count = matches.get_one::<u64>("match-count").expect("match count");
             let chess960 = matches.get_flag("match-chess960");
+            let move_selection = match matches
+                .get_one::<String>("match-move-selection")
+                .expect("move selection")
+                .to_lowercase()
+                .as_str()
+            {
+                "best_move" => MoveSelection::BestMove,
+                "uniform_random" => MoveSelection::UniformRandom,
+                "weighted_random" => MoveSelection::WeightedRandom,
+                _ => unreachable!("Invalid move selection algorithm"),
+            };
             let file1 = matches
                 .get_one::<String>("match-book1")
                 .expect("match book 1");
@@ -584,7 +611,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut book1 = PolyGlotBook::open(file1)?;
             let mut book2 = PolyGlotBook::open(file2)?;
 
-            command_play_book_match(porcelain, *count, chess960, &mut book1, &mut book2, &epd)?;
+            command_play_book_match(
+                porcelain,
+                *count,
+                chess960,
+                move_selection,
+                &mut book1,
+                &mut book2,
+                &epd,
+            )?;
 
             // The temporary files are automatically deleted when they go out of scope
         }
@@ -2443,6 +2478,7 @@ fn command_play_book_match<'a>(
     porcelain: bool,
     count: u64,
     chess960: bool,
+    move_selection: MoveSelection,
     book1: &'a mut PolyGlotBook,
     book2: &'a mut PolyGlotBook,
     epd: &str,
@@ -2487,11 +2523,30 @@ fn command_play_book_match<'a>(
             let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
             let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
                 match book.lookup_moves(&pos)? {
-                    Some(entries) => {
+                    Some(mut entries) => {
                         let mut rng = rand::thread_rng();
-                        let chosen =
-                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?;
-                        to_move(&pos, chosen.mov).ok_or("Failed to convert the chosen move")?
+                        let chosen = match move_selection {
+                            MoveSelection::BestMove => {
+                                entries.sort_by(|a, b| {
+                                    let aw = a.weight;
+                                    let bw = b.weight;
+                                    bw.cmp(&aw) /* reverse sort by weight */
+                                });
+                                &entries[0]
+                            }
+                            MoveSelection::UniformRandom => entries.choose(&mut rng).unwrap(),
+                            MoveSelection::WeightedRandom => {
+                                entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?
+                            }
+                        };
+                        to_move(&pos, chosen.mov).ok_or_else(|| {
+                            let epd =
+                                format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+                            std::io::Error::new(
+                                std::io::ErrorKind::InvalidData,
+                                format!("Failed to convert the chosen entry `{:?} in position `{}'.", chosen, epd)
+                            )
+                        })?
                     }
                     None => {
                         if is_book1_turn {

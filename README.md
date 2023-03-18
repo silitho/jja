@@ -70,6 +70,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- match learned --move-selection={best\_move,uniform\_random,weighted\_random} to
+  pick move selection algoritm for book moves
 - fix castle decoding on polyglot read/query
 - fix error return when no positions found in abk, obk and ctg find
 - fix promotion handling in ctg edit
