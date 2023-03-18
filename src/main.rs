@@ -2514,7 +2514,13 @@ fn command_play_book_match<'a>(
                 if n > 0 && n % 100 == 0 {
                     print_progress_bar_info_if_tty!(
                         "Score:",
-                        &format!("Book1 {} - {} - {} Book2", wdl.0, wdl.1, wdl.2),
+                        &format!(
+                            "Book1 +{} ={} -{} Book2 => {}",
+                            wdl.0,
+                            wdl.1,
+                            wdl.2,
+                            wdl.0 - wdl.2
+                        ),
                         progress_bar::Color::Yellow,
                         progress_bar::Style::Bold
                     );

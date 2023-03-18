@@ -316,7 +316,29 @@ impl CtgBook {
 
                     for entry in moves.iter() {
                         let mut child_pos = pos.clone();
-                        let mov = match Uci::from_ascii(entry.uci.as_bytes())?.to_move(&child_pos) {
+                        let uci = match Uci::from_ascii(entry.uci.as_bytes()) {
+                            Ok(uci) => uci,
+                            Err(err) => {
+                                if *IS_TTY {
+                                    progress_bar::print_progress_bar_info(
+                                        "Skipping",
+                                        &format!(
+                                            "invalid move with fen:{} uci:{} err:{:?}",
+                                            epd, entry.uci, err
+                                        ),
+                                        progress_bar::Color::Red,
+                                        progress_bar::Style::Bold,
+                                    );
+                                } else {
+                                    eprintln!(
+                                        "Skipping invalid move with fen:{} uci:{} err:{:?}",
+                                        epd, entry.uci, err
+                                    );
+                                }
+                                continue;
+                            }
+                        };
+                        let mov = match uci.to_move(&child_pos) {
                             Ok(mov) => mov,
                             Err(err) => {
                                 if *IS_TTY {
@@ -904,16 +926,21 @@ impl CtgBook {
                 to_col = 7 - to_col;
             }
 
-            /* Note: CTG does not support underpromotion.
-             * FIXME: Support queen promotion here.
-             */
-            let uci = format!(
+            let mut uci = format!(
                 "{}{}{}{}",
                 (b'a' + from_col as u8) as char,
                 from_row + 1,
                 (b'a' + to_col as u8) as char,
-                to_row + 1
+                to_row + 1,
             );
+
+            /*
+             * Check for promotion.
+             * Note: CTG does not support underpromotion.
+             */
+            if movetable.piece == 'P' && (to_row == 0 || to_row == 7) {
+                uci.push('q');
+            };
 
             let nags = annotation & 31; /* NAGs */
 

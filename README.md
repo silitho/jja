@@ -70,6 +70,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- fix promotion handling in ctg edit
 - many improvements to ctg find (move coloring & sorting, average statistics)
 - new merge command to merge two PolyGlot opening books
 - new match command to arrange book matches with random playouts
