@@ -350,10 +350,8 @@ pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
                     return Some(chess_move);
                 }
             }
-            Move::Castle { .. } => {
-                if from_.file() == File::E && (to_.file() == File::C || to_.file() == File::G) {
-                    return Some(chess_move);
-                }
+            Move::Castle { king, rook } if from_ == king && to_ == rook => {
+                return Some(chess_move);
             }
             Move::EnPassant { from, to } => {
                 if from == from_ && to == to_ {

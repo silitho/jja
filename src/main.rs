@@ -1375,6 +1375,11 @@ fn polyglot_find(
                     tblent.push(format!("{}", weight).cell());
                     tblent.push(format!("{}", learn).cell());
                     tbl.push(tblent);
+                } else {
+                    eprintln!(
+                        "Failed to convert entry `{:?}' to move in position `{}'",
+                        entry, epd
+                    );
                 }
                 i += 1;
             }
