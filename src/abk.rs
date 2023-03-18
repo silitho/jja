@@ -56,6 +56,13 @@ pub struct SBookMoveEntry {
 /// This implementation allows converting an opening book move entry into a UCI format move.
 impl From<SBookMoveEntry> for Uci {
     fn from(entry: SBookMoveEntry) -> Uci {
+        if entry.from >= 64 || entry.to >= 64 {
+            // There're entries such as the one below in HS-Book.abk:
+            // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,
+            // nlost: 0, plycount: 0, next_move: 4294967295, next_sibling: 4294967295 }
+            // page end?
+            return Uci::Null;
+        }
         let from = Square::new(entry.from as u32);
         let to = Square::new(entry.to as u32);
         let promotion = match entry.promotion {
