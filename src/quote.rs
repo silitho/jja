@@ -60,7 +60,7 @@ pub fn wrap_text<'a>(text: &'a str, width: usize) -> Vec<Cow<'a, str>> {
 }
 
 // The maximum number of quotes in the predefined list.
-const QUOTE_MAX: usize = 550;
+const QUOTE_MAX: usize = 554;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
@@ -2125,5 +2125,21 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"I never lose. I either win or learn."#,
         r#"Nelson Mandela"#,
+    ),
+    (
+        r#"For me art and chess are closely related, both are forms in which the self finds beauty and expression."#,
+        r#"Vladimir Kramnik"#,
+    ),
+    (
+        r#"No fantasy, however rich, no technique, however masterly, no penetration into the psychology of the opponent, however deep, can make a chess game a work of art, if these qualities do not lead to the main goal - the search for truth."#,
+        r#"Vasily Smyslov"#,
+    ),
+    (
+        r#"By strictly observing Botvinnik's rule regarding the thorough analysis of one's own games, with the years I have come to realize that this provides the foundation for the continuous development of chess mastery."#,
+        r#"Garry Kasparov"#,
+    ),
+    (
+        r#"On the chessboard, lies and hypocrisy do not survive long. The creative combination lays bare the presumption of a lie; the merciless fact, culminating in the checkmate, contradicts the hypocrite."#,
+        r#"Emanuel Lasker"#,
     ),
 ];
