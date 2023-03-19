@@ -35,12 +35,10 @@ To compile from source, use `cargo install jja`. This requires the rust
 toolchain to be installed.
 
 As an alternative, static builds of `jja` are hosted on
-[chesswob.org](https://chesswob.org/jja).  These versions are signed by GnuPG,
-using key [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc).
-
-To install, acquire the latest version from
-[chesswob.org](https://chesswob.org/jja), verify the checksum and the GnuPG
-signature:
+[chesswob.org](https://chesswob.org/jja).  These versions are signed by GnuPG, using
+key [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire
+the latest version from [chesswob.org](https://chesswob.org/jja), verify the
+checksum and the GnuPG signature:
 
 ```
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
