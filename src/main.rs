@@ -42,7 +42,7 @@ use jja::polyglot::{
     NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
-use jja::quote::print_quote;
+use jja::quote::{print_quote, wrap_text};
 use jja::random::play_random_game;
 use jja::reexec::{jja_call, jja_exec};
 use jja::system::{edit_tempfile, IS_TTY};
@@ -838,7 +838,14 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
             if !eco_.starts_with(eco) {
                 continue;
             }
-            tbl.push(vec![eco_.cell(), moves.cell().justify(Justify::Left)]);
+            let wrapped_moves = wrap_text(moves, 72)
+                .into_iter()
+                .collect::<Vec<_>>()
+                .join("\n");
+            tbl.push(vec![
+                eco_.cell(),
+                wrapped_moves.cell().justify(Justify::Left),
+            ]);
         }
         let table = tbl.table().title(vec!["ECO", "Variation"]).bold(true);
 
@@ -2545,11 +2552,16 @@ fn command_play_book_match<'a>(
                             }
                         };
                         to_move(&pos, chosen.mov).ok_or_else(|| {
-                            let epd =
-                                format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+                            let epd = format!(
+                                "{}",
+                                Epd::from_position(pos.clone(), EnPassantMode::Legal)
+                            );
                             std::io::Error::new(
                                 std::io::ErrorKind::InvalidData,
-                                format!("Failed to convert the chosen entry `{:?} in position `{}'.", chosen, epd)
+                                format!(
+                                    "Failed to convert the chosen entry `{:?} in position `{}'.",
+                                    chosen, epd
+                                ),
                             )
                         })?
                     }

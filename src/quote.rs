@@ -9,6 +9,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::borrow::Cow;
+
 use rand::Rng;
 
 use hyphenation::{Language, Load, Standard};
@@ -29,12 +31,32 @@ use textwrap::{wrap, Options, WordSplitter};
 /// The quote is formatted with a maximum line width of 72 characters.
 pub fn print_quote() {
     let (quote, author) = QUOTE[rand::thread_rng().gen_range(0..QUOTE_MAX)];
-    let dictionary = Standard::from_embedded(Language::EnglishUS).unwrap();
-    let options = Options::new(72).word_splitter(WordSplitter::Hyphenation(dictionary));
-    for line in wrap(quote, &options).into_iter() {
+    for line in wrap_text(quote, 72).into_iter() {
         println!("{}", line);
     }
     println!("\t-- {}", author);
+}
+
+/// Wraps the given text to fit within the specified line width.
+///
+/// This function uses the English US hyphenation dictionary to split
+/// words across lines when necessary. The returned value is a Vec of
+/// Cow<'a, str> where each entry represents a single line of wrapped
+/// text.
+///
+/// # Arguments
+///
+/// * text - The input text to wrap
+/// * width - The maximum line width for the wrapped text
+///
+/// # Returns
+///
+/// A Vec<Cow<'a, str>> containing the wrapped lines.
+pub fn wrap_text<'a>(text: &'a str, width: usize) -> Vec<Cow<'a, str>> {
+    let dictionary = Standard::from_embedded(Language::EnglishUS).unwrap();
+    let options = Options::new(width).word_splitter(WordSplitter::Hyphenation(dictionary));
+
+    wrap(text, &options)
 }
 
 // The maximum number of quotes in the predefined list.

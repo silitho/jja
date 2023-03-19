@@ -70,6 +70,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- open learned to wrap long ECO opening lines into multiple lines
 - find no longer panics on some abk books with entries having invalid uci
 - edit takes move priority into account for weight on abk to bin conversion
 - match learned --move-selection={best\_move,uniform\_random,weighted\_random} to
