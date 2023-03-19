@@ -29,6 +29,37 @@ field, such as *NAGs* during `ctg` conversion or *priority* during `abk` convers
 You may disable this custom usage using `--no-learn` as it may confuse other
 software making use of this field.
 
+# Install
+
+To compile from source, use `cargo install jja`. This requires the rust
+toolchain to be installed.
+
+As an alternative, static builds of `jja` are hosted on
+[chesswob.org](https://chesswob.org/jja).  These versions are signed by GnuPG,
+using key [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc).
+
+To install, acquire the latest version from
+[chesswob.org](https://chesswob.org/jja), verify the checksum and the GnuPG
+signature:
+
+```
+$> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100 13292  100 13292    0     0  13535      0 --:--:-- --:--:-- --:--:-- 26584
+gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+$> for f in jja{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
+$> gpg --verify jja.sha512sum.asc jja.sha512sum
+gpg: Signature made Sun Mar 19 20:52:41 2023 CET
+gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
+gpg: Good signature from "Ali Polatel (Caissa AI) ...
+$> sha512sum -c jja.sha512sum
+jja: OK
+$> sudo install -m755 jja /usr/local/bin
+```
+
 # Usage
 
 Use `jja info` to get brief information about the chess file.
