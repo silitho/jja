@@ -1635,6 +1635,31 @@ fn abk2abk(
         }
     }
 
+    print_progress_bar_info_if_tty!(
+        "Creating",
+        "output Arena opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    /* Output */
+    let mut output_opts = fs::OpenOptions::new();
+    let mut output_file = output_opts.write(true);
+    if suffix.is_none() {
+        /* for in-place editing,
+         * we let tempfile crate create the file,
+         * and drop it on interruption. */
+        output_file = output_file.create_new(true);
+    }
+    let mut output_file = output_file.open(output_filename)?;
+
+    print_progress_bar_info_if_tty!(
+        "Success",
+        "creating output Arena opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
     let mut db: AbkBook = AbkBook::open(input_filename)?;
 
     /* Edit metadata as necessary */
@@ -1773,31 +1798,6 @@ fn abk2abk(
             "parsing user submitted CSV file with {} entries.",
             entries_edit.len(),
         ),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output Arena opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
-    /* Output */
-    let mut output_opts = fs::OpenOptions::new();
-    let mut output_file = output_opts.write(true);
-    if suffix.is_none() {
-        /* for in-place editing,
-         * we let tempfile crate create the file,
-         * and drop it on interruption. */
-        output_file = output_file.create_new(true);
-    }
-    let mut output_file = output_file.open(output_filename)?;
-
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output Arena opening book.",
         progress_bar::Color::Green,
         progress_bar::Style::Bold
     );
