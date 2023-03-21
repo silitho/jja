@@ -231,12 +231,13 @@ impl AbkBook {
     /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
     /// `None` if no moves are found.
     pub fn lookup_moves(&mut self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
+        let key = zobrist_hash(position);
         let mut stack = vec![(Chess::default(), 900)];
 
         while let Some((board, current_index)) = stack.pop() {
             self.get_moves(Some(current_index));
 
-            if zobrist_hash(&board) == zobrist_hash(position) {
+            if zobrist_hash(&board) == key {
                 return Some(self.moves.clone());
             }
 
@@ -249,10 +250,21 @@ impl AbkBook {
                     Ok(move_) => {
                         new_board.play_unchecked(&move_);
                     }
-                    Err(_) => {
-                        //let epd = format!("{}", Epd::from_position(new_board, EnPassantMode::Legal));
-                        //eprintln!("Error making move uci:{} in epd:{}: {}",
-                        //    uci, epd, err);
+                    Err(_ /*err*/) => {
+                        /*
+                        let key = zobrist_hash(&new_board);
+                        let epd = format!(
+                            "{}",
+                            shakmaty::fen::Epd::from_position(
+                                new_board,
+                                shakmaty::EnPassantMode::Legal
+                            )
+                        );
+                        eprintln!(
+                            "Error making move key:{:#x} uci:{} in epd:{}, ent:{:?}: {}",
+                            key, uci, epd, book_move, err
+                        );
+                        */
                         continue;
                     }
                 };
@@ -300,22 +312,53 @@ impl AbkBook {
         }
 
         let moves = self.moves.clone();
+        /*
+        let epd = format!(
+            "{}",
+            shakmaty::fen::Epd::from_position(
+                position.clone(),
+                shakmaty::EnPassantMode::Legal
+            )
+        );
+        */
 
-        // Only insert positions with actual moves
-        if !moves.is_empty() {
-            // Save the moves for the current position in the HashMap
-            opening_book.insert(zobrist_hash(position), moves.clone());
+        // Filter out illegal moves
+        let filtered_moves: Vec<SBookMoveEntry> = moves
+            .iter()
+            .filter(|book_move| {
+                let uci = Uci::from(**book_move);
+                uci.to_move(position).is_ok()
+            })
+            .cloned()
+            .collect();
+
+        // Only insert positions with actual moves if it does not exist
+        if !filtered_moves.is_empty() {
+            let zobrist_key = zobrist_hash(position);
+
+            if let Some(book_moves) = opening_book.get_mut(&zobrist_key) {
+                // If the key exists, extend the book_moves vector with the current moves
+                for book_move in filtered_moves.iter() {
+                    if !book_moves.contains(book_move) {
+                        book_moves.push(book_move.clone());
+                    }
+                }
+            } else {
+                // If the key does not exist, insert a new entry with the current moves
+                opening_book.insert(zobrist_key, filtered_moves.clone());
+            }
         }
 
         // Iterate through each move and traverse its next moves
-        for book_move in moves {
+        for book_move in filtered_moves {
             let mut new_position = position.clone();
             let uci = Uci::from(book_move);
             match uci.to_move(&new_position) {
                 Ok(move_) => {
                     new_position.play_unchecked(&move_);
                 }
-                Err(err) => {
+                Err(_ /*err*/) => {
+                    /*
                     let epd = format!(
                         "{}",
                         shakmaty::fen::Epd::from_position(
@@ -327,6 +370,7 @@ impl AbkBook {
                         "Error making move uci:{} with entry:{:?} in epd:{}: {}",
                         uci, book_move, epd, err
                     );
+                    */
                     continue;
                 }
             };
@@ -355,8 +399,7 @@ impl AbkBook {
 
         let mut current_pointer = pointer;
         while current_pointer != 0
-            && current_pointer < u32::MAX as usize
-            && current_pointer * 28 < self.book.len()
+            && current_pointer.saturating_mul(28).saturating_add(28) <= self.book.len()
         {
             let move_bytes = &self.book[current_pointer * 28..(current_pointer + 1) * 28].to_vec();
             self.get_moves_helper(move_bytes);

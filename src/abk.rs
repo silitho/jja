@@ -8,14 +8,15 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::cmp::PartialEq;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
-use crate::inc_progress_bar_if_tty;
 use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
 use crate::system::IS_TTY;
+use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 pub const ABK_INDEX_OFFSET: usize = 900;
 
@@ -89,7 +90,7 @@ pub struct NagPriority {
 ///
 /// The struct contains information about a move, such as the origin square, the target square, the
 /// promotion piece, and other statistics (priority, number of games, wins, losses, etc.).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 #[repr(C, packed)]
 pub struct SBookMoveEntry {
     /// The origin square of the move, from 0 to 63 (a1 to h8).
@@ -113,6 +114,12 @@ pub struct SBookMoveEntry {
     pub next_move: u32,
     /// The index of the next sibling move in the book.
     pub next_sibling: u32,
+}
+
+impl PartialEq for SBookMoveEntry {
+    fn eq(&self, other: &Self) -> bool {
+        self.from == other.from && self.to == other.to && self.promotion == other.promotion
+    }
 }
 
 /// Implement conversion from `SBookMoveEntry` to `Uci`.
@@ -290,6 +297,18 @@ fn traverse_book_and_merge_helper(
                 ));
             }
         }
+    }
+
+    if !moves.is_empty() {
+        print_progress_bar_info_if_tty!(
+            "Failed",
+            &format!(
+                "to traverse some positions, {} positions unreachable!",
+                moves.len()
+            ),
+            progress_bar::Color::Red,
+            progress_bar::Style::Bold
+        );
     }
 }
 
