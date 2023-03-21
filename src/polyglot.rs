@@ -191,17 +191,17 @@ pub fn zobrist_hash(position: &dyn Position) -> u64 {
 ///
 /// ```
 /// use shakmaty::Chess;
-/// use jja::polyglot::{BookEntry, format_entries};
+/// use jja::polyglot::{BookEntry, format_bin_entries};
 ///
 /// let position = Chess::default();
 /// let entries = vec![
 ///     BookEntry { key: 0 /* Zobrist Hash */, mov: 0 /* Move object */, weight: 1, learn: 0 },
 ///     // ... more BookEntry objects
 /// ];
-/// let formatted = format_entries(&position, entries);
+/// let formatted = format_bin_entries(&position, entries);
 /// println!("{}", formatted);
 /// ```
-pub fn format_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
+pub fn format_bin_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
     let mut ret = String::new();
 
     ret.push_str("*,uci,weight,learn\n");

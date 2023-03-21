@@ -13,7 +13,11 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
+use crate::inc_progress_bar_if_tty;
 use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
+use crate::system::IS_TTY;
+
+pub const ABK_INDEX_OFFSET: usize = 900;
 
 pub const FIELDS: [&str; 64] = [
     "a1", "b1", "c1", "d1", "e1", "f1", "g1", "h1", "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2",
@@ -22,11 +26,47 @@ pub const FIELDS: [&str; 64] = [
     "a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7", "a8", "b8", "c8", "d8", "e8", "f8", "g8", "h8",
 ];
 
+lazy_static! {
+    /// A static string containing comments about the CSV file format used for Arena book entries.
+    ///
+    /// This string contains detailed information about the file format, UCI moves, and the role of
+    /// priority, ngames, nwon, nlost and plycount fields in the book entries. It can be used as a
+    /// comment in a CSV file or displayed to users when editing Arena book entries.
+    pub static ref ABK_EDIT_COMMENT: String = {
+        format!(
+            "#
+# The file is in CSV (comma-separated-values) format.
+# Lines starting with `#' are comments and ignored.
+#
+# Moves are given in UCI (universal chess interface) format
+# which is a variation of a long algebraic format for chess
+# moves commonly used by chess engines.
+#
+# Examples:
+#   e2e4, e7e5, e1g1 (white short castling), e7e8q (for promotion)
+#
+# Priority is a measure for the quality of the move.
+# Ngames, Nwon and Nlost are game statistics about the move.
+#
+# All of priority, ngames, nwon, nlost and plycount are positive integers.
+# Priority has a maximum of {}.
+# Ngames, Nwon, Nlast and Plycount has a maximum of {}.
+#
+# Edit the file as you like, the moves you deleted will be removed from the book.
+# If you delete all the movest the position will be removed from the book.
+# Exit without saving to abort the action.
+",
+            u8::MAX,
+            u32::MAX
+        )
+    };
+}
+
 /// `SBookMoveEntry` represents an entry in the opening book.
 ///
 /// The struct contains information about a move, such as the origin square, the target square, the
 /// promotion piece, and other statistics (priority, number of games, wins, losses, etc.).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SBookMoveEntry {
     /// The origin square of the move, from 0 to 63 (a1 to h8).
     pub from: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
@@ -95,6 +135,114 @@ impl SBookMoveEntry {
             (self.nwon as u16).saturating_sub(self.nlost as u16)
         } else {
             self.ngames as u16
+        }
+    }
+}
+
+/// Formats a list of opening book entries as a CSV-like string.
+///
+/// This function takes a vector of `SBookMoveEntry` objects, and returns a formatted string
+/// representing the book entries in a CSV-like format. Each line in the output string contains the
+/// index, UCI notation of the move, weight, and priority value of a book entry, separated by
+/// commas.
+///
+/// # Arguments
+///
+/// * `entries` - A vector of `SBookMoveEntry` objects to format.
+///
+/// # Returns
+///
+/// A `String` containing the formatted book entries in a CSV-like format.
+pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
+    let mut ret = String::new();
+
+    ret.push_str("*,uci,priority,ngames,nwon,nlost,plycount\n");
+    let mut i = 1;
+    for entry in &entries {
+        let uci = Uci::from(*entry);
+        ret.push_str(&format!(
+            "{},{},{},{},{},{},{}\n",
+            i, uci, entry.priority, entry.ngames, entry.nwon, entry.nlost, entry.plycount
+        ));
+        i += 1;
+    }
+
+    ret
+}
+
+pub fn traverse_book_and_merge(
+    pos: &Chess,
+    moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
+    output_book: &mut Vec<SBookMoveEntry>,
+) -> Result<u32, Box<dyn std::error::Error>> {
+    let mut max_depth = 0;
+    let initial_zobrist = zobrist_hash(pos);
+    traverse_book_and_merge_helper(pos, 0, moves, output_book, &mut max_depth, initial_zobrist);
+    Ok(max_depth)
+}
+
+fn traverse_book_and_merge_helper(
+    pos: &Chess,
+    parent_idx: usize,
+    moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
+    output_book: &mut Vec<SBookMoveEntry>,
+    max_depth: &mut u32,
+    key: u64,
+) {
+    let mut queue = VecDeque::new();
+    queue.push_back((pos.clone(), parent_idx, key, 0));
+
+    while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
+        if let Some(mut entries) = moves.remove(&key) {
+            if entries.is_empty() {
+                continue;
+            }
+
+            // Sort moves by descending priority
+            entries.sort_unstable_by(|a, b| b.priority.cmp(&a.priority));
+
+            let first_index = output_book.len();
+            let last_index = first_index + entries.len() - 1;
+
+            for (idx, mut entry) in entries.into_iter().enumerate() {
+                let current_index = first_index + idx;
+                let uci = Uci::from(entry);
+                let chess_move = match uci.to_move(&pos) {
+                    Ok(mov) => mov,
+                    Err(_) => continue, // Illegal move. Skip it.
+                };
+
+                // Set next_sibling
+                if idx < last_index - first_index {
+                    entry.next_sibling = (current_index + 1 + ABK_INDEX_OFFSET) as u32;
+                } else {
+                    entry.next_sibling = i32::MAX as u32;
+                }
+
+                if parent_idx != 0 && parent_idx >= ABK_INDEX_OFFSET {
+                    output_book[parent_idx - ABK_INDEX_OFFSET].next_move =
+                        (first_index + ABK_INDEX_OFFSET) as u32;
+                }
+
+                output_book.push(entry);
+                inc_progress_bar_if_tty!();
+
+                // Update max_depth based on the current depth
+                let current_depth = depth + 1;
+                if current_depth > *max_depth {
+                    *max_depth = current_depth;
+                }
+
+                let mut new_pos = pos.clone();
+                new_pos.play_unchecked(&chess_move);
+                let new_key = zobrist_hash(&new_pos);
+                queue.push_back((
+                    new_pos,
+                    current_index + ABK_INDEX_OFFSET,
+                    new_key,
+                    current_depth,
+                ));
+            }
         }
     }
 }

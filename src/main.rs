@@ -28,7 +28,9 @@ use humansize::{format_size, DECIMAL};
 
 use rand::prelude::SliceRandom;
 
-use jja::abk::traverse_tree;
+use jja::abk::{
+    format_abk_entries, traverse_book_and_merge, traverse_tree, SBookMoveEntry, ABK_EDIT_COMMENT,
+};
 use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
@@ -38,7 +40,7 @@ use jja::eco::{ECO, ECO_MAX};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::polyglot::{
-    entry_from_file, entry_to_file, format_entries, from_uci, to_move, zobrist_hash, BookEntry,
+    entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, zobrist_hash, BookEntry,
     NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
@@ -209,6 +211,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .default_value("10000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help("Specify weight for forced moves (aka \"□\" or $7)"),
+                )
+                .arg(
+                    Arg::new("edit-author")
+                        .long("author")
+                        .num_args(1)
+                        .help("Speciy book author for ABK books"),
+                )
+                .arg(
+                    Arg::new("edit-comment")
+                        .long("comment")
+                        .num_args(1)
+                        .help("Speciy book comment for ABK books"),
                 ),
         )
         .subcommand(
@@ -484,6 +498,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ))
             };
 
+            /* Book metadata for ABK books */
+            let book_author = matches
+                .contains_id("edit-author")
+                .then(|| matches.get_one::<String>("edit-author"))
+                .flatten();
+            let book_comment = matches
+                .contains_id("edit-comment")
+                .then(|| matches.get_one::<String>("edit-comment"))
+                .flatten();
+
             let edit_learn = submatches.get_flag("edit-learn");
             let scale_weights = submatches.get_flag("edit-scale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
@@ -516,6 +540,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 edit_learn,
                 scale_weights,
                 nag_weights,
+                book_author.cloned(),
+                book_comment.cloned(),
                 suffix,
                 input,
                 output,
@@ -864,6 +890,8 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `edit_learn: bool` - Whether to preserve CTG nags and ABK priorities in the learn field.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `nag_weights: NagWeight` - Convert CTG nags to weights
+/// * `author: Option<String> - Specify book author for ABK book.
+/// * `comment: Option<String> - Specify book comment for ABK book.
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
 /// * `input: &Path` - The input chess opening book's path.
 /// * `output: Option<&Path>` - An optional output path for the edited book.
@@ -874,6 +902,8 @@ fn command_edit(
     edit_learn: bool,
     scale_weights: bool,
     nag_weights: NagWeight,
+    author: Option<String>,
+    comment: Option<String>,
     suffix: Option<String>,
     input: &Path,
     output: Option<&Path>,
@@ -892,7 +922,7 @@ fn command_edit(
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if output.is_none() && input_ext != "bin" {
+    if output.is_none() && input_ext != "abk" && input_ext != "bin" {
         eprintln!(
             "In place editing is not supported for {} books.",
             input_ext.to_ascii_uppercase()
@@ -933,11 +963,11 @@ fn command_edit(
         output_ptmp = tmp.lock().unwrap().to_string();
 
         output_path = &output_ptmp;
-        output_ext = "bin";
+        output_ext = &input_ext;
     }
 
-    if input_ext == "bin" {
-        return polyglot_edit(
+    match (input_ext.as_str(), output_ext) {
+        ("bin", "bin") => bin2bin(
             porcelain,
             preserve_null,
             scale_weights,
@@ -945,9 +975,8 @@ fn command_edit(
             input_path,
             output_path,
             epd,
-        );
-    } else if input_ext == "abk" && output_ext == "bin" {
-        return abk_edit(
+        ),
+        ("abk", "bin") => abk2bin(
             porcelain,
             preserve_null,
             edit_learn,
@@ -955,9 +984,17 @@ fn command_edit(
             input_path,
             output_path,
             epd,
-        );
-    } else if input_ext == "obk" && output_ext == "bin" {
-        return obk_edit(
+        ),
+        ("abk", "abk") => abk2abk(
+            porcelain,
+            author,
+            comment,
+            suffix,
+            input_path,
+            output_path,
+            epd,
+        ),
+        ("obk", "bin") => obk2bin(
             porcelain,
             preserve_null,
             edit_learn,
@@ -965,9 +1002,8 @@ fn command_edit(
             input_path,
             output_path,
             epd,
-        );
-    } else if input_ext == "ctg" && output_ext == "bin" {
-        return ctg_edit(
+        ),
+        ("ctg", "bin") => ctg2bin(
             porcelain,
             preserve_null,
             edit_learn,
@@ -976,11 +1012,15 @@ fn command_edit(
             input_path,
             output_path,
             epd,
-        );
+        ),
+        _ => {
+            eprintln!(
+                "Unsupported chess file conversion `{}' => `{}' for edit.",
+                input_ext, output_ext
+            );
+            Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+        }
     }
-
-    eprintln!("Unsupported chess file extension `{}' for edit.", input_ext);
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
 /// Merges two input files into a single output file.
@@ -1116,7 +1156,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     if let Some(mut moves) = moves {
         // highest priority first
-        moves.sort_unstable_by(|a, b| b.weight().cmp(&a.weight()));
+        moves.sort_unstable_by_key(|b| std::cmp::Reverse(b.weight()));
 
         if porcelain {
             println!("*,uci,games,win,loss,priority");
@@ -1407,7 +1447,7 @@ fn polyglot_find(
 
     if let Some(entries) = db.lookup_moves(&pos)? {
         if porcelain {
-            println!("{}", format_entries(&pos, entries));
+            println!("{}", format_bin_entries(&pos, entries));
         } else {
             let mut tbl = Vec::new();
             let mut i = 1;
@@ -1464,7 +1504,7 @@ fn polyglot_find(
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
 /// editing operation.
-fn abk_edit(
+fn abk2bin(
     _porcelain: bool,
     preserve_null: bool,
     edit_learn: bool,
@@ -1577,6 +1617,273 @@ fn abk_edit(
     Ok(())
 }
 
+fn abk2abk(
+    _porcelain: bool,
+    author: Option<String>,
+    comment: Option<String>,
+    suffix: Option<String>,
+    input_filename: &str,
+    output_filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    /* Make a backup for in-place editing if requested */
+    if let Some(ref suffix) = suffix {
+        if !suffix.is_empty() {
+            /* --in-place=SUFFIX given */
+            let backup = Path::new(input_filename).with_extension(suffix);
+            std::fs::copy(input_filename, backup.as_path())?;
+        }
+    }
+
+    let mut db: AbkBook = AbkBook::open(input_filename)?;
+
+    /* Edit metadata as necessary */
+    if let Some(author) = author {
+        db.author = author;
+    };
+    if let Some(comment) = comment {
+        db.comment = comment;
+    };
+
+    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+    print_progress_bar_info_if_tty!(
+        "Searching",
+        &format!("position `{}' in the opening book.", epd),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Searching",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let entries = match db.lookup_moves(&pos) {
+        None => Vec::new(),
+        Some(entries) => entries,
+    };
+
+    /* Input */
+    let mut contents = String::new();
+    contents.push_str("# jja: abk edit screen\n");
+    contents.push_str("# vim: set ft=conf :\n#\n");
+    contents.push_str(&edit_comment(pos.clone()));
+    contents.push_str(&format!(
+        "\n\n{}\n\n{}",
+        format_abk_entries(entries),
+        *ABK_EDIT_COMMENT
+    ));
+    let contents = edit_tempfile(Some(contents))?;
+
+    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(true)
+        .delimiter(b',')
+        .comment(Some(b'#'))
+        .double_quote(false)
+        .escape(Some(b'\\'))
+        .flexible(false)
+        .from_reader(contents.as_bytes());
+
+    print_progress_bar_info_if_tty!(
+        "Parsing",
+        "user submitted CSV file",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    let mut entries_edit = Vec::new();
+    for record in reader.records() {
+        let record = record?;
+        let uci = Uci::from_ascii(
+            record
+                .get(1)
+                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                .as_bytes(),
+        )?;
+        /* check for legality */
+        match uci.to_move(&pos) {
+            Ok(_) => {}
+            Err(err) => {
+                progress_bar::finalize_progress_bar();
+                eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
+                return Err(Box::new(err));
+            }
+        };
+
+        let (from, to, promotion) = match uci {
+            Uci::Normal {
+                from,
+                to,
+                promotion,
+            } => (from as u8, to as u8, promotion),
+            _ => unreachable!("unsupported uci"),
+        };
+
+        // 0 none, +-1 rook, +-2 knight, +-3 bishop, +-4 queen
+        let promotion = match promotion {
+            None => 0,
+            Some(Role::Rook) => 1,
+            Some(Role::Knight) => 2,
+            Some(Role::Bishop) => 3,
+            Some(Role::Queen) => 4,
+            _ => unreachable!("invalid promotion"),
+        };
+
+        entries_edit.push(SBookMoveEntry {
+            from,
+            to,
+            promotion,
+            next_move: 0,    // to be filled out later.
+            next_sibling: 0, // to be filled out later.
+            priority: str::parse::<u8>(
+                record
+                    .get(2)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            ngames: str::parse::<u32>(
+                record
+                    .get(3)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            nwon: str::parse::<u32>(
+                record
+                    .get(4)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            nlost: str::parse::<u32>(
+                record
+                    .get(5)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            plycount: str::parse::<u32>(
+                record
+                    .get(6)
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+        });
+    }
+
+    print_progress_bar_info_if_tty!(
+        "Success",
+        &format!(
+            "parsing user submitted CSV file with {} entries.",
+            entries_edit.len(),
+        ),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    print_progress_bar_info_if_tty!(
+        "Creating",
+        "output Arena opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    /* Output */
+    let mut output_opts = fs::OpenOptions::new();
+    let mut output_file = output_opts.write(true);
+    if suffix.is_none() {
+        /* for in-place editing,
+         * we let tempfile crate create the file,
+         * and drop it on interruption. */
+        output_file = output_file.create_new(true);
+    }
+    let mut output_file = output_file.open(output_filename)?;
+
+    print_progress_bar_info_if_tty!(
+        "Success",
+        "creating output Arena opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    print_progress_bar_info_if_tty!(
+        "Traversing",
+        "the input opening book. This may take a while.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Traversing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+    let mut book = db.traverse_book();
+
+    print_progress_bar_info_if_tty!(
+        "Sorting",
+        "and indexing moves in the memory.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Sorting",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(book.len());
+
+    let hash = zobrist_hash(&pos);
+    book.insert(hash, entries_edit);
+
+    /* Note, due to the nature of Arena books, we must traverse from the
+     * root position here regardless of the position that we've edited.
+     */
+    let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
+    let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
+
+    db.moves = Vec::new();
+    db.book_depth = traverse_book_and_merge(&pos, &mut book, &mut db.moves)?;
+    db.book_moves = db.moves.len().try_into().unwrap_or(u32::MAX);
+    //eprintln!("Moves: {}", db.moves.into_iter().map(|x| format!("{}->{:?}", Uci::from(x), x)).into_iter().collect::<Vec<_>>().join(", "));
+    //std::process::exit(1);
+
+    print_progress_bar_info_if_tty!(
+        "Copying",
+        &format!(
+            "{} entries from input book to the output book.",
+            db.book_moves
+        ),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Copying",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+
+    db.write_file(&mut output_file)?;
+
+    finalize_progress_bar_if_tty!();
+
+    /* Make sure the output file is closed. */
+    drop(output_file);
+
+    let filename = if suffix.is_some() {
+        /* in-place editing, rename output to input */
+        std::fs::rename(output_filename, input_filename)?;
+        input_filename
+    } else {
+        output_filename
+    };
+
+    jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
+    Err(Box::new(io::Error::last_os_error()))
+}
+
 /// Edits an opening book of a chess game by applying various options.
 ///
 /// The obk_edit function takes in seven arguments:
@@ -1593,7 +1900,7 @@ fn abk_edit(
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
 /// editing operation.
-fn obk_edit(
+fn obk2bin(
     _porcelain: bool,
     preserve_null: bool,
     edit_learn: bool,
@@ -1735,7 +2042,7 @@ fn obk_edit(
 /// # Returns
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the CTG database.
-fn ctg_edit(
+fn ctg2bin(
     _porcelain: bool,
     preserve_null: bool,
     edit_learn: bool,
@@ -1923,7 +2230,7 @@ fn ctg_edit(
 /// # Returns
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the PolyGlot database.
-fn polyglot_edit(
+fn bin2bin(
     _porcelain: bool,
     preserve_null: bool,
     scale_weights: bool,
@@ -1964,7 +2271,7 @@ fn polyglot_edit(
     contents.push_str(&edit_comment(pos.clone()));
     contents.push_str(&format!(
         "\n\n{}\n\n{}",
-        format_entries(&pos, entries),
+        format_bin_entries(&pos, entries),
         *POLYGLOT_EDIT_COMMENT
     ));
     let contents = edit_tempfile(Some(contents))?;

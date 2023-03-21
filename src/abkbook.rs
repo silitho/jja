@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{self, Error, Read};
+use std::io::{self, Error, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use byteorder::{LittleEndian, WriteBytesExt};
@@ -38,7 +38,7 @@ pub struct AbkBook {
     /// The raw data of the opening book.
     book: Vec<u8>,
     /// A list of move entries in the book.
-    moves: Vec<SBookMoveEntry>,
+    pub moves: Vec<SBookMoveEntry>,
     /// The minimum number of games for moves in the opening book.
     pub min_games: u32,
     /// The minimum number of wins for moves in the opening book.
@@ -111,24 +111,23 @@ impl AbkBook {
         })
     }
 
-    /// Writes the entries to an ABK file.
+    /// Writes the `AbkBook` instance to an ABK file.
     ///
     /// # Arguments
     ///
-    /// * `path` - A file path reference to the output ABK file.
-    /// * `entries` - A slice of `SBookMoveEntry` to be written to the file.
+    /// * `file` - A mutable reference to the file being written to.
     ///
     /// # Errors
     ///
     /// Returns an error if the file cannot be created or written to.
-    pub fn write_file<P: AsRef<Path>>(
-        &self,
-        path: P,
-        entries: &[SBookMoveEntry],
-    ) -> io::Result<()> {
-        let mut file = File::create(path)?;
+    pub fn write_file(&mut self, file: &mut File) -> io::Result<()> {
+        self.write_headers(file)?;
 
-        for entry in entries {
+        // Write the move entries
+        for (index, entry) in self.moves.iter().enumerate() {
+            // Seek to the correct position (ABK_INDEX_OFFSET * 28 + index * 28)
+            file.seek(SeekFrom::Start(((900 + index) * 28).try_into().unwrap()))?;
+
             file.write_u8(entry.from)?;
             file.write_u8(entry.to)?;
             file.write_i8(entry.promotion)?;
@@ -139,8 +138,47 @@ impl AbkBook {
             file.write_u32::<LittleEndian>(entry.plycount)?;
             file.write_u32::<LittleEndian>(entry.next_move)?;
             file.write_u32::<LittleEndian>(entry.next_sibling)?;
+            inc_progress_bar_if_tty!();
         }
 
+        Ok(())
+    }
+
+    /// Writes the header of an ABK file.
+    ///
+    /// The header contains metadata about the opening book, such as the author, comment, and various
+    /// statistical information.
+    ///
+    /// # Arguments
+    ///
+    /// * `file` - A mutable reference to the file being written to.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the header cannot be written to the file.
+    fn write_headers(&self, file: &mut File) -> io::Result<()> {
+        let mut header = vec![0u8; 254];
+        let author_bytes = self.author.as_bytes();
+        let comment_bytes = self.comment.as_bytes();
+
+        header[12] = comment_bytes.len() as u8;
+        header[133] = author_bytes.len() as u8;
+
+        header[13..13 + comment_bytes.len()].copy_from_slice(comment_bytes);
+        header[134..134 + author_bytes.len()].copy_from_slice(author_bytes);
+
+        header[214..218].copy_from_slice(&self.book_depth.to_le_bytes());
+        header[218..222].copy_from_slice(&self.book_moves.to_le_bytes());
+        header[222..226].copy_from_slice(&self.min_games.to_le_bytes());
+        header[226..230].copy_from_slice(&self.min_wins.to_le_bytes());
+        header[230..234].copy_from_slice(&self.win_percent_white.to_le_bytes());
+        header[234..238].copy_from_slice(&self.win_percent_black.to_le_bytes());
+        header[238..242].copy_from_slice(&self.probability_priority.to_le_bytes());
+        header[242..246].copy_from_slice(&self.probability_games.to_le_bytes());
+        header[246..250].copy_from_slice(&self.probability_win_percent.to_le_bytes());
+        header[250..254].copy_from_slice(&self.use_book_half_move.to_le_bytes());
+
+        file.write_all(&header)?;
         Ok(())
     }
 
@@ -247,7 +285,7 @@ impl AbkBook {
                 }
             };
 
-            let next_move_pointer = if book_move.next_move != u32::MAX
+            let next_move_pointer = if book_move.next_move != 0
                 && book_move.next_move as usize * 28 < self.book.len()
             {
                 Some(book_move.next_move as usize)
@@ -270,7 +308,10 @@ impl AbkBook {
         self.moves.clear(); // Clear previous moves
 
         let mut current_pointer = pointer;
-        while current_pointer < u32::MAX as usize && current_pointer * 28 < self.book.len() {
+        while current_pointer != 0
+            && current_pointer < u32::MAX as usize
+            && current_pointer * 28 < self.book.len()
+        {
             let move_bytes = &self.book[current_pointer * 28..(current_pointer + 1) * 28].to_vec();
             self.get_moves_helper(move_bytes);
 
