@@ -52,11 +52,11 @@ pub fn print_quote() {
 /// # Returns
 ///
 /// A Vec<Cow<'a, str>> containing the wrapped lines.
-pub fn wrap_text<'a>(text: &'a str, width: usize) -> Vec<Cow<'a, str>> {
+pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
     let dictionary = Standard::from_embedded(Language::EnglishUS).unwrap();
     let options = Options::new(width).word_splitter(WordSplitter::Hyphenation(dictionary));
 
-    wrap(text, &options)
+    wrap(text, options)
 }
 
 // The maximum number of quotes in the predefined list.
