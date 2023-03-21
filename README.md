@@ -99,6 +99,9 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- edit learned --author and --comment to specify metadata for Arena opening books
+- edit can edit Arena opening book (abk) files in-place with -i, --in-place=SUFFIX
+- support for writing Arena (abk) opening books
 - open learned to wrap long ECO opening lines into multiple lines
 - find no longer panics on some abk books with entries having invalid uci
 - edit takes move priority into account for weight on abk to bin conversion
