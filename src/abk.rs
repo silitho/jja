@@ -30,8 +30,8 @@ lazy_static! {
     /// A static string containing comments about the CSV file format used for Arena book entries.
     ///
     /// This string contains detailed information about the file format, UCI moves, and the role of
-    /// priority, ngames, nwon, nlost and plycount fields in the book entries. It can be used as a
-    /// comment in a CSV file or displayed to users when editing Arena book entries.
+    /// priority, ngames, nwon and nlost fields in the book entries. It can be used as a comment in
+    /// a CSV file or displayed to users when editing Arena book entries.
     pub static ref ABK_EDIT_COMMENT: String = {
         format!(
             "#
@@ -48,18 +48,41 @@ lazy_static! {
 # Priority is a measure for the quality of the move.
 # Ngames, Nwon and Nlost are game statistics about the move.
 #
-# All of priority, ngames, nwon, nlost and plycount are positive integers.
+# All of priority, ngames, nwon and nlost are positive integers.
 # Priority has a maximum of {}.
-# Ngames, Nwon, Nlast and Plycount has a maximum of {}.
+# Ngames, Nwon and Nlost has a maximum of {}.
 #
 # Edit the file as you like, the moves you deleted will be removed from the book.
 # If you delete all the movest the position will be removed from the book.
 # Exit without saving to abort the action.
 ",
             u8::MAX,
-            u32::MAX
+            i32::MAX
         )
     };
+}
+
+/// NagPriority is a structure to store priorities associated with
+/// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).
+///
+/// The structure contains the following fields:
+/// * good - Represents a good move, also denoted by "!".
+/// * mistake - Represents a mistake in the move, also denoted by "?".
+/// * hard - Represents a hard-to-find good move, also denoted by "!!".
+/// * blunder - Represents a significantly bad move, a major mistake or howler, also denoted by "??".
+/// * interesting - Represents a speculative or interesting move, traditionally denoted by "!?", Nunn Convention.
+/// * dubious - Represents a questionable or dubious move, traditionally denoted by "?!", Nunn Convention.
+/// * forced - Represents a forced move, a move that is the only reasonable option in a given position.
+///
+/// Each field is a u8 representing the priority associated with the corresponding move type.
+pub struct NagPriority {
+    pub good: u8,
+    pub mistake: u8,
+    pub hard: u8,
+    pub blunder: u8,
+    pub interesting: u8,
+    pub dubious: u8,
+    pub forced: u8,
 }
 
 /// `SBookMoveEntry` represents an entry in the opening book.
@@ -67,6 +90,7 @@ lazy_static! {
 /// The struct contains information about a move, such as the origin square, the target square, the
 /// promotion piece, and other statistics (priority, number of games, wins, losses, etc.).
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C, packed)]
 pub struct SBookMoveEntry {
     /// The origin square of the move, from 0 to 63 (a1 to h8).
     pub from: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
@@ -156,13 +180,16 @@ impl SBookMoveEntry {
 pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
     let mut ret = String::new();
 
-    ret.push_str("*,uci,priority,ngames,nwon,nlost,plycount\n");
+    ret.push_str("*,uci,priority,ngames,nwon,nlost\n");
     let mut i = 1;
     for entry in &entries {
         let uci = Uci::from(*entry);
+        let ngames = entry.ngames;
+        let nwon = entry.nwon;
+        let nlost = entry.nlost;
         ret.push_str(&format!(
-            "{},{},{},{},{},{},{}\n",
-            i, uci, entry.priority, entry.ngames, entry.nwon, entry.nlost, entry.plycount
+            "{},{},{},{},{},{}\n",
+            i, uci, entry.priority, ngames, nwon, nlost,
         ));
         i += 1;
     }
@@ -209,20 +236,39 @@ fn traverse_book_and_merge_helper(
                 let uci = Uci::from(entry);
                 let chess_move = match uci.to_move(&pos) {
                     Ok(mov) => mov,
-                    Err(_) => continue, // Illegal move. Skip it.
+                    Err(err) => {
+                        let epd = format!(
+                            "{}",
+                            shakmaty::fen::Epd::from_position(
+                                pos.clone(),
+                                shakmaty::EnPassantMode::Legal
+                            )
+                        );
+                        eprintln!(
+                            "Skipping illegal move with fen:{} uci:{} ent:{:?} err:{:?}",
+                            epd, uci, entry, err
+                        );
+                        continue; // Illegal move. Skip it.
+                    }
                 };
 
                 // Set next_sibling
                 if idx < last_index - first_index {
                     entry.next_sibling = (current_index + 1 + ABK_INDEX_OFFSET) as u32;
                 } else {
-                    entry.next_sibling = i32::MAX as u32;
+                    entry.next_sibling = u32::MAX;
                 }
 
                 if parent_idx != 0 && parent_idx >= ABK_INDEX_OFFSET {
                     output_book[parent_idx - ABK_INDEX_OFFSET].next_move =
                         (first_index + ABK_INDEX_OFFSET) as u32;
                 }
+
+                // Update plycount based on the current depth
+                // FIXME: For some reason if we write the plycount here,
+                // the Arena GUI is unable to find moves beyond the root
+                // position in the book. We don't know the cause of this.
+                entry.plycount = 0/* depth */;
 
                 output_book.push(entry);
                 inc_progress_bar_if_tty!();

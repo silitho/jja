@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{self, Error, Read, Seek, SeekFrom, Write};
+use std::io::{self, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use byteorder::{LittleEndian, WriteBytesExt};
@@ -57,7 +57,32 @@ pub struct AbkBook {
     pub use_book_half_move: u32,
 }
 
+impl Default for AbkBook {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AbkBook {
+    pub fn new() -> Self {
+        AbkBook {
+            author: String::new(),
+            comment: String::new(),
+            book_depth: 0,
+            book_moves: 0,
+            book: Vec::new(),
+            moves: Vec::new(),
+            min_games: 0,
+            min_wins: 0,
+            win_percent_white: 0,
+            win_percent_black: 0,
+            probability_priority: 0,
+            probability_games: 0,
+            probability_win_percent: 0,
+            use_book_half_move: 0,
+        }
+    }
+
     /// Reads an ABK file and populates the fields of the `AbkBook` instance.
     ///
     /// # Arguments
@@ -67,12 +92,21 @@ impl AbkBook {
     /// # Errors
     ///
     /// Returns an error if the file cannot be opened or read.
-    pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
+    pub fn open<P: Copy + std::fmt::Display + AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let mut file = File::open(file_name)?;
         let mut book = Vec::new();
         file.read_to_end(&mut book)?;
 
         let header = &book[0..254];
+
+        // Read the magic number
+        let magic_number = &header[0..4];
+        if magic_number != b"\x03ABK" {
+            eprintln!("Invalid magic number `{:?}' in ABK header in file `{}', expected `[0x03, 0x41, 0x42, 0x4B]'.",
+                magic_number, file_name);
+            return Err(Error::from(ErrorKind::InvalidInput));
+        }
+
         let comment_len = header[12] as usize;
         let author_len = header[133] as usize;
 
@@ -158,8 +192,12 @@ impl AbkBook {
     /// Returns an error if the header cannot be written to the file.
     fn write_headers(&self, file: &mut File) -> io::Result<()> {
         let mut header = vec![0u8; 254];
+
         let author_bytes = self.author.as_bytes();
         let comment_bytes = self.comment.as_bytes();
+
+        // Write the magic number
+        header[0..4].copy_from_slice(b"\x03ABK");
 
         header[12] = comment_bytes.len() as u8;
         header[133] = author_bytes.len() as u8;
@@ -219,8 +257,8 @@ impl AbkBook {
                     }
                 };
 
-                if book_move.next_move != u32::MAX
-                    && book_move.next_move as usize * 28 < self.book.len()
+                if book_move.next_move != 0
+                    && (book_move.next_move as usize).saturating_mul(28) < self.book.len()
                 {
                     let next_move_pointer = book_move.next_move as usize;
                     stack.push((new_board, next_move_pointer));
@@ -277,10 +315,18 @@ impl AbkBook {
                 Ok(move_) => {
                     new_position.play_unchecked(&move_);
                 }
-                Err(_) => {
-                    //let epd = format!("{}", Epd::from_position(new_position, EnPassantMode::Legal));
-                    //eprintln!("Error making move uci:{} with entry:{:?} in epd:{}: {}",
-                    //    uci, book_move, epd, err);
+                Err(err) => {
+                    let epd = format!(
+                        "{}",
+                        shakmaty::fen::Epd::from_position(
+                            new_position,
+                            shakmaty::EnPassantMode::Legal
+                        )
+                    );
+                    eprintln!(
+                        "Error making move uci:{} with entry:{:?} in epd:{}: {}",
+                        uci, book_move, epd, err
+                    );
                     continue;
                 }
             };

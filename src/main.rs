@@ -29,7 +29,8 @@ use humansize::{format_size, DECIMAL};
 use rand::prelude::SliceRandom;
 
 use jja::abk::{
-    format_abk_entries, traverse_book_and_merge, traverse_tree, SBookMoveEntry, ABK_EDIT_COMMENT,
+    format_abk_entries, traverse_book_and_merge, traverse_tree, NagPriority, SBookMoveEntry,
+    ABK_EDIT_COMMENT,
 };
 use jja::abkbook::AbkBook;
 use jja::built_info;
@@ -211,6 +212,55 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .default_value("10000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help("Specify weight for forced moves (aka \"□\" or $7)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-good")
+                        .long("nag-priority-good")
+                        .default_value("8")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for good moves (aka \"!\" or $1)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-mistake")
+                        .long("nag-priority-mistake")
+                        .default_value("2")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for bad moves (aka \"?\" or $2)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-hard")
+                        .long("nag-priority-hard")
+                        .default_value("9")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for hard moves (aka \"!!\" or $3)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-blunder")
+                        .long("nag-priority-blunder")
+                        .default_value("1")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for very bad moves (aka \"??\" or $4)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-interesting")
+                        .long("nag-priority-interesting")
+                        .default_value("7")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for interesting moves (aka \"!?\" or $5)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-dubious")
+                        .long("nag-priority-dubious")
+                        .default_value("5")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for dubious moves (aka \"?!\" or $6)"),
+                )
+                .arg(
+                    Arg::new("nag-priority-forced")
+                        .long("nag-priority-forced")
+                        .default_value("10")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help("Specify priority for forced moves (aka \"□\" or $7)"),
                 )
                 .arg(
                     Arg::new("edit-author")
@@ -511,6 +561,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let edit_learn = submatches.get_flag("edit-learn");
             let scale_weights = submatches.get_flag("edit-scale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
+            let nag_priorities = NagPriority {
+                good: *submatches
+                    .get_one::<u64>("nag-priority-good")
+                    .expect("nag priority good") as u8,
+                mistake: *submatches
+                    .get_one::<u64>("nag-priority-mistake")
+                    .expect("nag priority mistake") as u8,
+                hard: *submatches
+                    .get_one::<u64>("nag-priority-hard")
+                    .expect("nag priority hard") as u8,
+                blunder: *submatches
+                    .get_one::<u64>("nag-priority-blunder")
+                    .expect("nag priority blunder") as u8,
+                interesting: *submatches
+                    .get_one::<u64>("nag-priority-interesting")
+                    .expect("nag priority interesting") as u8,
+                dubious: *submatches
+                    .get_one::<u64>("nag-priority-dubious")
+                    .expect("nag priority dubious") as u8,
+                forced: *submatches
+                    .get_one::<u64>("nag-priority-forced")
+                    .expect("nag priority forced") as u8,
+            };
             let nag_weights = NagWeight {
                 good: *submatches
                     .get_one::<u64>("nag-weight-good")
@@ -539,6 +612,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 preserve_null,
                 edit_learn,
                 scale_weights,
+                nag_priorities,
                 nag_weights,
                 book_author.cloned(),
                 book_comment.cloned(),
@@ -889,7 +963,8 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `preserve_null: bool` - Whether to preserve null entries in the book.
 /// * `edit_learn: bool` - Whether to preserve CTG nags and ABK priorities in the learn field.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
-/// * `nag_weights: NagWeight` - Convert CTG nags to weights
+/// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
+/// * `nag_weights: NagWeight` - Convert CTG nags to PolyGlot weights
 /// * `author: Option<String> - Specify book author for ABK book.
 /// * `comment: Option<String> - Specify book comment for ABK book.
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
@@ -901,6 +976,7 @@ fn command_edit(
     preserve_null: bool,
     edit_learn: bool,
     scale_weights: bool,
+    nag_priorities: NagPriority,
     nag_weights: NagWeight,
     author: Option<String>,
     comment: Option<String>,
@@ -990,6 +1066,15 @@ fn command_edit(
             author,
             comment,
             suffix,
+            input_path,
+            output_path,
+            epd,
+        ),
+        ("ctg", "abk") => ctg2abk(
+            porcelain,
+            author,
+            comment,
+            nag_priorities,
             input_path,
             output_path,
             epd,
@@ -1161,25 +1246,31 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
         if porcelain {
             println!("*,uci,games,win,loss,priority");
             for (idx, book_move) in moves.iter().enumerate() {
+                let ngames = book_move.ngames;
+                let nwon = book_move.nwon;
+                let nlost = book_move.nlost;
                 println!(
                     "{},{},{},{},{},{}",
                     idx + 1,
                     Uci::from(*book_move),
-                    book_move.ngames,
-                    book_move.nwon,
-                    book_move.nlost,
+                    ngames,
+                    nwon,
+                    nlost,
                     book_move.priority
                 );
             }
         } else {
             let mut tbl = Vec::new();
             for (idx, book_move) in moves.iter().enumerate() {
+                let ngames = book_move.ngames;
+                let nwon = book_move.nwon;
+                let nlost = book_move.nlost;
                 tbl.push(vec![
                     (idx + 1).to_string(),
                     format!("{}", Uci::from(*book_move)),
-                    book_move.ngames.to_string(),
-                    book_move.nwon.to_string(),
-                    book_move.nlost.to_string(),
+                    ngames.to_string(),
+                    nwon.to_string(),
+                    nlost.to_string(),
                     book_move.priority.to_string(),
                 ]);
             }
@@ -1762,6 +1853,7 @@ fn abk2abk(
             from,
             to,
             promotion,
+            plycount: 0,     // to be filled out later.
             next_move: 0,    // to be filled out later.
             next_sibling: 0, // to be filled out later.
             priority: str::parse::<u8>(
@@ -1782,11 +1874,6 @@ fn abk2abk(
             nlost: str::parse::<u32>(
                 record
                     .get(5)
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
-            plycount: str::parse::<u32>(
-                record
-                    .get(6)
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
         });
@@ -1819,7 +1906,10 @@ fn abk2abk(
 
     print_progress_bar_info_if_tty!(
         "Sorting",
-        "and indexing moves in the memory.",
+        &format!(
+            "and indexing {} moves in the memory.",
+            book.values().map(|vec| vec.len()).sum::<usize>()
+        ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -1850,8 +1940,8 @@ fn abk2abk(
     print_progress_bar_info_if_tty!(
         "Copying",
         &format!(
-            "{} entries from input book to the output book.",
-            db.book_moves
+            "{} entries from input book to the output book with maximum depth {}.",
+            db.book_moves, db.book_depth
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -1882,6 +1972,217 @@ fn abk2abk(
 
     jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
     Err(Box::new(io::Error::last_os_error()))
+}
+
+fn ctg2abk(
+    _porcelain: bool,
+    author: Option<String>,
+    comment: Option<String>,
+    nag_priorities: NagPriority,
+    input_filename: &str,
+    output_filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = CtgBook::open(input_filename)?;
+    /*
+     * FIXME: Does not return the correct number.
+     * let num = db.num_entries()?;
+     */
+
+    /* Output */
+    init_progress_bar_if_tty!(0 /* num */);
+
+    print_progress_bar_info_if_tty!(
+        "Creating",
+        "output Arena opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    let mut output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)?;
+    print_progress_bar_info_if_tty!(
+        "Success",
+        "creating output Arena opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    print_progress_bar_info_if_tty!(
+        "Searching",
+        "for positions in the CTG input file. This may take a while.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Searching",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    let tree = db.extract_all(epd)?;
+
+    print_progress_bar_info_if_tty!(
+        "Found",
+        &format!("{} chess positions in the CTG input file.", tree.len()),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    print_progress_bar_info_if_tty!(
+        "Converting",
+        &format!("{} CTG book entries to ABK book entries.", tree.len()),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Converting",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(tree.len());
+
+    let mut book: HashMap<u64, Vec<SBookMoveEntry>> = HashMap::new();
+    for (hash, epd_str) in tree.clone() {
+        if *IS_TTY {
+            progress_bar::inc_progress_bar();
+        }
+
+        if let Some(entries) = db.lookup_moves(&epd_str)? {
+            if entries.is_empty() {
+                continue;
+            }
+
+            let mut moves = Vec::new();
+            for entry in entries {
+                let priority = match entry.nags {
+                    Some(nag) if nag == "!" => nag_priorities.good,
+                    Some(nag) if nag == "?" => nag_priorities.mistake,
+                    Some(nag) if nag == "!!" => nag_priorities.hard,
+                    Some(nag) if nag == "??" => nag_priorities.blunder,
+                    Some(nag) if nag == "!?" => nag_priorities.interesting,
+                    Some(nag) if nag == "?!" => nag_priorities.dubious,
+                    Some(nag) if nag == "□" => nag_priorities.forced,
+                    _ => 0,
+                };
+
+                let (from, to, promotion) = match Uci::from_ascii(entry.uci.as_bytes()) {
+                    Ok(Uci::Normal {
+                        from,
+                        to,
+                        promotion,
+                    }) => (
+                        from as u8,
+                        to as u8,
+                        match promotion {
+                            Some(Role::Rook) => 1,
+                            Some(Role::Knight) => 2,
+                            Some(Role::Bishop) => 3,
+                            Some(Role::Queen) => 4,
+                            _ => 0,
+                        },
+                    ),
+                    Ok(uci) => unreachable!("Unexpected UCI `{}' in CTG entry", uci),
+                    Err(_) => continue, // invalid move, skip it.
+                };
+
+                moves.push(SBookMoveEntry {
+                    from,
+                    to,
+                    promotion,
+                    priority,
+                    ngames: entry.win + entry.draw + entry.loss,
+                    nwon: entry.win,
+                    nlost: entry.loss,
+                    plycount: 0,
+                    next_move: 0,
+                    next_sibling: 0,
+                });
+            }
+
+            // Sort highest priority first
+            moves.sort_unstable_by_key(|mov| mov.priority);
+            moves.reverse();
+
+            book.insert(hash, moves);
+        } else {
+            unreachable!();
+        }
+    }
+
+    print_progress_bar_info_if_tty!(
+        "Success",
+        &format!(
+            "converting {} CTG book entries to ABK book entries.",
+            book.len()
+        ),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    print_progress_bar_info_if_tty!(
+        "Sorting",
+        "and indexing ABK book entries in the memory.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Sorting",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(book.len());
+
+    /* Note, due to the nature of Arena books, we must traverse from the
+     * root position here regardless of the position that we've edited.
+     */
+    let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
+    let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
+
+    let mut db: AbkBook = Default::default();
+    /* Edit metadata as necessary */
+    if let Some(author) = author {
+        db.author = author;
+    };
+    if let Some(comment) = comment {
+        db.comment = comment;
+    };
+
+    db.moves = Vec::new();
+    db.book_depth = traverse_book_and_merge(&pos, &mut book, &mut db.moves)?;
+    db.book_moves = db.moves.len().try_into().unwrap_or(u32::MAX);
+
+    print_progress_bar_info_if_tty!(
+        "Writing",
+        &format!("{} ABK book entries to the output book.", db.book_moves),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    set_progress_bar_action_if_tty!(
+        "Writing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+
+    db.write_file(&mut output_file)?;
+
+    print_progress_bar_info_if_tty!(
+        "Success",
+        "writing entries to the output book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    finalize_progress_bar_if_tty!();
+
+    Ok(())
 }
 
 /// Edits an opening book of a chess game by applying various options.
