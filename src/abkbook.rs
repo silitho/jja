@@ -7,7 +7,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs::File;
 use std::io::{self, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -17,10 +17,10 @@ use byteorder::{LittleEndian, WriteBytesExt};
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position};
 
-use crate::abk::SBookMoveEntry;
-use crate::inc_progress_bar_if_tty;
+use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::polyglot::zobrist_hash;
 use crate::system::IS_TTY;
+use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
 ///
@@ -101,7 +101,7 @@ impl AbkBook {
 
         // Read the magic number
         let magic_number = &header[0..4];
-        if magic_number != b"\x03ABK" {
+        if magic_number != b"\x03ABK" && magic_number != b"\x03AB2" {
             eprintln!("Invalid magic number `{:?}' in ABK header in file `{}', expected `[0x03, 0x41, 0x42, 0x4B]'.",
                 magic_number, file_name);
             return Err(Error::from(ErrorKind::InvalidInput));
@@ -157,11 +157,13 @@ impl AbkBook {
     pub fn write_file(&mut self, file: &mut File) -> io::Result<()> {
         self.write_headers(file)?;
 
-        // Write the move entries
-        for (index, entry) in self.moves.iter().enumerate() {
-            // Seek to the correct position (ABK_INDEX_OFFSET * 28 + index * 28)
-            file.seek(SeekFrom::Start(((900 + index) * 28).try_into().unwrap()))?;
+        // Seek to the root position of the moves.
+        file.seek(SeekFrom::Start(
+            (ABK_INDEX_OFFSET as u64).saturating_mul(ABK_ENTRY_LENGTH as u64),
+        ))?;
 
+        // Write the move entries
+        for entry in self.moves.iter() {
             file.write_u8(entry.from)?;
             file.write_u8(entry.to)?;
             file.write_i8(entry.promotion)?;
@@ -169,7 +171,7 @@ impl AbkBook {
             file.write_u32::<LittleEndian>(entry.ngames)?;
             file.write_u32::<LittleEndian>(entry.nwon)?;
             file.write_u32::<LittleEndian>(entry.nlost)?;
-            file.write_u32::<LittleEndian>(entry.plycount)?;
+            file.write_u32::<LittleEndian>(entry.flags)?;
             file.write_u32::<LittleEndian>(entry.next_move)?;
             file.write_u32::<LittleEndian>(entry.next_sibling)?;
             inc_progress_bar_if_tty!();
@@ -232,13 +234,20 @@ impl AbkBook {
     /// `None` if no moves are found.
     pub fn lookup_moves(&mut self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
         let key = zobrist_hash(position);
-        let mut stack = vec![(Chess::default(), 900)];
+        let mut stack = vec![(Chess::default(), ABK_INDEX_OFFSET)];
 
+        let mut ret: Vec<SBookMoveEntry> = Vec::new();
         while let Some((board, current_index)) = stack.pop() {
             self.get_moves(Some(current_index));
 
             if zobrist_hash(&board) == key {
-                return Some(self.moves.clone());
+                for move_ in self.moves.clone() {
+                    if let Some(existing_move) = ret.iter_mut().find(|e| e == &&move_) {
+                        existing_move.merge(move_);
+                    } else {
+                        ret.push(move_);
+                    }
+                }
             }
 
             // Iterate through each move and traverse its next moves
@@ -252,7 +261,6 @@ impl AbkBook {
                     }
                     Err(_ /*err*/) => {
                         /*
-                        let key = zobrist_hash(&new_board);
                         let epd = format!(
                             "{}",
                             shakmaty::fen::Epd::from_position(
@@ -261,8 +269,8 @@ impl AbkBook {
                             )
                         );
                         eprintln!(
-                            "Error making move key:{:#x} uci:{} in epd:{}, ent:{:?}: {}",
-                            key, uci, epd, book_move, err
+                            "Error making move key:{:#x} uci:{} in epd:`{}', ent:{:?}, moves:{:?}: {}",
+                            key, uci, epd, book_move, self.moves, err
                         );
                         */
                         continue;
@@ -270,7 +278,8 @@ impl AbkBook {
                 };
 
                 if book_move.next_move != 0
-                    && (book_move.next_move as usize).saturating_mul(28) < self.book.len()
+                    && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH)
+                        < self.book.len()
                 {
                     let next_move_pointer = book_move.next_move as usize;
                     stack.push((new_board, next_move_pointer));
@@ -278,7 +287,118 @@ impl AbkBook {
             }
         }
 
-        None
+        if ret.is_empty() {
+            None
+        } else {
+            Some(ret)
+        }
+    }
+
+    pub fn traverse_book_and_merge(
+        &mut self,
+        pos: &Chess,
+        moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        self.book_depth = 0;
+        self.moves = Vec::new();
+        let initial_zobrist = zobrist_hash(pos);
+        self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist);
+        self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
+        Ok(())
+    }
+
+    fn traverse_book_and_merge_helper(
+        &mut self,
+        pos: &Chess,
+        parent_idx: usize,
+        moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
+        key: u64,
+    ) {
+        let mut queue = VecDeque::new();
+        queue.push_back((pos.clone(), parent_idx, key, 0));
+
+        while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
+            if let Some(mut entries) = moves.remove(&key) {
+                if entries.is_empty() {
+                    continue;
+                }
+
+                // Sort by weight
+                self.sort_entries(&mut entries);
+
+                let first_index = self.moves.len();
+                let last_index = first_index + entries.len() - 1;
+
+                for (idx, mut entry) in entries.into_iter().enumerate() {
+                    let current_index = first_index + idx;
+                    let uci = Uci::from(entry);
+                    let chess_move = match uci.to_move(&pos) {
+                        Ok(mov) => mov,
+                        Err(_ /*err*/) => {
+                            /*
+                            let epd = format!(
+                                "{}",
+                                shakmaty::fen::Epd::from_position(
+                                    pos.clone(),
+                                    shakmaty::EnPassantMode::Legal
+                                )
+                            );
+                            eprintln!(
+                                "Skipping illegal move with fen:{} uci:{} ent:{:?} err:{:?}",
+                                epd, uci, entry, err
+                            );
+                            */
+                            continue; // Illegal move. Skip it.
+                        }
+                    };
+
+                    // Set next_sibling
+                    if idx < last_index - first_index {
+                        entry.next_sibling = (current_index + 1 + ABK_INDEX_OFFSET) as u32;
+                    } else {
+                        entry.next_sibling = u32::MAX;
+                    }
+
+                    // Set next move
+                    entry.next_move = u32::MAX;
+                    if parent_idx >= ABK_INDEX_OFFSET {
+                        self.moves[parent_idx - ABK_INDEX_OFFSET].next_move =
+                            (first_index + ABK_INDEX_OFFSET) as u32;
+                    }
+
+                    self.moves.push(entry);
+                    inc_progress_bar_if_tty!();
+
+                    // Update max_depth based on the current depth
+                    let current_depth = depth + 1;
+                    if current_depth > self.book_depth {
+                        self.book_depth = current_depth;
+                    }
+
+                    let mut new_pos = pos.clone();
+                    new_pos.play_unchecked(&chess_move);
+                    let new_key = zobrist_hash(&new_pos);
+                    queue.push_back((
+                        new_pos,
+                        current_index + ABK_INDEX_OFFSET,
+                        new_key,
+                        current_depth,
+                    ));
+                }
+            }
+        }
+
+        if !moves.is_empty() {
+            print_progress_bar_info_if_tty!(
+                "Failed",
+                &format!(
+                    "to traverse some positions, {} positions unreachable!",
+                    moves.len()
+                ),
+                progress_bar::Color::Red,
+                progress_bar::Style::Bold
+            );
+        }
     }
 
     /// Traverses the book and builds a `HashMap` with the Zobrist hash of the position as the key
@@ -290,106 +410,95 @@ impl AbkBook {
     pub fn traverse_book(&mut self) -> HashMap<u64, Vec<SBookMoveEntry>> {
         let mut opening_book: HashMap<u64, Vec<SBookMoveEntry>> = HashMap::new();
 
-        let next_move_pointer = Some(900); // Start from the first move
         let initial_position = Chess::default();
+        let initial_next_move_pointer = Some(ABK_INDEX_OFFSET); // Start from the first move
 
-        self.traverse_book_helper(&initial_position, next_move_pointer, &mut opening_book);
+        let mut stack = vec![(initial_position, initial_next_move_pointer)];
+
+        while let Some((position, next_move_pointer)) = stack.pop() {
+            // Get the moves for the current position
+            if let Some(ptr) = next_move_pointer {
+                self.get_moves(Some(ptr));
+                if self.moves.is_empty() {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+
+            let key = zobrist_hash(&position);
+            let moves = &self.moves;
+
+            // Update the opening_book with the new moves, if they don't already exist
+            let mut new_moves = Vec::new();
+
+            // Iterate through each move and add its next moves to the stack
+            for book_move in moves {
+                let mut new_position = position.clone();
+                let uci = Uci::from(*book_move);
+                match uci.to_move(&new_position) {
+                    Ok(move_) => {
+                        new_position.play_unchecked(&move_);
+                        new_moves.push(*book_move);
+                    }
+                    Err(_ /*err*/) => {
+                        /*
+                        let epd = format!(
+                            "{}",
+                            shakmaty::fen::Epd::from_position(
+                                new_position,
+                                shakmaty::EnPassantMode::Legal
+                            )
+                        );
+                        eprintln!(
+                            "Error making move key:{:#x} uci:{} with entry:{:?} in epd:{}: {}",
+                            key, uci, book_move, epd, err
+                        );
+                        */
+                        continue;
+                    }
+                };
+
+                let next_move_pointer = if book_move.next_move != 0
+                    && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH)
+                        < self.book.len()
+                {
+                    Some(book_move.next_move as usize)
+                } else {
+                    None
+                };
+
+                stack.push((new_position, next_move_pointer));
+            }
+
+            if !new_moves.is_empty() {
+                // Update the opening_book with the new moves, if they don't already exist
+                opening_book
+                    .entry(key)
+                    .and_modify(|book_moves| {
+                        for new_move in new_moves.iter().cloned() {
+                            match book_moves
+                                .iter_mut()
+                                .find(|book_move| book_move == &&new_move)
+                            {
+                                Some(existing_move) => {
+                                    existing_move.merge(new_move);
+                                }
+                                None => {
+                                    book_moves.push(new_move);
+                                }
+                            }
+                        }
+                    })
+                    .or_insert_with(|| new_moves);
+            }
+        }
 
         opening_book
     }
 
-    fn traverse_book_helper(
-        &mut self,
-        position: &Chess,
-        next_move_pointer: Option<usize>,
-        opening_book: &mut HashMap<u64, Vec<SBookMoveEntry>>,
-    ) {
-        // Get the moves for the current position
-        if let Some(ptr) = next_move_pointer {
-            self.get_moves(Some(ptr));
-        } else {
-            return;
-        }
-
-        let moves = self.moves.clone();
-        /*
-        let epd = format!(
-            "{}",
-            shakmaty::fen::Epd::from_position(
-                position.clone(),
-                shakmaty::EnPassantMode::Legal
-            )
-        );
-        */
-
-        // Filter out illegal moves
-        let filtered_moves: Vec<SBookMoveEntry> = moves
-            .iter()
-            .filter(|book_move| {
-                let uci = Uci::from(**book_move);
-                uci.to_move(position).is_ok()
-            })
-            .cloned()
-            .collect();
-
-        // Only insert positions with actual moves if it does not exist
-        if !filtered_moves.is_empty() {
-            let zobrist_key = zobrist_hash(position);
-
-            if let Some(book_moves) = opening_book.get_mut(&zobrist_key) {
-                // If the key exists, extend the book_moves vector with the current moves
-                for book_move in filtered_moves.iter() {
-                    if !book_moves.contains(book_move) {
-                        book_moves.push(book_move.clone());
-                    }
-                }
-            } else {
-                // If the key does not exist, insert a new entry with the current moves
-                opening_book.insert(zobrist_key, filtered_moves.clone());
-            }
-        }
-
-        // Iterate through each move and traverse its next moves
-        for book_move in filtered_moves {
-            let mut new_position = position.clone();
-            let uci = Uci::from(book_move);
-            match uci.to_move(&new_position) {
-                Ok(move_) => {
-                    new_position.play_unchecked(&move_);
-                }
-                Err(_ /*err*/) => {
-                    /*
-                    let epd = format!(
-                        "{}",
-                        shakmaty::fen::Epd::from_position(
-                            new_position,
-                            shakmaty::EnPassantMode::Legal
-                        )
-                    );
-                    eprintln!(
-                        "Error making move uci:{} with entry:{:?} in epd:{}: {}",
-                        uci, book_move, epd, err
-                    );
-                    */
-                    continue;
-                }
-            };
-
-            let next_move_pointer = if book_move.next_move != 0
-                && book_move.next_move as usize * 28 < self.book.len()
-            {
-                Some(book_move.next_move as usize)
-            } else {
-                None
-            };
-
-            self.traverse_book_helper(&new_position, next_move_pointer, opening_book);
-        }
-    }
-
     fn get_moves(&mut self, next_move_pointer: Option<usize>) {
-        // 900 is first move
-        let pointer = next_move_pointer.unwrap_or(900);
+        let pointer = next_move_pointer.unwrap_or(ABK_INDEX_OFFSET);
 
         if self.book.is_empty() {
             return;
@@ -399,48 +508,53 @@ impl AbkBook {
 
         let mut current_pointer = pointer;
         while current_pointer != 0
-            && current_pointer.saturating_mul(28).saturating_add(28) <= self.book.len()
+            && current_pointer
+                .saturating_mul(ABK_ENTRY_LENGTH)
+                .saturating_add(ABK_ENTRY_LENGTH)
+                <= self.book.len()
         {
-            let move_bytes = &self.book[current_pointer * 28..(current_pointer + 1) * 28].to_vec();
-            self.get_moves_helper(move_bytes);
+            let move_bytes = &self.book
+                [current_pointer * ABK_ENTRY_LENGTH..(current_pointer + 1) * ABK_ENTRY_LENGTH]
+                .to_vec();
+            let book_move = self.get_moves_helper(move_bytes);
 
-            let sibling_pointer =
-                u32::from_le_bytes(move_bytes[24..28].try_into().unwrap()) as usize;
-            current_pointer = sibling_pointer;
+            self.moves.push(book_move);
+            inc_progress_bar_if_tty!();
+
+            current_pointer = book_move.next_sibling.try_into().unwrap_or(usize::MAX);
         }
 
-        self.adjust_book_moves();
+        //self.adjust_book_moves();
     }
 
-    fn get_moves_helper(&mut self, move_bytes: &[u8]) {
-        let ply_count = u32::from_le_bytes(move_bytes[16..20].try_into().unwrap());
-        let next_move_pointer = u32::from_le_bytes(move_bytes[20..24].try_into().unwrap());
-        let sibling_pointer = u32::from_le_bytes(move_bytes[24..28].try_into().unwrap());
-        let no_of_games = u32::from_le_bytes(move_bytes[4..8].try_into().unwrap());
-        let no_of_wins = u32::from_le_bytes(move_bytes[8..12].try_into().unwrap());
-        let no_of_loss = u32::from_le_bytes(move_bytes[12..16].try_into().unwrap());
+    fn get_moves_helper(&self, move_bytes: &[u8]) -> SBookMoveEntry {
         let priority = move_bytes[3];
-        let entry = SBookMoveEntry {
+        let ngames = u32::from_le_bytes(move_bytes[4..8].try_into().unwrap());
+        let nwon = u32::from_le_bytes(move_bytes[8..12].try_into().unwrap());
+        let nlost = u32::from_le_bytes(move_bytes[12..16].try_into().unwrap());
+        let flags = u32::from_le_bytes(move_bytes[16..20].try_into().unwrap());
+        let next_move = u32::from_le_bytes(move_bytes[20..24].try_into().unwrap());
+        let next_sibling = u32::from_le_bytes(move_bytes[24..28].try_into().unwrap());
+        SBookMoveEntry {
             from: move_bytes[0],
             to: move_bytes[1],
             promotion: move_bytes[2] as i8,
             priority,
-            ngames: no_of_games,
-            nwon: no_of_wins,
-            nlost: no_of_loss,
-            plycount: ply_count,
-            next_move: next_move_pointer,
-            next_sibling: sibling_pointer,
-        };
-        self.moves.push(entry);
-        inc_progress_bar_if_tty!();
+            ngames,
+            nwon,
+            nlost,
+            flags,
+            next_move,
+            next_sibling,
+        }
     }
 
+    /*
     fn adjust_book_moves(&mut self) {
         let max = self.moves.iter().map(|m| m.ngames).max().unwrap_or(0);
 
         for book_move in &mut self.moves {
-            if book_move.priority > 0 {
+            if book_move.priority > 0 && book_move.ngames > 0 {
                 let factor = (book_move.ngames as f64) / (max as f64);
                 let factor = if factor <= 0.01 && factor > 0.001 {
                     0.05
@@ -451,4 +565,85 @@ impl AbkBook {
             }
         }
     }
+    */
+
+    pub fn sort_entries(&self, entries: &mut [SBookMoveEntry]) {
+        entries.sort_unstable_by_key(|entry| {
+            (
+                std::cmp::Reverse(entry.priority),
+                std::cmp::Reverse(
+                    (entry.nwon as f64 + ((entry.ngames - entry.nwon - entry.nlost) as f64 * 0.5))
+                        .round() as u64,
+                ),
+            )
+        });
+    }
+    /*
+        let mut sum_priority = 0;
+        let mut sum_ngames = 0;
+        let mut sum_scores = 0.0;
+        let mut weight_scores = Vec::new();
+        let mut weights = Vec::new();
+
+        for m in moves.iter() {
+            sum_priority += m.priority;
+            sum_ngames += m.ngames;
+            let ndraw = m.ngames - m.nwon - m.nlost;
+            let score = if m.ngames == 0 {
+                0.0
+            } else {
+                (m.nwon as f64 + ndraw as f64 * 0.5) / m.ngames as f64
+            };
+            sum_scores += score;
+            weight_scores.push(score);
+        }
+
+        for (idx, m) in moves.iter().enumerate() {
+            let wp: f64 = if sum_priority > 0 {
+                m.priority as f64 / sum_priority as f64
+            } else {
+                0.0
+            };
+            let wn: f64 = if sum_ngames > 0 {
+                m.ngames as f64 / sum_ngames as f64
+            } else {
+                0.0
+            };
+            let ws: f64 = if sum_scores > 0.0 {
+                weight_scores[idx] / sum_scores
+            } else {
+                0.0
+            };
+            let a: f64 = 0.624;
+            let w: f64 = wp * (a * self.probability_priority as f64).exp()
+                + wn * (a * self.probability_games as f64).exp()
+                + ws * (a * self.probability_win_percent as f64) * 1.4;
+            weights.push(self.scale_weight(w));
+        }
+
+        let mut moves_with_indices: Vec<(usize, &SBookMoveEntry)> =
+            moves.iter().enumerate().collect();
+        moves_with_indices.sort_unstable_by(|(a_idx, _a), (b_idx, _b)| {
+            weights[*b_idx]
+                .partial_cmp(&weights[*a_idx])
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+
+        let sorted_moves: Vec<SBookMoveEntry> = moves_with_indices
+            .into_iter()
+            .map(|(_, move_)| *move_)
+            .collect();
+        *moves = sorted_moves;
+    }
+
+    fn scale_weight(&self, weight: f64) -> f64 {
+        let e = match self.probability_win_percent {
+            0 => return 0.0,
+            1 => 0.66,
+            2 => 0.86,
+            _ => 1.0 + (self.probability_win_percent as f64 - 3.0) / 6.0,
+        };
+        weight.powf(e)
+    }
+    */
 }

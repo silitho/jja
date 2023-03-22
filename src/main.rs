@@ -28,10 +28,7 @@ use humansize::{format_size, DECIMAL};
 
 use rand::prelude::SliceRandom;
 
-use jja::abk::{
-    format_abk_entries, traverse_book_and_merge, traverse_tree, NagPriority, SBookMoveEntry,
-    ABK_EDIT_COMMENT,
-};
+use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
@@ -258,7 +255,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .arg(
                     Arg::new("nag-priority-forced")
                         .long("nag-priority-forced")
-                        .default_value("10")
+                        .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help("Specify priority for forced moves (aka \"□\" or $7)"),
                 )
@@ -266,14 +263,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Arg::new("edit-author")
                         .long("author")
                         .num_args(1)
-                        .help("Speciy book author for ABK books"),
+                        .help("Specify book author for ABK books"),
                 )
                 .arg(
                     Arg::new("edit-comment")
                         .long("comment")
                         .num_args(1)
-                        .help("Speciy book comment for ABK books"),
-                ),
+                        .help("Specify book comment for ABK books"),
+                )
+                .arg(
+                    Arg::new("edit-probability-priority")
+                        .long("probability-priority")
+                        .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
+                        .help("Specify the priority probability used for move selection for ABK books")
+                )
+                .arg(
+                    Arg::new("edit-probability-games")
+                        .long("probability-games")
+                        .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
+                        .help("Specify the number of games probability used for move selection for ABK books")
+                )
+                .arg(
+                    Arg::new("edit-probability-win-percent")
+                        .long("probability-win-percent")
+                        .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
+                        .help("Specify the win percentage probability used for move selection for ABK books")
+                )
         )
         .subcommand(
             Command::new("find")
@@ -557,6 +572,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .contains_id("edit-comment")
                 .then(|| matches.get_one::<String>("edit-comment"))
                 .flatten();
+            let probability_priority = matches
+                .contains_id("edit-probability-priority")
+                .then(|| matches.get_one::<u32>("edit-probability-priority"))
+                .flatten();
+            let probability_games = matches
+                .contains_id("edit-probability-games")
+                .then(|| matches.get_one::<u32>("edit-probability-games"))
+                .flatten();
+            let probability_win_percent = matches
+                .contains_id("edit-probability-win-percent")
+                .then(|| matches.get_one::<u32>("edit-probability-win-percent"))
+                .flatten();
 
             let edit_learn = submatches.get_flag("edit-learn");
             let scale_weights = submatches.get_flag("edit-scale");
@@ -614,6 +641,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 scale_weights,
                 nag_priorities,
                 nag_weights,
+                (
+                    probability_priority,
+                    probability_games,
+                    probability_win_percent,
+                ),
                 book_author.cloned(),
                 book_comment.cloned(),
                 suffix,
@@ -965,6 +997,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
 /// * `nag_weights: NagWeight` - Convert CTG nags to PolyGlot weights
+/// * `probabilities: (Option<&u32>, Option<&u32>, Option<&u32>)`: Specify probabilities for ABK books
 /// * `author: Option<String> - Specify book author for ABK book.
 /// * `comment: Option<String> - Specify book comment for ABK book.
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
@@ -978,6 +1011,7 @@ fn command_edit(
     scale_weights: bool,
     nag_priorities: NagPriority,
     nag_weights: NagWeight,
+    probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
     author: Option<String>,
     comment: Option<String>,
     suffix: Option<String>,
@@ -1065,6 +1099,7 @@ fn command_edit(
             porcelain,
             author,
             comment,
+            probabilities,
             suffix,
             input_path,
             output_path,
@@ -1074,6 +1109,7 @@ fn command_edit(
             porcelain,
             author,
             comment,
+            probabilities,
             nag_priorities,
             input_path,
             output_path,
@@ -1712,6 +1748,7 @@ fn abk2abk(
     _porcelain: bool,
     author: Option<String>,
     comment: Option<String>,
+    probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
     suffix: Option<String>,
     input_filename: &str,
     output_filename: &str,
@@ -1725,6 +1762,9 @@ fn abk2abk(
             std::fs::copy(input_filename, backup.as_path())?;
         }
     }
+
+    let mut db: AbkBook = AbkBook::open(input_filename)?;
+    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
 
     print_progress_bar_info_if_tty!(
         "Creating",
@@ -1751,8 +1791,6 @@ fn abk2abk(
         progress_bar::Style::Bold
     );
 
-    let mut db: AbkBook = AbkBook::open(input_filename)?;
-
     /* Edit metadata as necessary */
     if let Some(author) = author {
         db.author = author;
@@ -1760,8 +1798,16 @@ fn abk2abk(
     if let Some(comment) = comment {
         db.comment = comment;
     };
+    if let Some(p) = probabilities.0 {
+        db.probability_priority = *p;
+    }
+    if let Some(p) = probabilities.1 {
+        db.probability_games = *p;
+    }
+    if let Some(p) = probabilities.2 {
+        db.probability_win_percent = *p;
+    }
 
-    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     print_progress_bar_info_if_tty!(
         "Searching",
         &format!("position `{}' in the opening book.", epd),
@@ -1806,7 +1852,7 @@ fn abk2abk(
 
     print_progress_bar_info_if_tty!(
         "Parsing",
-        "user submitted CSV file",
+        "user submitted CSV file.",
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -1853,7 +1899,7 @@ fn abk2abk(
             from,
             to,
             promotion,
-            plycount: 0,     // to be filled out later.
+            flags: 0,        // to be filled out later.
             next_move: 0,    // to be filled out later.
             next_sibling: 0, // to be filled out later.
             priority: str::parse::<u8>(
@@ -1904,26 +1950,24 @@ fn abk2abk(
     set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     let mut book = db.traverse_book();
 
-    print_progress_bar_info_if_tty!(
-        "Sorting",
-        &format!(
-            "and indexing {} moves in the memory.",
-            book.values().map(|vec| vec.len()).sum::<usize>()
-        ),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    let hash = zobrist_hash(&pos);
+    book.insert(hash, entries_edit);
 
+    let len = book.values().map(|vec| vec.len()).sum::<usize>();
+
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(len);
     set_progress_bar_action_if_tty!(
         "Sorting",
         progress_bar::Color::Blue,
         progress_bar::Style::Bold
     );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(book.len());
-
-    let hash = zobrist_hash(&pos);
-    book.insert(hash, entries_edit);
+    print_progress_bar_info_if_tty!(
+        "Sorting",
+        &format!("and indexing {} moves in the memory.", len,),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
 
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
@@ -1931,12 +1975,15 @@ fn abk2abk(
     let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
     let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
 
-    db.moves = Vec::new();
-    db.book_depth = traverse_book_and_merge(&pos, &mut book, &mut db.moves)?;
-    db.book_moves = db.moves.len().try_into().unwrap_or(u32::MAX);
-    //eprintln!("Moves: {}", db.moves.into_iter().map(|x| format!("{}->{:?}", Uci::from(x), x)).into_iter().collect::<Vec<_>>().join(", "));
-    //std::process::exit(1);
+    db.traverse_book_and_merge(&pos, &mut book)?;
 
+    set_progress_bar_progression_if_tty!(0);
+    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+    set_progress_bar_action_if_tty!(
+        "Copying",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
     print_progress_bar_info_if_tty!(
         "Copying",
         &format!(
@@ -1946,14 +1993,6 @@ fn abk2abk(
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
-
-    set_progress_bar_action_if_tty!(
-        "Copying",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
 
     db.write_file(&mut output_file)?;
 
@@ -1978,6 +2017,7 @@ fn ctg2abk(
     _porcelain: bool,
     author: Option<String>,
     comment: Option<String>,
+    probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
     nag_priorities: NagPriority,
     input_filename: &str,
     output_filename: &str,
@@ -2044,6 +2084,18 @@ fn ctg2abk(
     set_progress_bar_progression_if_tty!(0);
     set_progress_bar_max_if_tty!(tree.len());
 
+    let mut outbook: AbkBook = Default::default();
+    /* Edit metadata as necessary */
+    if let Some(author) = author {
+        outbook.author = author;
+    };
+    if let Some(comment) = comment {
+        outbook.comment = comment;
+    };
+    outbook.probability_priority = *probabilities.0.unwrap_or(&5);
+    outbook.probability_games = *probabilities.1.unwrap_or(&1);
+    outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
+
     let mut book: HashMap<u64, Vec<SBookMoveEntry>> = HashMap::new();
     for (hash, epd_str) in tree.clone() {
         if *IS_TTY {
@@ -2096,7 +2148,7 @@ fn ctg2abk(
                     ngames: entry.win + entry.draw + entry.loss,
                     nwon: entry.win,
                     nlost: entry.loss,
-                    plycount: 0,
+                    flags: 0,
                     next_move: 0,
                     next_sibling: 0,
                 });
@@ -2143,22 +2195,14 @@ fn ctg2abk(
     let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
     let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
 
-    let mut db: AbkBook = Default::default();
-    /* Edit metadata as necessary */
-    if let Some(author) = author {
-        db.author = author;
-    };
-    if let Some(comment) = comment {
-        db.comment = comment;
-    };
-
-    db.moves = Vec::new();
-    db.book_depth = traverse_book_and_merge(&pos, &mut book, &mut db.moves)?;
-    db.book_moves = db.moves.len().try_into().unwrap_or(u32::MAX);
+    outbook.traverse_book_and_merge(&pos, &mut book)?;
 
     print_progress_bar_info_if_tty!(
         "Writing",
-        &format!("{} ABK book entries to the output book.", db.book_moves),
+        &format!(
+            "{} ABK book entries to the output book.",
+            outbook.book_moves
+        ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -2169,9 +2213,9 @@ fn ctg2abk(
         progress_bar::Style::Bold
     );
     set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+    set_progress_bar_max_if_tty!(outbook.book_moves.try_into().unwrap_or(usize::MAX));
 
-    db.write_file(&mut output_file)?;
+    outbook.write_file(&mut output_file)?;
 
     print_progress_bar_info_if_tty!(
         "Success",
@@ -2590,7 +2634,7 @@ fn bin2bin(
 
     print_progress_bar_info_if_tty!(
         "Parsing",
-        "user submitted CSV file",
+        "user submitted CSV file.",
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );

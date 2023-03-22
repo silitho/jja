@@ -5,6 +5,8 @@
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 // Based in part upon ChessX's src/database/*.cpp which is:
 //     Copyright (C) 2015, 2017 by Jens Nissen jens-chessx@gmx.net
+// Based in part upon DroidFish's AbkBook.java which is
+//     Copyright (C) 2020  Peter Österlund, peterosterlund2@gmail.com
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -15,10 +17,9 @@ use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
 use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
-use crate::system::IS_TTY;
-use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 pub const ABK_INDEX_OFFSET: usize = 900;
+pub const ABK_ENTRY_LENGTH: usize = std::mem::size_of::<SBookMoveEntry>();
 
 pub const FIELDS: [&str; 64] = [
     "a1", "b1", "c1", "d1", "e1", "f1", "g1", "h1", "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2",
@@ -101,19 +102,19 @@ pub struct SBookMoveEntry {
     /// Values: 0 for none, ±1 for rook, ±2 for knight, ±3 for bishop, ±4 for queen.
     pub promotion: i8, // 0 none, +-1 rook, +-2 knight, +-3 bishop, +-4 queen
     /// The priority of the move.
-    pub priority: u8,
+    pub priority: u8, // 0 = bad, >0 better, 9 best
     /// The number of games in which the move was played.
-    pub ngames: u32,
+    pub ngames: u32, // Number of times games in which move was played
     /// The number of games in which the move led to a win.
-    pub nwon: u32,
+    pub nwon: u32, // Number of won games for white
     /// The number of games in which the move led to a loss.
-    pub nlost: u32,
-    /// The number of ply in the book for this move.
-    pub plycount: u32,
+    pub nlost: u32, // Number of lost games for white
+    /// Move flags, value is 0x01000000 if move has been deleted
+    pub flags: u32,
     /// The index of the next move in the book.
-    pub next_move: u32,
+    pub next_move: u32, // First following move (by opposite color)
     /// The index of the next sibling move in the book.
-    pub next_sibling: u32,
+    pub next_sibling: u32, // Next alternative move (by same color)
 }
 
 impl PartialEq for SBookMoveEntry {
@@ -130,7 +131,7 @@ impl From<SBookMoveEntry> for Uci {
         if entry.from >= 64 || entry.to >= 64 {
             // There're entries such as the one below in HS-Book.abk:
             // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,
-            // nlost: 0, plycount: 0, next_move: 4294967295, next_sibling: 4294967295 }
+            // nlost: 0, flags: 0, next_move: 4294967295, next_sibling: 4294967295 }
             // page end?
             return Uci::Null;
         }
@@ -151,7 +152,28 @@ impl From<SBookMoveEntry> for Uci {
     }
 }
 
+impl Default for SBookMoveEntry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SBookMoveEntry {
+    pub fn new() -> Self {
+        SBookMoveEntry {
+            from: 255,
+            to: 255,
+            promotion: 0,
+            priority: 0,
+            ngames: 0,
+            nwon: 0,
+            nlost: 0,
+            flags: 0,
+            next_move: u32::MAX,
+            next_sibling: u32::MAX,
+        }
+    }
+
     /// Calculates the weight of a SBookMoveEntry.
     ///
     /// The weight is computed as follows:
@@ -166,6 +188,25 @@ impl SBookMoveEntry {
             (self.nwon as u16).saturating_sub(self.nlost as u16)
         } else {
             self.ngames as u16
+        }
+    }
+
+    pub fn merge(&mut self, other: SBookMoveEntry) {
+        if self.flags == 0x01000000 && other.flags != 0x01000000 {
+            /* self is a deleted entry */
+            *self = other;
+            return;
+        } else if other.flags == 0x01000000 {
+            /* other is a deleted entry */
+            return;
+        }
+        if other.ngames > self.ngames {
+            self.ngames = other.ngames;
+            self.nwon = other.nwon;
+            self.nlost = other.nlost;
+        }
+        if other.priority > self.priority {
+            self.priority = other.priority;
         }
     }
 }
@@ -202,114 +243,6 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
     }
 
     ret
-}
-
-pub fn traverse_book_and_merge(
-    pos: &Chess,
-    moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
-    output_book: &mut Vec<SBookMoveEntry>,
-) -> Result<u32, Box<dyn std::error::Error>> {
-    let mut max_depth = 0;
-    let initial_zobrist = zobrist_hash(pos);
-    traverse_book_and_merge_helper(pos, 0, moves, output_book, &mut max_depth, initial_zobrist);
-    Ok(max_depth)
-}
-
-fn traverse_book_and_merge_helper(
-    pos: &Chess,
-    parent_idx: usize,
-    moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
-    output_book: &mut Vec<SBookMoveEntry>,
-    max_depth: &mut u32,
-    key: u64,
-) {
-    let mut queue = VecDeque::new();
-    queue.push_back((pos.clone(), parent_idx, key, 0));
-
-    while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
-        if let Some(mut entries) = moves.remove(&key) {
-            if entries.is_empty() {
-                continue;
-            }
-
-            // Sort moves by descending priority
-            entries.sort_unstable_by(|a, b| b.priority.cmp(&a.priority));
-
-            let first_index = output_book.len();
-            let last_index = first_index + entries.len() - 1;
-
-            for (idx, mut entry) in entries.into_iter().enumerate() {
-                let current_index = first_index + idx;
-                let uci = Uci::from(entry);
-                let chess_move = match uci.to_move(&pos) {
-                    Ok(mov) => mov,
-                    Err(err) => {
-                        let epd = format!(
-                            "{}",
-                            shakmaty::fen::Epd::from_position(
-                                pos.clone(),
-                                shakmaty::EnPassantMode::Legal
-                            )
-                        );
-                        eprintln!(
-                            "Skipping illegal move with fen:{} uci:{} ent:{:?} err:{:?}",
-                            epd, uci, entry, err
-                        );
-                        continue; // Illegal move. Skip it.
-                    }
-                };
-
-                // Set next_sibling
-                if idx < last_index - first_index {
-                    entry.next_sibling = (current_index + 1 + ABK_INDEX_OFFSET) as u32;
-                } else {
-                    entry.next_sibling = u32::MAX;
-                }
-
-                if parent_idx != 0 && parent_idx >= ABK_INDEX_OFFSET {
-                    output_book[parent_idx - ABK_INDEX_OFFSET].next_move =
-                        (first_index + ABK_INDEX_OFFSET) as u32;
-                }
-
-                // Update plycount based on the current depth
-                // FIXME: For some reason if we write the plycount here,
-                // the Arena GUI is unable to find moves beyond the root
-                // position in the book. We don't know the cause of this.
-                entry.plycount = 0/* depth */;
-
-                output_book.push(entry);
-                inc_progress_bar_if_tty!();
-
-                // Update max_depth based on the current depth
-                let current_depth = depth + 1;
-                if current_depth > *max_depth {
-                    *max_depth = current_depth;
-                }
-
-                let mut new_pos = pos.clone();
-                new_pos.play_unchecked(&chess_move);
-                let new_key = zobrist_hash(&new_pos);
-                queue.push_back((
-                    new_pos,
-                    current_index + ABK_INDEX_OFFSET,
-                    new_key,
-                    current_depth,
-                ));
-            }
-        }
-    }
-
-    if !moves.is_empty() {
-        print_progress_bar_info_if_tty!(
-            "Failed",
-            &format!(
-                "to traverse some positions, {} positions unreachable!",
-                moves.len()
-            ),
-            progress_bar::Color::Red,
-            progress_bar::Style::Bold
-        );
-    }
 }
 
 /// Traverses a tree of moves and builds a BTreeMap containing the Zobrist hash of the position as
