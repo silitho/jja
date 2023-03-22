@@ -9,7 +9,7 @@ pgn, si4, si5 and so on).
 
 # Formats
 
-As of version 0.3.0, `jja` supports reading/querying:
+As of version 0.3.1, `jja` supports reading/querying:
 
 - PolyGlot, aka `bin`
 - Arena, aka `abk`
@@ -19,6 +19,7 @@ As of version 0.3.0, `jja` supports reading/querying:
 opening book files, whereas it supports writing/converting to:
 
 - PolyGlot, aka `bin`
+- Arena, aka `abk`
 
 opening book files.
 
@@ -28,6 +29,17 @@ the PolyGlot opening file. `jja` also writes some custom numbers in the **learn*
 field, such as *NAGs* during `ctg` conversion or *priority* during `abk` conversion.
 You may disable this custom usage using `--no-learn` as it may confuse other
 software making use of this field.
+
+Note, Arena, aka `abk`, opening book file writing support is only supported from
+Chessbase, aka `ctg` books. Use the command line flags `--author`, `--comment`,
+`--probability-priority`, `--probability-games`, `--probability-win-percent` to
+configure ABK header metadata. Game statistics (minimum number of games/wins, win
+percentages for both sides) are managed automatically by `jja`.
+
+In-place editing for Arena opening books is also possible using `-i,
+--in-place=SUFFIX` command line option. Conversion from PolyGlot, aka `bin`, and
+ChessMaster, aka `obk` opening books to Arena, aka `abk` opening book files is
+planned for a future release.
 
 # Install
 
@@ -97,7 +109,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 # ChangeLog
 
-## ?
+## 0.3.1
 
 - edit learned to calculate & write ABK header game statistics fields
 - edit learned to convert CTG book files to ABK book files
