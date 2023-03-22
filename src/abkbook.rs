@@ -317,6 +317,13 @@ impl AbkBook {
         let mut queue = VecDeque::new();
         queue.push_back((pos.clone(), parent_idx, key, 0));
 
+        /* Calculate statistics for the ABK header */
+        self.min_games = u32::MAX;
+        self.min_wins = u32::MAX;
+        let mut total_white_wins = 0;
+        let mut total_black_wins = 0;
+        let mut total_games = 0;
+
         while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
             if let Some(mut entries) = moves.remove(&key) {
                 if entries.is_empty() {
@@ -369,6 +376,13 @@ impl AbkBook {
                     self.moves.push(entry);
                     inc_progress_bar_if_tty!();
 
+                    // Update move statistics.
+                    self.min_games = self.min_games.min(entry.ngames);
+                    self.min_wins = self.min_wins.min(entry.nwon);
+                    total_white_wins += entry.nwon;
+                    total_black_wins += entry.nlost;
+                    total_games += entry.ngames;
+
                     // Update max_depth based on the current depth
                     let current_depth = depth + 1;
                     if current_depth > self.book_depth {
@@ -387,6 +401,18 @@ impl AbkBook {
                 }
             }
         }
+
+        /* Calculate and update ABK header statistics */
+        self.win_percent_white = if total_games > 0 {
+            ((total_white_wins as f64 / total_games as f64) * 100.0).round() as u32
+        } else {
+            0
+        };
+        self.win_percent_black = if total_games > 0 {
+            ((total_black_wins as f64 / total_games as f64) * 100.0).round() as u32
+        } else {
+            0
+        };
 
         if !moves.is_empty() {
             print_progress_bar_info_if_tty!(

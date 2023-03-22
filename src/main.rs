@@ -2196,6 +2196,8 @@ fn ctg2abk(
     let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
 
     outbook.traverse_book_and_merge(&pos, &mut book)?;
+    // TODO: Do we want to make this customizable?
+    outbook.use_book_half_move = outbook.book_depth + 1;
 
     print_progress_bar_info_if_tty!(
         "Writing",
@@ -2226,7 +2228,8 @@ fn ctg2abk(
 
     finalize_progress_bar_if_tty!();
 
-    Ok(())
+    jja_exec(&["info", output_filename]);
+    Err(Box::new(io::Error::last_os_error()))
 }
 
 /// Edits an opening book of a chess game by applying various options.
