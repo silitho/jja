@@ -6,18 +6,41 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::borrow::Cow;
 use std::env::current_exe;
 use std::io::Error;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
+use shell_escape::escape;
 
+/// Creates a closure that returns a `Command` which re-executes the current
+/// executable with the provided arguments.
+///
+/// This function takes a slice of `&str` representing the command line
+/// arguments to pass to the re-executed program. The command with properly
+/// quoted and escaped arguments will be printed to stderr before the closure
+/// is returned.
+///
+/// # Arguments
+///
+/// * `args` - A slice of string references representing the command line
+///   arguments to pass to the re-executed program.
+///
+/// # Returns
+///
+/// A boxed closure that, when called, returns a `Command` configured to
+/// re-execute the current executable with the provided arguments.
 pub fn jja_call<'a>(args: &'a [&'a str]) -> Box<dyn Fn() -> Command + 'a> {
     let jja = current_exe().expect("jja");
-    let args = args.iter().map(|s| s.to_string()).collect::<Vec<String>>();
-    eprintln!("+ {} {}", jja.display(), args.join(" "));
+    let escaped_args = args
+        .iter()
+        .map(|s| escape(Cow::Borrowed(s)))
+        .map(|cow| cow.into_owned())
+        .collect::<Vec<String>>();
+    eprintln!("+ {} {}", jja.display(), escaped_args.join(" "));
     Box::new(move || {
         let mut cmd = Command::new(jja.as_path());
-        cmd.args(&args);
+        cmd.args(args);
         cmd
     })
 }
