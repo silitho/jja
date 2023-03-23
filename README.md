@@ -111,6 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- new hash command to calculate the Zobrist hash of the given position
 - fix infinite loop while converting some big Arena opening book files
 - improve hashing performance by avoiding double hashing using a hasher builder for
   Zobrist hashes
