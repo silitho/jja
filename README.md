@@ -111,6 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- edit no longer tries to spawn the default editor if standard output is not a TTY
 - Arena opening book search and traverse book are now multithreaded
 - add new global flag `-T <threads>`, `--threads=<threads>` to specify number of threads
 - fix find and edit for Arena opening book reading, move selection is on par with

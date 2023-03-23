@@ -174,7 +174,9 @@ pub fn edit_tempfile(contents: Option<String>) -> Result<String, Box<dyn std::er
     hasher.update(contents.as_bytes());
     let hash_orig = hasher.finalize();
 
-    Command::new(editor).arg(tmpfile.path()).status()?;
+    if *IS_TTY {
+        Command::new(editor).arg(tmpfile.path()).status()?;
+    }
 
     // Seek to start
     tmpfile.rewind()?;
@@ -187,7 +189,7 @@ pub fn edit_tempfile(contents: Option<String>) -> Result<String, Box<dyn std::er
     hasher.update(buf.as_bytes());
     let hash_data = hasher.finalize();
 
-    if hash_orig == hash_data {
+    if !*IS_TTY && hash_orig == hash_data {
         print_quote();
         std::process::exit(1);
     }
