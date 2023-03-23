@@ -245,8 +245,7 @@ impl AbkBook {
             self.get_moves(Some(current_index));
 
             // Iterate through each move and traverse its next moves
-            let moves = self.moves.clone();
-            let new_moves_and_boards: Vec<(SBookMoveEntry, Chess)> = moves
+            let new_moves_and_boards: Vec<(SBookMoveEntry, Chess)> = self.moves
                 .par_iter()
                 .filter_map(|book_move| {
                     let mut new_board = board.clone();
