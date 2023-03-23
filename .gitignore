@@ -52,6 +52,9 @@ GTAGS
 *~
 \#*#
 
+# perf files
+perf.data*
+
 # Specific ignores
 /oprofile_data
 /target
