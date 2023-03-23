@@ -11,7 +11,7 @@
 
 use std::io::{Error, ErrorKind};
 
-use colorism::{foreground::Fore, util::RESET};
+use colored::*;
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -50,19 +50,18 @@ const TBL2: [u32; 64] = [
 pub fn colored_uci(recommendation: u8, nags: &Option<String>, uci: &str) -> String {
     let is_question_mark = nags.as_ref().map_or(false, |s| s.contains('?'));
 
-    let color = match recommendation {
-        0xa4 => Fore::color(Fore::Green),
+    match recommendation {
+        0xa4 => uci.green().to_string(),
         0x80 => {
             if is_question_mark {
-                Fore::color(Fore::Blue)
+                uci.blue().to_string()
             } else {
-                Fore::color(Fore::Green)
+                uci.green().to_string()
             }
         }
-        0x40 => Fore::color(Fore::Red),
-        _ => return uci.to_string(),
-    };
-    format!("{}{}{}", color, uci, RESET)
+        0x40 => uci.red().to_string(),
+        _ => uci.to_string(),
+    }
 }
 
 /// Searches for a specific chess piece on the board and returns its position.

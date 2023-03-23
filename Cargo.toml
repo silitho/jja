@@ -14,9 +14,9 @@ repository = "https://git.sr.ht/~alip/jja"
 [dependencies]
 atty = "0.2.14"
 byteorder = "1.4.3"
-clap = { version = "4.1.8", features = ["env", "unicode"] }
+clap = { version = "4.1.8", features = ["env", "unicode", "color"] }
 cli-table = "0.4.7"
-colorism = "0.1.0"
+colored = "2.0.0"
 csv = "1.2.1"
 ctrlc = { version = "3.2.5", features = ["termination"] }
 default-editor = "0.1.0"
