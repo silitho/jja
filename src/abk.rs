@@ -298,8 +298,8 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
                 let new_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
-                if !visited.contains_key(&new_zobrist) {
-                    visited.insert(new_zobrist, ());
+                if let std::collections::hash_map::Entry::Vacant(e) = visited.entry(new_zobrist) {
+                    e.insert(());
                     if !book.contains_key(&new_zobrist) {
                         queue.push_back((pos, new_zobrist));
                     }
