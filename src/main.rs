@@ -36,6 +36,7 @@ use jja::chess::{edit_comment, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
+use jja::hash::{SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::polyglot::{
@@ -1687,8 +1688,17 @@ fn abk2bin(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    /* This returns a binary tree sorted by Zobrist Hash. */
-    let book = traverse_tree(&tree, pos);
+    /* This returns a BookEntryHashMap, the keys are unsorted.
+     * Unfortunately we have to deal with this because we cannot
+     * use a custom hasher with a BTreeMap.
+     */
+    let mut book = traverse_tree(&tree, pos);
+    let mut keys: Vec<u64> = book.keys().cloned().collect();
+    keys.sort();
+    let mut book: Vec<(u64, Vec<BookEntry>)> = keys
+        .into_iter()
+        .filter_map(|key| book.remove(&key).map(|value| (key, value)))
+        .collect();
 
     progress_bar::set_progress_bar_progression(0);
     progress_bar::set_progress_bar_max(book.len());
@@ -1712,7 +1722,7 @@ fn abk2bin(
         progress_bar::Style::Bold
     );
 
-    for (_, mut moves) in book {
+    for (_, moves) in book.iter_mut() {
         if moves.is_empty() {
             continue;
         }
@@ -2097,7 +2107,7 @@ fn ctg2abk(
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
 
-    let mut book: HashMap<u64, Vec<SBookMoveEntry>> = HashMap::new();
+    let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
     for (hash, epd_str) in tree.clone() {
         if *IS_TTY {
             progress_bar::inc_progress_bar();
@@ -2318,7 +2328,17 @@ fn obk2bin(
     );
     set_progress_bar_progression_if_tty!(0);
     set_progress_bar_max_if_tty!(db.moves.len());
-    let book = db.traverse_tree(pos);
+    /* This returns a BookEntryHashMap, the keys are unsorted.
+     * Unfortunately we have to deal with this because we cannot
+     * use a custom hasher with a BTreeMap.
+     */
+    let mut book = db.traverse_tree(pos);
+    let mut keys: Vec<u64> = book.keys().cloned().collect();
+    keys.sort();
+    let mut book: Vec<(u64, Vec<BookEntry>)> = keys
+        .into_iter()
+        .filter_map(|key| book.remove(&key).map(|value| (key, value)))
+        .collect();
 
     set_progress_bar_progression_if_tty!(0);
     set_progress_bar_max_if_tty!(book.len());
@@ -2342,7 +2362,7 @@ fn obk2bin(
         progress_bar::Style::Bold
     );
 
-    for (_, mut moves) in book {
+    for (_, moves) in book.iter_mut() {
         if moves.is_empty() {
             continue;
         }
@@ -2531,8 +2551,7 @@ fn ctg2bin(
             }
 
             // rescaling
-            moves.sort_unstable_by_key(|mov| mov.weight);
-            moves.reverse();
+            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
             let max_weight = moves[0].weight;
             // theoretically we prefer 0xffff but we stay on the safe side
             let scale: f64 = 0xfff0 as f64 / max_weight as f64;

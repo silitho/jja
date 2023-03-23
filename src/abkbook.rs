@@ -19,6 +19,7 @@ use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{Chess, EnPassantMode, Position};
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
+use crate::hash::{SBookMoveEntryHashMap, ZobristHasherBuilder};
 use crate::system::IS_TTY;
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
@@ -297,7 +298,7 @@ impl AbkBook {
     pub fn traverse_book_and_merge(
         &mut self,
         pos: &Chess,
-        moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
+        moves: &mut SBookMoveEntryHashMap,
     ) -> Result<(), Box<dyn std::error::Error>> {
         self.book_depth = 0;
         self.moves = Vec::new();
@@ -311,7 +312,7 @@ impl AbkBook {
         &mut self,
         pos: &Chess,
         parent_idx: usize,
-        moves: &mut HashMap<u64, Vec<SBookMoveEntry>>,
+        moves: &mut SBookMoveEntryHashMap,
         key: u64,
     ) {
         let mut queue = VecDeque::new();
@@ -433,8 +434,9 @@ impl AbkBook {
     /// # Returns
     ///
     /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
-    pub fn traverse_book(&mut self) -> HashMap<u64, Vec<SBookMoveEntry>> {
-        let mut opening_book: HashMap<u64, Vec<SBookMoveEntry>> = HashMap::new();
+    pub fn traverse_book(&mut self) -> SBookMoveEntryHashMap {
+        let mut opening_book: SBookMoveEntryHashMap =
+            HashMap::with_hasher(ZobristHasherBuilder::default());
 
         let initial_position = Chess::default();
         let initial_next_move_pointer = Some(ABK_INDEX_OFFSET); // Start from the first move

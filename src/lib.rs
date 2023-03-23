@@ -31,6 +31,7 @@ pub mod chess;
 pub mod ctg;
 pub mod ctgbook;
 pub mod eco;
+pub mod hash;
 pub mod obk;
 pub mod obkbook;
 pub mod polyglot;

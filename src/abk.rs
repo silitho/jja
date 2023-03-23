@@ -11,12 +11,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::PartialEq;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque};
 
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{Chess, EnPassantMode, Position, Role, Square};
 
+use crate::hash::{BookEntryHashMap, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use crate::polyglot::{from_uci, BookEntry};
 
 pub const ABK_INDEX_OFFSET: usize = 900;
@@ -258,11 +259,8 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 /// # Returns
 ///
 /// Returns a BTreeMap containing the Zobrist hash of positions and their corresponding moves.
-pub fn traverse_tree(
-    tree: &HashMap<u64, Vec<SBookMoveEntry>>,
-    pos: Chess,
-) -> BTreeMap<u64, Vec<BookEntry>> {
-    let mut book = BTreeMap::new();
+pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashMap {
+    let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
     let mut queue = VecDeque::new();
     let initial_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
 

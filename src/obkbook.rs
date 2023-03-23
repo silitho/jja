@@ -6,7 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io::{Error, ErrorKind, Read};
 use std::path::Path;
@@ -16,6 +16,7 @@ use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{Chess, EnPassantMode, Position, Square};
 
+use crate::hash::{BookEntryHashMap, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
 use crate::polyglot::{from_uci, BookEntry};
 
@@ -203,8 +204,8 @@ impl ObkBook {
         Ok(())
     }
 
-    pub fn traverse_tree(&mut self, pos: Chess) -> BTreeMap<u64, Vec<BookEntry>> {
-        let mut book = BTreeMap::new();
+    pub fn traverse_tree(&mut self, pos: Chess) -> BookEntryHashMap {
+        let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
         let mut queue = VecDeque::new();
         let mut visited = HashSet::new();
         let initial_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
