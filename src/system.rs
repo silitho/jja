@@ -28,6 +28,11 @@ lazy_static! {
     pub static ref IS_TTY: bool = atty::is(Stream::Stdout);
 }
 
+/* Multithreading */
+lazy_static! {
+    pub static ref NPROC: String = num_cpus::get().to_string();
+}
+
 /// The `inc_progress_bar_if_tty` macro increments the progress bar if the `IS_TTY` value is true,
 /// meaning the program is running in a TTY (interactive terminal) environment.
 ///

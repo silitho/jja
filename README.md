@@ -111,6 +111,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- Arena opening book search and traverse book are now multithreaded
+- add new global flag `-T <threads>`, `--threads=<threads>` to specify number of threads
 - fix find and edit for Arena opening book reading, move selection is on par with
   the Arena GUI
 - new hash command to calculate the Zobrist hash of the given position

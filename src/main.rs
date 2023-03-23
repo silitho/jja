@@ -47,7 +47,7 @@ use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text};
 use jja::random::play_random_game;
 use jja::reexec::{jja_call, jja_exec};
-use jja::system::{edit_tempfile, IS_TTY};
+use jja::system::{edit_tempfile, NPROC, IS_TTY};
 use jja::{
     finalize_progress_bar_if_tty, inc_progress_bar_if_tty, init_progress_bar_if_tty,
     print_progress_bar_info_if_tty, set_progress_bar_action_if_tty, set_progress_bar_max_if_tty,
@@ -87,6 +87,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .value_parser(["auto", "csv"])
                 .default_value("auto")
                 .default_missing_value("csv"),
+        )
+        .arg(
+            Arg::new("threads")
+                .short('T')
+                .long("threads")
+                .env("JJA_NPROC")
+                .help("Specify maximum number of threads")
+                .global(true)
+                .default_value(NPROC.as_str())
+                .value_parser(clap::value_parser!(u64).range(0..=512))
         )
         .subcommand(
             Command::new("info")
@@ -511,6 +521,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .subcommand(Command::new("quote").about("Print a chess quote"))
         .get_matches();
+
+    /* Threads */
+    let nthreads = matches.get_one::<u64>("threads").expect("threads");
+    rayon::ThreadPoolBuilder::new().num_threads(*nthreads as usize).build_global().unwrap();
 
     /* Porcelain */
     let porcelain = matches.get_one::<String>("porcelain").expect("porcelain");
