@@ -53,4 +53,5 @@ GTAGS
 \#*#
 
 # Specific ignores
+/oprofile_data
 /target
