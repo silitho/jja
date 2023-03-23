@@ -36,12 +36,12 @@ use jja::chess::{edit_comment, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
-use jja::hash::{SBookMoveEntryHashMap, ZobristHasherBuilder};
+use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::polyglot::{
-    entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, zobrist_hash, BookEntry,
-    NagWeight, POLYGLOT_EDIT_COMMENT,
+    entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
+    POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text};
@@ -1478,7 +1478,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let key = zobrist_hash(pos.clone());
+    let key = zobrist_hash(&pos);
 
     let mut entries: Vec<&ObkMoveEntry> =
         db.moves.iter().filter(|entry| entry.key == key).collect();
@@ -2076,7 +2076,7 @@ fn abk2abk(
     set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     let mut book = db.traverse_book();
 
-    let hash = zobrist_hash(pos);
+    let hash = zobrist_hash(&pos);
     book.insert(hash, entries_edit);
 
     let len = book.values().map(|vec| vec.len()).sum::<usize>();
@@ -2736,7 +2736,7 @@ fn bin2bin(
     let mut db = PolyGlotBook::open(input_filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let key = zobrist_hash(pos.clone());
+    let key = zobrist_hash(&pos);
     let new: bool;
     let entries = match db.lookup_moves(&pos)? {
         None => {

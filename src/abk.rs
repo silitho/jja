@@ -17,8 +17,10 @@ use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
 use crate::abkbook::AbkBook;
-use crate::hash::{BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
-use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
+use crate::hash::{
+    zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashMap, ZobristHasherBuilder,
+};
+use crate::polyglot::{from_uci, BookEntry};
 
 pub const ABK_INDEX_OFFSET: usize = 900;
 pub const ABK_ENTRY_LENGTH: usize = std::mem::size_of::<SBookMoveEntry>();
@@ -286,7 +288,7 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
     let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
     let mut queue = VecDeque::new();
     let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
-    let initial_zobrist = zobrist_hash(pos.clone());
+    let initial_zobrist = zobrist_hash(&pos);
 
     queue.push_back((pos, initial_zobrist));
     visited.insert(initial_zobrist, ());
@@ -320,7 +322,7 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
 
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
-                let new_zobrist = zobrist_hash(pos.clone());
+                let new_zobrist = zobrist_hash(&pos);
                 if let std::collections::hash_map::Entry::Vacant(e) = visited.entry(new_zobrist) {
                     e.insert(());
                     if !book.contains_key(&new_zobrist) {

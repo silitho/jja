@@ -19,9 +19,8 @@ use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::ctg::*;
-use crate::hash::{EpdHashMap, ZobristHashMap, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, EpdHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::inc_progress_bar_if_tty;
-use crate::polyglot::zobrist_hash;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
@@ -290,7 +289,7 @@ impl CtgBook {
 
         stack.push(root.clone());
 
-        let hash = zobrist_hash(root);
+        let hash = zobrist_hash(&root);
         visited.insert(hash, ());
 
         while !stack.is_empty() {
@@ -302,7 +301,7 @@ impl CtgBook {
                 Err(e) => return Err(Box::new(e)),
                 Ok(None) => {}
                 Ok(Some(moves)) => {
-                    let hash = zobrist_hash(pos.clone());
+                    let hash = zobrist_hash(&pos);
                     tree.insert(hash, epd.clone());
                     inc_progress_bar_if_tty!();
 
@@ -354,7 +353,7 @@ impl CtgBook {
                         };
                         child_pos.play_unchecked(&mov);
 
-                        let hash = zobrist_hash(child_pos.clone());
+                        let hash = zobrist_hash(&child_pos);
                         visited.entry(hash).or_insert_with(|| {
                             stack.push(child_pos.clone());
                             /*()*/

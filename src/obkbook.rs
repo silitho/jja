@@ -15,9 +15,9 @@ use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, EnPassantMode, Position, Square};
 
-use crate::hash::{BookEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
-use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
+use crate::polyglot::{from_uci, BookEntry};
 
 use crate::inc_progress_bar_if_tty;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
@@ -119,7 +119,7 @@ impl ObkBook {
             8 /* no notes, -4 bytes */
         };
         for _ in 0..self.move_count {
-            let key = zobrist_hash(pos.clone());
+            let key = zobrist_hash(&pos);
             let move_bytes = [self.book[book_index], self.book[book_index + 1]];
             let obk_move = ObkMoveEntry::from_bytes(move_bytes, key);
 
@@ -207,7 +207,7 @@ impl ObkBook {
         let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
         let mut queue = VecDeque::new();
         let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
-        let initial_zobrist = zobrist_hash(pos.clone());
+        let initial_zobrist = zobrist_hash(&pos);
 
         queue.push_back((pos, initial_zobrist));
 
@@ -247,7 +247,7 @@ impl ObkBook {
 
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
-                let new_zobrist = zobrist_hash(pos.clone());
+                let new_zobrist = zobrist_hash(&pos);
                 if !book.contains_key(&new_zobrist) {
                     queue.push_back((pos, new_zobrist));
                 }

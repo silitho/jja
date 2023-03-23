@@ -15,8 +15,7 @@
 use std::io::{self, Read, Write};
 
 use shakmaty::uci::Uci;
-use shakmaty::zobrist::{Zobrist64, ZobristHash};
-use shakmaty::{Chess, Color, EnPassantMode, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 /// Size of a Polyglot book entry in bytes.
 pub const BOOK_ENTRY_SIZE: usize = 16;
@@ -98,10 +97,6 @@ pub struct NagWeight {
     pub interesting: u16,
     pub dubious: u16,
     pub forced: u16,
-}
-
-pub fn zobrist_hash(position: Chess) -> u64 {
-    position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0
 }
 
 /// Formats a list of opening book entries as a CSV-like string.

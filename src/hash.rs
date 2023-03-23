@@ -9,8 +9,15 @@
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher};
 
+use shakmaty::zobrist::{Zobrist64, ZobristHash};
+use shakmaty::{Chess, EnPassantMode};
+
 use crate::abk::SBookMoveEntry;
 use crate::polyglot::BookEntry;
+
+pub fn zobrist_hash(position: &Chess) -> u64 {
+    position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0
+}
 
 // Avoid duplicate hashing while using HashMap with Zobrist hashes.
 pub struct ZobristHasher {

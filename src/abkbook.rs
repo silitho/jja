@@ -18,8 +18,7 @@ use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position};
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
-use crate::hash::{SBookMoveEntryHashMap, ZobristHasherBuilder};
-use crate::polyglot::zobrist_hash;
+use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
@@ -235,7 +234,7 @@ impl AbkBook {
     /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
     /// `None` if no moves are found.
     pub fn lookup_moves(&self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
-        let key = zobrist_hash(position.clone());
+        let key = zobrist_hash(position);
         let blen = self.book.len();
         let mut stack = vec![(Chess::default(), ABK_INDEX_OFFSET)];
         let mut ret: Vec<SBookMoveEntry> = Vec::new();
@@ -282,7 +281,7 @@ impl AbkBook {
                 }
             }
 
-            if key == zobrist_hash(board) {
+            if key == zobrist_hash(&board) {
                 for move_ in new_moves {
                     if move_.is_deleted() {
                         continue;
@@ -311,7 +310,7 @@ impl AbkBook {
     ) -> Result<(), Box<dyn std::error::Error>> {
         self.book_depth = 0;
         self.moves = Vec::new();
-        let initial_zobrist = zobrist_hash(pos.clone());
+        let initial_zobrist = zobrist_hash(pos);
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
         Ok(())
@@ -401,7 +400,7 @@ impl AbkBook {
 
                     let mut new_pos = pos.clone();
                     new_pos.play_unchecked(&chess_move);
-                    let new_key = zobrist_hash(new_pos.clone());
+                    let new_key = zobrist_hash(&new_pos);
                     queue.push_back((
                         new_pos,
                         current_index + ABK_INDEX_OFFSET,
@@ -460,7 +459,7 @@ impl AbkBook {
                 continue;
             };
 
-            let key = zobrist_hash(position.clone());
+            let key = zobrist_hash(&position);
 
             let new_stack_elements: Vec<_> = moves
                 .iter()

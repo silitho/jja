@@ -15,6 +15,7 @@ use std::path::Path;
 
 use shakmaty::Chess;
 
+use crate::hash::zobrist_hash;
 use crate::polyglot::*;
 
 /// `PolyGlotBook` is a struct that represents a PolyGlot opening book.
@@ -66,7 +67,7 @@ impl PolyGlotBook {
     /// a vector of `BookEntry` instances representing the possible moves if found, or `None` if no
     /// moves are found, or an error if there was an issue reading the book.
     pub fn lookup_moves(&mut self, position: &Chess) -> Result<Option<Vec<BookEntry>>, Error> {
-        let key = zobrist_hash(position.clone());
+        let key = zobrist_hash(position);
         let offset = match self.find_book_key(key) {
             Ok(offset) => offset,
             Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
