@@ -11,25 +11,23 @@ use std::collections::{HashMap, VecDeque};
 use std::fs::File;
 use std::io::{self, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
 
 use byteorder::{LittleEndian, WriteBytesExt};
 
-use rayon::prelude::*;
-
 use shakmaty::uci::Uci;
-use shakmaty::zobrist::{Zobrist64, ZobristHash};
-use shakmaty::{Chess, EnPassantMode, Position};
+use shakmaty::{Chess, Position};
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{SBookMoveEntryHashMap, ZobristHasherBuilder};
-use crate::system::IS_TTY;
+use crate::polyglot::zobrist_hash;
+use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
 ///
 /// The struct contains the author, a comment, the depth of the book, the number of moves in the
 /// book, the raw book data, and a list of move entries.
+#[derive(Clone, Debug)]
 pub struct AbkBook {
     /// The author of the opening book.
     pub author: String,
@@ -236,59 +234,56 @@ impl AbkBook {
     ///
     /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
     /// `None` if no moves are found.
-    pub fn lookup_moves(&mut self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
-        let key = position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+    pub fn lookup_moves(&self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
+        let key = zobrist_hash(position.clone());
+        let blen = self.book.len();
         let mut stack = vec![(Chess::default(), ABK_INDEX_OFFSET)];
-
         let mut ret: Vec<SBookMoveEntry> = Vec::new();
+
         while let Some((board, current_index)) = stack.pop() {
-            self.get_moves(Some(current_index));
-
             // Iterate through each move and traverse its next moves
-            let new_moves_and_boards: Vec<(SBookMoveEntry, Chess)> = self.moves
-                .par_iter()
-                .filter_map(|book_move| {
-                    let mut new_board = board.clone();
-                    let uci = Uci::from(*book_move);
-                    match uci.to_move(&new_board) {
-                        Ok(move_) => {
-                            new_board.play_unchecked(&move_);
-                            Some((*book_move, new_board))
-                        }
-                        Err(_ /*err*/) => {
-                            /*
-                            let epd = format!(
-                                "{}",
-                                shakmaty::fen::Epd::from_position(
-                                    new_board,
-                                    shakmaty::EnPassantMode::Legal
-                                )
-                            );
-                            eprintln!(
-                                "Error making move key:{:#x} uci:{} in epd:`{}', ent:{:?}, moves:{:?}: {}",
-                                key, uci, epd, book_move, self.moves, err
-                            );
-                            */
-                            None
-                        }
-                    }
-                })
-                .collect();
+            let moves = self.get_moves(Some(current_index));
+            let mut new_moves = Vec::new();
 
-            for (book_move, new_board) in &new_moves_and_boards {
+            for book_move in &moves {
+                let mut new_board = board.clone();
+                let uci = Uci::from(*book_move);
+                match uci.to_move(&new_board) {
+                    Ok(move_) => {
+                        new_board.play_unchecked(&move_);
+                        new_moves.push(*book_move);
+                    }
+                    Err(_ /*err*/) => {
+                        /*
+                        let epd = format!(
+                            "{}",
+                            shakmaty::fen::Epd::from_position(
+                                new_board,
+                                shakmaty::EnPassantMode::Legal
+                            )
+                        );
+                        eprintln!(
+                            "Error making move key:{:#x} uci:{} in epd:`{}', ent:{:?}, moves:{:?}: {}",
+                            key, uci, epd, book_move, self.moves, err
+                        );
+                        */
+                        continue;
+                    }
+                };
+
                 if book_move.next_move != 0
                     && (book_move.next_move as usize)
                         .saturating_mul(ABK_ENTRY_LENGTH)
                         .saturating_add(ABK_ENTRY_LENGTH)
-                        <= self.book.len()
+                        <= blen
                 {
                     let next_move_pointer = book_move.next_move as usize;
-                    stack.push((new_board.clone(), next_move_pointer));
+                    stack.push((new_board, next_move_pointer));
                 }
             }
 
-            if key == board.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0 {
-                for (move_, _) in new_moves_and_boards {
+            if key == zobrist_hash(board) {
+                for move_ in new_moves {
                     if move_.is_deleted() {
                         continue;
                     }
@@ -316,7 +311,7 @@ impl AbkBook {
     ) -> Result<(), Box<dyn std::error::Error>> {
         self.book_depth = 0;
         self.moves = Vec::new();
-        let initial_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+        let initial_zobrist = zobrist_hash(pos.clone());
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
         Ok(())
@@ -406,7 +401,7 @@ impl AbkBook {
 
                     let mut new_pos = pos.clone();
                     new_pos.play_unchecked(&chess_move);
-                    let new_key = new_pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+                    let new_key = zobrist_hash(new_pos.clone());
                     queue.push_back((
                         new_pos,
                         current_index + ABK_INDEX_OFFSET,
@@ -449,9 +444,8 @@ impl AbkBook {
     ///
     /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
     pub fn traverse_book(&mut self) -> SBookMoveEntryHashMap {
-        let opening_book: SBookMoveEntryHashMap =
+        let mut opening_book: SBookMoveEntryHashMap =
             HashMap::with_hasher(ZobristHasherBuilder::default());
-        let opening_book = Arc::new(Mutex::new(opening_book));
 
         let initial_position = Chess::default();
         let initial_next_move_pointer = Some(ABK_INDEX_OFFSET);
@@ -460,22 +454,16 @@ impl AbkBook {
 
         while let Some((position, next_move_pointer)) = stack.pop() {
             // Get the moves for the current position
-            if let Some(ptr) = next_move_pointer {
-                self.get_moves(Some(ptr));
-                if self.moves.is_empty() {
-                    continue;
-                }
+            let moves = if let Some(ptr) = next_move_pointer {
+                self.get_moves(Some(ptr))
             } else {
                 continue;
-            }
+            };
 
-            let key = position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
-            let moves = &self.moves;
-
-            let opening_book_clone = Arc::clone(&opening_book);
+            let key = zobrist_hash(position.clone());
 
             let new_stack_elements: Vec<_> = moves
-                .par_iter()
+                .iter()
                 .filter_map(|book_move| {
                     let mut new_position = position.clone();
                     let uci = Uci::from(*book_move);
@@ -510,8 +498,7 @@ impl AbkBook {
                         None
                     };
 
-                    let mut opening_book_lock = opening_book_clone.lock().unwrap();
-                    opening_book_lock.entry(key).and_modify(|book_moves| {
+                    opening_book.entry(key).and_modify(|book_moves| {
                         if !book_move.is_deleted() {
                             match book_moves
                                 .iter_mut()
@@ -534,17 +521,12 @@ impl AbkBook {
             stack.extend(new_stack_elements);
         }
 
-        Arc::try_unwrap(opening_book).unwrap().into_inner().unwrap()
+        opening_book
     }
 
-    fn get_moves(&mut self, next_move_pointer: Option<usize>) {
+    fn get_moves(&self, next_move_pointer: Option<usize>) -> Vec<SBookMoveEntry> {
         let pointer = next_move_pointer.unwrap_or(ABK_INDEX_OFFSET);
-
-        if self.book.is_empty() {
-            return;
-        }
-
-        self.moves.clear(); // Clear previous moves
+        let mut moves = Vec::new();
 
         let mut current_pointer = pointer;
         while current_pointer != 0
@@ -556,23 +538,18 @@ impl AbkBook {
             let move_bytes = &self.book
                 [current_pointer * ABK_ENTRY_LENGTH..(current_pointer + 1) * ABK_ENTRY_LENGTH]
                 .to_vec();
+
             let book_move = self.get_moves_helper(move_bytes);
 
-            /*
-            eprintln!(
-                "current ptr: {} uci: {} move: {:?}",
-                current_pointer,
-                Uci::from(book_move),
-                book_move
-            );
-            */
-            self.moves.push(book_move);
-            inc_progress_bar_if_tty!();
-
             current_pointer = book_move.next_sibling.try_into().unwrap_or(usize::MAX);
+
+            moves.push(book_move);
+            inc_progress_bar_if_tty!();
         }
 
         //self.adjust_book_moves();
+
+        moves
     }
 
     fn get_moves_helper(&self, move_bytes: &[u8]) -> SBookMoveEntry {

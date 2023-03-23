@@ -10,9 +10,12 @@ extern crate atty;
 extern crate default_editor;
 
 use std::io::{Seek, Write};
+use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::{io::Read, process::Command};
 
 use atty::Stream;
+
+use once_cell::sync::Lazy;
 
 use tempfile::NamedTempFile;
 
@@ -28,9 +31,14 @@ lazy_static! {
     pub static ref IS_TTY: bool = atty::is(Stream::Stdout);
 }
 
+/* Progress bar handling */
+pub static DISPLAY_PROGRESS: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(true));
+
 /* Multithreading */
+pub static NPROC: Lazy<AtomicUsize> = Lazy::new(|| AtomicUsize::new(num_cpus::get()));
+
 lazy_static! {
-    pub static ref NPROC: String = num_cpus::get().to_string();
+    pub static ref NPROC_STR: String = NPROC.load(std::sync::atomic::Ordering::SeqCst).to_string();
 }
 
 /// The `inc_progress_bar_if_tty` macro increments the progress bar if the `IS_TTY` value is true,
@@ -41,7 +49,7 @@ lazy_static! {
 #[macro_export]
 macro_rules! inc_progress_bar_if_tty {
     () => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::inc_progress_bar();
         }
     };
@@ -55,7 +63,7 @@ macro_rules! inc_progress_bar_if_tty {
 #[macro_export]
 macro_rules! finalize_progress_bar_if_tty {
     () => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::finalize_progress_bar();
         }
     };
@@ -71,7 +79,7 @@ macro_rules! finalize_progress_bar_if_tty {
 #[macro_export]
 macro_rules! init_progress_bar_if_tty {
     ($arg:expr) => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::init_progress_bar($arg);
         }
     };
@@ -88,7 +96,7 @@ macro_rules! init_progress_bar_if_tty {
 #[macro_export]
 macro_rules! print_progress_bar_info_if_tty {
     ($arg1:expr, $arg2:expr, $arg3:expr, $arg4:expr) => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::print_progress_bar_info($arg1, $arg2, $arg3, $arg4);
         }
     };
@@ -105,7 +113,7 @@ macro_rules! print_progress_bar_info_if_tty {
 #[macro_export]
 macro_rules! set_progress_bar_action_if_tty {
     ($arg1:expr, $arg2:expr, $arg3:expr) => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::set_progress_bar_action($arg1, $arg2, $arg3);
         }
     };
@@ -123,7 +131,7 @@ macro_rules! set_progress_bar_action_if_tty {
 #[macro_export]
 macro_rules! set_progress_bar_max_if_tty {
     ($max:expr) => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::set_progress_bar_max($max);
         }
     };
@@ -141,7 +149,7 @@ macro_rules! set_progress_bar_max_if_tty {
 #[macro_export]
 macro_rules! set_progress_bar_progression_if_tty {
     ($progression:expr) => {
-        if *IS_TTY {
+        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
             progress_bar::set_progress_bar_progression($progression);
         }
     };

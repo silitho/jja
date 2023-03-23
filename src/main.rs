@@ -40,14 +40,14 @@ use jja::hash::{SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::polyglot::{
-    entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
-    POLYGLOT_EDIT_COMMENT,
+    entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, zobrist_hash, BookEntry,
+    NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text};
 use jja::random::play_random_game;
 use jja::reexec::{jja_call, jja_exec};
-use jja::system::{edit_tempfile, NPROC, IS_TTY};
+use jja::system::{edit_tempfile, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
 use jja::{
     finalize_progress_bar_if_tty, inc_progress_bar_if_tty, init_progress_bar_if_tty,
     print_progress_bar_info_if_tty, set_progress_bar_action_if_tty, set_progress_bar_max_if_tty,
@@ -97,7 +97,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .env("JJA_NPROC")
                 .help("Specify maximum number of threads")
                 .global(true)
-                .default_value(NPROC.as_str())
+                .default_value(NPROC_STR.as_str())
                 .value_parser(clap::value_parser!(u64).range(0..=512))
         )
         .subcommand(
@@ -526,16 +526,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     /* Threads */
     let nthreads = matches.get_one::<u64>("threads").expect("threads");
-    rayon::ThreadPoolBuilder::new().num_threads(*nthreads as usize).build_global().unwrap();
+    NPROC.store(*nthreads as usize, Ordering::SeqCst);
 
     /* Porcelain */
     let porcelain = matches.get_one::<String>("porcelain").expect("porcelain");
     let porcelain = if porcelain == "auto" {
-        unsafe { libc::isatty(1) == 0 }
+        !*IS_TTY
     } else {
         /* csv */
         true
     };
+
+    /* Display progress bar if porcelain has been specified. */
+    if porcelain {
+        DISPLAY_PROGRESS.store(false, Ordering::SeqCst);
+    }
 
     /* Epd */
     let mut epd: Option<String> = None;
@@ -1361,7 +1366,7 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
 /// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
 /// searching operation.
 fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: AbkBook = AbkBook::open(filename)?;
+    let db: AbkBook = AbkBook::open(filename)?;
 
     init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     print_progress_bar_info_if_tty!(
@@ -1473,7 +1478,7 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let key = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+    let key = zobrist_hash(pos.clone());
 
     let mut entries: Vec<&ObkMoveEntry> =
         db.moves.iter().filter(|entry| entry.key == key).collect();
@@ -2071,7 +2076,7 @@ fn abk2abk(
     set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     let mut book = db.traverse_book();
 
-    let hash = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+    let hash = zobrist_hash(pos);
     book.insert(hash, entries_edit);
 
     let len = book.values().map(|vec| vec.len()).sum::<usize>();
@@ -2731,7 +2736,7 @@ fn bin2bin(
     let mut db = PolyGlotBook::open(input_filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let key = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+    let key = zobrist_hash(pos.clone());
     let new: bool;
     let entries = match db.lookup_moves(&pos)? {
         None => {
