@@ -54,7 +54,8 @@ impl BuildHasher for ZobristHasherBuilder {
     }
 }
 
-pub type ZobristHashMap = HashMap<u64, (), ZobristHasherBuilder>;
+pub type ZobristHashSet = HashMap<u64, (), ZobristHasherBuilder>;
+pub type ZobristHashMap = HashMap<u64, Chess, ZobristHasherBuilder>;
 pub type EpdHashMap = HashMap<u64, String, ZobristHasherBuilder>;
 pub type BookEntryHashMap = HashMap<u64, Vec<BookEntry>, ZobristHasherBuilder>;
 pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;

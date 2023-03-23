@@ -33,7 +33,7 @@ use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, A
 use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, ChessMove, ROOT};
-use jja::ctg::colored_uci;
+use jja::ctg::{colored_uci, rotate_board};
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
@@ -864,9 +864,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Some(candidate_moves)
                 } else if path_ext == "ctg" {
                     let mut db = CtgBook::open(file)?;
+                    let epd = Epd::from_ascii(epd.as_bytes())?;
+                    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
                     let mut candidate_moves = Vec::new();
-                    if let Some(entries) = db.lookup_moves(&epd)? {
+                    if let Some(entries) = db.lookup_moves(&pos)? {
                         for entry in &entries {
                             candidate_moves.push(Uci::from_ascii(entry.uci.as_bytes())?);
                         }
@@ -1584,7 +1586,10 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(filename)?;
 
-    if let Some(mut moves) = db.lookup_moves(epd)? {
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+    if let Some(mut moves) = db.lookup_moves(&pos)? {
         if moves.is_empty() {
             eprintln!("Position `{}' is a leaf node in file `{}'.", epd, filename);
             return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));

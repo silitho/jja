@@ -179,3 +179,11 @@ pub fn has_en_passant(position: &dyn Position) -> bool {
     }
     false
 }
+
+pub fn print_board(position: &Chess) {
+    let epd = format!(
+        "{}",
+        Epd::from_position(position.clone(), EnPassantMode::Always)
+    );
+    eprintln!("Board: `{}'", epd);
+}

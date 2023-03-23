@@ -18,7 +18,7 @@ use shakmaty::{Chess, Position, Role, Square};
 
 use crate::abkbook::AbkBook;
 use crate::hash::{
-    zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashMap, ZobristHasherBuilder,
+    zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
 };
 use crate::polyglot::{from_uci, BookEntry};
 
@@ -287,7 +287,7 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashMap {
     let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
     let mut queue = VecDeque::new();
-    let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+    let mut visited: ZobristHashSet = HashMap::with_hasher(ZobristHasherBuilder::default());
     let initial_zobrist = zobrist_hash(&pos);
 
     queue.push_back((pos, initial_zobrist));

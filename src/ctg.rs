@@ -11,7 +11,15 @@
 
 use std::io::{Error, ErrorKind};
 
+use shakmaty::fen::Epd;
+use shakmaty::{
+    Bitboard, Board, CastlingMode, CastlingSide, Chess, EnPassantMode, File, FromSetup, Piece,
+    Position, PositionError, Rank, Role, Square,
+};
+
 use colored::*;
+
+use crate::chess::print_board;
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -64,30 +72,19 @@ pub fn colored_uci(recommendation: u8, nags: &Option<String>, uci: &str) -> Stri
     }
 }
 
-/// Searches for a specific chess piece on the board and returns its position.
-///
-/// This function searches for the given `piece` character in the `board` string
-/// and returns the position of the `num`-th occurrence of the piece.
-/// Board positions are represented as i32 values (0 to 63).
-///
-/// # Arguments
-///
-/// * `board` - A string representing the chessboard, with each character
-///   representing a piece or an empty square.
-/// * `piece` - The character representing the chess piece to search for.
-/// * `num` - The occurrence number of the piece to search for.
-///
-/// # Returns
-///
-/// * `Ok(i32)` - The position of the `num`-th occurrence of `piece` on the board.
-/// * `Err(Error)` - An error if the piece is not found.
-pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
+pub fn find_piece(chess: &Chess, piece: Piece, num: i32) -> Result<i32, Error> {
     let mut num = num;
+    let board = chess.board();
+
     for x in 0..8 {
-        for y in 0..8 {
-            if board.chars().nth((7 - y) * 8 + x).unwrap() != piece {
+        for y in (0..8).rev() {
+            let square = Square::from_coords(File::new(x), Rank::new(y));
+            let piece_at_square = board.piece_at(square);
+
+            if piece_at_square != Some(piece) {
                 continue;
             }
+
             if num == 1 {
                 return Ok((y * 8 + x) as i32);
             }
@@ -126,79 +123,31 @@ pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
     hash
 }
 
-/// Decodes a FEN (Forsyth-Edwards Notation) string into a chessboard string.
-///
-/// This function converts a FEN string representing a chessboard position
-/// into a simple 64-character string where each character represents a piece
-/// or an empty square.
-///
-/// # Arguments
-///
-/// * `fen` - A FEN string representing the chessboard position.
-///
-/// # Returns
-///
-/// * `Ok(String)` - A 64-character string representing the chessboard.
-/// * `Err(Error)` - An error if the input FEN string is invalid.
-pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
-    let mut board = String::new();
-    for ch in fen.chars() {
-        match ch {
-            'r' | 'n' | 'b' | 'q' | 'k' | 'p' | 'R' | 'N' | 'B' | 'Q' | 'K' | 'P' => {
-                board.push(ch);
-            }
-            '8' => {
-                board.push_str("        ");
-            }
-            '7' => {
-                board.push_str("       ");
-            }
-            '6' => {
-                board.push_str("      ");
-            }
-            '5' => {
-                board.push_str("     ");
-            }
-            '4' => {
-                board.push_str("    ");
-            }
-            '3' => {
-                board.push_str("   ");
-            }
-            '2' => {
-                board.push_str("  ");
-            }
-            '1' => {
+/*
+pub fn rotate_board(position: &mut Chess) -> Result<(bool, bool), Box<dyn std::error::Error>> {
+    let e = format!(
+        "{}",
+        Epd::from_position(position.clone(), EnPassantMode::Always)
+    );
+    eprintln!("bare: {}", e);
+    let flip_board = position.turn() == shakmaty::Color::Black;
+    if !flip_board {
+        return Ok((false, false));
+    }
+
+    let mut board: String = String::from("");
+    for rank in (0..8).rev() {
+        for file in 0..8 {
+            let sq = Square::from_coords(File::new(file as u32), Rank::new(rank as u32));
+            if let Some(piece) = position.board().piece_at(sq) {
+                board.push(piece.char());
+            } else {
                 board.push(' ');
-            }
-            '/' => {
-                // ignore
-            }
-            ' ' => {
-                break;
-            }
-            _ => {
-                return Err(Error::from(ErrorKind::InvalidInput));
             }
         }
     }
 
-    Ok(board)
-}
-
-/// Inverts the colors of the pieces on the given chessboard.
-///
-/// This function takes a chessboard string and inverts the colors of the pieces
-/// by changing the case of each character.
-///
-/// # Arguments
-///
-/// * `board` - A 64-character string representing the chessboard.
-///
-/// # Returns
-///
-/// * `String` - A new 64-character string representing the inverted chessboard.
-pub fn invert_board(board: &str) -> String {
+    // Invert the board and flip vertically.
     let mut chars: Vec<char> = board.chars().collect();
 
     // flip the board
@@ -217,77 +166,278 @@ pub fn invert_board(board: &str) -> String {
         }
     }
 
-    chars.iter().collect()
-}
+    let cr = position.castles().castling_rights();
 
-/// Determines if a chessboard should be flipped based on the castling rights.
-///
-/// This function checks if the given chessboard should be flipped based on the
-/// castling rights. A board is flipped when neither side can castle, and the
-/// white king is on the lower half of the board.
-///
-/// # Arguments
-///
-/// * `board` - A 64-character string representing the chessboard.
-/// * `castling_rights` - A string representing the castling rights.
-///
-/// # Returns
-///
-/// * `bool` - `true` if the board should be flipped, `false` otherwise.
-pub fn needs_flipping(board: &str, castling_rights: &str) -> bool {
-    // never flip if either side can castle
-    if castling_rights != "-" {
-        return false;
-    }
-
-    let board = board.as_bytes();
-
-    for y in 0..8 {
-        for x in 0..4 {
-            if board[y * 8 + x] == b'K' {
-                return true;
+    // Horizontal mirroring.
+    let mut mirror_board = false;
+    if cr.is_empty() {
+    'out: for y in 0..8 {
+            for x in 0..4 {
+                if chars[y * 8 + x] == 'K' {
+                    mirror_board = true;
+                    break 'out;
+                }
             }
         }
     }
 
-    false
-}
+    let mut ep_square = position.maybe_ep_square();
+    if mirror_board {
+        // flip the board
+        for y in 0..4 {
+            for x in 0..8 {
+                chars.swap(y * 8 + x, (7 - y) * 8 + x)
+            }
+        }
 
-/// Flips a chessboard and en passant square.
-///
-/// This function takes a chessboard string and an en passant square string,
-/// flips the board vertically, and returns a tuple containing the flipped
-/// board and the flipped en passant square.
-///
-/// # Arguments
-///
-/// * `board` - A 64-character string representing the chessboard.
-/// * `eps` - A string representing the en passant square.
-///
-/// # Returns
-///
-/// * `(String, String)` - A tuple containing the flipped board and the
-///   flipped en passant square.
-pub fn flip_board(board: &str, eps: &str) -> (String, String) {
-    let mut chars: Vec<char> = board.chars().collect();
-
-    // flip the board
-    for y in 0..4 {
-        for x in 0..8 {
-            chars.swap(y * 8 + x, (7 - y) * 8 + x)
+        if let Some(epsq) = ep_square {
+            let epsc = epsq.file().char() as u8 - b'a';
+            let flip = (b'a' + (7 - epsc)) as char;
+            ep_square = Some(Square::from_coords(File::from_char(flip).expect("flip en-passant"), epsq.rank()));
         }
     }
 
-    let flipped_board = chars.iter().collect();
-    let mut flipped_eps = String::new();
+    // construct EPD string
+    board = chars.iter().collect();
 
-    if eps != "-" {
-        let epsc = eps.chars().next().unwrap() as u8 - b'a';
-        let flipped_epsc = b'a' + (7 - epsc);
-        flipped_eps = std::str::from_utf8(&[flipped_epsc]).unwrap().to_owned();
+    let mut epd = String::new();
+
+    // Piece placement
+    let mut rank_strings = Vec::new();
+    for rank_chars in board.as_bytes().chunks(8) {
+        let mut rank_string = String::new();
+        let mut empty_count = 0;
+        for &c in rank_chars {
+            if c == b' ' {
+                empty_count += 1;
+            } else {
+                if empty_count > 0 {
+                    rank_string.push_str(&empty_count.to_string());
+                    empty_count = 0;
+                }
+                rank_string.push(c as char);
+            }
+        }
+        if empty_count > 0 {
+            rank_string.push_str(&empty_count.to_string());
+        }
+        rank_strings.push(rank_string);
     }
 
-    (flipped_board, flipped_eps)
+    epd.push_str(&rank_strings.join("/"));
+
+    // Side to move, always white.
+    epd.push_str(" w ");
+
+    if cr.is_empty() {
+        epd.push('-');
+    } else { // flip the castling rights
+        if cr.contains(Square::H8) {
+            epd.push('K');
+        }
+        if cr.contains(Square::A8) {
+            epd.push('Q');
+        }
+        if cr.contains(Square::H1) {
+            epd.push('k');
+        }
+        if cr.contains(Square::A1) {
+            epd.push('q');
+        }
+    }
+
+    if let Some(epsq) = ep_square {
+        epd.push_str(&format!(" {}", epsq));
+    } else {
+        epd.push_str(" -");
+    }
+
+    // Convert to shakmaty::Chess object
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    *position = epd.into_position(CastlingMode::Standard)
+        .or_else(PositionError::ignore_invalid_castling_rights)
+        .or_else(PositionError::ignore_invalid_ep_square)?;
+
+    let e = format!(
+        "{}",
+        Epd::from_position(position.clone(), EnPassantMode::Always)
+    );
+    eprintln!("rotate: `{}' flip:{} mirror:{}", e, flip_board, mirror_board);
+
+    Ok((flip_board, mirror_board))
+}
+*/
+
+pub fn switch_case(c: char) -> char {
+    if c.is_lowercase() {
+        c.to_uppercase().next().unwrap()
+    } else {
+        c.to_lowercase().next().unwrap()
+    }
+}
+
+pub fn rotate_board(position: &mut Chess) -> Result<(bool, bool), Box<dyn std::error::Error>> {
+    if position.turn() != shakmaty::Color::Black {
+        return Ok((false, false));
+    }
+
+    let mut setup = position.clone().into_setup(EnPassantMode::Always);
+
+    let mut board = position.board().clone();
+    invert_board(&mut board);
+
+    // Always white to move due to flipping.
+    setup.turn = shakmaty::Color::White;
+
+    let king_square = board.king_of(shakmaty::Color::White).expect("king nothing");
+    let mirror = king_square.file() < File::E && setup.castling_rights.is_empty();
+
+    if mirror {
+        let mut eps = position.maybe_ep_square();
+        let mut eps_mut = eps.as_mut();
+        mirror_board(&mut board, &mut eps_mut);
+
+        let eps: Option<Square> = eps_mut.map(|square| *square);
+        setup.ep_square = eps;
+    }
+
+    // Set up the board
+    setup.board = board;
+
+    // Invert castling rights
+    let mut crights = Bitboard(0);
+    let castles = position.castles();
+    if castles.has(shakmaty::Color::White, CastlingSide::KingSide) {
+        crights.set(Square::H8, true);
+    }
+    if castles.has(shakmaty::Color::White, CastlingSide::QueenSide) {
+        crights.set(Square::A8, true);
+    }
+    if castles.has(shakmaty::Color::Black, CastlingSide::KingSide) {
+        crights.set(Square::H1, true);
+    }
+    if castles.has(shakmaty::Color::Black, CastlingSide::QueenSide) {
+        crights.set(Square::A1, true);
+    }
+
+    *position = Chess::from_setup(setup, CastlingMode::Standard)
+        .or_else(PositionError::ignore_invalid_castling_rights)
+        .or_else(PositionError::ignore_invalid_ep_square)?;
+    Ok((true, mirror))
+}
+
+/// Inverts the given shakmaty::Board.
+///
+/// This function flips the board vertically and inverts the colors of all pieces.
+/// It is useful for rotating the board to query opening books or databases that
+/// only store positions from the perspective of one player, typically White.
+///
+/// # Arguments
+///
+/// * `board` - A mutable reference to a shakmaty::Board that will be modified
+///             in place.
+pub fn invert_board(board: &mut Board) {
+    for rank in 0..4 {
+        for file in 0..8 {
+            // SAFETY: The loop range guarantees safe
+            // conversion from integers to File & Rank
+            // respectively.
+            let from_square = unsafe {
+                Square::from_coords(File::new_unchecked(file), Rank::new_unchecked(rank))
+            };
+            let to_square = unsafe {
+                Square::from_coords(File::new_unchecked(file), Rank::new_unchecked(7 - rank))
+            };
+
+            let from_piece = board.piece_at(from_square);
+            let to_piece = board.piece_at(to_square);
+
+            if let Some(from_piece) = from_piece {
+                let inverted_from_piece = Piece {
+                    color: !from_piece.color,
+                    role: from_piece.role,
+                };
+                board.discard_piece_at(from_square);
+                board.set_piece_at(to_square, inverted_from_piece);
+            } else {
+                board.discard_piece_at(to_square);
+            }
+
+            if let Some(to_piece) = to_piece {
+                let inverted_to_piece = Piece {
+                    color: !to_piece.color,
+                    role: to_piece.role,
+                };
+                board.set_piece_at(from_square, inverted_to_piece);
+            } else {
+                board.discard_piece_at(from_square);
+            }
+        }
+    }
+}
+
+/// Flips the given board horizontally.
+///
+/// This function flips the board horizontally and adjusts the en passant square
+/// accordingly. It is useful for mirroring positions in opening books or databases.
+///
+/// # Arguments
+///
+/// * `board` - A mutable reference to a `shakmaty::Board` representing the board position
+///             that will be modified in place.
+/// * `eps`   - A mutable reference to a `shakmaty::Square` representing the en passant square
+///             that will be adjusted in place.
+fn mirror_board(board: &mut Board, eps: &mut Option<&mut Square>) {
+    for rank in 0..8 {
+        for file in 0..4 {
+            let from = unsafe {
+                Square::from_coords(File::new_unchecked(file), Rank::new_unchecked(rank))
+            };
+            let to = unsafe {
+                Square::from_coords(File::new_unchecked(7 - file), Rank::new_unchecked(rank))
+            };
+            let tmp = board.remove_piece_at(from);
+            let to_piece = board.remove_piece_at(to);
+            if let Some(to_piece) = to_piece {
+                board.set_piece_at(from, to_piece);
+            }
+            if let Some(tmp) = tmp {
+                board.set_piece_at(to, tmp);
+            }
+        }
+    }
+
+    if let Some(eps) = eps.as_mut() {
+        // SAFETY: Square.file() guarantees the correct range for File conversion.
+        let flipped_file = unsafe { File::new_unchecked(7 - eps.file() as u32) };
+        **eps = Square::from_coords(flipped_file, eps.rank());
+    }
+}
+
+pub fn execute_move(
+    position: &Chess,
+    from: Square,
+    to: Square,
+) -> Result<Chess, shakmaty::uci::IllegalUciError> {
+    if let Some(move_) = position.legal_moves().into_iter().find(|m| {
+        m.from() == Some(from) && m.to() == to &&
+            /* CTG does not support underpromotion. */
+            m.promotion().unwrap_or(Role::Queen) == Role::Queen
+    }) {
+        // Clone the position
+        let mut position = position.clone();
+
+        eprint!("executing move:{:?} with position: ", move_);
+        print_board(&position);
+
+        // Play the move on the position
+        position.play_unchecked(&move_);
+
+        // Return the new position
+        Ok(position)
+    } else {
+        Err(shakmaty::uci::IllegalUciError)
+    }
 }
 
 /// A struct representing an encoded chess move.
@@ -1484,3 +1634,36 @@ pub static MOVETABLE: [MoveEnc; MOVETABLE_MAX] = [
         right: -3,
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use shakmaty::fen::Epd;
+    use shakmaty::CastlingMode;
+
+    #[test]
+    fn test_rotation() {
+        let src = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3";
+        let dst = "RNBQKBNR/PPPPPPPP/8/8/3p4/8/ppp1pppp/rnbqkbnr w - -";
+
+        let epd = Epd::from_ascii(src.as_bytes()).expect("epd");
+        let mut pos: Chess = epd.into_position(CastlingMode::Standard).expect("che");
+
+        let (f, m) = rotate_board(&mut pos).expect("rotate");
+        let exp = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+
+        let sq = Square::A2;
+
+        assert_eq!(sq.flip_vertical(), Square::A7);
+        assert_eq!(exp, dst);
+        assert_eq!(f, true);
+        assert_eq!(m, false);
+    }
+
+    #[test]
+    fn test_board_str() {
+        //let mut board: String = String::from("");
+
+        assert_eq!(0, 1);
+    }
+}
