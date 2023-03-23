@@ -1,6 +1,6 @@
 //
 // jja: swiss army knife for chess file formats
-// src/reexec.c: Reexecuting Self for fun and profit
+// src/reexec.rs: Reexecuting Self for fun and profit
 //
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 //
