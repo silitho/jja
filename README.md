@@ -109,6 +109,12 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 # ChangeLog
 
+## ?
+
+- use
+  [shakmaty](https://docs.rs/shakmaty/latest/shakmaty/zobrist/trait.ZobristHash.html#tymethod.zobrist_hash)
+  crate's [Zobrist Hashing](https://www.chessprogramming.org/Zobrist_Hashing)
+  implementation rather than the internal one which brings performance gains
 ## 0.3.1
 
 - edit learned to calculate & write ABK header game statistics fields

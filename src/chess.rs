@@ -14,9 +14,8 @@ use std::ffi::OsStr;
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
+use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, File, Move, Piece, Position, Role, Square};
-
-use crate::polyglot::zobrist_hash;
 
 /// A constant representing the initial FEN string for a standard chess game.
 pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
@@ -86,7 +85,7 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 ///
 /// A `String` containing the generated comment.
 pub fn edit_comment(position: Chess) -> String {
-    let hash = zobrist_hash(&position);
+    let hash = position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal);
     let epd = format!(
         "{}",
         Epd::from_position(position.clone(), EnPassantMode::Legal)

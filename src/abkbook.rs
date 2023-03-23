@@ -15,10 +15,10 @@ use std::path::Path;
 use byteorder::{LittleEndian, WriteBytesExt};
 
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Position};
+use shakmaty::zobrist::{Zobrist64, ZobristHash};
+use shakmaty::{Chess, EnPassantMode, Position};
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
-use crate::polyglot::zobrist_hash;
 use crate::system::IS_TTY;
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
@@ -233,14 +233,14 @@ impl AbkBook {
     /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
     /// `None` if no moves are found.
     pub fn lookup_moves(&mut self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
-        let key = zobrist_hash(position);
+        let key = position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
         let mut stack = vec![(Chess::default(), ABK_INDEX_OFFSET)];
 
         let mut ret: Vec<SBookMoveEntry> = Vec::new();
         while let Some((board, current_index)) = stack.pop() {
             self.get_moves(Some(current_index));
 
-            if zobrist_hash(&board) == key {
+            if board.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0 == key {
                 for move_ in self.moves.clone() {
                     if let Some(existing_move) = ret.iter_mut().find(|e| e == &&move_) {
                         existing_move.merge(move_);
@@ -301,7 +301,7 @@ impl AbkBook {
     ) -> Result<(), Box<dyn std::error::Error>> {
         self.book_depth = 0;
         self.moves = Vec::new();
-        let initial_zobrist = zobrist_hash(pos);
+        let initial_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
         Ok(())
@@ -391,7 +391,7 @@ impl AbkBook {
 
                     let mut new_pos = pos.clone();
                     new_pos.play_unchecked(&chess_move);
-                    let new_key = zobrist_hash(&new_pos);
+                    let new_key = new_pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
                     queue.push_back((
                         new_pos,
                         current_index + ABK_INDEX_OFFSET,
@@ -452,7 +452,7 @@ impl AbkBook {
                 continue;
             }
 
-            let key = zobrist_hash(&position);
+            let key = position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
             let moves = &self.moves;
 
             // Update the opening_book with the new moves, if they don't already exist

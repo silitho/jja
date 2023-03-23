@@ -14,9 +14,10 @@ use std::cmp::PartialEq;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Position, Role, Square};
+use shakmaty::zobrist::{Zobrist64, ZobristHash};
+use shakmaty::{Chess, EnPassantMode, Position, Role, Square};
 
-use crate::polyglot::{from_uci, zobrist_hash, BookEntry};
+use crate::polyglot::{from_uci, BookEntry};
 
 pub const ABK_INDEX_OFFSET: usize = 900;
 pub const ABK_ENTRY_LENGTH: usize = std::mem::size_of::<SBookMoveEntry>();
@@ -263,7 +264,7 @@ pub fn traverse_tree(
 ) -> BTreeMap<u64, Vec<BookEntry>> {
     let mut book = BTreeMap::new();
     let mut queue = VecDeque::new();
-    let initial_zobrist = zobrist_hash(&pos);
+    let initial_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
 
     queue.push_back((pos, initial_zobrist));
 
@@ -296,7 +297,7 @@ pub fn traverse_tree(
 
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
-                let new_zobrist = zobrist_hash(&pos);
+                let new_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
                 if !book.contains_key(&new_zobrist) {
                     queue.push_back((pos, new_zobrist));
                 }

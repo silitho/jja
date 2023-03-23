@@ -13,7 +13,8 @@ use std::fs::File;
 use std::io::{Error, Read, Seek, SeekFrom};
 use std::path::Path;
 
-use shakmaty::Position;
+use shakmaty::zobrist::{Zobrist64, ZobristHash};
+use shakmaty::{EnPassantMode, Position};
 
 use crate::polyglot::*;
 
@@ -65,11 +66,11 @@ impl PolyGlotBook {
     /// * `Result<Option<Vec<BookEntry>>, Error>` - Returns a `Result` containing an `Option` with
     /// a vector of `BookEntry` instances representing the possible moves if found, or `None` if no
     /// moves are found, or an error if there was an issue reading the book.
-    pub fn lookup_moves(
+    pub fn lookup_moves<P: Position + ZobristHash>(
         &mut self,
-        position: &dyn Position,
+        position: &P,
     ) -> Result<Option<Vec<BookEntry>>, Error> {
-        let key = zobrist_hash(position);
+        let key = position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
         let offset = match self.find_book_key(key) {
             Ok(offset) => offset,
             Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
