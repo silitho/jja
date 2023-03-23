@@ -1367,8 +1367,8 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
     finalize_progress_bar_if_tty!();
 
     if let Some(mut moves) = moves {
-        // highest priority first
-        moves.sort_unstable_by_key(|b| std::cmp::Reverse(b.weight()));
+        // highest priority, highest wins, highest number of games first.
+        moves.sort_unstable_by_key(|mov| std::cmp::Reverse((mov.priority, mov.nwon, mov.ngames)));
 
         if porcelain {
             println!("*,uci,games,win,loss,priority");
@@ -1924,7 +1924,12 @@ fn abk2abk(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let entries = match db.lookup_moves(&pos) {
         None => Vec::new(),
-        Some(entries) => entries,
+        Some(mut entries) => {
+            entries.sort_unstable_by_key(|mov| {
+                std::cmp::Reverse((mov.priority, mov.nwon, mov.ngames))
+            });
+            entries
+        }
     };
 
     /* Input */

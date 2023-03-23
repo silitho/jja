@@ -241,24 +241,16 @@ impl AbkBook {
         while let Some((board, current_index)) = stack.pop() {
             self.get_moves(Some(current_index));
 
-            if board.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0 == key {
-                for move_ in self.moves.clone() {
-                    if let Some(existing_move) = ret.iter_mut().find(|e| e == &&move_) {
-                        existing_move.merge(move_);
-                    } else {
-                        ret.push(move_);
-                    }
-                }
-            }
-
             // Iterate through each move and traverse its next moves
             let moves = self.moves.clone();
-            for book_move in moves {
+            let mut new_moves = Vec::new();
+            for book_move in &moves {
                 let mut new_board = board.clone();
-                let uci = Uci::from(book_move);
+                let uci = Uci::from(*book_move);
                 match uci.to_move(&new_board) {
                     Ok(move_) => {
                         new_board.play_unchecked(&move_);
+                        new_moves.push(*book_move);
                     }
                     Err(_ /*err*/) => {
                         /*
@@ -279,12 +271,28 @@ impl AbkBook {
                 };
 
                 if book_move.next_move != 0
-                    && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH)
-                        < self.book.len()
+                    && (book_move.next_move as usize)
+                        .saturating_mul(ABK_ENTRY_LENGTH)
+                        .saturating_add(ABK_ENTRY_LENGTH)
+                        <= self.book.len()
                 {
                     let next_move_pointer = book_move.next_move as usize;
                     stack.push((new_board, next_move_pointer));
                 }
+            }
+
+            if key == board.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0 {
+                for move_ in new_moves {
+                    if move_.is_deleted() {
+                        continue;
+                    }
+                    if let Some(existing_move) = ret.iter_mut().find(|e| e == &&move_) {
+                        existing_move.merge(move_);
+                    } else {
+                        ret.push(move_);
+                    }
+                }
+                break;
             }
         }
 
@@ -505,6 +513,9 @@ impl AbkBook {
                     .entry(key)
                     .and_modify(|book_moves| {
                         for new_move in new_moves.iter().cloned() {
+                            if new_move.is_deleted() {
+                                continue;
+                            }
                             match book_moves
                                 .iter_mut()
                                 .find(|book_move| book_move == &&new_move)
@@ -546,6 +557,14 @@ impl AbkBook {
                 .to_vec();
             let book_move = self.get_moves_helper(move_bytes);
 
+            /*
+            eprintln!(
+                "current ptr: {} uci: {} move: {:?}",
+                current_pointer,
+                Uci::from(book_move),
+                book_move
+            );
+            */
             self.moves.push(book_move);
             inc_progress_bar_if_tty!();
 

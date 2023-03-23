@@ -111,6 +111,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- fix find and edit for Arena opening book reading, move selection is on par with
+  the Arena GUI
 - new hash command to calculate the Zobrist hash of the given position
 - fix infinite loop while converting some big Arena opening book files
 - improve hashing performance by avoiding double hashing using a hasher builder for

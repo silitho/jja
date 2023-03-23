@@ -17,6 +17,7 @@ use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{Chess, EnPassantMode, Position, Role, Square};
 
+use crate::abkbook::AbkBook;
 use crate::hash::{BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::polyglot::{from_uci, BookEntry};
 
@@ -210,6 +211,29 @@ impl SBookMoveEntry {
         if other.priority > self.priority {
             self.priority = other.priority;
         }
+    }
+
+    pub fn is_deleted(&self) -> bool {
+        self.flags == 1 || self.flags == 0x01000000
+    }
+
+    pub fn is_selected(&self, book: &AbkBook) -> bool {
+        if book.probability_games > 0 && self.ngames < book.probability_games {
+            return false;
+        }
+
+        if book.probability_win_percent > 0 {
+            let win_percent = if self.ngames > 0 {
+                (self.nwon as f64 / self.ngames as f64) * 100.0
+            } else {
+                0.0
+            };
+            if win_percent < book.probability_win_percent.into() {
+                return false;
+            }
+        }
+
+        true
     }
 }
 
