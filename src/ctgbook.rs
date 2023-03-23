@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -20,6 +20,7 @@ use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::ctg::*;
+use crate::hash::{ZobristHashMap, ZobristHasherBuilder};
 use crate::inc_progress_bar_if_tty;
 use crate::system::IS_TTY;
 
@@ -292,12 +293,12 @@ impl CtgBook {
         root: Chess,
     ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
         let mut stack: Vec<Chess> = Vec::new();
-        let mut visited: HashSet<u64> = HashSet::new();
+        let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
 
         stack.push(root.clone());
 
         let hash = root.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
-        visited.insert(hash);
+        visited.insert(hash, ());
 
         self.tree.clear();
 
@@ -363,9 +364,9 @@ impl CtgBook {
                         child_pos.play_unchecked(&mov);
 
                         let hash = child_pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
-                        if !visited.contains(&hash) {
+                        if !visited.contains_key(&hash) {
                             stack.push(child_pos.clone());
-                            visited.insert(hash);
+                            visited.insert(hash, ());
                         }
                     }
                 }

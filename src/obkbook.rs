@@ -16,7 +16,7 @@ use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{Chess, EnPassantMode, Position, Square};
 
-use crate::hash::{BookEntryHashMap, ZobristHasherBuilder};
+use crate::hash::{BookEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
 use crate::polyglot::{from_uci, BookEntry};
 
@@ -207,16 +207,16 @@ impl ObkBook {
     pub fn traverse_tree(&mut self, pos: Chess) -> BookEntryHashMap {
         let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
         let mut queue = VecDeque::new();
-        let mut visited = HashSet::new();
+        let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
         let initial_zobrist = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
 
         queue.push_back((pos, initial_zobrist));
 
         while let Some((pos, key)) = queue.pop_front() {
-            if visited.contains(&key) {
+            if visited.contains_key(&key) {
                 continue;
             }
-            visited.insert(key);
+            visited.insert(key, ());
 
             let entries: Vec<&ObkMoveEntry> =
                 self.moves.iter().filter(|entry| entry.key == key).collect();

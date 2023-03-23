@@ -111,6 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- fix infinite loop while converting some big Arena opening book files
 - improve hashing performance by avoiding double hashing using a hasher builder for
   Zobrist hashes
 - improve hashing performance using
