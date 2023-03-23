@@ -2073,17 +2073,18 @@ fn ctg2abk(
     );
 
     let tree = db.extract_all(epd)?;
+    let len = tree.len();
 
     print_progress_bar_info_if_tty!(
         "Found",
-        &format!("{} chess positions in the CTG input file.", tree.len()),
+        &format!("{} chess positions in the CTG input file.", len),
         progress_bar::Color::Green,
         progress_bar::Style::Bold
     );
 
     print_progress_bar_info_if_tty!(
         "Converting",
-        &format!("{} CTG book entries to ABK book entries.", tree.len()),
+        &format!("{} CTG book entries to ABK book entries.", len),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -2093,7 +2094,7 @@ fn ctg2abk(
         progress_bar::Style::Bold
     );
     set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(tree.len());
+    set_progress_bar_max_if_tty!(len);
 
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
@@ -2108,7 +2109,7 @@ fn ctg2abk(
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
 
     let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
-    for (hash, epd_str) in tree.clone() {
+    for (hash, epd_str) in tree {
         if *IS_TTY {
             progress_bar::inc_progress_bar();
         }
@@ -2460,10 +2461,11 @@ fn ctg2bin(
     );
 
     let tree = db.extract_all(epd)?;
+    let len = tree.len();
 
     print_progress_bar_info_if_tty!(
         "Found",
-        &format!("{} chess positions in the CTG input file.", tree.len()),
+        &format!("{} chess positions in the CTG input file.", len),
         progress_bar::Color::Green,
         progress_bar::Style::Bold
     );
@@ -2471,18 +2473,18 @@ fn ctg2bin(
     set_progress_bar_progression_if_tty!(0);
     print_progress_bar_info_if_tty!(
         "Saving",
-        &format!("{} entries from input book to the output book.", tree.len()),
+        &format!("{} entries from input book to the output book.", len),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
-    set_progress_bar_max_if_tty!(tree.len());
+    set_progress_bar_max_if_tty!(len);
     set_progress_bar_action_if_tty!(
         "Saving",
         progress_bar::Color::Blue,
         progress_bar::Style::Bold
     );
 
-    for (hash, epd) in tree.clone() {
+    for (hash, epd) in tree {
         if *IS_TTY {
             progress_bar::inc_progress_bar();
         }

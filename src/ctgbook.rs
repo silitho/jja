@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -20,7 +20,7 @@ use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::ctg::*;
-use crate::hash::{ZobristHashMap, ZobristHasherBuilder};
+use crate::hash::{EpdHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::inc_progress_bar_if_tty;
 use crate::system::IS_TTY;
 
@@ -52,7 +52,6 @@ pub struct CtgBook {
     position: [i8; 32],
     pos_len: u8,
     bits_left: u8,
-    tree: BTreeMap<u64, String>,
 }
 
 impl CtgEntry {
@@ -159,7 +158,6 @@ impl CtgBook {
             position: [0; 32],
             pos_len: 0,
             bits_left: 0,
-            tree: BTreeMap::new(),
         };
 
         db.open_file(true)?;
@@ -268,10 +266,7 @@ impl CtgBook {
     ///
     /// A `Result` containing a reference to a `BTreeMap` with positions if successful,
     /// or a `Box<dyn std::error::Error>` otherwise.
-    pub fn extract_all(
-        &mut self,
-        epd: &str,
-    ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
+    pub fn extract_all(&mut self, epd: &str) -> Result<EpdHashMap, Box<dyn std::error::Error>> {
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let root: Chess = epd.into_position(CastlingMode::Standard)?;
 
@@ -288,19 +283,15 @@ impl CtgBook {
     ///
     /// A Result containing a reference to a BTreeMap with positions if successful,
     /// or a Box<dyn std::error::Error> otherwise.
-    pub fn extract_all2(
-        &mut self,
-        root: Chess,
-    ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
+    pub fn extract_all2(&mut self, root: Chess) -> Result<EpdHashMap, Box<dyn std::error::Error>> {
         let mut stack: Vec<Chess> = Vec::new();
         let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+        let mut tree: EpdHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
 
         stack.push(root.clone());
 
         let hash = root.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
         visited.insert(hash, ());
-
-        self.tree.clear();
 
         while !stack.is_empty() {
             let pos = stack.pop().unwrap();
@@ -312,7 +303,7 @@ impl CtgBook {
                 Ok(None) => {}
                 Ok(Some(moves)) => {
                     let hash = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
-                    self.tree.insert(hash, epd.clone());
+                    tree.insert(hash, epd.clone());
                     inc_progress_bar_if_tty!();
 
                     for entry in moves.iter() {
@@ -364,16 +355,16 @@ impl CtgBook {
                         child_pos.play_unchecked(&mov);
 
                         let hash = child_pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
-                        if !visited.contains_key(&hash) {
+                        visited.entry(hash).or_insert_with(|| {
                             stack.push(child_pos.clone());
-                            visited.insert(hash, ());
-                        }
+                            /*()*/
+                        });
                     }
                 }
             };
         }
 
-        Ok(&self.tree)
+        Ok(tree)
     }
 
     /// Searches for a position in the CTG database.
