@@ -447,7 +447,7 @@ impl AbkBook {
             HashMap::with_hasher(ZobristHasherBuilder::default());
 
         let initial_position = Chess::default();
-        let initial_next_move_pointer = Some(ABK_INDEX_OFFSET);
+        let initial_next_move_pointer = Some(ABK_INDEX_OFFSET); // Start from the first move
 
         let mut stack = vec![(initial_position, initial_next_move_pointer)];
 
@@ -461,63 +461,59 @@ impl AbkBook {
 
             let key = zobrist_hash(&position);
 
-            let new_stack_elements: Vec<_> = moves
-                .iter()
-                .filter_map(|book_move| {
-                    let mut new_position = position.clone();
-                    let uci = Uci::from(*book_move);
-                    match uci.to_move(&new_position) {
-                        Ok(move_) => {
-                            new_position.play_unchecked(&move_);
-                        }
-                        Err(_ /*err*/) => {
-                            /*
-                            let epd = format!(
-                                "{}",
-                                shakmaty::fen::Epd::from_position(
-                                    new_position,
-                                    shakmaty::EnPassantMode::Legal
-                                )
-                            );
-                            eprintln!(
-                                "Error making move key:{:#x} uci:{} with entry:{:?} in epd:{}: {}",
-                                key, uci, book_move, epd, err
-                            );
-                            */
-                            return None;
-                        }
-                    };
+            for book_move in moves {
+                let mut new_position = position.clone();
+                let uci = Uci::from(book_move);
+                match uci.to_move(&new_position) {
+                    Ok(move_) => {
+                        new_position.play_unchecked(&move_);
+                    }
+                    Err(err) => {
+                        let epd = format!(
+                            "{}",
+                            shakmaty::fen::Epd::from_position(
+                                new_position,
+                                shakmaty::EnPassantMode::Legal
+                            )
+                        );
+                        eprintln!(
+                            "Error making move key:{:#x} uci:{} with entry:{:?} in epd:{}: {}",
+                            key, uci, book_move, epd, err
+                        );
+                        continue;
+                    }
+                };
+                let next_move_pointer = if book_move.next_move != 0
+                    && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH)
+                        < self.book.len()
+                {
+                    Some(book_move.next_move as usize)
+                } else {
+                    None
+                };
 
-                    let next_move_pointer = if book_move.next_move != 0
-                        && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH)
-                            < self.book.len()
-                    {
-                        Some(book_move.next_move as usize)
-                    } else {
-                        None
-                    };
-
-                    opening_book.entry(key).and_modify(|book_moves| {
+                opening_book.entry(key)
+                    .and_modify(|book_moves| {
                         if !book_move.is_deleted() {
                             match book_moves
                                 .iter_mut()
-                                .find(|existing_move| existing_move == &book_move)
+                                .find(|existing_move| existing_move == &&book_move)
                             {
                                 Some(existing_move) => {
-                                    existing_move.merge(*book_move);
+                                    existing_move.merge(book_move);
                                 }
                                 None => {
-                                    book_moves.push(*book_move);
+                                    book_moves.push(book_move);
                                 }
                             }
                         }
+                    })
+                    .or_insert_with(|| {
+                        vec![book_move]
                     });
 
-                    Some((new_position, next_move_pointer))
-                })
-                .collect();
-
-            stack.extend(new_stack_elements);
+                stack.push((new_position, next_move_pointer));
+            }
         }
 
         opening_book

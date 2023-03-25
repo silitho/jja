@@ -111,6 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- fix book traversal on Arena opening book to PolyGlot conversion
 - enable ansi colors when running on windows terminal
 - drop unixisms, cross-compiles for windows
 - fix yet another bug with castle decoding on polyglot read/query
