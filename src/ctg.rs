@@ -201,23 +201,27 @@ pub fn decode_fen_board(fen: &str) -> Result<String, Error> {
 pub fn invert_board(board: &str) -> String {
     let mut chars: Vec<char> = board.chars().collect();
 
-    // flip the board
+    // flip the board and invert the colors in the same loop
     for y in 0..4 {
         for x in 0..8 {
-            chars.swap(y * 8 + x, (7 - y) * 8 + x)
-        }
-    }
+            let index1 = y * 8 + x;
+            let index2 = (7 - y) * 8 + x;
 
-    // invert the colors
-    for c in &mut chars {
-        if c.is_ascii_uppercase() {
-            *c = c.to_ascii_lowercase();
-        } else {
-            *c = c.to_ascii_uppercase();
+            let inverted_char1 = invert_color(chars[index1]);
+            chars[index1] = invert_color(chars[index2]);
+            chars[index2] = inverted_char1;
         }
     }
 
     chars.iter().collect()
+}
+
+fn invert_color(c: char) -> char {
+    if c.is_ascii_uppercase() {
+        c.to_ascii_lowercase()
+    } else {
+        c.to_ascii_uppercase()
+    }
 }
 
 /// Determines if a chessboard should be flipped based on the castling rights.
