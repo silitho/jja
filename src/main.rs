@@ -96,6 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .long("threads")
                 .env("JJA_NPROC")
                 .help("Specify maximum number of threads")
+                .hide(true)
                 .global(true)
                 .default_value(NPROC_STR.as_str())
                 .value_parser(clap::value_parser!(u64).range(0..=512))
