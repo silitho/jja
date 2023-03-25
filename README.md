@@ -88,7 +88,7 @@ instead.
 
 # Demo
 
-<img src="https://dev.exherbo.org/~alip/images/jja-intro.gif"
+<img src="https://chesswob.org/jja/jja-intro.gif"
 alt="jja intro"
 title="jja intro"
 />
