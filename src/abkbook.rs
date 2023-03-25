@@ -492,7 +492,8 @@ impl AbkBook {
                     None
                 };
 
-                opening_book.entry(key)
+                opening_book
+                    .entry(key)
                     .and_modify(|book_moves| {
                         if !book_move.is_deleted() {
                             match book_moves
@@ -508,9 +509,7 @@ impl AbkBook {
                             }
                         }
                     })
-                    .or_insert_with(|| {
-                        vec![book_move]
-                    });
+                    .or_insert_with(|| vec![book_move]);
 
                 stack.push((new_position, next_move_pointer));
             }

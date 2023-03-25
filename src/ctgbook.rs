@@ -365,7 +365,7 @@ impl CtgBook {
                         let hash = zobrist_hash(&child_pos);
                         visited.entry(hash).or_insert_with(|| {
                             stack.push(child_pos.clone());
-                            ()
+                            /*()*/
                         });
                     }
                 }
@@ -797,10 +797,7 @@ impl CtgBook {
         // now the ep square
         let ep_square =
             if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                vec![
-                    b"abcdefgh"[from_square % 8],
-                    (from_square / 8) as u8 + b'0'
-                ]
+                vec![b"abcdefgh"[from_square % 8], (from_square / 8) as u8 + b'0']
             } else {
                 vec![b'-']
             };
