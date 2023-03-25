@@ -32,7 +32,7 @@ use rand::prelude::SliceRandom;
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
 use jja::built_info;
-use jja::chess::{edit_comment, ChessMove, ROOT};
+use jja::chess::{edit_comment, get_board_lines, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
@@ -1960,12 +1960,19 @@ fn abk2abk(
     };
 
     /* Input */
+    let board_display = get_board_lines(&pos, false)
+        .iter()
+        .map(|line| format!("#{}", line))
+        .collect::<Vec<String>>()
+        .join("\n");
     let mut contents = String::new();
     contents.push_str("# jja: abk edit screen\n");
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone()));
+    contents.push('\n');
+    contents.push_str(&board_display);
     contents.push_str(&format!(
-        "\n\n{}\n\n{}",
+        "\n\n{}\n\n{}\n",
         format_abk_entries(entries),
         *ABK_EDIT_COMMENT
     ));
@@ -2755,12 +2762,19 @@ fn bin2bin(
     };
 
     /* Input */
+    let board_display = get_board_lines(&pos, false)
+        .iter()
+        .map(|line| format!("#{}", line))
+        .collect::<Vec<String>>()
+        .join("\n");
     let mut contents = String::new();
     contents.push_str("# jja: polyglot edit screen\n");
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone()));
+    contents.push('\n');
+    contents.push_str(&board_display);
     contents.push_str(&format!(
-        "\n\n{}\n\n{}",
+        "\n\n{}\n\n{}\n",
         format_bin_entries(&pos, entries),
         *POLYGLOT_EDIT_COMMENT
     ));

@@ -5,16 +5,22 @@
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 // Based in part upon ChessX's src/database/*.cpp which is:
 //     Copyright (C) 2015, 2017 by Jens Nissen jens-chessx@gmx.net
+// Based in part upon chess-tactics-cli in get_board_lines(), piece_ascii() functions which is:
+//     Copyright Marcus Bufett, distributed under the MIT license
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 
+use colored::*;
+
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, File, Move, Piece, Position, Role, Square};
+use shakmaty::{
+    Board, CastlingMode, Chess, Color, EnPassantMode, File, Move, Piece, Position, Role, Square,
+};
 
 use crate::hash::zobrist_hash;
 
@@ -178,4 +184,70 @@ pub fn has_en_passant(position: &dyn Position) -> bool {
         }
     }
     false
+}
+
+pub fn get_board_lines(position: &Chess, color: bool) -> Vec<String> {
+    let board: &Board = position.board();
+    let mut board_lines = Vec::new();
+
+    for row in 0..8 {
+        let mut line = format!("  {}  ", 8 - row);
+        for col in 0..8 {
+            let idx = 64 - (row + 1) * 8 + col;
+            let square = Square::new(idx);
+            let piece = board.piece_at(square);
+            let square_is_white = (row + col) % 2 == 0;
+            let c = if square_is_white { 140 } else { 80 };
+            let mut piece_char = piece
+                .map(|p: Piece| {
+                    let mut ch = piece_ascii(&p);
+                    if color {
+                        ch = if p.color == Color::White {
+                            ch.blue().to_string()
+                        } else {
+                            ch.red().to_string()
+                        };
+                    }
+                    ch
+                })
+                .unwrap_or("·".to_string());
+            if color {
+                piece_char = piece_char.truecolor(c, c, c).to_string();
+            }
+
+            let formatted_piece_char = format!("{} ", piece_char);
+            line.push_str(&formatted_piece_char);
+        }
+        board_lines.push(line);
+    }
+
+    let bottom_line = format!(
+        "     {}",
+        (b'a'..=b'h')
+            .map(char::from)
+            .map(|c| c.to_string())
+            .collect::<Vec<String>>()
+            .join(" ")
+    );
+    board_lines.push(bottom_line);
+
+    board_lines
+}
+
+fn piece_ascii(piece: &Piece) -> String {
+    match (piece.role, piece.color) {
+        (shakmaty::Role::Pawn, shakmaty::Color::Black) => "♟︎",
+        (shakmaty::Role::Pawn, shakmaty::Color::White) => "♟︎",
+        (shakmaty::Role::Knight, shakmaty::Color::Black) => "♞",
+        (shakmaty::Role::Knight, shakmaty::Color::White) => "♞",
+        (shakmaty::Role::Bishop, shakmaty::Color::Black) => "♝",
+        (shakmaty::Role::Bishop, shakmaty::Color::White) => "♝",
+        (shakmaty::Role::Rook, shakmaty::Color::Black) => "♜",
+        (shakmaty::Role::Rook, shakmaty::Color::White) => "♜",
+        (shakmaty::Role::Queen, shakmaty::Color::Black) => "♛",
+        (shakmaty::Role::Queen, shakmaty::Color::White) => "♛",
+        (shakmaty::Role::King, shakmaty::Color::Black) => "♚",
+        (shakmaty::Role::King, shakmaty::Color::White) => "♚",
+    }
+    .to_string()
 }

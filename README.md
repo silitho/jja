@@ -111,6 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- edit displays a unicode chess board in edit tempfile
 - fix book traversal on Arena opening book to PolyGlot conversion
 - enable ansi colors when running on windows terminal
 - drop unixisms, cross-compiles for windows
