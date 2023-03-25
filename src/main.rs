@@ -46,7 +46,7 @@ use jja::polyglot::{
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text};
 use jja::random::play_random_game;
-use jja::reexec::{jja_call, jja_exec};
+use jja::reexec::jja_call;
 use jja::system::{edit_tempfile, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
 use jja::{
     finalize_progress_bar_if_tty, inc_progress_bar_if_tty, init_progress_bar_if_tty,
@@ -1942,6 +1942,7 @@ fn abk2abk(
         progress_bar::Style::Bold
     );
 
+    let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let entries = match db.lookup_moves(&pos) {
@@ -2136,8 +2137,8 @@ fn abk2abk(
         output_filename
     };
 
-    jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
-    Err(Box::new(io::Error::last_os_error()))
+    command_find(!*IS_TTY, Path::new(filename), epd_str)?;
+    Ok(())
 }
 
 fn ctg2abk(
@@ -2356,8 +2357,8 @@ fn ctg2abk(
 
     finalize_progress_bar_if_tty!();
 
-    jja_exec(&["info", output_filename]);
-    Err(Box::new(io::Error::last_os_error()))
+    command_info(!*IS_TTY, Path::new(output_filename))?;
+    Ok(())
 }
 
 /// Edits an opening book of a chess game by applying various options.
@@ -2735,6 +2736,7 @@ fn bin2bin(
     }
 
     let mut db = PolyGlotBook::open(input_filename)?;
+    let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let key = zobrist_hash(&pos);
@@ -2954,8 +2956,8 @@ fn bin2bin(
         output_filename
     };
 
-    jja_exec(&["find", "--fen", &format!("{}", epd), filename]);
-    Err(Box::new(io::Error::last_os_error()))
+    command_find(!*IS_TTY, Path::new(filename), epd_str)?;
+    Ok(())
 }
 
 /// Merges two PolyGlot opening books into a single one.

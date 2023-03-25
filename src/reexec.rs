@@ -9,8 +9,6 @@
 use shell_escape::escape;
 use std::borrow::Cow;
 use std::env::current_exe;
-use std::io::Error;
-use std::os::unix::process::CommandExt;
 use std::process::Command;
 
 /// Creates a closure that returns a `Command` which re-executes the current
@@ -43,21 +41,4 @@ pub fn jja_call<'a>(args: &'a [&'a str]) -> Box<dyn Fn() -> Command + 'a> {
         cmd.args(args);
         cmd
     })
-}
-
-/// Executes the current program with the provided arguments. It replaces the current process with
-/// the new instance of the program.
-///
-/// # Arguments
-///
-/// * `args`: A slice of string slices, containing the arguments to be passed to the new instance
-/// of the program.
-///
-/// # Returns
-///
-/// * jja_exec never returns on success
-/// * `Error`: If an error occurs during the execution, it returns an `io::Error`.
-pub fn jja_exec(args: &[&str]) -> Error {
-    let cmd_builder = jja_call(args);
-    cmd_builder().exec()
 }
