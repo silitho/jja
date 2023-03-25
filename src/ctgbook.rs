@@ -489,18 +489,23 @@ impl CtgBook {
 
     /// Encodes the position into a CTG format.
     ///
+    /// This method encodes a chess position into the CTG format used by the
+    /// ChessBase game database. The position is represented using a `Board` object,
+    /// and additional information such as castling rights and en passant column
+    /// is provided through separate arguments.
+    ///
     /// # Arguments
     ///
-    /// * `board` - A string representing the board position.
+    /// * `board` - A reference to a `Board` object representing the chess position.
     /// * `invert` - A boolean value indicating whether the position should be inverted.
     /// * `castling_rights` - A string representing the castling rights.
-    /// * `ep_column` - A string representing the en passant column.
+    /// * `ep_column` - A byte slice representing the en passant column.
     fn encode_position(
         &mut self,
-        board: &str,
+        board: &ByteBoard,
         invert: bool,
         castling_rights: &str,
-        ep_column: &str,
+        ep_column: &[u8],
     ) {
         // clear out
         self.position = [0; 32];
@@ -509,72 +514,74 @@ impl CtgBook {
         self.pos_len = 1;
         self.bits_left = 8;
 
+        let board_bytes = board.as_bytes();
+
         // slightly unusual ordering
         for x in 0..8 {
             for y in 0..8 {
-                match board.chars().nth((7 - y) * 8 + x).unwrap() {
-                    ' ' => self.put_bit(false),
-                    'p' => {
+                match board_bytes[(7 - y) * 8 + x] {
+                    b' ' => self.put_bit(false),
+                    b'p' => {
                         self.put_bit(true);
                         self.put_bit(true);
                         self.put_bit(true);
                     }
-                    'P' => {
+                    b'P' => {
                         self.put_bit(true);
                         self.put_bit(true);
                         self.put_bit(false);
                     }
-                    'r' => {
+                    b'r' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(true);
                         self.put_bit(true);
                         self.put_bit(true);
                     }
-                    'R' => {
+                    b'R' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(true);
                         self.put_bit(true);
                         self.put_bit(false);
                     }
-                    'b' => {
+                    b'b' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(true);
                     }
-                    'B' => {
+                    b'B' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(false);
                     }
-                    'n' => {
+                    b'n' => {
                         self.put_bit(true);
-                        self.put_bit(false);
-                        self.put_bit(false);
-                        self.put_bit(true);
-                        self.put_bit(true);
-                    }
-                    'N' => {
-                        self.put_bit(true);
-                        self.put_bit(false);
-                        self.put_bit(false);
-                        self.put_bit(true);
-                        self.put_bit(false);
-                    }
-                    'q' => {
-                        self.put_bit(true);
-                        self.put_bit(false);
                         self.put_bit(false);
                         self.put_bit(false);
                         self.put_bit(true);
                         self.put_bit(true);
                     }
-                    'Q' => {
+                    b'N' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(false);
+                    }
+                    b'q' => {
+                        self.put_bit(true);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(false);
+                        self.put_bit(true);
+                        self.put_bit(true);
+                    }
+                    b'Q' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(false);
@@ -582,7 +589,7 @@ impl CtgBook {
                         self.put_bit(true);
                         self.put_bit(false);
                     }
-                    'k' => {
+                    b'k' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(false);
@@ -590,7 +597,7 @@ impl CtgBook {
                         self.put_bit(false);
                         self.put_bit(true);
                     }
-                    'K' => {
+                    b'K' => {
                         self.put_bit(true);
                         self.put_bit(false);
                         self.put_bit(false);
@@ -605,11 +612,10 @@ impl CtgBook {
 
         // en passant
         let mut ep_any = false;
-        let board = board.as_bytes();
-        if !ep_column.is_empty() && ep_column != "-" {
-            let epcn: usize = (ep_column.chars().next().unwrap() as u8 - b'a') as usize;
-            ep_any = (epcn > 0 && board[3 * 8 + epcn - 1] == b'P')
-                || (epcn < 7 && board[3 * 8 + epcn + 1] == b'P');
+        if !ep_column.is_empty() && ep_column != b"-" {
+            let epcn: usize = (ep_column[0] - b'a') as usize;
+            ep_any = (epcn > 0 && board_bytes[3 * 8 + epcn - 1] == b'P')
+                || (epcn < 7 && board_bytes[3 * 8 + epcn + 1] == b'P');
         }
 
         // really odd padding
@@ -641,7 +647,7 @@ impl CtgBook {
 
         // en passant
         if ep_any {
-            let epcn = ep_column.as_bytes()[0] - b'a';
+            let epcn = ep_column[0] - b'a';
             self.put_bit(epcn & 0x04 != 0);
             self.put_bit(epcn & 0x02 != 0);
             self.put_bit(epcn & 0x01 != 0);
@@ -699,12 +705,12 @@ impl CtgBook {
     /// A tuple containing the new board position, castling rights, and en passant square.
     fn execute_move(
         &mut self,
-        board: &str,
+        board: &ByteBoard,
         castling_rights: &str,
         inverted: bool,
         from_square: usize,
         to_square: usize,
-    ) -> (String, String, String) {
+    ) -> (ByteBoard, String, Vec<u8>) {
         // fudge
         let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
         let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
@@ -715,8 +721,7 @@ impl CtgBook {
         let mut white_ks = castling_rights.contains('K');
         let mut white_qs = castling_rights.contains('Q');
 
-        let mut board = String::from(board);
-        let board = unsafe { board.as_bytes_mut() };
+        let mut board = board.bytes.clone();
         if board[from_square] == b'K' {
             if inverted {
                 black_ks = false;
@@ -783,13 +788,12 @@ impl CtgBook {
         // now the ep square
         let ep_square =
             if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                format!(
-                    "{}{}",
-                    "abcdefgh".chars().nth(from_square % 8).unwrap(),
-                    from_square / 8
-                )
+                let mut vec = Vec::with_capacity(2);
+                vec.push(b"abcdefgh"[from_square % 8]);
+                vec.push(((from_square / 8) as u8 + b'0') as u8);
+                vec
             } else {
-                "-".to_string()
+                vec![b'-']
             };
 
         // is this move an en passant capture?
@@ -820,11 +824,7 @@ impl CtgBook {
             board[to_square - 2] = b' ';
         }
 
-        (
-            String::from_utf8(board.to_vec()).expect("utf-8"),
-            castling_rights,
-            ep_square,
-        )
+        (ByteBoard::from_bytes(&board), castling_rights, ep_square)
     }
 
     /// `lookup_moves` takes a mutable reference to `CtgBook`, an EPD (Extended Position Description)
@@ -833,28 +833,30 @@ impl CtgBook {
     /// returning a vector of `CtgEntry` structures corresponding to the available moves in the position.
     pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
-        let mut board = decode_fen_board(epd)?;
+        let mut board = ByteBoard::from_fen(epd.as_bytes())?;
         let mut result = [0; 256];
         let mut invert = false;
 
         let parts = epd.split_whitespace().collect::<Vec<&str>>();
         let turn = parts[1];
         let castling_rights = parts[2];
-        let mut ep_column = String::from(parts[3]);
+        let ep_column = String::from(parts[3]);
 
         // always from white's position
         if turn == "b" {
             invert = true;
-            board = invert_board(&board);
+            board.invert();
         }
 
         // and the white king is always in the right half
-        let flip = needs_flipping(&board, castling_rights);
-        if flip {
-            (board, ep_column) = flip_board(&board, &ep_column);
-        }
+        let flip = board.needs_flipping(castling_rights.as_bytes());
+        let ep_square = if flip {
+            board.flip(ep_column.as_bytes())
+        } else {
+            ep_column.as_bytes().to_vec()
+        };
 
-        self.encode_position(&board, invert, castling_rights, &ep_column);
+        self.encode_position(&board, invert, castling_rights, &ep_square);
         let found = self.lookup_position(&mut result)?;
         if !found {
             //eprintln!("Not found in book.");
@@ -880,14 +882,14 @@ impl CtgBook {
         Ok(Some(book))
     }
 
-    /// `process_move` takes a mutable reference to `CtgBook`, a board string, castling rights string,
+    /// `process_move` takes a mutable reference to `CtgBook`, a `ByteBoard`, castling rights string,
     /// two booleans representing whether the board should be inverted or flipped, and two u8 values for
     /// the move and annotation. It returns a `Result` type containing an `Option` of a `CtgEntry` structure
     /// or an `Error`. This function is responsible for processing the move and creating a `CtgEntry` based
     /// on the given parameters.
     pub fn process_move(
         &mut self,
-        board: &str,
+        board: &ByteBoard,
         castling_rights: &str,
         invert: bool,
         flip: bool,
@@ -899,7 +901,7 @@ impl CtgBook {
                 continue;
             }
 
-            let from_square = find_piece(board, movetable.piece, movetable.num)?;
+            let from_square = board.find_piece(movetable.piece, movetable.num)?;
             let mut from_row = from_square / 8;
             let mut from_col = from_square % 8;
 
@@ -965,15 +967,15 @@ impl CtgBook {
             // do the move, and look up the new position
             let mut result = [0; 256];
             let (mut newboard, newcastling_rights, mut new_epsquare) = self.execute_move(
-                board,
+                &board,
                 castling_rights,
                 invert,
                 from_square as usize,
                 to_square as usize,
             );
-            newboard = invert_board(&newboard);
-            if needs_flipping(&newboard, &newcastling_rights) {
-                (newboard, new_epsquare) = flip_board(&newboard, &new_epsquare);
+            newboard.invert();
+            if newboard.needs_flipping(&newcastling_rights.as_bytes()) {
+                new_epsquare = newboard.flip(&new_epsquare);
                 // flip = !flip;
             }
             self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);

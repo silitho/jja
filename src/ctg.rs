@@ -21,6 +21,249 @@ pub struct PageBounds {
     pub high: i32,
 }
 
+#[derive(Debug, Clone)]
+pub struct ByteBoard {
+    pub bytes: [u8; 64],
+}
+
+impl ByteBoard {
+    /// Creates a new empty chessboard.
+    ///
+    /// This method creates a new `Board` object representing an empty
+    /// chessboard, with all squares set to the space character (`' '`).
+    ///
+    /// # Returns
+    ///
+    /// * `Board` - A new `Board` object representing an empty chessboard.
+    pub fn new(board_str: &str) -> Self {
+        let bytes: [u8; 64] = board_str.as_bytes().try_into().unwrap();
+        Self { bytes }
+    }
+
+    pub fn from_bytes(slice: &[u8; 64]) -> Self {
+        let mut bytes: [u8; 64] = [0; 64];
+        bytes.copy_from_slice(slice);
+        Self { bytes }
+    }
+
+    /// Gets a byte slice representation of the chessboard.
+    ///
+    /// This method returns a reference to the internal byte array
+    /// representing the chessboard. Each byte in the array corresponds to a
+    /// piece or an empty square, where the space character (`' '`) represents
+    /// an empty square.
+    ///
+    /// # Returns
+    ///
+    /// * `&[u8]` - A byte slice representing the chessboard.
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// Decodes a FEN (Forsyth-Edwards Notation) string into a `Board` object.
+    ///
+    /// This method converts a FEN string representing a chessboard position
+    /// into a `Board` object, where each byte in the internal array represents
+    /// a piece or an empty square (with the space character, `' '`, for empty squares).
+    ///
+    /// # Arguments
+    ///
+    /// * `fen` - A FEN string representing the chessboard position.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Board, Error>` - A `Board` object representing the chessboard if
+    ///   the input FEN string is valid, or an `Error` if the input FEN string is invalid.
+    pub fn from_fen(fen: &[u8]) -> Result<Self, Error> {
+        let mut bytes = [0u8; 64];
+        let mut index = 0;
+
+        for &ch in fen {
+            match ch {
+                b'r' | b'n' | b'b' | b'q' | b'k' | b'p' | b'R' | b'N' | b'B' | b'Q' | b'K'
+                | b'P' => {
+                    bytes[index] = ch;
+                    index += 1;
+                }
+                b'1'..=b'8' => {
+                    let spaces = ch - b'0';
+                    index = add_spaces(&mut bytes, index, spaces);
+                }
+                b'/' => {
+                    // ignore
+                }
+                b' ' => {
+                    break;
+                }
+                _ => {
+                    return Err(Error::from(ErrorKind::InvalidInput));
+                }
+            }
+        }
+
+        Ok(Self { bytes })
+    }
+
+    /// Searches for a specific chess piece on the board and returns its position.
+    ///
+    /// This method searches for the given `piece` character in the `Board` object
+    /// and returns the position of the `num`-th occurrence of the piece.
+    /// Board positions are represented as i32 values (0 to 63).
+    ///
+    /// # Arguments
+    ///
+    /// * `piece` - The character representing the chess piece to search for.
+    /// * `num` - The occurrence number of the piece to search for.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<i32, Error>` - The position of the `num`-th occurrence of `piece` on the board,
+    ///   or an `Error` if the piece is not found.
+    pub fn find_piece(&self, piece: char, num: i32) -> Result<i32, Error> {
+        let piece_byte = piece as u8;
+        let mut occurrence = num;
+
+        for x in 0..8 {
+            for y in 0..8 {
+                let index = (7 - y) * 8 + x;
+                if self.bytes[index] != piece_byte {
+                    continue;
+                }
+                if occurrence == 1 {
+                    return Ok((y * 8 + x) as i32);
+                }
+                occurrence -= 1;
+            }
+        }
+
+        Err(Error::from(ErrorKind::InvalidInput))
+    }
+
+    /// Inverts the colors of the pieces on the chessboard and flips the board vertically.
+    ///
+    /// This method inverts the colors of the pieces on the `Board` object by changing
+    /// the case of each character, and flips the board vertically. The resulting board
+    /// is stored in a new `Board` object.
+    ///
+    /// # Returns
+    ///
+    /// * `Board` - A new `Board` object representing the inverted and flipped chessboard.
+    pub fn invert(&mut self) {
+        for y in 0..4 {
+            for x in 0..8 {
+                let index1 = y * 8 + x;
+                let index2 = (7 - y) * 8 + x;
+
+                let inverted_char1 = invert_color(self.bytes[index1]);
+                self.bytes[index1] = invert_color(self.bytes[index2]);
+                self.bytes[index2] = inverted_char1;
+            }
+        }
+    }
+
+    /// Determines if a chessboard should be flipped based on the castling rights.
+    ///
+    /// This method checks if the given chessboard should be flipped based on the
+    /// castling rights. A board is flipped when neither side can castle, and the
+    /// white king is on the lower half of the board.
+    ///
+    /// # Arguments
+    ///
+    /// * `castling_rights` - A byte slice representing the castling rights.
+    ///
+    /// # Returns
+    ///
+    /// * `bool` - `true` if the board should be flipped, `false` otherwise.
+    pub fn needs_flipping(&self, castling_rights: &[u8]) -> bool {
+        // never flip if either side can castle
+        if castling_rights != b"-" {
+            return false;
+        }
+
+        for y in 0..8 {
+            for x in 0..4 {
+                if self.bytes[y * 8 + x] == b'K' {
+                    return true;
+                }
+            }
+        }
+
+        false
+    }
+
+    /// Flips a chessboard horizontally and returns the flipped en passant square.
+    ///
+    /// This method takes a mutable reference to a `Board` object and an en passant
+    /// square byte slice, flips the board horizontally, and returns the flipped
+    /// en passant square as a byte vector.
+    ///
+    /// # Arguments
+    ///
+    /// * `eps` - A byte slice representing the en passant square.
+    ///
+    /// # Returns
+    ///
+    /// * `Vec<u8>` - A byte vector containing the flipped en passant square.
+    pub fn flip(&mut self, eps: &[u8]) -> Vec<u8> {
+        // flip the board horizontally
+        for y in 0..4 {
+            for x in 0..8 {
+                let index1 = y * 8 + x;
+                let index2 = (7 - y) * 8 + x;
+                self.bytes.swap(index1, index2);
+            }
+        }
+
+        let mut flipped_eps = vec![];
+
+        if eps != b"-" {
+            let epsc = eps[0] - b'a';
+            let flipped_epsc = b'a' + (7 - epsc);
+            flipped_eps.push(flipped_epsc);
+        }
+
+        flipped_eps
+    }
+}
+
+impl std::fmt::Display for ByteBoard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", String::from_utf8_lossy(&self.bytes).to_string())
+    }
+}
+
+/// Inverts the color of a chess piece character by switching its case.
+///
+/// This function takes a character representing a chess piece and returns the
+/// corresponding character for the piece with the opposite color. If the input
+/// character is not a valid chess piece character, it returns the input character
+/// unchanged.
+///
+/// # Arguments
+///
+/// * `c` - A character representing a chess piece ("PNBRQK" or lowercase).
+///
+/// # Returns
+///
+/// * `char` - The character representing the chess piece with the opposite color.
+#[inline]
+fn invert_color(c: u8) -> u8 {
+    if (c as char).is_ascii_alphabetic() {
+        c ^ 0b0010_0000
+    } else {
+        c
+    }
+}
+
+fn add_spaces(bytes: &mut [u8; 64], index: usize, spaces: u8) -> usize {
+    let mut new_index = index;
+    for _ in 0..spaces {
+        bytes[new_index] = b' ';
+        new_index += 1;
+    }
+    new_index
+}
+
 // A constant table of 64-bit values used in the `gen_hash` function.
 const TBL2: [u32; 64] = [
     0x3100d2bf, 0x3118e3de, 0x34ab1372, 0x2807a847, 0x1633f566, 0x2143b359, 0x26d56488, 0x3b9e6f59,
@@ -207,8 +450,8 @@ pub fn invert_board(board: &str) -> String {
             let index1 = y * 8 + x;
             let index2 = (7 - y) * 8 + x;
 
-            let inverted_char1 = invert_color(chars[index1]);
-            chars[index1] = invert_color(chars[index2]);
+            let inverted_char1 = invert_color2(chars[index1]);
+            chars[index1] = invert_color2(chars[index2]);
             chars[index2] = inverted_char1;
         }
     }
@@ -230,7 +473,7 @@ pub fn invert_board(board: &str) -> String {
 /// # Returns
 ///
 /// * `char` - The character representing the chess piece with the opposite color.
-fn invert_color(c: char) -> char {
+fn invert_color2(c: char) -> char {
     if c.is_ascii_alphabetic() {
         (c as u8 ^ 0b0010_0000) as char
     } else {
