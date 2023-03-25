@@ -216,11 +216,25 @@ pub fn invert_board(board: &str) -> String {
     chars.iter().collect()
 }
 
+/// Inverts the color of a chess piece character by switching its case.
+///
+/// This function takes a character representing a chess piece and returns the
+/// corresponding character for the piece with the opposite color. If the input
+/// character is not a valid chess piece character, it returns the input character
+/// unchanged.
+///
+/// # Arguments
+///
+/// * `c` - A character representing a chess piece ("PNBRQK" or lowercase).
+///
+/// # Returns
+///
+/// * `char` - The character representing the chess piece with the opposite color.
 fn invert_color(c: char) -> char {
-    if c.is_ascii_uppercase() {
-        c.to_ascii_lowercase()
+    if c.is_ascii_alphabetic() {
+        (c as u8 ^ 0b0010_0000) as char
     } else {
-        c.to_ascii_uppercase()
+        c
     }
 }
 
