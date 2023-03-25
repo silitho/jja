@@ -76,7 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ))
         .arg_required_else_help(true)
         .help_expected(true)
-        .next_line_help(true)
+        .next_line_help(false)
         .infer_long_args(true)
         .infer_subcommands(true)
         .propagate_version(true)
