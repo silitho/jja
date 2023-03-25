@@ -73,7 +73,7 @@ impl ByteBoard {
                 if let Some(piece) = board.piece_at(square) {
                     bytes[(y * 8 + x) as usize] = piece.char() as u8;
                 } else {
-                    bytes[(y * 8 + x) as usize];
+                    bytes[(y * 8 + x) as usize] = b' ';
                 }
             }
         }
@@ -262,7 +262,7 @@ impl ByteBoard {
 
 impl std::fmt::Display for ByteBoard {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", String::from_utf8_lossy(&self.bytes).to_string())
+        write!(f, "{}", String::from_utf8_lossy(&self.bytes))
     }
 }
 

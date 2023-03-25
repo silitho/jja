@@ -363,10 +363,10 @@ impl CtgBook {
                         child_pos.play_unchecked(&mov);
 
                         let hash = zobrist_hash(&child_pos);
-                        if !visited.contains_key(&hash) {
+                        visited.entry(hash).or_insert_with(|| {
                             stack.push(child_pos.clone());
-                            visited.insert(hash, ());
-                        }
+                            ()
+                        });
                     }
                 }
             };
@@ -730,7 +730,7 @@ impl CtgBook {
         let mut white_ks = castling_rights.contains('K');
         let mut white_qs = castling_rights.contains('Q');
 
-        let mut board = board.bytes.clone();
+        let mut board = board.bytes;
         if board[from_square] == b'K' {
             if inverted {
                 black_ks = false;
@@ -797,10 +797,10 @@ impl CtgBook {
         // now the ep square
         let ep_square =
             if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                let mut vec = Vec::with_capacity(2);
-                vec.push(b"abcdefgh"[from_square % 8]);
-                vec.push(((from_square / 8) as u8 + b'0') as u8);
-                vec
+                vec![
+                    b"abcdefgh"[from_square % 8],
+                    (from_square / 8) as u8 + b'0'
+                ]
             } else {
                 vec![b'-']
             };
@@ -976,14 +976,14 @@ impl CtgBook {
             // do the move, and look up the new position
             let mut result = [0; 256];
             let (mut newboard, newcastling_rights, mut new_epsquare) = self.execute_move(
-                &board,
+                board,
                 castling_rights,
                 invert,
                 from_square as usize,
                 to_square as usize,
             );
             newboard.invert();
-            if newboard.needs_flipping(&newcastling_rights.as_bytes()) {
+            if newboard.needs_flipping(newcastling_rights.as_bytes()) {
                 new_epsquare = newboard.flip(&new_epsquare);
                 // flip = !flip;
             }
