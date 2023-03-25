@@ -13,6 +13,8 @@ use std::io::{Error, ErrorKind};
 
 use colored::*;
 
+use shakmaty::{File, Position, Rank, Square};
+
 /// A structure representing page boundaries.
 #[derive(Debug)]
 pub struct PageBounds {
@@ -43,6 +45,38 @@ impl ByteBoard {
     pub fn from_bytes(slice: &[u8; 64]) -> Self {
         let mut bytes: [u8; 64] = [0; 64];
         bytes.copy_from_slice(slice);
+        Self { bytes }
+    }
+
+    /// Creates a new `ByteBoard` from a `shakmaty` `Position` object.
+    ///
+    /// This method creates a new `ByteBoard` object from a given `shakmaty` `Position` object,
+    /// where each byte in the internal array represents a piece or an empty square (with the space
+    /// character, `' '`, for empty squares).
+    ///
+    /// # Arguments
+    ///
+    /// * `position` - A `shakmaty` `Position` object representing the chessboard position.
+    ///
+    /// # Returns
+    ///
+    /// * `ByteBoard` - A new `ByteBoard` object representing the chessboard.
+    pub fn from_position(position: &dyn Position) -> Self {
+        let board = position.board();
+        let mut bytes: [u8; 64] = [b' '; 64];
+        for y in 0..8 {
+            for x in 0..8 {
+                /* SAFETY: Loop bounds guarantee square file & rank range. */
+                let square = unsafe {
+                    Square::from_coords(File::new_unchecked(7 - y), Rank::new_unchecked(x))
+                };
+                if let Some(piece) = board.piece_at(square) {
+                    bytes[(y * 8 + x) as usize] = piece.char() as u8;
+                } else {
+                    bytes[(y * 8 + x) as usize];
+                }
+            }
+        }
         Self { bytes }
     }
 
