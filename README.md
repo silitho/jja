@@ -111,6 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- fix yet another bug with castle decoding on polyglot read/query
 - edit no longer tries to spawn the default editor if standard output is not a TTY
 - fix find and edit for Arena opening book reading, move selection is on par with
   the Arena GUI

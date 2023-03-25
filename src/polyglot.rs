@@ -279,8 +279,17 @@ pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
                     return Some(chess_move);
                 }
             }
-            Move::Castle { king, rook } if from_ == king && to_ == rook => {
-                return Some(chess_move);
+            Move::Castle { king, rook } => {
+                if king == from_
+                    && (to_ == rook ||
+                    /* mmph */
+                    (rook == Square::H8 && to_ == Square::G8) ||
+                    (rook == Square::H1 && to_ == Square::G1) ||
+                    (rook == Square::A8 && to_ == Square::C8) ||
+                    (rook == Square::A1 && to_ == Square::C1))
+                {
+                    return Some(chess_move);
+                }
             }
             Move::EnPassant { from, to } => {
                 if from == from_ && to == to_ {
@@ -288,7 +297,10 @@ pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
                 }
             }
             _ => {
-                unreachable!();
+                unreachable!(
+                    "What's going on with this move? `{:?}' (from:{} to:{}), please report a bug.",
+                    chess_move, from_, to_
+                );
             } /* No Move::Put in opening book :) */
         };
     }
