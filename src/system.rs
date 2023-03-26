@@ -204,3 +204,30 @@ pub fn edit_tempfile(contents: Option<String>) -> Result<String, Box<dyn std::er
 
     Ok(buf)
 }
+
+#[cfg(unix)]
+pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
+    use nix::unistd::{getuid, User};
+
+    let user = User::from_uid(getuid())?;
+    let username = match user {
+        Some(u) => {
+            let gecos_str = u.gecos.to_string_lossy().into_owned();
+            let name = gecos_str.split(',').next().unwrap_or("");
+            if name.is_empty() {
+                u.name
+            } else {
+                name.to_owned()
+            }
+        }
+        None => return Err("Failed to get user information".into()),
+    };
+
+    Ok(username)
+}
+
+#[cfg(windows)]
+pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
+    use username::get_user_name;
+    get_user_name().map_err(|e| e.into())
+}

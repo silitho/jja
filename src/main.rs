@@ -47,7 +47,7 @@ use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text};
 use jja::random::play_random_game;
 use jja::reexec::jja_call;
-use jja::system::{edit_tempfile, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
+use jja::system::{edit_tempfile, get_username, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
 use jja::{
     finalize_progress_bar_if_tty, inc_progress_bar_if_tty, init_progress_bar_if_tty,
     print_progress_bar_info_if_tty, set_progress_bar_action_if_tty, set_progress_bar_max_if_tty,
@@ -2225,12 +2225,12 @@ fn ctg2abk(
 
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
-    if let Some(author) = author {
-        outbook.author = author;
-    };
-    if let Some(comment) = comment {
-        outbook.comment = comment;
-    };
+    outbook.author = author.unwrap_or(get_username().unwrap_or("".to_string()));
+    outbook.comment = comment.unwrap_or(format!(
+        "written by {}-{}",
+        built_info::PKG_NAME,
+        built_info::PKG_VERSION
+    ));
     outbook.probability_priority = *probabilities.0.unwrap_or(&5);
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);

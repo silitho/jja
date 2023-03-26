@@ -111,6 +111,9 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- edit writes the name of the user and jja's version as comment to Arena opening
+  book metadata on ChessBase to Arena opening book conversion, override with
+  --author, --comment
 - edit displays a unicode chess board in edit tempfile
 - fix book traversal on Arena opening book to PolyGlot conversion
 - enable ansi colors when running on windows terminal
