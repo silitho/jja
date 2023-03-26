@@ -111,7 +111,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 # ChangeLog
 
-## ?
+## 0.3.2
 
 - edit writes the name of the user and jja's version as comment to Arena opening
   book metadata on ChessBase to Arena opening book conversion, override with
