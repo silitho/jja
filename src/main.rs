@@ -64,7 +64,7 @@ enum MoveSelection {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Enabled ANSI colors on Windows 10
     #[cfg(windows)]
-    colored::control::set_virtual_terminal(true)?;
+    let _ = colored::control::set_virtual_terminal(true);
 
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
