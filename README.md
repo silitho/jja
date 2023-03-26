@@ -111,6 +111,12 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 # ChangeLog
 
+## ?
+
+- new import command to make polyglot books out of pgn files, runs multithreaded
+  with as many threads as the cpu number of the system by default, use `-T`, `--threads`
+  to override, works transparently with compressed files (zstd, bzip2, gunzip, lz4)
+
 ## 0.3.2
 
 - edit writes the name of the user and jja's version as comment to Arena opening

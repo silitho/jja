@@ -39,6 +39,7 @@ use jja::eco::{ECO, ECO_MAX};
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
+use jja::pgnbook::{create_opening_book, GameEntry};
 use jja::polyglot::{
     entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
     POLYGLOT_EDIT_COMMENT,
@@ -100,7 +101,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .long("threads")
                 .env("JJA_NPROC")
                 .help("Specify maximum number of threads")
-                .hide(true)
                 .global(true)
                 .default_value(NPROC_STR.as_str())
                 .value_parser(clap::value_parser!(u64).range(0..=512))
@@ -334,6 +334,88 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(1)
                         .value_name("PGN")
                         .help("Query the leaf node of the given PGN line"),
+                ),
+        )
+        .subcommand(
+            Command::new("import")
+                .about("Import PGN into an opening book")
+                .arg(
+                    Arg::new("import-pgn")
+                        .num_args(1..)
+                        .required(true)
+                        .value_name("input-pgn")
+                        .help("Input PGN file, .pgn or compressed .pgn.{zst,bz2,gz,lz4}"),
+                )
+                .arg(
+                    Arg::new("import-max-ply")
+                        .short('M')
+                        .long("max-ply")
+                        .num_args(1)
+                        .default_value("1024")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .value_name("ply")
+                        .help("Specify the maximum ply-depth of lines included in the book"),
+                )
+                .arg(
+                    Arg::new("import-min-games")
+                        .short('m')
+                        .long("min-games")
+                        .num_args(1)
+                        .default_value("3")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .value_name("games")
+                        .help(concat!("Specifies the minimum number of games that have to contain",
+                                " this move for it to be included in the book")),
+                )
+                .arg(
+                    Arg::new("import-min-score")
+                        .short('s')
+                        .long("min-score")
+                        .num_args(1)
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .value_name("score")
+                        .help(concat!("Specifies the minimum score (or weight) this move should have",
+                            " received for it to be included in the book. The score is 2*(wins)+(draws)",
+                            ", globally scaled to fit into 16 bits"))
+                )
+                .arg(
+                    Arg::new("import-only-white")
+                        .short('w')
+                        .long("only-white")
+                        .conflicts_with("import-only-black")
+                        .action(ArgAction::SetTrue)
+                        .help("Include only moves for white in the book"),
+                )
+                .arg(
+                    Arg::new("import-only-black")
+                        .short('b')
+                        .long("only-black")
+                        .conflicts_with("import-only-white")
+                        .action(ArgAction::SetTrue)
+                        .help("Include only moves for black in the book"),
+                )
+                .arg(
+                    Arg::new("import-uniform")
+                        .short('u')
+                        .long("uniform")
+                        .action(ArgAction::SetTrue)
+                        .help("Set all weights to 1. In other words, all moves will be selected with equal probability"),
+                )
+                .arg(
+                    Arg::new("import-preserve-null")
+                        .short('0')
+                        .long("null")
+                        .action(ArgAction::SetTrue)
+                        .help("Preserve moves with zero weights in the output book"),
+                )
+                .arg(
+                    Arg::new("import-output")
+                        .short('o')
+                        .long("output")
+                        .required(true)
+                        .value_name("output-file")
+                        .help("Path to the output chess opening book file (.bin)"),
                 ),
         )
         .subcommand(
@@ -733,6 +815,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             command_find(porcelain, path, &epd.unwrap())?
         }
+        ("import", matches) => {
+            let input_files = matches
+                .get_many::<String>("import-pgn")
+                .unwrap_or_default()
+                .collect::<Vec<_>>();
+            let input_files: Vec<String> = input_files.into_iter().map(|s| s.to_owned()).collect();
+            let output_file = Path::new(
+                matches
+                    .get_one::<String>("import-output")
+                    .expect("output file"),
+            );
+            let max_ply = matches.get_one::<u64>("import-max-ply").expect("max ply");
+            let min_games = matches
+                .get_one::<u64>("import-min-games")
+                .expect("min games");
+            let min_score = matches.get_one::<u64>("import-min-score").expect("score");
+            let only_white = matches.get_flag("import-only-white");
+            let only_black = matches.get_flag("import-only-black");
+            let uniform = matches.get_flag("import-uniform");
+            let preserve_null = submatches.get_flag("import-preserve-null");
+
+            command_import(
+                porcelain,
+                *nthreads as usize,
+                input_files.as_slice(),
+                output_file,
+                *max_ply,
+                *min_games,
+                *min_score,
+                only_white,
+                only_black,
+                uniform,
+                preserve_null,
+            )?
+        }
         ("merge", matches) => {
             let input_file1 = Path::new(
                 matches
@@ -1121,6 +1238,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `input: &Path` - The input chess opening book's path.
 /// * `output: Option<&Path>` - An optional output path for the edited book.
 /// * `epd: &str` - The EPD to apply the changes.
+#[allow(clippy::too_many_arguments)]
 fn command_edit(
     porcelain: bool,
     preserve_null: bool,
@@ -1259,6 +1377,56 @@ fn command_edit(
             Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
         }
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn command_import(
+    porcelain: bool,
+    nthreads: usize,
+    input_files: &[String],
+    output_file: &Path,
+    max_ply: u64,
+    min_games: u64,
+    min_score: u64,
+    only_white: bool,
+    only_black: bool,
+    uniform: bool,
+    preserve_null: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    /* No filetype detection, we rely on file extension,
+     * we also do not handle invalid UTF-8 in file extensions.
+     */
+    let output_ext = output_file
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
+    let output_path = output_file
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    if output_ext == "bin" {
+        return polyglot_import(
+            porcelain,
+            nthreads,
+            input_files,
+            output_path,
+            max_ply,
+            min_games,
+            min_score,
+            only_white,
+            only_black,
+            uniform,
+            preserve_null,
+        );
+    }
+
+    eprintln!(
+        "Unsupported import action `{:?}' => `{}'.",
+        input_files, output_ext
+    );
+    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
 /// Merges two input files into a single output file.
@@ -1870,6 +2038,7 @@ fn abk2bin(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn abk2abk(
     _porcelain: bool,
     author: Option<String>,
@@ -2152,6 +2321,7 @@ fn abk2abk(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn ctg2abk(
     _porcelain: bool,
     author: Option<String>,
@@ -2539,6 +2709,7 @@ fn obk2bin(
 /// # Returns
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the CTG database.
+#[allow(clippy::too_many_arguments)]
 fn ctg2bin(
     _porcelain: bool,
     preserve_null: bool,
@@ -2973,6 +3144,165 @@ fn bin2bin(
     };
 
     command_find(!*IS_TTY, Path::new(filename), epd_str)?;
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn polyglot_import(
+    _porcelain: bool,
+    nthreads: usize,
+    input_files: &[String],
+    output_filename: &str,
+    max_ply: u64,
+    min_games: u64,
+    min_score: u64,
+    only_white: bool,
+    only_black: bool,
+    uniform: bool,
+    preserve_null: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    /* Output */
+    init_progress_bar_if_tty!(0);
+
+    print_progress_bar_info_if_tty!(
+        "Creating",
+        "output PolyGlot opening book.",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    let output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)?;
+    print_progress_bar_info_if_tty!(
+        "Success",
+        "creating output PolyGlot opening book.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    /* Traverse the input file */
+    print_progress_bar_info_if_tty!(
+        "Traversing",
+        &format!(
+            "the input PGN files using {} threads. This may take a while.",
+            nthreads
+        ),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Traversing",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+    let book = create_opening_book(input_files, nthreads)?;
+
+    progress_bar::set_progress_bar_progression(0);
+    progress_bar::set_progress_bar_max(book.len());
+
+    print_progress_bar_info_if_tty!(
+        "Found",
+        &format!("{} positions in the input PGN files", book.len()),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+
+    /*
+     * Filter based on max-ply, min-score, min-games, only-white, only-black.
+     */
+    print_progress_bar_info_if_tty!(
+        "Filtering",
+        &format!(
+            "the positions using based on max_ply:{} min_games:{} only_white:{} only_black:{}",
+            max_ply, min_games, only_white, only_black
+        ),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Filtering",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    let mut book: BTreeMap<u64, Vec<GameEntry>> = book
+        .into_iter()
+        .filter_map(|(key, entry_vec)| {
+            let filtered_entry_vec: Vec<GameEntry> = entry_vec
+                .into_iter()
+                .filter(|entry| {
+                    let white_won = entry.nwon;
+                    let black_won = entry.nlost;
+                    let total_games = entry.ngames;
+                    let draws = total_games - (white_won + black_won);
+                    let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
+
+                    inc_progress_bar_if_tty!();
+
+                    total_games >= min_games
+                        && score >= min_score as f64
+                        && (if only_white { black_won == 0 } else { true })
+                        && (if only_black { white_won == 0 } else { true })
+                        && total_games <= max_ply
+                })
+                .collect();
+
+            if filtered_entry_vec.is_empty() {
+                None
+            } else {
+                Some((key, filtered_entry_vec))
+            }
+        })
+        .collect();
+
+    print_progress_bar_info_if_tty!(
+        "Saving",
+        &format!("{} filtered entries to the output book.", book.len()),
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Saving",
+        progress_bar::Color::Blue,
+        progress_bar::Style::Bold
+    );
+
+    for (_, moves) in book.iter_mut() {
+        if moves.is_empty() {
+            continue;
+        }
+
+        // rescaling
+        if !uniform {
+            moves.sort_unstable_by_key(|mov| mov.weight());
+            moves.reverse();
+        }
+        let max_weight = if uniform { 1 } else { moves[0].weight() };
+        // theoretically we prefer 0xffff but we stay on the safe side
+        let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+        /* Enter the edited entries */
+        for game_entry in moves.iter_mut() {
+            let weight = if uniform { 1 } else { game_entry.weight() };
+
+            if !preserve_null && weight == 0 {
+                continue;
+            }
+
+            let entry = BookEntry {
+                key: game_entry.key,
+                mov: game_entry.mov,
+                weight: (scale * weight as f64) as u16,
+                learn: 0,
+            };
+            entry_to_file(&output_file, &entry)?;
+        }
+        inc_progress_bar_if_tty!();
+    }
+
+    finalize_progress_bar_if_tty!();
+
     Ok(())
 }
 

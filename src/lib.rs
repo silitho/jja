@@ -34,7 +34,7 @@ pub mod eco;
 pub mod hash;
 pub mod obk;
 pub mod obkbook;
-pub mod pgn;
+pub mod pgnbook;
 pub mod polyglot;
 pub mod polyglotbook;
 pub mod quote;

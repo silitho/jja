@@ -10,32 +10,39 @@ use std::{
     fs::File,
     io::Read,
     mem,
-    sync::{
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
 };
 
 use std::collections::BTreeMap;
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
 
-use shakmaty::{fen::Fen, CastlingMode, Chess, Position};
 use shakmaty::uci::Uci;
+use shakmaty::{fen::Fen, CastlingMode, Chess, Position};
 
 use crate::hash::zobrist_hash;
+use crate::inc_progress_bar_if_tty;
 use crate::polyglot::from_uci;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-use crate::inc_progress_bar_if_tty;
 
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
-pub struct BookEntry {
+pub struct GameEntry {
     pub key: u64,
     pub mov: u16,
     pub turn: bool,
     pub ngames: u64,
     pub nwon: u64,
     pub nlost: u64,
+}
+
+impl GameEntry {
+    pub fn weight(self) -> u64 {
+        let draws: u64 = self
+            .ngames
+            .saturating_sub(self.nwon.saturating_add(self.nlost));
+        2u64.saturating_mul(self.nwon).saturating_add(draws)
+    }
 }
 
 pub struct Game {
@@ -46,7 +53,7 @@ pub struct Game {
 }
 
 impl Game {
-    fn merge(self, opening_book: &Arc<Mutex<BTreeMap<u64, BookEntry>>>) {
+    fn merge(self, opening_book: &Arc<Mutex<BTreeMap<u64, Vec<GameEntry>>>>) {
         let mut pos = self.pos;
         let mut hash = zobrist_hash(&pos);
 
@@ -59,46 +66,54 @@ impl Game {
             hash = zobrist_hash(&pos);
 
             let mut opening_book = opening_book.lock().unwrap();
-            opening_book
-                .entry(entry_key)
-                .and_modify(|entry: &mut BookEntry| {
-                    entry.ngames += 1;
-                    match self.result {
-                        1 => {
-                            if pos.turn().is_white() {
-                                entry.nwon += 1;
-                            } else {
-                                entry.nlost += 1;
-                            }
+            let entry_vec = opening_book.entry(entry_key).or_insert_with(Vec::new);
+
+            let found_entry = entry_vec
+                .iter_mut()
+                .find(|entry| entry.mov == from_uci(uci.clone()));
+
+            if let Some(entry) = found_entry {
+                entry.ngames += 1;
+                match self.result {
+                    1 => {
+                        if pos.turn().is_white() {
+                            entry.nwon += 1;
+                        } else {
+                            entry.nlost += 1;
                         }
-                        -1 => {
-                            if pos.turn().is_white() {
-                                entry.nlost += 1;
-                            } else {
-                                entry.nwon += 1;
-                            }
-                        }
-                        _ => {}
                     }
-                })
-                .or_insert(BookEntry {
+                    -1 => {
+                        if pos.turn().is_white() {
+                            entry.nlost += 1;
+                        } else {
+                            entry.nwon += 1;
+                        }
+                    }
+                    _ => {}
+                }
+            } else {
+                let new_entry = GameEntry {
                     key: entry_key,
                     mov: from_uci(uci),
                     ngames: 1,
                     nwon: if self.result == 1 && pos.turn().is_white()
-                        || self.result == -1 && pos.turn().is_black() {
-                            1
-                        } else {
-                            0
-                        },
+                        || self.result == -1 && pos.turn().is_black()
+                    {
+                        1
+                    } else {
+                        0
+                    },
                     nlost: if self.result == 1 && pos.turn().is_black()
-                        || self.result == -1 && pos.turn().is_white() {
-                            1
-                        } else {
-                            0
-                        },
+                        || self.result == -1 && pos.turn().is_white()
+                    {
+                        1
+                    } else {
+                        0
+                    },
                     turn: pos.turn().is_white(),
-                });
+                };
+                entry_vec.push(new_entry);
+            }
         }
     }
 }
@@ -121,7 +136,6 @@ impl OpeningBookMaker {
         }
     }
 }
-
 
 impl Visitor for OpeningBookMaker {
     type Result = Game;
@@ -166,12 +180,16 @@ impl Visitor for OpeningBookMaker {
                 }
             };
 
+            let result_str = result_str.trim();
             self.game.result = if result_str.starts_with("1-") {
                 1
-            } else if result_str.starts_with("0-") {
+            } else if result_str.starts_with('0') {
                 -1
             } else if result_str.starts_with("1/") {
                 0
+            } else if result_str.starts_with('*') || result_str.starts_with('?') {
+                self.game.valid = false;
+                return;
             } else {
                 eprintln!("invalid Result header in game {}: {:?}", self.games, value);
                 self.game.valid = false;
@@ -210,7 +228,7 @@ impl Visitor for OpeningBookMaker {
 pub fn create_opening_book(
     pgn_files: &[String],
     threads: usize,
-) -> Result<BTreeMap<u64, BookEntry>, Box<dyn std::error::Error>> {
+) -> Result<BTreeMap<u64, Vec<GameEntry>>, Box<dyn std::error::Error>> {
     let opening_book = Arc::new(Mutex::new(BTreeMap::new()));
 
     for arg in pgn_files {
