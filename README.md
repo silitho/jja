@@ -47,12 +47,14 @@ To compile from source, use `cargo install jja`. This requires the rust
 toolchain to be installed.
 
 As an alternative, static builds of `jja` are hosted on
-[chesswob.org](https://chesswob.org/jja).  These versions are signed by GnuPG, using
-key [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire
-the latest version from [chesswob.org](https://chesswob.org/jja), verify the
-checksum and the GnuPG signature:
+[chesswob.org](https://chesswob.org/jja) for 64-bit Linux and Windows.  These
+versions are signed by GnuPG, using key
+[D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire the
+latest version from [chesswob.org](https://chesswob.org/jja), verify the checksum
+and the GnuPG signature:
 
 ```
+$> export JJA_VERSION=0.3.2
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
@@ -60,14 +62,14 @@ $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
 gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
 gpg: Total number processed: 1
 gpg:               imported: 1
-$> for f in jja{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
-$> gpg --verify jja.sha512sum.asc jja.sha512sum
+$> for f in jja-${JJA_VERSION}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
+$> gpg --verify jja-${JJA_VERSION}.bin.sha512sum.asc jja-${JJA_VERSION}.bin.sha512sum
 gpg: Signature made Sun Mar 19 20:52:41 2023 CET
 gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
 gpg: Good signature from "Ali Polatel (Caissa AI) ...
-$> sha512sum -c jja.sha512sum
+$> sha512sum -c jja-${JJA_VERSION}.bin.sha512sum
 jja: OK
-$> sudo install -m755 jja /usr/local/bin
+$> sudo install -m755 jja-${JJA_VERSION}.bin /usr/local/bin
 ```
 
 # Usage
