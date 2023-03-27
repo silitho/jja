@@ -3214,8 +3214,8 @@ pub fn polyglot_import(
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions using based on max_ply:{} min_games:{} only_white:{} only_black:{}",
-            max_ply, min_games, only_white, only_black
+            "the positions using based on max_ply:{} min_games:{} min_score:{} only_white:{} only_black:{}",
+            max_ply, min_games, min_score, only_white, only_black
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3255,6 +3255,9 @@ pub fn polyglot_import(
             }
         })
         .collect();
+
+    progress_bar::set_progress_bar_progression(0);
+    progress_bar::set_progress_bar_max(book.len());
 
     print_progress_bar_info_if_tty!(
         "Saving",
@@ -3297,8 +3300,8 @@ pub fn polyglot_import(
                 learn: 0,
             };
             entry_to_file(&output_file, &entry)?;
+            inc_progress_bar_if_tty!();
         }
-        inc_progress_bar_if_tty!();
     }
 
     finalize_progress_bar_if_tty!();
