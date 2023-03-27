@@ -3296,7 +3296,7 @@ pub fn polyglot_import(
             let entry = BookEntry {
                 key: game_entry.key,
                 mov: game_entry.mov,
-                weight: (scale * weight as f64) as u16,
+                weight: if uniform { 1 } else { (scale * weight as f64) as u16 },
                 learn: 0,
             };
             entry_to_file(&output_file, &entry)?;
