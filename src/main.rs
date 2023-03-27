@@ -1859,7 +1859,7 @@ fn polyglot_find(
 
     if let Some(entries) = db.lookup_moves(&pos)? {
         if porcelain {
-            println!("{}", format_bin_entries(&pos, entries));
+            print!("{}", format_bin_entries(&pos, entries));
         } else {
             let mut tbl = Vec::new();
             let mut i = 1;
