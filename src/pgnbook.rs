@@ -17,8 +17,9 @@ use std::collections::BTreeMap;
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
 
+use shakmaty::fen::{Epd, Fen};
 use shakmaty::uci::Uci;
-use shakmaty::{fen::Fen, CastlingMode, Chess, Position};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::hash::zobrist_hash;
 use crate::inc_progress_bar_if_tty;
@@ -58,8 +59,16 @@ impl Game {
         let mut hash = zobrist_hash(&pos);
 
         for san in self.sans {
-            let mov = san.to_move(&pos).unwrap();
+            let mov = match san.to_move(&pos) {
+                Ok(mov) => mov,
+                Err(err) => {
+                    let epd = format!("{}", Epd::from_position(pos, EnPassantMode::Legal));
+                    eprintln!("illegal SAN move `{}' in position `{}': {}", san, epd, err);
+                    break;
+                }
+            };
             let uci = Uci::from_move(&mov, CastlingMode::Standard);
+            let wtm = pos.turn().is_white();
             let entry_key = hash;
 
             pos.play_unchecked(&mov);
@@ -76,14 +85,14 @@ impl Game {
                 entry.ngames += 1;
                 match self.result {
                     1 => {
-                        if pos.turn().is_white() {
+                        if wtm {
                             entry.nwon += 1;
                         } else {
                             entry.nlost += 1;
                         }
                     }
                     -1 => {
-                        if pos.turn().is_white() {
+                        if wtm {
                             entry.nlost += 1;
                         } else {
                             entry.nwon += 1;
@@ -96,21 +105,21 @@ impl Game {
                     key: entry_key,
                     mov: from_uci(uci),
                     ngames: 1,
-                    nwon: if self.result == 1 && pos.turn().is_white()
-                        || self.result == -1 && pos.turn().is_black()
+                    nwon: if self.result == 1 && wtm
+                        || self.result == -1 && !wtm
                     {
                         1
                     } else {
                         0
                     },
-                    nlost: if self.result == 1 && pos.turn().is_black()
-                        || self.result == -1 && pos.turn().is_white()
+                    nlost: if self.result == 1 && !wtm
+                        || self.result == -1 && wtm
                     {
                         1
                     } else {
                         0
                     },
-                    turn: pos.turn().is_white(),
+                    turn: wtm,
                 };
                 entry_vec.push(new_entry);
             }
@@ -151,7 +160,7 @@ impl Visitor for OpeningBookMaker {
                 Ok(fen) => fen,
                 Err(err) => {
                     eprintln!(
-                        "invalid fen header in game {}: {} ({:?})",
+                        "invalid FEN header in game {}: {} ({:?})",
                         self.games, err, value
                     );
                     self.game.valid = false;
@@ -282,4 +291,78 @@ pub fn create_opening_book(
 
     let book = opening_book.lock().unwrap().clone();
     Ok(book)
+}
+
+#[cfg(test)]
+mod tests {
+    use shakmaty::uci::Uci;
+    use shakmaty::Square;
+    use std::io;
+
+    fn get_jja() -> std::process::Command {
+        test_bin::get_test_bin("jja")
+    }
+    fn get_csv() -> csv::ReaderBuilder {
+        let mut builder = csv::ReaderBuilder::new();
+        builder
+            .has_headers(true)
+            .delimiter(b',')
+            .comment(Some(b'#'))
+            .double_quote(false)
+            .escape(Some(b'\\'))
+            .flexible(false);
+        builder
+    }
+
+    #[test]
+    fn pgn_import_test_001() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let temp = tempfile::tempdir().expect("tempdir");
+
+        let src = root.join("samples").join("sample-1.pgn");
+        let dst = temp.path().join("book-1.bin");
+
+        let src = src.to_str().expect("src");
+        let dst = dst.to_str().expect("dst");
+
+        let r = get_jja()
+            .args(["import", src, "--min-games=1", "-o", dst])
+            .status()
+            .expect("execute jja-import");
+        assert!(r.success());
+
+        let o = get_jja()
+            .args(["find", dst])
+            .output()
+            .expect("execute jja-find");
+        assert!(o.status.success());
+
+        let csv = get_csv();
+        let mut csv = csv.from_reader(o.stdout.as_slice());
+
+        let rec = csv.records().next().expect("csv line").expect("csv record");
+        let uci = Uci::from_ascii(
+            rec.get(1)
+                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))
+                .expect("uci column")
+                .as_bytes(),
+        )
+        .expect("uci move");
+        let weight = str::parse::<u16>(
+            rec.get(2)
+                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))
+                .expect("weight column"),
+        )
+        .expect("weight");
+
+        assert_eq!(
+            uci,
+            Uci::Normal {
+                from: Square::E2,
+                to: Square::E4,
+                promotion: None
+            }
+        );
+        assert_eq!(weight, 65520);
+    }
 }
