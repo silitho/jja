@@ -3302,7 +3302,7 @@ pub fn polyglot_import(
 
     for (key, entry_vec_bytes) in book_tree.iter().flatten() {
         let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec_bytes).unwrap();
-        let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
+        let key_value = u64::from_be_bytes(key.as_ref().try_into().unwrap());
         let filtered_entry_vec: Vec<GameEntry> = entry_vec
             .into_iter()
             .filter(|entry| {

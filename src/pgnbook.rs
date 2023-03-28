@@ -73,7 +73,7 @@ impl Game {
 
             opening_book
                 .transaction(move |tx_opening_book| {
-                    let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
+                    let key = sled::IVec::from(entry_key.to_be_bytes().as_ref());
                     let entry_vec: Vec<GameEntry> = match tx_opening_book.get(&key)? {
                         Some(bytes) => deserialize(&bytes).unwrap(),
                         None => Vec::new(),
