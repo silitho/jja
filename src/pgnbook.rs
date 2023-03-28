@@ -317,6 +317,20 @@ impl Visitor for OpeningBookMaker {
     }
 }
 
+/// Create an opening book from a set of PGN files.
+///
+/// # Arguments
+/// * pgn_files: A list of PGN file paths.
+/// * max_ply: Maximum number of plies to include in the opening book.
+/// * threads: Number of threads to use for parallel processing.
+/// * cache_capacity: The cache capacity of the sled database.
+/// * use_compression: Whether to use compression in the sled database.
+/// * compression_level: The compression level to use for the sled database.
+/// * print_profile: Whether to print sled database profiling information upon completion.
+///
+/// # Returns
+/// A Result containing a sled::Db representing the opening book, or an error if there was a
+/// problem creating the book.
 pub fn create_opening_book(
     pgn_files: &[String],
     max_ply: u64,
