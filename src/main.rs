@@ -450,7 +450,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .arg(
                     Arg::new("import-zstd-level")
                         .long("zstd")
-                        .default_value("4")
+                        .default_value("9")
                         .value_name("level")
                         .value_parser(clap::value_parser!(u64).range(1..=22))
                         .help(concat!("The compression factor to use with zstd compression.",
