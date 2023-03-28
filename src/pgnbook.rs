@@ -311,6 +311,7 @@ pub fn create_opening_book(
         .print_profile_on_drop(print_profile)
         .open()?;
     let opening_book = db;
+    let opening_book_tree = opening_book.open_tree("opening_book").unwrap();
 
     for arg in pgn_files {
         let file = File::open(arg)?;
@@ -362,12 +363,11 @@ pub fn create_opening_book(
         let mut book_threads = Vec::new();
         for _ in 0..threads {
             let recv = recv.clone();
-            let opening_book = opening_book.clone();
+            let opening_book_tree = opening_book_tree.clone();
             let book_thread = std::thread::Builder::new()
                 .name("jja-book".to_string())
                 .spawn(move || {
                     for game in recv {
-                        let opening_book_tree = opening_book.open_tree("opening_book").unwrap();
                         game.merge_sled(&opening_book_tree);
                     }
                 })
