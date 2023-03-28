@@ -93,9 +93,9 @@ fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) 
     let mut merged_reader = Cursor::new(merged_bytes);
     let new_entry = GameEntry::deserialize(&mut merged_reader).unwrap();
 
-    let mut updated_entry_vec = old_entry_vec.clone();
+    let mut updated_entry_vec = old_entry_vec;
 
-    if let Some(index) = old_entry_vec
+    if let Some(index) = updated_entry_vec
         .iter()
         .position(|entry| entry.mov == new_entry.mov)
     {
