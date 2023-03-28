@@ -25,7 +25,6 @@ use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[repr(C, packed)]
 pub struct GameEntry {
-    pub key: u64,
     pub mov: u16,
     pub ply: u16,
     pub turn: bool,
@@ -50,10 +49,32 @@ pub struct Game {
     valid: bool,
 }
 
+fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut old_entry_vec: Vec<GameEntry> = old_value
+        .map(|ov| deserialize(ov).unwrap())
+        .unwrap_or_else(Vec::new);
+
+    let new_entry: GameEntry = deserialize(merged_bytes).unwrap();
+    if let Some(index) = old_entry_vec
+        .iter()
+        .position(|entry| entry.mov == new_entry.mov)
+    {
+        old_entry_vec[index].ngames += new_entry.ngames;
+        old_entry_vec[index].nwon += new_entry.nwon;
+        old_entry_vec[index].nlost += new_entry.nlost;
+    } else {
+        old_entry_vec.push(new_entry);
+    }
+
+    Some(serialize(&old_entry_vec).unwrap())
+}
+
 impl Game {
     fn merge_sled(self, opening_book: &sled::Tree) {
         let mut pos = self.pos;
         let mut hash = zobrist_hash(&pos);
+
+        opening_book.set_merge_operator(game_entry_merge);
 
         for (ply, san) in self.sans.into_iter().enumerate() {
             let mov = match san.to_move(&pos) {
@@ -71,71 +92,29 @@ impl Game {
             pos.play_unchecked(&mov);
             hash = zobrist_hash(&pos);
 
+            let new_entry = GameEntry {
+                mov: from_uci(uci),
+                ngames: 1,
+                nwon: if self.result == 1 && wtm || self.result == -1 && !wtm {
+                    1
+                } else {
+                    0
+                },
+                nlost: if self.result == 1 && !wtm || self.result == -1 && wtm {
+                    1
+                } else {
+                    0
+                },
+                ply: (ply + 1) as u16,
+                turn: wtm,
+            };
+
+            // Use the merge method to update the GameEntry
             let key = sled::IVec::from(entry_key.to_be_bytes().as_ref());
+            let new_entry_bytes = sled::IVec::from(serialize(&new_entry).unwrap());
             opening_book
-                .transaction(move |tx_opening_book| {
-                    let entry_vec: Vec<GameEntry> = match tx_opening_book.get(&key)? {
-                        Some(bytes) => deserialize(&bytes).unwrap(),
-                        None => Vec::new(),
-                    };
-
-                    let found_entry = entry_vec
-                        .iter()
-                        .position(|entry| entry.mov == from_uci(uci.clone()));
-                    let updated_entry_vec = match found_entry {
-                        Some(index) => {
-                            let mut entry_vec = entry_vec.clone();
-                            entry_vec[index].ngames += 1;
-                            match self.result {
-                                1 => {
-                                    if wtm {
-                                        entry_vec[index].nwon += 1;
-                                    } else {
-                                        entry_vec[index].nlost += 1;
-                                    }
-                                }
-                                -1 => {
-                                    if wtm {
-                                        entry_vec[index].nlost += 1;
-                                    } else {
-                                        entry_vec[index].nwon += 1;
-                                    }
-                                }
-                                _ => {}
-                            }
-                            entry_vec
-                        }
-                        None => {
-                            let mut new_entry_vec = entry_vec;
-                            let new_entry = GameEntry {
-                                key: entry_key,
-                                mov: from_uci(uci.clone()),
-                                ngames: 1,
-                                nwon: if self.result == 1 && wtm || self.result == -1 && !wtm {
-                                    1
-                                } else {
-                                    0
-                                },
-                                nlost: if self.result == 1 && !wtm || self.result == -1 && wtm {
-                                    1
-                                } else {
-                                    0
-                                },
-                                ply: (ply + 1) as u16,
-                                turn: wtm,
-                            };
-                            new_entry_vec.push(new_entry);
-                            new_entry_vec
-                        }
-                    };
-
-                    tx_opening_book.insert(
-                        &key,
-                        sled::IVec::from(serialize(&updated_entry_vec).unwrap()),
-                    )?;
-                    Ok::<(), sled::transaction::ConflictableTransactionError<()>>(())
-                })
-                .expect("Transaction failed");
+                .merge(&key, new_entry_bytes)
+                .expect("Merge operation failed");
         }
     }
 }

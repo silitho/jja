@@ -3343,7 +3343,7 @@ pub fn polyglot_import(
         progress_bar::Style::Bold
     );
 
-    for (_, moves) in book.iter_mut() {
+    for (key, moves) in book.iter_mut() {
         if moves.is_empty() {
             continue;
         }
@@ -3366,7 +3366,7 @@ pub fn polyglot_import(
             }
 
             let entry = BookEntry {
-                key: game_entry.key,
+                key: *key,
                 mov: game_entry.mov,
                 weight: if uniform {
                     1
