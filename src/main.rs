@@ -360,8 +360,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .short('M')
                         .long("max-ply")
                         .num_args(1)
-                        .default_value("1024")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .default_value("84")
+                        .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
                         .value_name("ply")
                         .help("Specify the maximum ply-depth of lines included in the book"),
                 )
@@ -3248,8 +3248,8 @@ pub fn polyglot_import(
     print_progress_bar_info_if_tty!(
         "Traversing",
         &format!(
-            "the input PGN files using {} threads. This may take a while.",
-            nthreads
+            "the input PGN files with max ply {} using {} threads. This may take a while.",
+            max_ply, nthreads
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3261,6 +3261,7 @@ pub fn polyglot_import(
     );
     let book = create_opening_book(
         input_files,
+        max_ply,
         nthreads,
         cache_capacity,
         use_compression,
@@ -3286,8 +3287,8 @@ pub fn polyglot_import(
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions based on max_ply:{} min_games:{} min_score:{} only_white:{} only_black:{}",
-            max_ply, min_games, min_score, only_white, only_black
+            "the positions based on min_games:{} min_score:{} only_white:{} only_black:{}",
+            min_games, min_score, only_white, only_black
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3314,8 +3315,7 @@ pub fn polyglot_import(
 
                 inc_progress_bar_if_tty!();
 
-                entry.ply as u64 <= max_ply
-                    && total_games >= min_games
+                total_games >= min_games
                     && score >= min_score as f64
                     && (if only_white { black_won == 0 } else { true })
                     && (if only_black { white_won == 0 } else { true })

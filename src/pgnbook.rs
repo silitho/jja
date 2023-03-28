@@ -26,7 +26,6 @@ use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 #[repr(C, packed)]
 pub struct GameEntry {
     pub mov: u16,
-    pub ply: u16,
     pub turn: bool,
     pub ngames: u64,
     pub nwon: u64,
@@ -76,7 +75,7 @@ impl Game {
 
         opening_book.set_merge_operator(game_entry_merge);
 
-        for (ply, san) in self.sans.into_iter().enumerate() {
+        for san in self.sans.into_iter() {
             let mov = match san.to_move(&pos) {
                 Ok(mov) => mov,
                 Err(err) => {
@@ -105,7 +104,6 @@ impl Game {
                 } else {
                     0
                 },
-                ply: (ply + 1) as u16,
                 turn: wtm,
             };
 
@@ -122,10 +120,11 @@ impl Game {
 pub struct OpeningBookMaker {
     games: usize,
     game: Game,
+    max_ply: u64,
 }
 
 impl OpeningBookMaker {
-    fn new() -> OpeningBookMaker {
+    fn new(max_ply: u64) -> OpeningBookMaker {
         OpeningBookMaker {
             games: 0,
             game: Game {
@@ -134,6 +133,7 @@ impl OpeningBookMaker {
                 result: 0,
                 valid: true,
             },
+            max_ply,
         }
     }
 }
@@ -208,7 +208,7 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn san(&mut self, san_plus: SanPlus) {
-        if self.game.valid {
+        if self.game.valid && self.max_ply as usize > self.game.sans.len() {
             self.game.sans.push(san_plus.san);
         }
     }
@@ -228,6 +228,7 @@ impl Visitor for OpeningBookMaker {
 
 pub fn create_opening_book(
     pgn_files: &[String],
+    max_ply: u64,
     threads: usize,
     cache_capacity: u64,
     use_compression: bool,
@@ -283,7 +284,7 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        let mut opening_book_maker = OpeningBookMaker::new();
+        let mut opening_book_maker = OpeningBookMaker::new(max_ply);
         let (send, recv) = crossbeam::channel::bounded(128);
         let (progress_sender, progress_receiver) = crossbeam::channel::unbounded();
 
