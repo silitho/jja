@@ -6,13 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{
-    fs::File,
-    io::Read,
-    mem,
-    path::Path,
-    sync::{Arc, RwLock},
-};
+use std::{fs::File, io::Read, mem, path::Path};
 
 use bincode::{deserialize, serialize};
 use serde::{Deserialize, Serialize};
@@ -265,7 +259,8 @@ pub fn create_opening_book(
     pgn_files: &[String],
     threads: usize,
     cache_capacity: u64,
-    flush_interval: u64,
+    use_compression: bool,
+    compression_level: i32,
 ) -> Result<sled::Db, Box<dyn std::error::Error>> {
     let first_pgn_file = &pgn_files[0];
     let sled_path = Path::new(first_pgn_file).with_extension("jja");
@@ -289,6 +284,8 @@ pub fn create_opening_book(
         .cache_capacity(cache_capacity)
         .path(&sled_path)
         .temporary(true)
+        .use_compression(use_compression)
+        .compression_factor(compression_level)
         .open()?;
     let opening_book = db;
 
@@ -319,25 +316,12 @@ pub fn create_opening_book(
         let (send, recv) = crossbeam::channel::bounded(128);
         let (progress_sender, progress_receiver) = crossbeam::channel::unbounded();
 
-        let mut games_processed = 0;
-        let opening_book_clone = opening_book.clone();
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
             .spawn(move || {
                 for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
                     send.send(game.expect("io")).unwrap();
                     progress_sender.send(()).unwrap();
-
-                    games_processed += 1;
-                    if flush_interval != 0 && games_processed % flush_interval == 0 {
-                        print_progress_bar_info_if_tty!(
-                            "Flushing",
-                            "the intermediate sled database...",
-                            progress_bar::Color::Green,
-                            progress_bar::Style::Bold
-                        );
-                        opening_book_clone.flush().unwrap();
-                    }
                 }
             })
             .unwrap();

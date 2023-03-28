@@ -67,6 +67,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
 
+    let parse_cache_capacity = |src: &str| -> Result<u64, String> {
+        let size = parse_size::parse_size(src).map_err(|e| e.to_string())?;
+        if size < 256 {
+            Err("Cache capacity must be equal to or greater than 256 bytes.".to_string())
+        } else {
+            Ok(size)
+        }
+    };
+
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
         .author(built_info::PKG_AUTHORS)
@@ -410,6 +419,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Preserve moves with zero weights in the output book"),
                 )
                 .arg(
+                    Arg::new("import-scale")
+                        .long("no-scale")
+                        .action(ArgAction::SetFalse)
+                        .help("Avoid scaling weights globally to fit into 16 bits"),
+                )
+                .arg(
                     Arg::new("import-output")
                         .short('o')
                         .long("output")
@@ -421,19 +436,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Arg::new("import-cache-capacity")
                         .short('c')
                         .long("cache-capacity")
-                        .default_value("4096")
+                        .default_value("32M")
                         .value_name("size")
-                        .value_parser(clap::value_parser!(u64).range(256..=u64::MAX))
-                        .help("Maximum size in bytes for the system page cache for the sled database")
+                        .value_parser(parse_cache_capacity)
+                        .help("Maximum size for the system page cache for the sled database")
                 )
                 .arg(
-                    Arg::new("import-flush-interval")
-                        .short('f')
-                        .long("flush-interval")
-                        .value_name("games")
-                        .default_value("0")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
-                        .help("Flush sled database to disk every this number of games (0 to disable)")
+                    Arg::new("import-zstd")
+                        .long("no-zstd")
+                        .action(ArgAction::SetFalse)
+                        .help("Avoid using zstd compression for the sled database"),
+                )
+                .arg(
+                    Arg::new("import-zstd-level")
+                        .long("zstd")
+                        .default_value("4")
+                        .value_name("level")
+                        .value_parser(clap::value_parser!(u64).range(1..=22))
+                        .help(concat!("The compression factor to use with zstd compression.",
+                            " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
                 )
         )
         .subcommand(
@@ -853,18 +874,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let only_black = matches.get_flag("import-only-black");
             let uniform = matches.get_flag("import-uniform");
             let preserve_null = submatches.get_flag("import-preserve-null");
+            let scale_weights = submatches.get_flag("import-scale");
+            let use_compression = submatches.get_flag("import-zstd");
             let cache_capacity = matches
                 .get_one::<u64>("import-cache-capacity")
                 .expect("cache capacity");
-            let flush_interval = matches
-                .get_one::<u64>("import-flush-interval")
-                .expect("flush interval");
+            let compression_level = matches
+                .get_one::<u64>("import-zstd-level")
+                .expect("compression level");
 
             command_import(
                 porcelain,
                 *nthreads as usize,
                 *cache_capacity,
-                *flush_interval,
+                use_compression,
+                *compression_level as i32,
                 input_files.as_slice(),
                 output_file,
                 *max_ply,
@@ -874,6 +898,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 only_black,
                 uniform,
                 preserve_null,
+                scale_weights,
             )?
         }
         ("merge", matches) => {
@@ -1410,7 +1435,8 @@ pub fn command_import(
     porcelain: bool,
     nthreads: usize,
     cache_capacity: u64,
-    flush_interval: u64,
+    use_compression: bool,
+    compression_level: i32,
     input_files: &[String],
     output_file: &Path,
     max_ply: u64,
@@ -1420,6 +1446,7 @@ pub fn command_import(
     only_black: bool,
     uniform: bool,
     preserve_null: bool,
+    scale_weights: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -1439,7 +1466,8 @@ pub fn command_import(
             porcelain,
             nthreads,
             cache_capacity,
-            flush_interval,
+            use_compression,
+            compression_level,
             input_files,
             output_path,
             max_ply,
@@ -1449,6 +1477,7 @@ pub fn command_import(
             only_black,
             uniform,
             preserve_null,
+            scale_weights,
         );
     }
 
@@ -3182,7 +3211,8 @@ pub fn polyglot_import(
     _porcelain: bool,
     nthreads: usize,
     cache_capacity: u64,
-    flush_interval: u64,
+    use_compression: bool,
+    compression_level: i32,
     input_files: &[String],
     output_filename: &str,
     max_ply: u64,
@@ -3192,6 +3222,7 @@ pub fn polyglot_import(
     only_black: bool,
     uniform: bool,
     preserve_null: bool,
+    scale_weights: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* Output */
     init_progress_bar_if_tty!(0);
@@ -3228,7 +3259,13 @@ pub fn polyglot_import(
         progress_bar::Color::Blue,
         progress_bar::Style::Bold
     );
-    let book = create_opening_book(input_files, nthreads, cache_capacity, flush_interval)?;
+    let book = create_opening_book(
+        input_files,
+        nthreads,
+        cache_capacity,
+        use_compression,
+        compression_level,
+    )?;
 
     let book_tree = book.open_tree("opening_book").unwrap();
     let book_len = book_tree.len();
@@ -3249,7 +3286,7 @@ pub fn polyglot_import(
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions using based on max_ply:{} min_games:{} min_score:{} only_white:{} only_black:{}",
+            "the positions based on max_ply:{} min_games:{} min_score:{} only_white:{} only_black:{}",
             max_ply, min_games, min_score, only_white, only_black
         ),
         progress_bar::Color::Yellow,
@@ -3335,6 +3372,8 @@ pub fn polyglot_import(
                 mov: game_entry.mov,
                 weight: if uniform {
                     1
+                } else if !scale_weights {
+                    std::cmp::min(weight, u16::MAX as u64) as u16
                 } else {
                     (scale * weight as f64) as u16
                 },

@@ -31,6 +31,7 @@ libc = "0.2.140"
 lz4 = "1.24.0"
 num_cpus = "1.15.0"
 once_cell = "1.17.1"
+parse-size = "1.0.0"
 pgn-reader = "0.22.0"
 pgnparse = "0.1.15"
 progress_bar = "1.0.3"
@@ -39,11 +40,11 @@ serde = { version = "1.0.158", features = ["derive"] }
 sha2 = "0.10.6"
 shakmaty = "0.23.1"
 shell-escape = "0.1.5"
-sled = "0.34.7"
+sled = { version = "0.34.7", features = ["compression"] }
 tempfile = "3.4.0"
 textwrap = { version = "0.16.0", features = ["hyphenation"] }
 xz2 = "0.1.7"
-zstd = "0.12.3"
+zstd = "^0.9.0"
 
 # Get user name relatively portably.
 [target.'cfg(windows)'.dependencies]
