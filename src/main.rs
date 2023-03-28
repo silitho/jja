@@ -727,7 +727,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         ("hash", matches) => {
-            let chess960 = matches.get_flag("match-chess960");
+            let chess960 = matches.get_flag("hash-chess960");
             let bits = matches
                 .get_one::<String>("hash-bits")
                 .expect("hash bits")
