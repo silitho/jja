@@ -52,11 +52,10 @@ pub struct Game {
 
 impl Game {
     fn merge_sled(self, opening_book: &sled::Tree) {
-        let mut ply = 0;
         let mut pos = self.pos;
         let mut hash = zobrist_hash(&pos);
 
-        for san in self.sans {
+        for (ply, san) in self.sans.into_iter().enumerate() {
             let mov = match san.to_move(&pos) {
                 Ok(mov) => mov,
                 Err(err) => {
@@ -71,12 +70,11 @@ impl Game {
 
             pos.play_unchecked(&mov);
             hash = zobrist_hash(&pos);
-            ply += 1;
 
             let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
             let entry_vec: Vec<GameEntry> = {
                 match opening_book.get(&key) {
-                    Ok(Some(bytes)) => deserialize(&*bytes).unwrap(),
+                    Ok(Some(bytes)) => deserialize(&bytes).unwrap(),
                     Ok(None) => Vec::new(),
                     Err(err) => {
                         eprintln!("Error reading from sled: {}", err);
@@ -128,7 +126,7 @@ impl Game {
                         } else {
                             0
                         },
-                        ply,
+                        ply: (ply + 1) as u16,
                         turn: wtm,
                     };
                     new_entry_vec.push(new_entry);

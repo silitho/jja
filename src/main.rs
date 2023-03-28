@@ -3300,32 +3300,30 @@ pub fn polyglot_import(
 
     let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
-    for entry in book_tree.iter() {
-        if let Ok((key, entry_vec_bytes)) = entry {
-            let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec_bytes).unwrap();
-            let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
-            let filtered_entry_vec: Vec<GameEntry> = entry_vec
-                .into_iter()
-                .filter(|entry| {
-                    let white_won = entry.nwon;
-                    let black_won = entry.nlost;
-                    let total_games = entry.ngames;
-                    let draws = total_games - (white_won + black_won);
-                    let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
+    for (key, entry_vec_bytes) in book_tree.iter().flatten() {
+        let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec_bytes).unwrap();
+        let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
+        let filtered_entry_vec: Vec<GameEntry> = entry_vec
+            .into_iter()
+            .filter(|entry| {
+                let white_won = entry.nwon;
+                let black_won = entry.nlost;
+                let total_games = entry.ngames;
+                let draws = total_games - (white_won + black_won);
+                let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
 
-                    inc_progress_bar_if_tty!();
+                inc_progress_bar_if_tty!();
 
-                    entry.ply as u64 <= max_ply
-                        && total_games >= min_games
-                        && score >= min_score as f64
-                        && (if only_white { black_won == 0 } else { true })
-                        && (if only_black { white_won == 0 } else { true })
-                })
-                .collect();
+                entry.ply as u64 <= max_ply
+                    && total_games >= min_games
+                    && score >= min_score as f64
+                    && (if only_white { black_won == 0 } else { true })
+                    && (if only_black { white_won == 0 } else { true })
+            })
+            .collect();
 
-            if !filtered_entry_vec.is_empty() {
-                book.insert(key_value, filtered_entry_vec);
-            }
+        if !filtered_entry_vec.is_empty() {
+            book.insert(key_value, filtered_entry_vec);
         }
     }
 
