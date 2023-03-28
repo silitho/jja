@@ -113,6 +113,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- import learned `--profile` to print sled database profiling information on exit
 - import learned to parse humanly formatted size arguments for `--cache-capacity`,
   e.g 1G, 23M, etc. using the [parse-size](https://crates.io/crates/parse-size)
   crate

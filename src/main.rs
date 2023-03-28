@@ -456,6 +456,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help(concat!("The compression factor to use with zstd compression.",
                             " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
                 )
+                .arg(
+                    Arg::new("import-profile")
+                        .long("profile")
+                        .action(ArgAction::SetTrue)
+                        .help("Print sled database profiling information on exit"),
+                )
         )
         .subcommand(
             Command::new("merge")
@@ -876,6 +882,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let preserve_null = submatches.get_flag("import-preserve-null");
             let scale_weights = submatches.get_flag("import-scale");
             let use_compression = submatches.get_flag("import-zstd");
+            let print_profile = submatches.get_flag("import-profile");
             let cache_capacity = matches
                 .get_one::<u64>("import-cache-capacity")
                 .expect("cache capacity");
@@ -889,6 +896,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 *cache_capacity,
                 use_compression,
                 *compression_level as i32,
+                print_profile,
                 input_files.as_slice(),
                 output_file,
                 *max_ply,
@@ -1437,6 +1445,7 @@ pub fn command_import(
     cache_capacity: u64,
     use_compression: bool,
     compression_level: i32,
+    print_profile: bool,
     input_files: &[String],
     output_file: &Path,
     max_ply: u64,
@@ -1468,6 +1477,7 @@ pub fn command_import(
             cache_capacity,
             use_compression,
             compression_level,
+            print_profile,
             input_files,
             output_path,
             max_ply,
@@ -3213,6 +3223,7 @@ pub fn polyglot_import(
     cache_capacity: u64,
     use_compression: bool,
     compression_level: i32,
+    print_profile: bool,
     input_files: &[String],
     output_filename: &str,
     max_ply: u64,
@@ -3266,6 +3277,7 @@ pub fn polyglot_import(
         cache_capacity,
         use_compression,
         compression_level,
+        print_profile,
     )?;
 
     let book_tree = book.open_tree("opening_book").unwrap();

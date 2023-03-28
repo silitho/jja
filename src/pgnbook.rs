@@ -231,6 +231,7 @@ pub fn create_opening_book(
     cache_capacity: u64,
     use_compression: bool,
     compression_level: i32,
+    print_profile: bool,
 ) -> Result<sled::Db, Box<dyn std::error::Error>> {
     let first_pgn_file = &pgn_files[0];
     let sled_path = Path::new(first_pgn_file).with_extension("jja");
@@ -256,6 +257,7 @@ pub fn create_opening_book(
         .temporary(true)
         .use_compression(use_compression)
         .compression_factor(compression_level)
+        .print_profile_on_drop(print_profile)
         .open()?;
     let opening_book = db;
 

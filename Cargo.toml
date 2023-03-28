@@ -40,7 +40,7 @@ serde = { version = "1.0.158", features = ["derive"] }
 sha2 = "0.10.6"
 shakmaty = "0.23.1"
 shell-escape = "0.1.5"
-sled = { version = "0.34.7", features = ["compression"] }
+sled = { version = "0.34.7", features = ["compression"], default-features = false }
 tempfile = "3.4.0"
 textwrap = { version = "0.16.0", features = ["hyphenation"] }
 xz2 = "0.1.7"
