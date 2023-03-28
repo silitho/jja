@@ -30,6 +30,9 @@ core*
 !.gitreview
 !.mailmap
 
+# sr.ht builds
+!/.builds
+
 # stgit generated dirs
 patches-*
 

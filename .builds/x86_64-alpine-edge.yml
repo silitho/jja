@@ -1,0 +1,9 @@
+image: alpine/edge
+arch: x86_64
+packages:
+- cargo
+sources:
+- https://git.sr.ht/~alip/jja
+tasks:
+- init: |
+    false
