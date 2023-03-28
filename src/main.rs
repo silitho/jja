@@ -3230,7 +3230,7 @@ pub fn polyglot_import(
     );
     let book = create_opening_book(input_files, nthreads, cache_capacity, flush_interval)?;
 
-    let book_tree = book.read().unwrap().open_tree("opening_book").unwrap();
+    let book_tree = book.open_tree("opening_book").unwrap();
     let book_len = book_tree.len();
 
     progress_bar::set_progress_bar_progression(0);

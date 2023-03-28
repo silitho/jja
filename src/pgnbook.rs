@@ -57,7 +57,7 @@ pub struct Game {
 }
 
 impl Game {
-    fn merge_sled(self, opening_book: &Arc<RwLock<sled::Tree>>) {
+    fn merge_sled(self, opening_book: &sled::Tree) {
         let mut ply = 0;
         let mut pos = self.pos;
         let mut hash = zobrist_hash(&pos);
@@ -81,8 +81,6 @@ impl Game {
 
             let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
             let entry_vec: Vec<GameEntry> = {
-                let opening_book = opening_book.read().unwrap();
-
                 match opening_book.get(&key) {
                     Ok(Some(bytes)) => deserialize(&*bytes).unwrap(),
                     Ok(None) => Vec::new(),
@@ -145,8 +143,6 @@ impl Game {
             };
 
             {
-                let opening_book = opening_book.write().unwrap();
-
                 if let Err(err) = opening_book.insert(
                     &key,
                     sled::IVec::from(serialize(&updated_entry_vec).unwrap()),
@@ -270,7 +266,7 @@ pub fn create_opening_book(
     threads: usize,
     cache_capacity: u64,
     flush_interval: u64,
-) -> Result<Arc<RwLock<sled::Db>>, Box<dyn std::error::Error>> {
+) -> Result<sled::Db, Box<dyn std::error::Error>> {
     let first_pgn_file = &pgn_files[0];
     let sled_path = Path::new(first_pgn_file).with_extension("jja");
 
@@ -294,7 +290,7 @@ pub fn create_opening_book(
         .path(&sled_path)
         .temporary(true)
         .open()?;
-    let opening_book = Arc::new(RwLock::new(db));
+    let opening_book = db;
 
     for arg in pgn_files {
         let file = File::open(arg)?;
@@ -324,7 +320,7 @@ pub fn create_opening_book(
         let (progress_sender, progress_receiver) = crossbeam::channel::unbounded();
 
         let mut games_processed = 0;
-        let opening_book_clone = Arc::clone(&opening_book);
+        let opening_book_clone = opening_book.clone();
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
             .spawn(move || {
@@ -340,7 +336,7 @@ pub fn create_opening_book(
                             progress_bar::Color::Green,
                             progress_bar::Style::Bold
                         );
-                        opening_book_clone.write().unwrap().flush().unwrap();
+                        opening_book_clone.flush().unwrap();
                     }
                 }
             })
@@ -359,17 +355,13 @@ pub fn create_opening_book(
         let mut book_threads = Vec::new();
         for _ in 0..threads {
             let recv = recv.clone();
-            let opening_book = Arc::clone(&opening_book);
+            let opening_book = opening_book.clone();
             let book_thread = std::thread::Builder::new()
                 .name("jja-book".to_string())
                 .spawn(move || {
                     for game in recv {
-                        let opening_book_tree = opening_book
-                            .write()
-                            .unwrap()
-                            .open_tree("opening_book")
-                            .unwrap();
-                        game.merge_sled(&Arc::new(RwLock::new(opening_book_tree)));
+                        let opening_book_tree = opening_book.open_tree("opening_book").unwrap();
+                        game.merge_sled(&opening_book_tree);
                     }
                 })
                 .unwrap();
@@ -383,7 +375,7 @@ pub fn create_opening_book(
         }
     }
 
-    Ok(Arc::clone(&opening_book))
+    Ok(opening_book)
 }
 
 #[cfg(test)]
