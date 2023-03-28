@@ -26,7 +26,6 @@ use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 #[repr(C, packed)]
 pub struct GameEntry {
     pub mov: u16,
-    pub turn: bool,
     pub ngames: u64,
     pub nwon: u64,
     pub nlost: u64,
@@ -104,7 +103,6 @@ impl Game {
                 } else {
                     0
                 },
-                turn: wtm,
             };
 
             // Use the merge method to update the GameEntry
