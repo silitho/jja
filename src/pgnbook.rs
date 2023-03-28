@@ -71,77 +71,71 @@ impl Game {
             pos.play_unchecked(&mov);
             hash = zobrist_hash(&pos);
 
-            let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
-            let entry_vec: Vec<GameEntry> = {
-                match opening_book.get(&key) {
-                    Ok(Some(bytes)) => deserialize(&bytes).unwrap(),
-                    Ok(None) => Vec::new(),
-                    Err(err) => {
-                        eprintln!("Error reading from sled: {}", err);
-                        Vec::new()
-                    }
-                }
-            };
-
-            let found_entry = entry_vec
-                .iter()
-                .position(|entry| entry.mov == from_uci(uci.clone()));
-
-            let updated_entry_vec = match found_entry {
-                Some(index) => {
-                    let mut entry_vec = entry_vec.clone();
-                    entry_vec[index].ngames += 1;
-                    match self.result {
-                        1 => {
-                            if wtm {
-                                entry_vec[index].nwon += 1;
-                            } else {
-                                entry_vec[index].nlost += 1;
-                            }
-                        }
-                        -1 => {
-                            if wtm {
-                                entry_vec[index].nlost += 1;
-                            } else {
-                                entry_vec[index].nwon += 1;
-                            }
-                        }
-                        _ => {}
-                    }
-                    entry_vec
-                }
-                None => {
-                    let mut new_entry_vec = entry_vec;
-                    let new_entry = GameEntry {
-                        key: entry_key,
-                        mov: from_uci(uci),
-                        ngames: 1,
-                        nwon: if self.result == 1 && wtm || self.result == -1 && !wtm {
-                            1
-                        } else {
-                            0
-                        },
-                        nlost: if self.result == 1 && !wtm || self.result == -1 && wtm {
-                            1
-                        } else {
-                            0
-                        },
-                        ply: (ply + 1) as u16,
-                        turn: wtm,
+            opening_book
+                .transaction(move |tx_opening_book| {
+                    let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
+                    let entry_vec: Vec<GameEntry> = match tx_opening_book.get(&key)? {
+                        Some(bytes) => deserialize(&bytes).unwrap(),
+                        None => Vec::new(),
                     };
-                    new_entry_vec.push(new_entry);
-                    new_entry_vec
-                }
-            };
 
-            {
-                if let Err(err) = opening_book.insert(
-                    &key,
-                    sled::IVec::from(serialize(&updated_entry_vec).unwrap()),
-                ) {
-                    eprintln!("Error writing to sled: {}", err);
-                }
-            }
+                    let found_entry = entry_vec
+                        .iter()
+                        .position(|entry| entry.mov == from_uci(uci.clone()));
+                    let updated_entry_vec = match found_entry {
+                        Some(index) => {
+                            let mut entry_vec = entry_vec.clone();
+                            entry_vec[index].ngames += 1;
+                            match self.result {
+                                1 => {
+                                    if wtm {
+                                        entry_vec[index].nwon += 1;
+                                    } else {
+                                        entry_vec[index].nlost += 1;
+                                    }
+                                }
+                                -1 => {
+                                    if wtm {
+                                        entry_vec[index].nlost += 1;
+                                    } else {
+                                        entry_vec[index].nwon += 1;
+                                    }
+                                }
+                                _ => {}
+                            }
+                            entry_vec
+                        }
+                        None => {
+                            let mut new_entry_vec = entry_vec;
+                            let new_entry = GameEntry {
+                                key: entry_key,
+                                mov: from_uci(uci.clone()),
+                                ngames: 1,
+                                nwon: if self.result == 1 && wtm || self.result == -1 && !wtm {
+                                    1
+                                } else {
+                                    0
+                                },
+                                nlost: if self.result == 1 && !wtm || self.result == -1 && wtm {
+                                    1
+                                } else {
+                                    0
+                                },
+                                ply: (ply + 1) as u16,
+                                turn: wtm,
+                            };
+                            new_entry_vec.push(new_entry);
+                            new_entry_vec
+                        }
+                    };
+
+                    tx_opening_book.insert(
+                        &key,
+                        sled::IVec::from(serialize(&updated_entry_vec).unwrap()),
+                    )?;
+                    Ok::<(), sled::transaction::ConflictableTransactionError<()>>(())
+                })
+                .expect("Transaction failed");
         }
     }
 }
