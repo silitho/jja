@@ -113,6 +113,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- ctg find prioritises wins & draws over performance
 - use jemalloc as the global allocator for UNIX builds, helps with performance
 - import learned `--profile` to print sled database profiling information on exit
 - import learned to parse humanly formatted size arguments for `--cache-capacity`,

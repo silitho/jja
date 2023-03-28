@@ -76,8 +76,8 @@ impl CtgEntry {
 /// 1. Moves with NAG "!!" are prioritized.
 /// 2. Moves with recommendation 0xa4 or 0x80 (without "?") are prioritized.
 /// 3. Moves with recommendation 0x80 are prioritized.
-/// 4. If no NAGs, no colors, and performance ratings are equal, prioritize moves with more points.
-///    Points are calculated as the sum of wins and half of draws.
+/// 4. If no NAGs, no colors, and points are equal, prioritize moves with higher performance.
+///    Points are calculated as (2*wins)+draws.
 ///
 /// # Arguments
 ///
@@ -109,20 +109,20 @@ pub fn sort_ctg_moves(moves: &mut [CtgEntry]) {
             -1
         };
 
-        let a_points = a.win + a.draw / 2;
-        let b_points = b.win + b.draw / 2;
+        let a_points = 2 * a.win + a.draw;
+        let b_points = 2 * b.win + b.draw;
 
         let a_priority = (
             a_color,
             a.nags.as_deref().unwrap_or("").contains("!!"),
-            a.perf(),
             a_points,
+            a.perf(),
         );
         let b_priority = (
             b_color,
             b.nags.as_deref().unwrap_or("").contains("!!"),
-            b.perf(),
             b_points,
+            b.perf(),
         );
 
         b_priority
