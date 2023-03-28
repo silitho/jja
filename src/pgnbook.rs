@@ -6,10 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{fs::File, io::Read, mem, path::Path};
-
-use bincode::{deserialize, serialize};
-use serde::{Deserialize, Serialize};
+use std::{fs::File, io::{Cursor, Read, Write}, mem, path::Path};
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
 
@@ -22,7 +19,7 @@ use crate::polyglot::from_uci;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
-#[derive(Copy, Clone, Default, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 #[repr(C, packed)]
 pub struct GameEntry {
     pub mov: u16,
@@ -32,11 +29,40 @@ pub struct GameEntry {
 }
 
 impl GameEntry {
+    pub const SERIALIZED_SIZE: usize = mem::size_of::<u16>() + 3 * mem::size_of::<u64>();
+
     pub fn weight(self) -> u64 {
         let draws: u64 = self
             .ngames
             .saturating_sub(self.nwon.saturating_add(self.nlost));
         2u64.saturating_mul(self.nwon).saturating_add(draws)
+    }
+
+    pub fn serialize<W: Write>(&self, writer: &mut W) -> std::io::Result<()> {
+        writer.write_all(&self.mov.to_le_bytes())?;
+        writer.write_all(&self.ngames.to_le_bytes())?;
+        writer.write_all(&self.nwon.to_le_bytes())?;
+        writer.write_all(&self.nlost.to_le_bytes())?;
+        Ok(())
+    }
+
+    pub fn deserialize<R: Read>(reader: &mut R) -> std::io::Result<Self> {
+        let mut mov_bytes = [0; mem::size_of::<u16>()];
+        let mut ngames_bytes = [0; mem::size_of::<u64>()];
+        let mut nwon_bytes = [0; mem::size_of::<u64>()];
+        let mut nlost_bytes = [0; mem::size_of::<u64>()];
+
+        reader.read_exact(&mut mov_bytes)?;
+        reader.read_exact(&mut ngames_bytes)?;
+        reader.read_exact(&mut nwon_bytes)?;
+        reader.read_exact(&mut nlost_bytes)?;
+
+        Ok(Self {
+            mov: u16::from_le_bytes(mov_bytes),
+            ngames: u64::from_le_bytes(ngames_bytes),
+            nwon: u64::from_le_bytes(nwon_bytes),
+            nlost: u64::from_le_bytes(nlost_bytes),
+        })
     }
 }
 
@@ -48,23 +74,39 @@ pub struct Game {
 }
 
 fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) -> Option<Vec<u8>> {
-    let mut old_entry_vec: Vec<GameEntry> = old_value
-        .map(|ov| deserialize(ov).unwrap())
+    let old_entry_vec: Vec<GameEntry> = old_value
+        .map(|ov| {
+            let mut reader = Cursor::new(ov);
+            let mut entries = Vec::new();
+            while let Ok(entry) = GameEntry::deserialize(&mut reader) {
+                entries.push(entry);
+            }
+            entries
+        })
         .unwrap_or_else(Vec::new);
 
-    let new_entry: GameEntry = deserialize(merged_bytes).unwrap();
+    let mut merged_reader = Cursor::new(merged_bytes);
+    let new_entry = GameEntry::deserialize(&mut merged_reader).unwrap();
+
+    let mut updated_entry_vec = old_entry_vec.clone();
+
     if let Some(index) = old_entry_vec
         .iter()
         .position(|entry| entry.mov == new_entry.mov)
     {
-        old_entry_vec[index].ngames += new_entry.ngames;
-        old_entry_vec[index].nwon += new_entry.nwon;
-        old_entry_vec[index].nlost += new_entry.nlost;
+        updated_entry_vec[index].ngames += new_entry.ngames;
+        updated_entry_vec[index].nwon += new_entry.nwon;
+        updated_entry_vec[index].nlost += new_entry.nlost;
     } else {
-        old_entry_vec.push(new_entry);
+        updated_entry_vec.push(new_entry);
     }
 
-    Some(serialize(&old_entry_vec).unwrap())
+    let mut serialized_data = Vec::new();
+    for entry in &updated_entry_vec {
+        entry.serialize(&mut serialized_data).unwrap();
+    }
+
+    Some(serialized_data)
 }
 
 impl Game {
@@ -106,10 +148,12 @@ impl Game {
             };
 
             // Use the merge method to update the GameEntry
-            let key = sled::IVec::from(entry_key.to_be_bytes().as_ref());
-            let new_entry_bytes = sled::IVec::from(serialize(&new_entry).unwrap());
+            let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
+            let mut new_entry_bytes = Vec::new();
+            new_entry.serialize(&mut new_entry_bytes).unwrap();
+            let new_entry_ivec = sled::IVec::from(new_entry_bytes);
             opening_book
-                .merge(&key, new_entry_bytes)
+                .merge(&key, new_entry_ivec)
                 .expect("Merge operation failed");
         }
     }

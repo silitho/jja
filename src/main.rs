@@ -17,7 +17,7 @@ static GLOBAL: Jemalloc = Jemalloc;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
-use std::io::Seek;
+use std::io::{Cursor, Seek};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -3322,8 +3322,14 @@ pub fn polyglot_import(
     let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
     for (key, entry_vec_bytes) in book_tree.iter().flatten() {
-        let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec_bytes).unwrap();
-        let key_value = u64::from_be_bytes(key.as_ref().try_into().unwrap());
+        let entry_vec: Vec<GameEntry> = entry_vec_bytes
+            .chunks_exact(GameEntry::SERIALIZED_SIZE)
+            .map(|chunk| {
+                let mut cursor = Cursor::new(chunk);
+                GameEntry::deserialize(&mut cursor).unwrap()
+            })
+            .collect();
+        let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
         let filtered_entry_vec: Vec<GameEntry> = entry_vec
             .into_iter()
             .filter(|entry| {

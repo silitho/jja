@@ -1068,7 +1068,6 @@ name = "jja"
 version = "0.3.2"
 dependencies = [
  "atty",
- "bincode",
  "built",
  "byteorder",
  "bzip2",
@@ -1095,7 +1094,6 @@ dependencies = [
  "pgnparse",
  "progress_bar",
  "rand",
- "serde",
  "sha2",
  "shakmaty 0.23.1",
  "shell-escape",
