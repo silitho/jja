@@ -6,7 +6,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{fs::File, io::{Cursor, Read, Write}, mem, path::Path};
+use std::{
+    fs::File,
+    io::{Cursor, Read, Write},
+    mem,
+    path::Path,
+};
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
 
@@ -278,7 +283,9 @@ pub fn create_opening_book(
     print_profile: bool,
 ) -> Result<sled::Db, Box<dyn std::error::Error>> {
     let first_pgn_file = &pgn_files[0];
-    let sled_path = Path::new(first_pgn_file).with_extension("jja");
+    let sled_path = Path::new(first_pgn_file)
+        .with_file_name("jja")
+        .with_extension("sled");
 
     if sled_path.exists() {
         eprintln!(
