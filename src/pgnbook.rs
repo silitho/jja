@@ -78,37 +78,67 @@ pub struct Game {
     valid: bool,
 }
 
+/// Merges a new `GameEntry` with an existing one if the moves match.
+///
+/// This function is used as a custom merge operator for the sled database. It takes a key, an
+/// optional existing value, and the new value to be merged. If the existing value is `Some`, it
+/// deserializes the entries and checks if there is an entry with the same move as the new entry.
+/// If a matching entry is found, it updates the existing entry's statistics (ngames, nwon, nlost)
+/// with those of the new entry. If there is no matching entry, the new entry is simply appended.
+///
+/// # Optimizations
+/// 1. instead of deserializing all entries into a vec<gameentry> and then iterating over the
+///    vector, this version of the function deserializes entries one by one, updating the
+///    serialized_data vector directly. this reduces the memory footprint and eliminates the need
+///    for an intermediate vec<gameentry>.
+/// 2. preallocates the capacity of the `serialized_data` vector to avoid reallocations. this is
+///    done by estimating the number of serialized entries based on the length of the `old_value`
+///    (if it exists) and adding 1 (for the new entry). then, it multiplies the total number of
+///    entries by the constant serialized size of `gameentry`. finally, it initializes the
+///    `serialized_data` vector with the calculated capacity.
+///
+/// # arguments
+/// * `_key` - the key associated with the entry in the sled database.
+/// * `old_value` - an optional reference to the existing value in the sled database.
+/// * `merged_bytes` - a reference to the serialized new entry to be merged.
+///
+/// # returns
+/// an `option<vec<u8>>` containing the serialized updated data, which is used by sled to
+/// store the updated value.
+///
+/// note: assumes a fixed serialized size for `gameentry`. if this assumption does not hold,
+/// adjust the capacity calculation accordingly.
 fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) -> Option<Vec<u8>> {
-    let old_entry_vec: Vec<GameEntry> = old_value
-        .map(|ov| {
-            let mut reader = Cursor::new(ov);
-            let mut entries = Vec::new();
-            while let Ok(entry) = GameEntry::deserialize(&mut reader) {
-                entries.push(entry);
-            }
-            entries
-        })
-        .unwrap_or_else(Vec::new);
-
     let mut merged_reader = Cursor::new(merged_bytes);
     let new_entry = GameEntry::deserialize(&mut merged_reader).unwrap();
 
-    let mut updated_entry_vec = old_entry_vec;
+    let mut found_match = false;
 
-    if let Some(index) = updated_entry_vec
-        .iter()
-        .position(|entry| entry.mov == new_entry.mov)
-    {
-        updated_entry_vec[index].ngames += new_entry.ngames;
-        updated_entry_vec[index].nwon += new_entry.nwon;
-        updated_entry_vec[index].nlost += new_entry.nlost;
-    } else {
-        updated_entry_vec.push(new_entry);
+    // preallocate serialized data to prevent potential reallocations.
+    let num_entries = old_value.map(|ov| ov.len() / GameEntry::SERIALIZED_SIZE).unwrap_or(0) + 1;
+    let estimated_serialized_size = num_entries * GameEntry::SERIALIZED_SIZE;
+    let mut serialized_data = Vec::with_capacity(estimated_serialized_size);
+
+    if let Some(ov) = old_value {
+        let mut reader = Cursor::new(ov);
+        while let Ok(entry) = GameEntry::deserialize(&mut reader) {
+            if !found_match && entry.mov == new_entry.mov {
+                found_match = true;
+                let updated_entry = GameEntry {
+                    mov: entry.mov,
+                    ngames: entry.ngames + new_entry.ngames,
+                    nwon: entry.nwon + new_entry.nwon,
+                    nlost: entry.nlost + new_entry.nlost,
+                };
+                updated_entry.serialize(&mut serialized_data).unwrap();
+            } else {
+                entry.serialize(&mut serialized_data).unwrap();
+            }
+        }
     }
 
-    let mut serialized_data = Vec::new();
-    for entry in &updated_entry_vec {
-        entry.serialize(&mut serialized_data).unwrap();
+    if !found_match {
+        new_entry.serialize(&mut serialized_data).unwrap();
     }
 
     Some(serialized_data)
