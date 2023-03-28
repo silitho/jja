@@ -145,6 +145,20 @@ fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) 
 }
 
 impl Game {
+    /// Merges the game's data into an existing opening book in a sled database.
+    ///
+    /// This function iterates through each move of the game and updates the
+    /// corresponding `GameEntry` in the opening book. If an entry for the move
+    /// already exists, the `ngames`, `nwon`, and `nlost` fields are updated accordingly.
+    /// If there is no entry for the move, a new one is created.
+    ///
+    /// The function also handles illegal moves encountered during the game, printing
+    /// an error message and stopping the merge process for the remaining moves.
+    ///
+    /// # Arguments
+    ///
+    /// * `self` - The `Game` struct containing the game data.
+    /// * `opening_book` - A reference to a sled `Tree`, which represents the opening book.
     fn merge_sled(self, opening_book: &sled::Tree) {
         let mut pos = self.pos;
         let mut hash = zobrist_hash(&pos);
