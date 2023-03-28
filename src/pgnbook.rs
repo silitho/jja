@@ -216,7 +216,7 @@ impl Visitor for OpeningBookMaker {
             &mut self.game,
             Game {
                 pos: Chess::default(),
-                sans: Vec::with_capacity(80),
+                sans: Vec::with_capacity(self.max_ply as usize),
                 result: 0,
                 valid: true,
             },
