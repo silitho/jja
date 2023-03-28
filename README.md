@@ -113,6 +113,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- strip off the unneeded
+  [cli-table-derive](https://crates.io/crates/cli-table-derive) dependency
 - fix hash subcommand option parsing causing panic
 - ctg find prioritises wins & draws over performance
 - use jemalloc as the global allocator for UNIX builds, helps with performance

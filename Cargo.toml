@@ -16,7 +16,7 @@ atty = "0.2.14"
 byteorder = "1.4.3"
 bzip2 = "0.4.4"
 clap = { version = "4.1.8", features = ["env", "unicode", "color"] }
-cli-table = "0.4.7"
+cli-table = { version = "0.4.7", default-features = false, features = ["csv", "title"] }
 colored = "2.0.0"
 crossbeam = { version = "0.8.2", features = ["crossbeam-channel"] }
 csv = "1.2.1"
