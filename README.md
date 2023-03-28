@@ -113,6 +113,10 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- use a temporary [sled](https://crates.io/crates/sled) database during pgn import
+  so as to better make use of memory, this reduces the performance a little, however
+  in return makes importing huge PGN files possible. The usage may be tuned with
+  `--cache-capacity`, and `--flush-interval`.
 - new import command to make polyglot books out of pgn files, runs multithreaded
   with as many threads as the cpu number of the system by default, use `-T`, `--threads`
   to override, works transparently with compressed files (zstd, bzip2, gunzip, lz4)

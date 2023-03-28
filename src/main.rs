@@ -416,7 +416,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .required(true)
                         .value_name("output-file")
                         .help("Path to the output chess opening book file (.bin)"),
-                ),
+                )
+                .arg(
+                    Arg::new("import-cache-capacity")
+                        .short('c')
+                        .long("cache-capacity")
+                        .default_value("4096")
+                        .value_name("size")
+                        .value_parser(clap::value_parser!(u64).range(256..=u64::MAX))
+                        .help("Maximum size in bytes for the system page cache for the sled database")
+                )
+                .arg(
+                    Arg::new("import-flush-interval")
+                        .short('f')
+                        .long("flush-interval")
+                        .value_name("games")
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .help("Flush sled database to disk every this number of games (0 to disable)")
+                )
         )
         .subcommand(
             Command::new("merge")
@@ -835,10 +853,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let only_black = matches.get_flag("import-only-black");
             let uniform = matches.get_flag("import-uniform");
             let preserve_null = submatches.get_flag("import-preserve-null");
+            let cache_capacity = matches
+                .get_one::<u64>("import-cache-capacity")
+                .expect("cache capacity");
+            let flush_interval = matches
+                .get_one::<u64>("import-flush-interval")
+                .expect("flush interval");
 
             command_import(
                 porcelain,
                 *nthreads as usize,
+                *cache_capacity,
+                *flush_interval,
                 input_files.as_slice(),
                 output_file,
                 *max_ply,
@@ -1383,6 +1409,8 @@ fn command_edit(
 pub fn command_import(
     porcelain: bool,
     nthreads: usize,
+    cache_capacity: u64,
+    flush_interval: u64,
     input_files: &[String],
     output_file: &Path,
     max_ply: u64,
@@ -1410,6 +1438,8 @@ pub fn command_import(
         return polyglot_import(
             porcelain,
             nthreads,
+            cache_capacity,
+            flush_interval,
             input_files,
             output_path,
             max_ply,
@@ -3151,6 +3181,8 @@ fn bin2bin(
 pub fn polyglot_import(
     _porcelain: bool,
     nthreads: usize,
+    cache_capacity: u64,
+    flush_interval: u64,
     input_files: &[String],
     output_filename: &str,
     max_ply: u64,
@@ -3196,14 +3228,18 @@ pub fn polyglot_import(
         progress_bar::Color::Blue,
         progress_bar::Style::Bold
     );
-    let book = create_opening_book(input_files, nthreads)?;
+    let book = create_opening_book(input_files, nthreads, cache_capacity, flush_interval)?;
+
+    let book_tree = book.read().unwrap().open_tree("opening_book").unwrap();
+    let book_keys: Vec<sled::IVec> = book_tree.scan_prefix(&[]).keys().flatten().collect();
+    let book_len = book_tree.len();
 
     progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(book.len());
+    progress_bar::set_progress_bar_max(book_len);
 
     print_progress_bar_info_if_tty!(
         "Found",
-        &format!("{} positions in the input PGN files", book.len()),
+        &format!("{} positions in the input PGN files", book_len),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -3226,42 +3262,50 @@ pub fn polyglot_import(
         progress_bar::Style::Bold
     );
 
-    let mut book: BTreeMap<u64, Vec<GameEntry>> = book
+    let mut book: BTreeMap<u64, Vec<GameEntry>> = book_keys
         .into_iter()
-        .filter_map(|(key, entry_vec)| {
-            let filtered_entry_vec: Vec<GameEntry> = entry_vec
-                .into_iter()
-                .filter(|entry| {
-                    let white_won = entry.nwon;
-                    let black_won = entry.nlost;
-                    let total_games = entry.ngames;
-                    let draws = total_games - (white_won + black_won);
-                    let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
+        .filter_map(|key| {
+            let entry_vec_opt = book_tree.get(&key).ok().and_then(|v| v);
+            if let Some(entry_vec) = entry_vec_opt {
+                let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec).unwrap();
+                let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
+                let filtered_entry_vec: Vec<GameEntry> = entry_vec
+                    .into_iter()
+                    .filter(|entry| {
+                        let white_won = entry.nwon;
+                        let black_won = entry.nlost;
+                        let total_games = entry.ngames;
+                        let draws = total_games - (white_won + black_won);
+                        let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
 
-                    inc_progress_bar_if_tty!();
+                        inc_progress_bar_if_tty!();
 
-                    total_games >= min_games
-                        && score >= min_score as f64
-                        && (if only_white { black_won == 0 } else { true })
-                        && (if only_black { white_won == 0 } else { true })
-                        && total_games <= max_ply
-                })
-                .collect();
+                        entry.ply as u64 <= max_ply
+                            && total_games >= min_games
+                            && score >= min_score as f64
+                            && (if only_white { black_won == 0 } else { true })
+                            && (if only_black { white_won == 0 } else { true })
+                    })
+                    .collect();
 
-            if filtered_entry_vec.is_empty() {
-                None
+                if filtered_entry_vec.is_empty() {
+                    None
+                } else {
+                    Some((key_value, filtered_entry_vec))
+                }
             } else {
-                Some((key, filtered_entry_vec))
+                None
             }
         })
         .collect();
 
+    let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
     progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(book.len());
+    progress_bar::set_progress_bar_max(book_len);
 
     print_progress_bar_info_if_tty!(
         "Saving",
-        &format!("{} filtered entries to the output book.", book.len()),
+        &format!("{} filtered entries to the output book.", book_len),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -3296,7 +3340,11 @@ pub fn polyglot_import(
             let entry = BookEntry {
                 key: game_entry.key,
                 mov: game_entry.mov,
-                weight: if uniform { 1 } else { (scale * weight as f64) as u16 },
+                weight: if uniform {
+                    1
+                } else {
+                    (scale * weight as f64) as u16
+                },
                 learn: 0,
             };
             entry_to_file(&output_file, &entry)?;
