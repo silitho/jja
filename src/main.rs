@@ -3231,7 +3231,6 @@ pub fn polyglot_import(
     let book = create_opening_book(input_files, nthreads, cache_capacity, flush_interval)?;
 
     let book_tree = book.read().unwrap().open_tree("opening_book").unwrap();
-    let book_keys: Vec<sled::IVec> = book_tree.scan_prefix(&[]).keys().flatten().collect();
     let book_len = book_tree.len();
 
     progress_bar::set_progress_bar_progression(0);
@@ -3262,42 +3261,36 @@ pub fn polyglot_import(
         progress_bar::Style::Bold
     );
 
-    let mut book: BTreeMap<u64, Vec<GameEntry>> = book_keys
-        .into_iter()
-        .filter_map(|key| {
-            let entry_vec_opt = book_tree.get(&key).ok().and_then(|v| v);
-            if let Some(entry_vec) = entry_vec_opt {
-                let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec).unwrap();
-                let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
-                let filtered_entry_vec: Vec<GameEntry> = entry_vec
-                    .into_iter()
-                    .filter(|entry| {
-                        let white_won = entry.nwon;
-                        let black_won = entry.nlost;
-                        let total_games = entry.ngames;
-                        let draws = total_games - (white_won + black_won);
-                        let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
+    let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
-                        inc_progress_bar_if_tty!();
+    for entry in book_tree.iter() {
+        if let Ok((key, entry_vec_bytes)) = entry {
+            let entry_vec: Vec<GameEntry> = bincode::deserialize(&entry_vec_bytes).unwrap();
+            let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
+            let filtered_entry_vec: Vec<GameEntry> = entry_vec
+                .into_iter()
+                .filter(|entry| {
+                    let white_won = entry.nwon;
+                    let black_won = entry.nlost;
+                    let total_games = entry.ngames;
+                    let draws = total_games - (white_won + black_won);
+                    let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
 
-                        entry.ply as u64 <= max_ply
-                            && total_games >= min_games
-                            && score >= min_score as f64
-                            && (if only_white { black_won == 0 } else { true })
-                            && (if only_black { white_won == 0 } else { true })
-                    })
-                    .collect();
+                    inc_progress_bar_if_tty!();
 
-                if filtered_entry_vec.is_empty() {
-                    None
-                } else {
-                    Some((key_value, filtered_entry_vec))
-                }
-            } else {
-                None
+                    entry.ply as u64 <= max_ply
+                        && total_games >= min_games
+                        && score >= min_score as f64
+                        && (if only_white { black_won == 0 } else { true })
+                        && (if only_black { white_won == 0 } else { true })
+                })
+                .collect();
+
+            if !filtered_entry_vec.is_empty() {
+                book.insert(key_value, filtered_entry_vec);
             }
-        })
-        .collect();
+        }
+    }
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
     progress_bar::set_progress_bar_progression(0);
