@@ -53,7 +53,7 @@ username = "0.2.0"
 nix = { version = "0.26.2", default-features = false, features = ["user"] }
 
 [build-dependencies]
-built = {version = "0.6.0", features=["git2", "chrono"]}
+built = "0.6.0"
 
 [dev-dependencies]
 cargo-audit = "0.17.4"
