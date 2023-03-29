@@ -3290,7 +3290,7 @@ pub fn polyglot_import(
 
     print_progress_bar_info_if_tty!(
         "Found",
-        &format!("{} positions in the input PGN files", book_len),
+        &format!("{} positions in the input PGN files.", book_len),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
     );
@@ -3301,7 +3301,7 @@ pub fn polyglot_import(
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions based on min_games:{} min_score:{} only_white:{} only_black:{}",
+            "the positions based on min_games:{} min_score:{} only_white:{} only_black:{}.",
             min_games, min_score, only_white, only_black
         ),
         progress_bar::Color::Yellow,
