@@ -398,8 +398,8 @@ pub fn create_opening_book(
         };
 
         let mut opening_book_maker = OpeningBookMaker::new(max_ply);
-        let (send, recv) = crossbeam::channel::bounded(128);
-        let (progress_sender, progress_receiver) = crossbeam::channel::unbounded();
+        let (send, recv) = crossbeam::channel::bounded(128 * nthreads);
+        let (progress_sender, progress_receiver) = crossbeam::channel::bounded(128 * nthreads);
 
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
@@ -468,7 +468,7 @@ mod tests {
     }
 
     #[test]
-    fn pgn_import_test_001() {
+    fn pgn_make_test_001() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let temp = tempfile::tempdir().expect("tempdir");
 
@@ -479,9 +479,9 @@ mod tests {
         let dst = dst.to_str().expect("dst");
 
         let r = get_jja()
-            .args(["import", src, "--min-games=1", "-o", dst])
+            .args(["make", src, "--min-games=1", "-o", dst])
             .status()
-            .expect("execute jja-import");
+            .expect("execute jja-make");
         assert!(r.success());
 
         let o = get_jja()

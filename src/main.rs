@@ -354,17 +354,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ),
         )
         .subcommand(
-            Command::new("import")
-                .about("Import PGN into an opening book")
+            Command::new("make")
+                .about("Compile PGN files into an opening book")
                 .arg(
-                    Arg::new("import-pgn")
+                    Arg::new("make-pgn")
                         .num_args(1..)
                         .required(true)
                         .value_name("input-pgn")
                         .help("Input PGN file, .pgn or compressed .pgn.{zst,bz2,gz,lz4}"),
                 )
                 .arg(
-                    Arg::new("import-max-ply")
+                    Arg::new("make-max-ply")
                         .short('M')
                         .long("max-ply")
                         .num_args(1)
@@ -374,7 +374,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Specify the maximum ply-depth of lines included in the book"),
                 )
                 .arg(
-                    Arg::new("import-min-games")
+                    Arg::new("make-min-games")
                         .short('m')
                         .long("min-games")
                         .num_args(1)
@@ -385,7 +385,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 " this move for it to be included in the book")),
                 )
                 .arg(
-                    Arg::new("import-min-score")
+                    Arg::new("make-min-score")
                         .short('s')
                         .long("min-score")
                         .num_args(1)
@@ -397,43 +397,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             ", globally scaled to fit into 16 bits"))
                 )
                 .arg(
-                    Arg::new("import-only-white")
+                    Arg::new("make-only-white")
                         .short('w')
                         .long("only-white")
-                        .conflicts_with("import-only-black")
+                        .conflicts_with("make-only-black")
                         .action(ArgAction::SetTrue)
                         .help("Include only moves for white in the book"),
                 )
                 .arg(
-                    Arg::new("import-only-black")
+                    Arg::new("make-only-black")
                         .short('b')
                         .long("only-black")
-                        .conflicts_with("import-only-white")
+                        .conflicts_with("make-only-white")
                         .action(ArgAction::SetTrue)
                         .help("Include only moves for black in the book"),
                 )
                 .arg(
-                    Arg::new("import-uniform")
+                    Arg::new("make-uniform")
                         .short('u')
                         .long("uniform")
                         .action(ArgAction::SetTrue)
                         .help("Set all weights to 1. In other words, all moves will be selected with equal probability"),
                 )
                 .arg(
-                    Arg::new("import-preserve-null")
+                    Arg::new("make-preserve-null")
                         .short('0')
                         .long("null")
                         .action(ArgAction::SetTrue)
                         .help("Preserve moves with zero weights in the output book"),
                 )
                 .arg(
-                    Arg::new("import-scale")
+                    Arg::new("make-scale")
                         .long("no-scale")
                         .action(ArgAction::SetFalse)
                         .help("Avoid scaling weights globally to fit into 16 bits"),
                 )
                 .arg(
-                    Arg::new("import-output")
+                    Arg::new("make-output")
                         .short('o')
                         .long("output")
                         .required(true)
@@ -441,7 +441,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Path to the output chess opening book file (.bin)"),
                 )
                 .arg(
-                    Arg::new("import-cache-capacity")
+                    Arg::new("make-cache-capacity")
                         .short('c')
                         .long("cache-capacity")
                         .default_value("32M")
@@ -450,13 +450,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Maximum size for the system page cache for the sled database")
                 )
                 .arg(
-                    Arg::new("import-zstd")
+                    Arg::new("make-zstd")
                         .long("no-zstd")
                         .action(ArgAction::SetFalse)
                         .help("Avoid using zstd compression for the sled database"),
                 )
                 .arg(
-                    Arg::new("import-zstd-level")
+                    Arg::new("make-zstd-level")
                         .long("zstd")
                         .default_value("9")
                         .value_name("level")
@@ -465,7 +465,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
                 )
                 .arg(
-                    Arg::new("import-profile")
+                    Arg::new("make-profile")
                         .long("profile")
                         .action(ArgAction::SetTrue)
                         .help("Print sled database profiling information on exit"),
@@ -862,37 +862,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             command_find(porcelain, path, &epd.unwrap())?
         }
-        ("import", matches) => {
+        ("make", matches) => {
             let input_files = matches
-                .get_many::<String>("import-pgn")
+                .get_many::<String>("make-pgn")
                 .unwrap_or_default()
                 .collect::<Vec<_>>();
             let input_files: Vec<String> = input_files.into_iter().map(|s| s.to_owned()).collect();
             let output_file = Path::new(
                 matches
-                    .get_one::<String>("import-output")
+                    .get_one::<String>("make-output")
                     .expect("output file"),
             );
-            let max_ply = matches.get_one::<u64>("import-max-ply").expect("max ply");
+            let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
             let min_games = matches
-                .get_one::<u64>("import-min-games")
+                .get_one::<u64>("make-min-games")
                 .expect("min games");
-            let min_score = matches.get_one::<u64>("import-min-score").expect("score");
-            let only_white = matches.get_flag("import-only-white");
-            let only_black = matches.get_flag("import-only-black");
-            let uniform = matches.get_flag("import-uniform");
-            let preserve_null = submatches.get_flag("import-preserve-null");
-            let scale_weights = submatches.get_flag("import-scale");
-            let use_compression = submatches.get_flag("import-zstd");
-            let print_profile = submatches.get_flag("import-profile");
+            let min_score = matches.get_one::<u64>("make-min-score").expect("score");
+            let only_white = matches.get_flag("make-only-white");
+            let only_black = matches.get_flag("make-only-black");
+            let uniform = matches.get_flag("make-uniform");
+            let preserve_null = submatches.get_flag("make-preserve-null");
+            let scale_weights = submatches.get_flag("make-scale");
+            let use_compression = submatches.get_flag("make-zstd");
+            let print_profile = submatches.get_flag("make-profile");
             let cache_capacity = matches
-                .get_one::<u64>("import-cache-capacity")
+                .get_one::<u64>("make-cache-capacity")
                 .expect("cache capacity");
             let compression_level = matches
-                .get_one::<u64>("import-zstd-level")
+                .get_one::<u64>("make-zstd-level")
                 .expect("compression level");
 
-            command_import(
+            command_make(
                 porcelain,
                 *nthreads as usize,
                 *cache_capacity,
@@ -1441,7 +1441,7 @@ fn command_edit(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn command_import(
+pub fn command_make(
     porcelain: bool,
     nthreads: usize,
     cache_capacity: u64,
@@ -1473,7 +1473,7 @@ pub fn command_import(
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if output_ext == "bin" {
-        return polyglot_import(
+        return polyglot_make(
             porcelain,
             nthreads,
             cache_capacity,
@@ -1494,7 +1494,7 @@ pub fn command_import(
     }
 
     eprintln!(
-        "Unsupported import action `{:?}' => `{}'.",
+        "Unsupported make action `{:?}' => `{}'.",
         input_files, output_ext
     );
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
@@ -3219,7 +3219,7 @@ fn bin2bin(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn polyglot_import(
+pub fn polyglot_make(
     _porcelain: bool,
     nthreads: usize,
     cache_capacity: u64,

@@ -121,19 +121,19 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 - fix hash subcommand option parsing causing panic
 - ctg find prioritises wins & draws over performance
 - use jemalloc as the global allocator for UNIX builds, helps with performance
-- import learned `--profile` to print sled database profiling information on exit
-- import learned to parse humanly formatted size arguments for `--cache-capacity`,
+- make learned `--profile` to print sled database profiling information on exit
+- make learned to parse humanly formatted size arguments for `--cache-capacity`,
   e.g 1G, 23M, etc. using the [parse-size](https://crates.io/crates/parse-size)
   crate
-- import learned to preserve moves with null moves in the book with `-0`, `--null`
-- import learned to avoid scaling weights using `--no-scale`
-- import learned to configure compression for the sled database using
+- make learned to preserve moves with null moves in the book with `-0`, `--null`
+- make learned to avoid scaling weights using `--no-scale`
+- make learned to configure compression for the sled database using
   `--no-zstd`,`--zstd-level=<1..22>`
-- use a temporary [sled](https://crates.io/crates/sled) database during pgn import
-  so as to better make use of memory, this reduces the performance a little, however
-  in return makes importing huge PGN files possible. The usage may be tuned with
-  `--cache-capacity`, and `--flush-interval`.
-- new import command to make polyglot books out of pgn files, runs multithreaded
+- use a temporary [sled](https://crates.io/crates/sled) database during pgn book
+  make so as to better make use of memory, this reduces the performance a little,
+  however in return makes importing huge PGN files possible. The usage may be tuned
+  with `--cache-capacity`.
+- new make command to make polyglot books out of pgn files, runs multithreaded
   with as many threads as the cpu number of the system by default, use `-T`, `--threads`
   to override, works transparently with compressed files (zstd, bzip2, gunzip, lz4)
 
