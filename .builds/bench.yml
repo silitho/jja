@@ -6,19 +6,26 @@ packages:
 - clang-dev
 - openssl
 - openssl-dev
-- cargo
-- hyperfine
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
+- rustup: |
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup.sh
+    chmod +x rustup.sh
+    ./rustup.sh -y
+    source ~/.cargo/env
+    cargo install hyperfine
 - init: |
+    source ~/.cargo/env
     uname -a
     rustc --version
     rustc --print cfg
 - build_release: |
+    source ~/.cargo/env
     cd jja
-    env RUSTFLAGS="-Ctarget-cpu=native" cargo build --release
+    env RUSTFLAGS="-Ctarget-feature=+crt-static -Ctarget-cpu=native" cargo build --release
     strip target/release/jja
 - bench_make: |
+    source ~/.cargo/env
     cd jja
     ./misc/bench-make.sh
