@@ -35,7 +35,6 @@ use rand::prelude::SliceRandom;
 
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
-use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
@@ -66,20 +65,21 @@ enum MoveSelection {
     WeightedRandom,
 }
 
+const PKG_NAME: &'static str = "jja";
+const PKG_AUTHOR: &'static str = "Ali Polatel <alip@exherbo.org>";
+const PKG_VERSION: &'static str = "0.3.2";
+const PKG_DESCRIPTION: &'static str = "jja: swiss army knife for chess file formats";
+
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Enabled ANSI colors on Windows 10
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
 
-    let matches = Command::new(built_info::PKG_NAME)
-        .version(built_info::PKG_VERSION)
-        .author(built_info::PKG_AUTHORS)
-        .about(format!(
-            "{}: {}",
-            built_info::PKG_NAME,
-            built_info::PKG_DESCRIPTION
-        ))
+    let matches = Command::new(PKG_NAME)
+        .version(PKG_VERSION)
+        .author(PKG_AUTHOR)
+        .about(PKG_DESCRIPTION)
         .arg_required_else_help(true)
         .help_expected(true)
         .next_line_help(false)
@@ -2448,11 +2448,7 @@ fn ctg2abk(
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
     outbook.author = author.unwrap_or(get_username().unwrap_or("".to_string()));
-    outbook.comment = comment.unwrap_or(format!(
-        "written by {}-{}",
-        built_info::PKG_NAME,
-        built_info::PKG_VERSION
-    ));
+    outbook.comment = comment.unwrap_or(format!("written by {}-{}", PKG_NAME, PKG_VERSION));
     outbook.probability_priority = *probabilities.0.unwrap_or(&5);
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
