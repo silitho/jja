@@ -113,6 +113,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- drop the unused dependency on the
+  [ħyphenation](https://crates.io/crates/hyphenation) crate
 - replace [csv](https://crates.io/crates/csv) crate with the more
   lightweight [quick-csv](https://crates.io/crates/quick-csv) crate
 - replace [cli-table](https://crates.io/crates/cli-table) crate with the more

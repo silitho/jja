@@ -13,8 +13,7 @@ use std::borrow::Cow;
 
 use rand::Rng;
 
-use hyphenation::{Language, Load, Standard};
-use textwrap::{wrap, Options, WordSplitter};
+use textwrap::wrap;
 
 /// The `quote` module provides a function to print a random quote related to chess.
 ///
@@ -53,10 +52,7 @@ pub fn print_quote() {
 ///
 /// A Vec<Cow<'a, str>> containing the wrapped lines.
 pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
-    let dictionary = Standard::from_embedded(Language::EnglishUS).unwrap();
-    let options = Options::new(width).word_splitter(WordSplitter::Hyphenation(dictionary));
-
-    wrap(text, options)
+    wrap(text, width)
 }
 
 // The maximum number of quotes in the predefined list.
