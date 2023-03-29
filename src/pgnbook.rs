@@ -398,8 +398,8 @@ pub fn create_opening_book(
         };
 
         let mut opening_book_maker = OpeningBookMaker::new(max_ply);
-        let (send, recv) = crossbeam::channel::bounded(128 * nthreads);
-        let (progress_sender, progress_receiver) = crossbeam::channel::bounded(128 * nthreads);
+        let (send, recv) = crossbeam::channel::bounded(1024 * threads);
+        let (progress_sender, progress_receiver) = crossbeam::channel::bounded(1024 * threads);
 
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
