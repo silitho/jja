@@ -13,7 +13,7 @@ tmp=$(readlink -f "$tmp")
 
 exec hyperfine \
     --export-json jja-make-hyperfine.json \
-    --warmup 5 \
+    --warmup 1 \
     --prepare "sync; echo 3 | sudo tee /proc/sys/vm/drop_caches; rm -f ${tmp_book}" \
     -L threads 1,2,4,8,16,32,64 \
     -L cachesz 32M,128M,512M,1G \
