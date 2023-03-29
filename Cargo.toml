@@ -41,6 +41,9 @@ textwrap = { version = "0.16.0", default-features = false }
 xz2 = "0.1.7"
 zstd = { version = "0.12.3", default-features = false }
 
+[patch.crates-io]
+bindgen = { git = "https://git.sr.ht/~alip/bindgen", branch = "jja" }
+
 # Get user name relatively portably.
 [target.'cfg(windows)'.dependencies]
 username = "0.2.0"
