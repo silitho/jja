@@ -240,30 +240,12 @@ impl Visitor for OpeningBookMaker {
 /// problem creating the book.
 pub fn create_opening_book(
     pgn_files: &[String],
+    db_path: &Path,
     max_ply: u64,
     threads: usize,
     use_compression: bool,
     compression_level: i32,
 ) -> Result<Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>, Box<dyn std::error::Error>> {
-    let first_pgn_file = &pgn_files[0];
-    let db_path = Path::new(first_pgn_file)
-        //.with_file_name("jja")
-        .with_extension("jja-rdb");
-
-    if db_path.exists() {
-        eprintln!(
-            "Warning: Deleting an existing jja rocksdb database at `{}'",
-            db_path.display()
-        );
-        std::fs::remove_dir_all(&db_path)?;
-    }
-
-    let db_tmp = db_path.clone();
-    ctrlc::set_handler(move || {
-        std::fs::remove_dir_all(&db_tmp).unwrap();
-        std::process::exit(1);
-    })?;
-
     let mut db_options = rocksdb::Options::default();
     db_options.create_if_missing(true);
     db_options.set_error_if_exists(true);

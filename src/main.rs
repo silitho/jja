@@ -3226,8 +3226,25 @@ pub fn polyglot_make(
         progress_bar::Color::Blue,
         progress_bar::Style::Bold
     );
+
+    let db_path = Path::new(&input_files[0])
+        .with_extension("jja-rdb");
+    if db_path.exists() {
+        eprintln!(
+            "Warning: Deleting an existing jja rocksdb database at `{}'",
+            db_path.display()
+        );
+        std::fs::remove_dir_all(&db_path)?;
+    }
+    let db_tmp = db_path.clone();
+    ctrlc::set_handler(move || {
+        std::fs::remove_dir_all(&db_tmp).unwrap();
+        std::process::exit(1);
+    })?;
+
     let book = create_opening_book(
         input_files,
+        &db_path,
         max_ply,
         nthreads,
         use_compression,
@@ -3302,6 +3319,9 @@ pub fn polyglot_make(
             book.insert(key_value, filtered_entry_vec);
         }
     }
+
+    // Clean up the temporary database, no longer needed.
+    std::fs::remove_dir_all(&db_path)?;
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
     progress_bar::set_progress_bar_progression(0);
