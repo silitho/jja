@@ -12,7 +12,6 @@ repository = "https://git.sr.ht/~alip/jja"
 
 [dependencies]
 atty = "0.2.14"
-bindgen = { version = "0.64.0", default-features = false }
 byteorder = "1.4.3"
 bzip2 = "0.4.4"
 clap = { version = "4.1.8", features = ["env", "unicode", "color"] }
@@ -42,7 +41,7 @@ xz2 = "0.1.7"
 zstd = { version = "0.12.3", default-features = false }
 
 [patch.crates-io]
-bindgen = { git = "https://git.sr.ht/~alip/bindgen", branch = "jja" }
+librocksdb-sys = { git = "https://git.sr.ht/~alip/rocksdb", branch = "jja" }
 
 # Get user name relatively portably.
 [target.'cfg(windows)'.dependencies]
