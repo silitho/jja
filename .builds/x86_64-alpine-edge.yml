@@ -1,9 +1,22 @@
 image: alpine/edge
 arch: x86_64
+artifacts: [ "jja/target/release/jja", "jja/jja-import-hyperfine.json"]
 packages:
 - cargo
+- hyperfine
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
-    false
+    uname -a
+    rustc --version
+- build: |
+    cd jja
+    env RUSTFLAGS="-Ctarget-cpu=native" cargo build --release
+    strip target/release/jja
+- test: |
+    cd jja
+    cargo test
+- bench_import:
+    cd jja
+    ./misc/bench-import.sh

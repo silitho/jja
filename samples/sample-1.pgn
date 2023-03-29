@@ -1,0 +1,12 @@
+﻿[Event "jja-import-pgn"]
+[Site "https://crates.io/crates/jja"]
+[Date "2023.03.26"]
+[Round "1"]
+[White "Sample"]
+[Black "Game"]
+[Result "1-0"]
+[ECO "B00a"]
+[EventDate "2023.03.26"]
+
+1. e4 1-0
+
