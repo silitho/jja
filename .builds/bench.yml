@@ -4,6 +4,7 @@ artifacts: [ "jja/target/release/jja", "jja/jja-make-hyperfine.json"]
 packages:
 - clang
 - clang-dev
+- clang-static
 - openssl
 - openssl-dev
 - cargo
