@@ -2,6 +2,8 @@ image: alpine/edge
 arch: x86_64
 artifacts: [ "jja/target/release/jja", "jja/jja-make-hyperfine.json"]
 packages:
+- clang
+- clang-dev
 - openssl
 - openssl-dev
 - cargo
