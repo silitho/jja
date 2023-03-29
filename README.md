@@ -113,6 +113,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- replace [csv](https://crates.io/crates/csv) crate with the more
+  lightweight [quick-csv](https://crates.io/crates/quick-csv) crate
 - replace [cli-table](https://crates.io/crates/cli-table) crate with the more
   lightweight [prettytable-rs](https://crates.io/crates/prettytable-rs) crate
 - use [pgn-reader](https://crates.io/crates/pgn-reader) crate instead of

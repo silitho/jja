@@ -259,7 +259,7 @@ pub fn create_opening_book(
         rocksdb::ColumnFamilyDescriptor::new("opening_book", db_options)
     };
     */
-    let opening_book = rocksdb::DB::open(&db_options, &db_path)?;
+    let opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();
         // Set the merge operator for the database without using a partial merge function.

@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
-use std::io::{Cursor, Seek};
+use std::io::{BufRead, Cursor, Seek};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -20,6 +20,9 @@ use std::sync::{
 #[macro_use]
 extern crate prettytable;
 use prettytable::{Attr, Cell, Row, Table};
+
+use quick_csv::Csv;
+
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
@@ -2184,14 +2187,26 @@ fn abk2abk(
 
     init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
 
-    let mut reader = csv::ReaderBuilder::new()
-        .has_headers(true)
+    // Remove empty lines and lines starting with '#' (comment lines)
+    let contents = contents.as_bytes();
+    let contents: Vec<u8> = contents
+        .lines()
+        .filter_map(|line| {
+            let line = line.ok()?;
+            if !line.is_empty() && !line.starts_with('#') {
+                // Add a newline character to the end of each line
+                let mut line = line.into_bytes();
+                line.push(b'\n');
+                Some(line)
+            } else {
+                None
+            }
+        })
+        .flatten()
+        .collect();
+    let reader = Csv::from_reader(&contents[..])
         .delimiter(b',')
-        .comment(Some(b'#'))
-        .double_quote(false)
-        .escape(Some(b'\\'))
-        .flexible(false)
-        .from_reader(contents.as_bytes());
+        .has_header(true);
 
     print_progress_bar_info_if_tty!(
         "Parsing",
@@ -2201,11 +2216,13 @@ fn abk2abk(
     );
 
     let mut entries_edit = Vec::new();
-    for record in reader.records() {
-        let record = record?;
+    for record_result in reader {
+        let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        let mut columns = record.columns().expect("cannot convert csv record to utf8");
+
         let uci = Uci::from_ascii(
-            record
-                .get(1)
+            columns
+                .nth(1)
                 .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
                 .as_bytes(),
         )?;
@@ -2246,23 +2263,23 @@ fn abk2abk(
             next_move: 0,    // to be filled out later.
             next_sibling: 0, // to be filled out later.
             priority: str::parse::<u8>(
-                record
-                    .get(2)
+                columns
+                    .next()
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
             ngames: str::parse::<u32>(
-                record
-                    .get(3)
+                columns
+                    .next()
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
             nwon: str::parse::<u32>(
-                record
-                    .get(4)
+                columns
+                    .next()
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
             nlost: str::parse::<u32>(
-                record
-                    .get(5)
+                columns
+                    .next()
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
         });
@@ -2988,14 +3005,26 @@ fn bin2bin(
 
     init_progress_bar_if_tty!(db.num_entries);
 
-    let mut reader = csv::ReaderBuilder::new()
-        .has_headers(true)
+    // Remove empty lines and lines starting with '#' (comment lines)
+    let contents = contents.as_bytes();
+    let contents: Vec<u8> = contents
+        .lines()
+        .filter_map(|line| {
+            let line = line.ok()?;
+            if !line.is_empty() && !line.starts_with('#') {
+                // Add a newline character to the end of each line
+                let mut line = line.into_bytes();
+                line.push(b'\n');
+                Some(line)
+            } else {
+                None
+            }
+        })
+        .flatten()
+        .collect();
+    let reader = Csv::from_reader(&contents[..])
         .delimiter(b',')
-        .comment(Some(b'#'))
-        .double_quote(false)
-        .escape(Some(b'\\'))
-        .flexible(false)
-        .from_reader(contents.as_bytes());
+        .has_header(true);
 
     print_progress_bar_info_if_tty!(
         "Parsing",
@@ -3005,11 +3034,13 @@ fn bin2bin(
     );
 
     let mut entries_edit = Vec::new();
-    for record in reader.records() {
-        let record = record?;
+    for record_result in reader {
+        let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        let mut columns = record.columns().expect("cannot convert csv record to utf8");
+
         let uci = Uci::from_ascii(
-            record
-                .get(1)
+            columns
+                .nth(1)
                 .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
                 .as_bytes(),
         )?;
@@ -3027,13 +3058,13 @@ fn bin2bin(
             key,
             mov: from_uci(uci),
             weight: str::parse::<u16>(
-                record
-                    .get(2)
+                columns
+                    .next()
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
             learn: str::parse::<u32>(
-                record
-                    .get(3)
+                columns
+                    .next()
                     .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
             )?,
         });
@@ -3081,6 +3112,11 @@ fn bin2bin(
             db.num_entries
         ),
         progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
+    set_progress_bar_action_if_tty!(
+        "Copying",
+        progress_bar::Color::Blue,
         progress_bar::Style::Bold
     );
 
@@ -3677,7 +3713,7 @@ fn command_play(
             Cell::new("Loss").with_style(Attr::Bold),
         ]));
         table.add_row(row![
-            Cell::new(&"0000".to_string()),
+            Cell::new("0000"),
             Cell::new(&total_wins.to_string()),
             Cell::new(&total_draws.to_string()),
             Cell::new(&total_losses.to_string()),
