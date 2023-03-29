@@ -11,6 +11,7 @@ use std::{
     io::{Cursor, Read, Write},
     mem,
     path::Path,
+    sync::Arc,
 };
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
@@ -78,137 +79,42 @@ pub struct Game {
     valid: bool,
 }
 
-/// Merges a new `GameEntry` with an existing one if the moves match.
-///
-/// This function is used as a custom merge operator for the sled database. It takes a key, an
-/// optional existing value, and the new value to be merged. If the existing value is `Some`, it
-/// deserializes the entries and checks if there is an entry with the same move as the new entry.
-/// If a matching entry is found, it updates the existing entry's statistics (ngames, nwon, nlost)
-/// with those of the new entry. If there is no matching entry, the new entry is simply appended.
-///
-/// # Optimizations
-/// 1. instead of deserializing all entries into a vec<gameentry> and then iterating over the
-///    vector, this version of the function deserializes entries one by one, updating the
-///    serialized_data vector directly. this reduces the memory footprint and eliminates the need
-///    for an intermediate vec<gameentry>.
-/// 2. preallocates the capacity of the `serialized_data` vector to avoid reallocations. this is
-///    done by estimating the number of serialized entries based on the length of the `old_value`
-///    (if it exists) and adding 1 (for the new entry). then, it multiplies the total number of
-///    entries by the constant serialized size of `gameentry`. finally, it initializes the
-///    `serialized_data` vector with the calculated capacity.
-///
-/// # arguments
-/// * `_key` - the key associated with the entry in the sled database.
-/// * `old_value` - an optional reference to the existing value in the sled database.
-/// * `merged_bytes` - a reference to the serialized new entry to be merged.
-///
-/// # returns
-/// an `option<vec<u8>>` containing the serialized updated data, which is used by sled to
-/// store the updated value.
-///
-/// note: assumes a fixed serialized size for `gameentry`. if this assumption does not hold,
-/// adjust the capacity calculation accordingly.
-fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) -> Option<Vec<u8>> {
-    let mut merged_reader = Cursor::new(merged_bytes);
-    let new_entry = GameEntry::deserialize(&mut merged_reader).unwrap();
+fn game_entry_merge(
+    _key: &[u8],
+    existing_val: Option<&[u8]>,
+    operands: &rocksdb::MergeOperands,
+) -> Option<Vec<u8>> {
+    let mut merged_entries = vec![];
 
-    let mut found_match = false;
+    if let Some(bytes) = existing_val {
+        let existing_entry = GameEntry::deserialize(&mut Cursor::new(bytes)).unwrap();
+        merged_entries.push(existing_entry);
+    }
 
-    // preallocate serialized data to prevent potential reallocations.
-    let num_entries = old_value
-        .map(|ov| ov.len() / GameEntry::SERIALIZED_SIZE)
-        .unwrap_or(0)
-        + 1;
-    let estimated_serialized_size = num_entries * GameEntry::SERIALIZED_SIZE;
-    let mut serialized_data = Vec::with_capacity(estimated_serialized_size);
+    for new_val in operands.iter() {
+        let new_entry = GameEntry::deserialize(&mut Cursor::new(new_val)).unwrap();
+        let mut found = false;
 
-    if let Some(ov) = old_value {
-        let mut reader = Cursor::new(ov);
-        while let Ok(entry) = GameEntry::deserialize(&mut reader) {
-            if !found_match && entry.mov == new_entry.mov {
-                found_match = true;
-                let updated_entry = GameEntry {
-                    mov: entry.mov,
-                    ngames: entry.ngames + new_entry.ngames,
-                    nwon: entry.nwon + new_entry.nwon,
-                    nlost: entry.nlost + new_entry.nlost,
-                };
-                updated_entry.serialize(&mut serialized_data).unwrap();
-            } else {
-                entry.serialize(&mut serialized_data).unwrap();
+        for existing_entry in &mut merged_entries {
+            if existing_entry.mov == new_entry.mov {
+                existing_entry.ngames += new_entry.ngames;
+                existing_entry.nwon += new_entry.nwon;
+                existing_entry.nlost += new_entry.nlost;
+                found = true;
+                break;
             }
         }
-    }
 
-    if !found_match {
-        new_entry.serialize(&mut serialized_data).unwrap();
-    }
-
-    Some(serialized_data)
-}
-
-impl Game {
-    /// Merges the game's data into an existing opening book in a sled database.
-    ///
-    /// This function iterates through each move of the game and updates the
-    /// corresponding `GameEntry` in the opening book. If an entry for the move
-    /// already exists, the `ngames`, `nwon`, and `nlost` fields are updated accordingly.
-    /// If there is no entry for the move, a new one is created.
-    ///
-    /// The function also handles illegal moves encountered during the game, printing
-    /// an error message and stopping the merge process for the remaining moves.
-    ///
-    /// # Arguments
-    ///
-    /// * `self` - The `Game` struct containing the game data.
-    /// * `opening_book` - A reference to a sled `Tree`, which represents the opening book.
-    fn merge_sled(self, opening_book: &sled::Tree) {
-        let mut pos = self.pos;
-        let mut hash = zobrist_hash(&pos);
-
-        opening_book.set_merge_operator(game_entry_merge);
-
-        for san in self.sans.into_iter() {
-            let mov = match san.to_move(&pos) {
-                Ok(mov) => mov,
-                Err(err) => {
-                    let epd = format!("{}", Epd::from_position(pos, EnPassantMode::Legal));
-                    eprintln!("illegal SAN move `{}' in position `{}': {}", san, epd, err);
-                    break;
-                }
-            };
-            let uci = Uci::from_move(&mov, CastlingMode::Standard);
-            let wtm = pos.turn().is_white();
-            let entry_key = hash;
-
-            pos.play_unchecked(&mov);
-            hash = zobrist_hash(&pos);
-
-            let new_entry = GameEntry {
-                mov: from_uci(uci),
-                ngames: 1,
-                nwon: if self.result == 1 && wtm || self.result == -1 && !wtm {
-                    1
-                } else {
-                    0
-                },
-                nlost: if self.result == 1 && !wtm || self.result == -1 && wtm {
-                    1
-                } else {
-                    0
-                },
-            };
-
-            // Use the merge method to update the GameEntry
-            let key = sled::IVec::from(entry_key.to_le_bytes().as_ref());
-            let mut new_entry_bytes = Vec::new();
-            new_entry.serialize(&mut new_entry_bytes).unwrap();
-            let new_entry_ivec = sled::IVec::from(new_entry_bytes);
-            opening_book
-                .merge(&key, new_entry_ivec)
-                .expect("Merge operation failed");
+        if !found {
+            merged_entries.push(new_entry);
         }
     }
+
+    let mut merged_entry_bytes = Vec::new();
+    for entry in &merged_entries {
+        entry.serialize(&mut merged_entry_bytes).unwrap();
+    }
+    Some(merged_entry_bytes)
 }
 
 pub struct OpeningBookMaker {
@@ -326,10 +232,8 @@ impl Visitor for OpeningBookMaker {
 /// * pgn_files: A list of PGN file paths.
 /// * max_ply: Maximum number of plies to include in the opening book.
 /// * threads: Number of threads to use for parallel processing.
-/// * cache_capacity: The cache capacity of the sled database.
-/// * use_compression: Whether to use compression in the sled database.
-/// * compression_level: The compression level to use for the sled database.
-/// * print_profile: Whether to print sled database profiling information upon completion.
+/// * use_compression: Whether to use compression in the rocksdb database.
+/// * compression_level: The compression level to use for the rocksdb database.
 ///
 /// # Returns
 /// A Result containing a sled::Db representing the opening book, or an error if there was a
@@ -338,41 +242,53 @@ pub fn create_opening_book(
     pgn_files: &[String],
     max_ply: u64,
     threads: usize,
-    cache_capacity: u64,
     use_compression: bool,
     compression_level: i32,
-    print_profile: bool,
-) -> Result<sled::Db, Box<dyn std::error::Error>> {
+) -> Result<Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>, Box<dyn std::error::Error>> {
     let first_pgn_file = &pgn_files[0];
-    let sled_path = Path::new(first_pgn_file)
-        .with_file_name("jja")
-        .with_extension("sled");
+    let db_path = Path::new(first_pgn_file)
+        //.with_file_name("jja")
+        .with_extension("jja-rdb");
 
-    if sled_path.exists() {
+    if db_path.exists() {
         eprintln!(
-            "Warning: Deleting an existing sled database at `{}'",
-            sled_path.display()
+            "Warning: Deleting an existing jja rocksdb database at `{}'",
+            db_path.display()
         );
-        std::fs::remove_dir_all(&sled_path)?;
+        std::fs::remove_dir_all(&db_path)?;
     }
 
-    let sled_tmp = sled_path.clone();
+    let db_tmp = db_path.clone();
     ctrlc::set_handler(move || {
-        std::fs::remove_dir_all(&sled_tmp).unwrap();
+        std::fs::remove_dir_all(&db_tmp).unwrap();
         std::process::exit(1);
     })?;
 
-    let db = sled::Config::new()
-        .mode(sled::Mode::HighThroughput)
-        .cache_capacity(cache_capacity)
-        .path(&sled_path)
-        .temporary(true)
-        .use_compression(use_compression)
-        .compression_factor(compression_level)
-        .print_profile_on_drop(print_profile)
-        .open()?;
-    let opening_book = db;
-    let opening_book_tree = opening_book.open_tree("opening_book").unwrap();
+    let mut db_options = rocksdb::Options::default();
+    db_options.create_if_missing(true);
+    db_options.set_error_if_exists(true);
+    db_options.create_missing_column_families(true);
+    db_options.increase_parallelism(threads as i32);
+    if use_compression {
+        db_options.set_compression_type(rocksdb::DBCompressionType::Zstd);
+        db_options.set_compression_options(-1, compression_level, 0, 0);
+    }
+    /*
+        rocksdb::ColumnFamilyDescriptor::new("opening_book", db_options)
+    };
+    */
+    let opening_book = rocksdb::DB::open(&db_options, &db_path)?;
+    {
+        let mut db_options = rocksdb::Options::default();
+        // Set the merge operator for the database without using a partial merge function.
+        db_options.set_merge_operator(
+            "game_entry_merge",
+            game_entry_merge,
+            |_key, _left, _right| None,
+        );
+        opening_book.create_cf("opening_book", &db_options)?;
+    }
+    let opening_book = Arc::new(opening_book);
 
     for arg in pgn_files {
         let file = File::open(arg)?;
@@ -424,12 +340,59 @@ pub fn create_opening_book(
         let mut book_threads = Vec::new();
         for _ in 0..threads {
             let recv = recv.clone();
-            let opening_book_tree = opening_book_tree.clone();
+            let opening_book = opening_book.clone();
             let book_thread = std::thread::Builder::new()
                 .name("jja-book".to_string())
                 .spawn(move || {
+                    let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
                     for game in recv {
-                        game.merge_sled(&opening_book_tree);
+                        let mut pos = game.pos;
+                        let mut hash = zobrist_hash(&pos);
+
+                        for san in game.sans.into_iter() {
+                            let mov = match san.to_move(&pos) {
+                                Ok(mov) => mov,
+                                Err(err) => {
+                                    let epd = format!(
+                                        "{}",
+                                        Epd::from_position(pos, EnPassantMode::Legal)
+                                    );
+                                    eprintln!(
+                                        "illegal SAN move `{}' in position `{}': {}",
+                                        san, epd, err
+                                    );
+                                    break;
+                                }
+                            };
+                            let uci = Uci::from_move(&mov, CastlingMode::Standard);
+                            let wtm = pos.turn().is_white();
+                            let entry_key = hash;
+
+                            pos.play_unchecked(&mov);
+                            hash = zobrist_hash(&pos);
+
+                            let new_entry = GameEntry {
+                                mov: from_uci(uci),
+                                ngames: 1,
+                                nwon: if game.result == 1 && wtm || game.result == -1 && !wtm {
+                                    1
+                                } else {
+                                    0
+                                },
+                                nlost: if game.result == 1 && !wtm || game.result == -1 && wtm {
+                                    1
+                                } else {
+                                    0
+                                },
+                            };
+
+                            let key = entry_key.to_le_bytes();
+                            let mut new_entry_bytes = Vec::new();
+                            new_entry.serialize(&mut new_entry_bytes).unwrap();
+                            opening_book
+                                .merge_cf(&opening_book_cf, key, &new_entry_bytes)
+                                .expect("Failed to merge");
+                        }
                     }
                 })
                 .unwrap();

@@ -62,7 +62,7 @@ impl Visitor for PositionTracker {
 }
 
 pub fn pgn2epd(pgn: &str) -> String {
-    let mut reader = BufferedReader::new_cursor(&pgn[..]);
+    let mut reader = BufferedReader::new_cursor(pgn);
 
     let mut tracker = PositionTracker::new();
     let position = reader

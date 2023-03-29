@@ -67,15 +67,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
 
-    let parse_cache_capacity = |src: &str| -> Result<u64, String> {
-        let size = parse_size::parse_size(src).map_err(|e| e.to_string())?;
-        if size < 256 {
-            Err("Cache capacity must be equal to or greater than 256 bytes.".to_string())
-        } else {
-            Ok(size)
-        }
-    };
-
     let matches = Command::new(built_info::PKG_NAME)
         .version(built_info::PKG_VERSION)
         .author(built_info::PKG_AUTHORS)
@@ -433,19 +424,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help("Path to the output chess opening book file (.bin)"),
                 )
                 .arg(
-                    Arg::new("make-cache-capacity")
-                        .short('c')
-                        .long("cache-capacity")
-                        .default_value("32M")
-                        .value_name("size")
-                        .value_parser(parse_cache_capacity)
-                        .help("Maximum size for the system page cache for the sled database")
-                )
-                .arg(
                     Arg::new("make-zstd")
                         .long("no-zstd")
                         .action(ArgAction::SetFalse)
-                        .help("Avoid using zstd compression for the sled database"),
+                        .help("Avoid using zstd compression for the rocksdb database"),
                 )
                 .arg(
                     Arg::new("make-zstd-level")
@@ -455,12 +437,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .value_parser(clap::value_parser!(u64).range(1..=22))
                         .help(concat!("The compression factor to use with zstd compression.",
                             " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
-                )
-                .arg(
-                    Arg::new("make-profile")
-                        .long("profile")
-                        .action(ArgAction::SetTrue)
-                        .help("Print sled database profiling information on exit"),
                 )
         )
         .subcommand(
@@ -866,9 +842,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .expect("output file"),
             );
             let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
-            let min_games = matches
-                .get_one::<u64>("make-min-games")
-                .expect("min games");
+            let min_games = matches.get_one::<u64>("make-min-games").expect("min games");
             let min_score = matches.get_one::<u64>("make-min-score").expect("score");
             let only_white = matches.get_flag("make-only-white");
             let only_black = matches.get_flag("make-only-black");
@@ -876,10 +850,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let preserve_null = submatches.get_flag("make-preserve-null");
             let scale_weights = submatches.get_flag("make-scale");
             let use_compression = submatches.get_flag("make-zstd");
-            let print_profile = submatches.get_flag("make-profile");
-            let cache_capacity = matches
-                .get_one::<u64>("make-cache-capacity")
-                .expect("cache capacity");
             let compression_level = matches
                 .get_one::<u64>("make-zstd-level")
                 .expect("compression level");
@@ -887,10 +857,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             command_make(
                 porcelain,
                 *nthreads as usize,
-                *cache_capacity,
                 use_compression,
                 *compression_level as i32,
-                print_profile,
                 input_files.as_slice(),
                 output_file,
                 *max_ply,
@@ -1436,10 +1404,8 @@ fn command_edit(
 pub fn command_make(
     porcelain: bool,
     nthreads: usize,
-    cache_capacity: u64,
     use_compression: bool,
     compression_level: i32,
-    print_profile: bool,
     input_files: &[String],
     output_file: &Path,
     max_ply: u64,
@@ -1468,10 +1434,8 @@ pub fn command_make(
         return polyglot_make(
             porcelain,
             nthreads,
-            cache_capacity,
             use_compression,
             compression_level,
-            print_profile,
             input_files,
             output_path,
             max_ply,
@@ -3214,10 +3178,8 @@ fn bin2bin(
 pub fn polyglot_make(
     _porcelain: bool,
     nthreads: usize,
-    cache_capacity: u64,
     use_compression: bool,
     compression_level: i32,
-    print_profile: bool,
     input_files: &[String],
     output_filename: &str,
     max_ply: u64,
@@ -3268,14 +3230,14 @@ pub fn polyglot_make(
         input_files,
         max_ply,
         nthreads,
-        cache_capacity,
         use_compression,
         compression_level,
-        print_profile,
     )?;
 
-    let book_tree = book.open_tree("opening_book").unwrap();
-    let book_len = book_tree.len();
+    let book_cf = book.cf_handle("opening_book").unwrap().clone();
+    let book_len = (*book)
+        .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
+        .count();
 
     progress_bar::set_progress_bar_progression(0);
     progress_bar::set_progress_bar_max(book_len);
@@ -3293,8 +3255,8 @@ pub fn polyglot_make(
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions based on min_games:{} min_score:{} only_white:{} only_black:{}.",
-            min_games, min_score, only_white, only_black
+            "the positions based on min_games:{} min_score:{} only_white:{} only_black:{} preserve_null:{}.",
+            min_games, min_score, only_white, only_black, preserve_null
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3305,9 +3267,10 @@ pub fn polyglot_make(
         progress_bar::Style::Bold
     );
 
+    let iter = (*book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
     let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
-    for (key, entry_vec_bytes) in book_tree.iter().flatten() {
+    for (key, entry_vec_bytes) in iter.filter_map(Result::ok) {
         let entry_vec: Vec<GameEntry> = entry_vec_bytes
             .chunks_exact(GameEntry::SERIALIZED_SIZE)
             .map(|chunk| {
@@ -3327,7 +3290,8 @@ pub fn polyglot_make(
 
                 inc_progress_bar_if_tty!();
 
-                total_games >= min_games
+                (preserve_null || white_won + draws > 0)
+                    && total_games >= min_games
                     && score >= min_score as f64
                     && (if only_white { black_won == 0 } else { true })
                     && (if only_black { white_won == 0 } else { true })
