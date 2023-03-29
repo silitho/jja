@@ -1,11 +1,9 @@
 image: alpine/edge
 arch: x86_64
-artifacts: [ "jja/target/release/jja", "jja/jja-import-hyperfine.json"]
 packages:
 - openssl
 - openssl-dev
 - cargo
-- hyperfine
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
@@ -19,10 +17,3 @@ tasks:
 - test: |
     cd jja
     cargo test
-- build_release: |
-    cd jja
-    env RUSTFLAGS="-Ctarget-cpu=native" cargo build --release
-    strip target/release/jja
-- bench_import:
-    cd jja
-    ./misc/bench-import.sh
