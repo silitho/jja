@@ -16,5 +16,5 @@ exec hyperfine \
     --warmup 1 \
     --prepare "sync; echo 3 | sudo tee /proc/sys/vm/drop_caches; rm -f ${tmp_book}" \
     -L threads 1,2,4,8,16,32,64 \
-    -L compfac 1,4,7,9,16,21,22 \
+    -L compfac 1,4,7,9,16,20,22 \
     "${jja} make ${pgn_book} -o ${tmp_book} -T{threads} --zstd={compfac}"
