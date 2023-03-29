@@ -103,12 +103,6 @@ checksum = "bddcadddf5e9015d310179a59bb28c4d4b9920ad0f11e8e14dbadf654890c9a6"
 
 [[package]]
 name = "arrayvec"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23b62fc65de8e4e7f52534fb52b0f3ed04746ae267519eef2a83941e8085068b"
-
-[[package]]
-name = "arrayvec"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8da52d66c7071e2e3fa2a1e5c6d088fec47b593032b254f5e980de8ea54454d6"
@@ -670,19 +664,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7fcaabb2fef8c910e7f4c7ce9f67a1283a1715879a7c230ca9d6d1ae31f16d91"
 
 [[package]]
-name = "env_logger"
-version = "0.8.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a19187fea3ac7e84da7dacf48de0c45d63c6a76f9490dae389aead16c243fce3"
-dependencies = [
- "atty",
- "humantime",
- "log",
- "regex",
- "termcolor",
-]
-
-[[package]]
 name = "errno"
 version = "0.2.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1078,12 +1059,11 @@ dependencies = [
  "num_cpus",
  "once_cell",
  "parse-size",
- "pgn-reader 0.22.0",
- "pgnparse",
+ "pgn-reader",
  "progress_bar",
  "rand",
  "sha2",
- "shakmaty 0.23.1",
+ "shakmaty",
  "shell-escape",
  "sled",
  "tempfile",
@@ -1233,15 +1213,6 @@ dependencies = [
  "cc",
  "libc",
  "pkg-config",
-]
-
-[[package]]
-name = "mach"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b823e83b2affd8f40a9ee8c29dbc56404c1e34cd2710921f2801e2cf29527afa"
-dependencies = [
- "libc",
 ]
 
 [[package]]
@@ -1429,18 +1400,6 @@ dependencies = [
 
 [[package]]
 name = "pgn-reader"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb706a31f5787abc5236a2a1545c2cbf5a6be85a4d12c5cb00cd79cb5d5fa6ea"
-dependencies = [
- "btoi",
- "memchr",
- "shakmaty 0.17.2",
- "slice-deque",
-]
-
-[[package]]
-name = "pgn-reader"
 version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0ea9e1794721ebed88288068e05dc39a938ebe37f5e0eb7200d88e4eb27f5c3"
@@ -1448,22 +1407,7 @@ dependencies = [
  "btoi",
  "circular",
  "memchr",
- "shakmaty 0.23.1",
-]
-
-[[package]]
-name = "pgnparse"
-version = "0.1.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da5233154d9f72481a71e0b4a87013c730e53856ee33b2b57e2611a498f3f0a8"
-dependencies = [
- "env_logger",
- "log",
- "pgn-reader 0.16.0",
- "rand",
- "serde",
- "serde_json",
- "shakmaty 0.17.2",
+ "shakmaty",
 ]
 
 [[package]]
@@ -1777,22 +1721,11 @@ dependencies = [
 
 [[package]]
 name = "shakmaty"
-version = "0.17.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e0115b8620f67015c63a1850a05ed40952e8e0f0c1986a8a4056c1ebd927136"
-dependencies = [
- "arrayvec 0.5.2",
- "bitflags",
- "btoi",
-]
-
-[[package]]
-name = "shakmaty"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "295e81aa6fa93e4ee73fc6ef8242a6a10dcb4194386a3c3c7a54622d543f429f"
 dependencies = [
- "arrayvec 0.7.2",
+ "arrayvec",
  "bitflags",
  "btoi",
 ]
@@ -1827,17 +1760,6 @@ dependencies = [
  "log",
  "parking_lot",
  "zstd",
-]
-
-[[package]]
-name = "slice-deque"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31ef6ee280cdefba6d2d0b4b78a84a1c1a3f3a4cec98c2d4231c8bc225de0f25"
-dependencies = [
- "libc",
- "mach",
- "winapi 0.3.9",
 ]
 
 [[package]]

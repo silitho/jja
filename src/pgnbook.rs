@@ -1,6 +1,6 @@
 //
 // jja: swiss army knife for chess file formats
-// src/pgn.rs: Portable Game Notation parsing and import
+// src/pgnbook.rs: Portable Game Notation parsing and import
 //
 // Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
 //

@@ -26,7 +26,6 @@ use std::sync::{
 };
 
 use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
-use pgnparse::parser::parse_pgn_to_rust_struct;
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
@@ -47,6 +46,7 @@ use jja::eco::{ECO, ECO_MAX};
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
+use jja::pgn::pgn2epd;
 use jja::pgnbook::{create_opening_book, GameEntry};
 use jja::polyglot::{
     entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
@@ -708,13 +708,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .join(" ")
         } else if has_pgn {
             /* has_pgn */
-            let pgn = submatches.get_one::<String>(pgn_id).expect("missing PGN");
-            let pgn = parse_pgn_to_rust_struct(pgn);
-            pgn.moves
-                .last()
-                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
-                .epd_after
-                .clone()
+            pgn2epd(submatches.get_one::<String>(pgn_id).expect("missing PGN"))
         } else {
             /* default to start position */
             String::from(ROOT)

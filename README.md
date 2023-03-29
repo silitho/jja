@@ -113,6 +113,9 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- use [pgn-reader](https://crates.io/crates/pgn-reader) crate instead of
+  [pgnparse](https://crates.io/crates/pgnparse) for parsing the `--pgn`
+  commandline option
 - strip off the unneeded
   [cli-table-derive](https://crates.io/crates/cli-table-derive) dependency
 - fix hash subcommand option parsing causing panic
