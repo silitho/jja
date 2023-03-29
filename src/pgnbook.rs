@@ -115,7 +115,10 @@ fn game_entry_merge(_key: &[u8], old_value: Option<&[u8]>, merged_bytes: &[u8]) 
     let mut found_match = false;
 
     // preallocate serialized data to prevent potential reallocations.
-    let num_entries = old_value.map(|ov| ov.len() / GameEntry::SERIALIZED_SIZE).unwrap_or(0) + 1;
+    let num_entries = old_value
+        .map(|ov| ov.len() / GameEntry::SERIALIZED_SIZE)
+        .unwrap_or(0)
+        + 1;
     let estimated_serialized_size = num_entries * GameEntry::SERIALIZED_SIZE;
     let mut serialized_data = Vec::with_capacity(estimated_serialized_size);
 
