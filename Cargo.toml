@@ -16,7 +16,6 @@ atty = "0.2.14"
 byteorder = "1.4.3"
 bzip2 = "0.4.4"
 clap = { version = "4.1.8", features = ["env", "unicode", "color"] }
-cli-table = { version = "0.4.7", default-features = false, features = ["csv", "title"] }
 colored = "2.0.0"
 crossbeam = { version = "0.8.2", features = ["crossbeam-channel"] }
 csv = "1.2.1"
@@ -31,6 +30,7 @@ lz4 = "1.24.0"
 num_cpus = "1.15.0"
 once_cell = "1.17.1"
 pgn-reader = "0.22.0"
+prettytable-rs = { version = "0.10.0", default-features = false }
 progress_bar = "1.0.3"
 rand = "0.8.5"
 rocksdb = { version = "0.20.1", features = ["zstd", "multi-threaded-cf"], default-features = false }

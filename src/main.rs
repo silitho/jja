@@ -17,7 +17,9 @@ use std::sync::{
     Arc, Mutex,
 };
 
-use cli_table::{format::Justify, print_stdout, Cell, Style, Table};
+#[macro_use]
+extern crate prettytable;
+use prettytable::{Attr, Cell, Row, Table};
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
@@ -1219,7 +1221,11 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
             println!("{},{}", eco_, pgn);
         }
     } else {
-        let mut tbl = Vec::new();
+        let mut table = Table::new();
+        table.add_row(Row::new(vec![
+            Cell::new("ECO").with_style(Attr::Bold),
+            Cell::new("PGN").with_style(Attr::Bold),
+        ]));
         for item in ECO.iter().take(ECO_MAX) {
             let (eco_, _, moves) = item;
             if !eco_.starts_with(eco) {
@@ -1229,14 +1235,9 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
                 .into_iter()
                 .collect::<Vec<_>>()
                 .join("\n");
-            tbl.push(vec![
-                eco_.cell(),
-                wrapped_moves.cell().justify(Justify::Left),
-            ]);
+            table.add_row(Row::new(vec![Cell::new(eco_), Cell::new(&wrapped_moves)]));
         }
-        let table = tbl.table().title(vec!["ECO", "Variation"]).bold(true);
-
-        print_stdout(table)?;
+        table.printstd();
     }
 
     Ok(())
@@ -1608,12 +1609,20 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 );
             }
         } else {
-            let mut tbl = Vec::new();
+            let mut table = Table::new();
+            table.add_row(Row::new(vec![
+                Cell::new("*").with_style(Attr::Bold),
+                Cell::new("UCI").with_style(Attr::Bold),
+                Cell::new("Games").with_style(Attr::Bold),
+                Cell::new("Win").with_style(Attr::Bold),
+                Cell::new("Loss").with_style(Attr::Bold),
+                Cell::new("Priority").with_style(Attr::Bold),
+            ]));
             for (idx, book_move) in moves.iter().enumerate() {
                 let ngames = book_move.ngames;
                 let nwon = book_move.nwon;
                 let nlost = book_move.nlost;
-                tbl.push(vec![
+                table.add_row(row![
                     (idx + 1).to_string(),
                     format!("{}", Uci::from(*book_move)),
                     ngames.to_string(),
@@ -1622,11 +1631,7 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                     book_move.priority.to_string(),
                 ]);
             }
-            let table = tbl
-                .table()
-                .title(vec!["*", "UCI", "Games", "Win", "Loss", "Priority"])
-                .bold(true);
-            print_stdout(table)?;
+            table.printstd();
         }
 
         return Ok(());
@@ -1726,7 +1731,12 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             println!("{},{},{}", idx + 1, uci, entry.weight,);
         }
     } else {
-        let mut tbl = Vec::new();
+        let mut table = Table::new();
+        table.add_row(Row::new(vec![
+            Cell::new("*").with_style(Attr::Bold),
+            Cell::new("UCI").with_style(Attr::Bold),
+            Cell::new("Weight").with_style(Attr::Bold),
+        ]));
         for (idx, entry) in entries.iter().enumerate() {
             let mut uci = Uci::from(**entry);
             /* Check for promotion */
@@ -1756,15 +1766,13 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
                 }
                 _ => unreachable!("Unexpected null move or put move in book?"),
             };
-            tbl.push(vec![
+            table.add_row(row![
                 (idx + 1).to_string(),
                 format!("{}", uci),
                 entry.weight.to_string(),
             ]);
         }
-        let table = tbl.table().title(vec!["*", "UCI", "Weight"]).bold(true);
-
-        print_stdout(table)?;
+        table.printstd();
     }
 
     Ok(())
@@ -1813,45 +1821,44 @@ fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
             }
         } else {
             let mut i = 1;
-            let mut tbl = Vec::new();
+            let mut table = Table::new();
+            table.add_row(Row::new(vec![
+                Cell::new("*").with_style(Attr::Bold),
+                Cell::new("UCI").with_style(Attr::Bold),
+                Cell::new("NAG").with_style(Attr::Bold),
+                Cell::new("Win").with_style(Attr::Bold),
+                Cell::new("Draw").with_style(Attr::Bold),
+                Cell::new("Loss").with_style(Attr::Bold),
+                Cell::new("Average").with_style(Attr::Bold),
+                Cell::new("Performance").with_style(Attr::Bold),
+                Cell::new("Recommendation").with_style(Attr::Bold),
+            ]));
             sort_ctg_moves(&mut moves);
             for entry in &moves {
                 /* Color UCI depending on recommmendation */
                 let mut tblent = Vec::new();
-                tblent.push(format!("{}", i).cell());
-                tblent.push(colored_uci(entry.recommendation, &entry.nags, &entry.uci).cell());
+                tblent.push(Cell::new(&format!("{}", i)));
+                tblent.push(Cell::new(&colored_uci(
+                    entry.recommendation,
+                    &entry.nags,
+                    &entry.uci,
+                )));
                 if let Some(nags) = &entry.nags {
-                    tblent.push(nags.cell());
+                    tblent.push(Cell::new(nags));
                 } else {
-                    tblent.push("".cell());
+                    tblent.push(Cell::new(""));
                 }
-                tblent.push(format!("{}", entry.win).cell());
-                tblent.push(format!("{}", entry.draw).cell());
-                tblent.push(format!("{}", entry.loss).cell());
-                tblent.push(format!("{:.2}", entry.avg()).cell());
-                tblent.push(format!("{:.2}", entry.perf()).cell());
-                tblent.push(format!("{:#02x}", entry.recommendation).cell());
+                tblent.push(Cell::new(&format!("{}", entry.win)));
+                tblent.push(Cell::new(&format!("{}", entry.draw)));
+                tblent.push(Cell::new(&format!("{}", entry.loss)));
+                tblent.push(Cell::new(&format!("{:.2}", entry.avg())));
+                tblent.push(Cell::new(&format!("{:.2}", entry.perf())));
+                tblent.push(Cell::new(&format!("{:#02x}", entry.recommendation)));
                 //tblent.push(entry.comment.as_deref().unwrap_or("").to_string().cell());
-                tbl.push(tblent);
+                table.add_row(Row::new(tblent));
                 i += 1;
             }
-            let table = tbl
-                .table()
-                .title(vec![
-                    "*",
-                    "UCI",
-                    "NAG",
-                    "Win",
-                    "Draw",
-                    "Loss",
-                    "Average",
-                    "Performance",
-                    "Recommendation",
-                    //"Comment",
-                ])
-                .bold(true);
-
-            print_stdout(table)?;
+            table.printstd();
         }
 
         db.close()?;
@@ -1888,7 +1895,13 @@ fn polyglot_find(
         if porcelain {
             print!("{}", format_bin_entries(&pos, entries));
         } else {
-            let mut tbl = Vec::new();
+            let mut table = Table::new();
+            table.add_row(Row::new(vec![
+                Cell::new("*").with_style(Attr::Bold),
+                Cell::new("UCI").with_style(Attr::Bold),
+                Cell::new("Weight").with_style(Attr::Bold),
+                Cell::new("Learn").with_style(Attr::Bold),
+            ]));
             let mut i = 1;
             for entry in &entries {
                 if let Some(mv) = to_move(&pos, entry.mov) {
@@ -1896,11 +1909,11 @@ fn polyglot_find(
                     let weight = entry.weight;
                     let learn = entry.learn;
                     let mut tblent = Vec::new();
-                    tblent.push(format!("{}", i).cell());
-                    tblent.push(format!("{}", uci).cell());
-                    tblent.push(format!("{}", weight).cell());
-                    tblent.push(format!("{}", learn).cell());
-                    tbl.push(tblent);
+                    tblent.push(Cell::new(&format!("{}", i)));
+                    tblent.push(Cell::new(&format!("{}", uci)));
+                    tblent.push(Cell::new(&format!("{}", weight)));
+                    tblent.push(Cell::new(&format!("{}", learn)));
+                    table.add_row(Row::new(tblent));
                 } else {
                     eprintln!(
                         "Failed to convert entry `{:?}' to move in position `{}'",
@@ -1909,12 +1922,7 @@ fn polyglot_find(
                 }
                 i += 1;
             }
-            let table = tbl
-                .table()
-                .title(vec!["*", "UCI", "Weight", "Learn"])
-                .bold(true);
-
-            print_stdout(table)?;
+            table.printstd();
         }
 
         db.close()?;
@@ -3227,8 +3235,7 @@ pub fn polyglot_make(
         progress_bar::Style::Bold
     );
 
-    let db_path = Path::new(&input_files[0])
-        .with_extension("jja-rdb");
+    let db_path = Path::new(&input_files[0]).with_extension("jja-rdb");
     if db_path.exists() {
         eprintln!(
             "Warning: Deleting an existing jja rocksdb database at `{}'",
@@ -3662,27 +3669,28 @@ fn command_play(
             println!("{},{},{},{}", uci, win, draw, loss);
         }
     } else {
-        let mut tbl = Vec::new();
-        tbl.push(vec![
-            "0000".to_string(),
-            total_wins.to_string(),
-            total_draws.to_string(),
-            total_losses.to_string(),
+        let mut table = Table::new();
+        table.add_row(Row::new(vec![
+            Cell::new("UCI").with_style(Attr::Bold),
+            Cell::new("Win").with_style(Attr::Bold),
+            Cell::new("Draw").with_style(Attr::Bold),
+            Cell::new("Loss").with_style(Attr::Bold),
+        ]));
+        table.add_row(row![
+            Cell::new(&"0000".to_string()),
+            Cell::new(&total_wins.to_string()),
+            Cell::new(&total_draws.to_string()),
+            Cell::new(&total_losses.to_string()),
         ]);
         for (uci, &(win, draw, loss)) in &sorted_wdl {
-            tbl.push(vec![
-                uci.to_string(),
-                win.to_string(),
-                draw.to_string(),
-                loss.to_string(),
+            table.add_row(row![
+                Cell::new(&uci.to_string()),
+                Cell::new(&win.to_string()),
+                Cell::new(&draw.to_string()),
+                Cell::new(&loss.to_string()),
             ]);
         }
-        let table = tbl
-            .table()
-            .title(vec!["UCI", "Win", "Draw", "Loss"])
-            .bold(true);
-
-        print_stdout(table)?;
+        table.printstd();
     }
 
     Ok(())
@@ -3863,8 +3871,9 @@ fn command_play_book_match<'a>(
             wdl.2 - wdl.0
         );
     } else {
-        let table = vec![
-            vec![
+        let table = table!(
+            ["Book", "Games", "Win", "Draw", "Loss", "Score"],
+            [
                 "Book 1".to_string(),
                 ngames.to_string(),
                 wdl.0.to_string(),
@@ -3872,20 +3881,16 @@ fn command_play_book_match<'a>(
                 wdl.2.to_string(),
                 (wdl.0 - wdl.2).to_string(),
             ],
-            vec![
+            [
                 "Book 2".to_string(),
                 ngames.to_string(),
                 wdl.2.to_string(),
                 wdl.1.to_string(),
                 wdl.0.to_string(),
                 (wdl.2 - wdl.0).to_string(),
-            ],
-        ]
-        .table()
-        .title(vec!["Book", "Games", "Win", "Draw", "Loss", "Score"])
-        .bold(true);
-
-        print_stdout(table)?;
+            ]
+        );
+        table.printstd();
     }
 
     Ok(())

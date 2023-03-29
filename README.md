@@ -113,6 +113,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- replace [cli-table](https://crates.io/crates/cli-table) crate with the more
+  lightweight [prettytable-rs](https://crates.io/crates/prettytable-rs) crate
 - use [pgn-reader](https://crates.io/crates/pgn-reader) crate instead of
   [pgnparse](https://crates.io/crates/pgnparse) for parsing the `--pgn`
   commandline option
