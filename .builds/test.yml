@@ -15,7 +15,7 @@ tasks:
     rustc --print cfg
 - build_debug: |
     cd jja
-    cargo build
+    cargo build -vv -j$(nproc)
 - test: |
     cd jja
     cargo test
