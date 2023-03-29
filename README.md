@@ -120,7 +120,6 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
   [cli-table-derive](https://crates.io/crates/cli-table-derive) dependency
 - fix hash subcommand option parsing causing panic
 - ctg find prioritises wins & draws over performance
-- use jemalloc as the global allocator for UNIX builds, helps with performance
 - make learned `--profile` to print sled database profiling information on exit
 - make learned to parse humanly formatted size arguments for `--cache-capacity`,
   e.g 1G, 23M, etc. using the [parse-size](https://crates.io/crates/parse-size)

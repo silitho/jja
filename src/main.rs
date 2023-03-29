@@ -6,14 +6,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Use jemalloc as standard allocator
-#[cfg(not(target_env = "msvc"))]
-use jemallocator::Jemalloc;
-
-#[cfg(not(target_env = "msvc"))]
-#[global_allocator]
-static GLOBAL: Jemalloc = Jemalloc;
-
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
