@@ -374,6 +374,9 @@ Filter conditions can be combined using the following logical operators:
 Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
 ECO, Opening, TimeControl, and Termination.
+
+Example:
+--filter=\"Event =~ World White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
 ")
                 .arg(
                     Arg::new("make-pgn")
