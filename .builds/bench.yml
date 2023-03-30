@@ -5,8 +5,10 @@ packages:
 - clang
 - clang-dev
 - clang-static
+- llvm-dev
 - openssl
 - openssl-dev
+- ncurses-dev
 - cargo
 - hyperfine
 sources:
