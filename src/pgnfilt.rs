@@ -105,11 +105,13 @@ pub enum Operator {
 /// - field: Field: The game field to be compared (e.g., WhiteElo, Result, Date, etc.).
 /// - operator: Operator: The comparison operator to be used (e.g., Eq, Gt, Re, etc.).
 /// - value: String: The value to be compared against the game field's value.
-#[derive(Clone, Debug, PartialEq)]
+/// - regex: Option<Regex>: The compiled regex expression for Operator::Re, None otherwise.
+#[derive(Clone, Debug)]
 pub struct FilterExpression {
     field: Field,
     operator: Operator,
     value: String,
+    regex: Option<regex::Regex>,
 }
 
 /// Represents a logical operator used to combine filter expressions when filtering games.
@@ -257,6 +259,13 @@ impl Field {
     }
 }
 
+impl PartialEq for FilterExpression {
+    fn eq(&self, other: &Self) -> bool {
+        self.field == other.field && self.operator == other.operator && self.value == other.value
+        // Ignore the regex field when comparing for equality
+    }
+}
+
 /// Represents errors that can occur during the parsing of a filter expression.
 ///
 /// A FilterExpressionParseError is an enum that defines the different types of errors that can
@@ -282,31 +291,35 @@ pub enum FilterExpressionParseError {
     MissingOperator,
     InvalidOperator(String),
     MissingValue,
+    InvalidRegex(String),
 }
 
 impl Display for FilterExpressionParseError {
     fn fmt(&self, f: &mut Formatter) -> FmtResult {
         match self {
             FilterExpressionParseError::UnsupportedOperator(op) => {
-                write!(f, "Unsupported operator: {}", op)
+                write!(f, "Unsupported operator: `{}'", op)
             }
             FilterExpressionParseError::InvalidSyntax(expr) => {
-                write!(f, "Invalid syntax in filter expression: {}", expr)
+                write!(f, "Invalid syntax in filter expression: `{}'", expr)
             }
             FilterExpressionParseError::EmptyExpression => {
                 write!(f, "Filter expression cannot be empty")
             }
             FilterExpressionParseError::InvalidField(field) => {
-                write!(f, "Invalid field in filter expression: {}", field)
+                write!(f, "Invalid field in filter expression: `{}'", field)
             }
             FilterExpressionParseError::MissingOperator => {
                 write!(f, "Missing operator")
             }
             FilterExpressionParseError::InvalidOperator(op) => {
-                write!(f, "Invalid operator in field expression: {}", op)
+                write!(f, "Invalid operator in field expression: `{}'", op)
             }
             FilterExpressionParseError::MissingValue => {
                 write!(f, "Missing value")
+            }
+            FilterExpressionParseError::InvalidRegex(regex) => {
+                write!(f, "Invalid regex in field expression: `{}'", regex)
             }
         }
     }
@@ -392,10 +405,25 @@ pub fn parse_filter_expression(
                     .next()
                     .ok_or(FilterExpressionParseError::MissingValue)?;
 
+                let regex = if let Operator::Re = operator {
+                    match RegexBuilder::new(&value).case_insensitive(true).build() {
+                        Ok(re) => Some(re),
+                        Err(err) => {
+                            eprintln!("Invalid regex in filter expression `{}': {}", &value, err);
+                            return Err(FilterExpressionParseError::InvalidRegex(
+                                value.to_string(),
+                            ));
+                        }
+                    }
+                } else {
+                    None
+                };
+
                 let expression = FilterExpression {
                     field,
                     operator,
                     value: value.to_string(),
+                    regex,
                 };
                 components.push(FilterComponent::Expression(expression));
             }
@@ -445,10 +473,11 @@ pub fn game_passes_filter(
                     field,
                     operator,
                     value,
+                    regex,
                 }) => {
                     let tag_value = game_tags.get(&field.to_string());
                     let comparison_result = match tag_value {
-                        Some(tag_value) => compare_tag_value(tag_value, operator, value),
+                        Some(tag_value) => compare_tag_value(tag_value, operator, value, regex),
                         None => false,
                     };
 
@@ -474,7 +503,12 @@ pub fn game_passes_filter(
     evaluate_expression(filter_expr, game_tags, &mut index)
 }
 
-fn compare_tag_value(tag_value: &str, operator: &Operator, value: &str) -> bool {
+fn compare_tag_value(
+    tag_value: &str,
+    operator: &Operator,
+    value: &str,
+    regex: &Option<regex::Regex>,
+) -> bool {
     match operator {
         Operator::Eq => tag_value == value,
         Operator::Ne => tag_value != value,
@@ -495,16 +529,14 @@ fn compare_tag_value(tag_value: &str, operator: &Operator, value: &str) -> bool 
             _ => false,
         },
         Operator::Re => {
-            let re = RegexBuilder::new(value).case_insensitive(true).build();
-            match re {
-                Ok(re) => re.is_match(tag_value),
-                Err(err) => {
-                    eprintln!(
-                        "Invalid regex in filter expression `{}': {}",
-                        tag_value, err
-                    );
-                    false
-                }
+            if let Some(re) = regex {
+                re.is_match(tag_value)
+            } else {
+                eprintln!(
+                    "Error: regex is missing in filter expression for `{}'",
+                    tag_value
+                );
+                false
             }
         }
     }
