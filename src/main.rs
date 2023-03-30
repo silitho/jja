@@ -341,7 +341,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(1)
                         .value_name("PGN")
                         .help("Query the leaf node of the given PGN line"),
-                ),
+                )
+                .arg(
+                    Arg::new("find-tree")
+                        .short('t')
+                        .long("tree")
+                        .num_args(0..=1)
+                        .value_name("max-ply")
+                        .value_parser(clap::value_parser!(u64).range(1..=1024))
+                        .help("Display the variations as an opening tree")
+                )
         )
         .subcommand(
             Command::new("make")
@@ -835,7 +844,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let file = matches.get_one::<String>("find-input").expect("input file");
             let path = Path::new(file);
 
-            command_find(porcelain, path, &epd.unwrap())?
+            let tree_ply = if matches.contains_id("find-tree") {
+                if let Ok(Some(value)) = matches.try_get_one::<u64>("find-tree") {
+                    *value.min(&1024) as u16
+                } else {
+                    36
+                }
+            } else {
+                0
+            };
+
+            command_find(porcelain, path, &epd.unwrap(), tree_ply)?
         }
         ("make", matches) => {
             let input_files = matches
@@ -1531,7 +1550,12 @@ fn command_merge(
 /// * `porcelain: bool` - If true, prints output in a machine-readable format.
 /// * `path: &Path` - Reference to the path of the file.
 /// * `epd: &str` - The EPD to search for in the file.
-fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn command_find(
+    porcelain: bool,
+    path: &Path,
+    epd: &str,
+    tree_ply: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
@@ -1550,7 +1574,7 @@ fn command_find(porcelain: bool, path: &Path, epd: &str) -> Result<(), Box<dyn s
     } else if ext == "obk" {
         return obk_find(porcelain, path, epd);
     } else if ext == "bin" {
-        return polyglot_find(porcelain, path, epd);
+        return polyglot_find(porcelain, path, epd, tree_ply);
     } else if ext == "ctg" {
         return ctg_find(porcelain, path, epd);
     }
@@ -1891,10 +1915,17 @@ fn polyglot_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
+    tree_ply: u16,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotBook::open(filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+    if tree_ply > 0 {
+        let tree = db.tree(&pos, tree_ply)?;
+        println!("{}", tree);
+        return Ok(());
+    }
 
     if let Some(entries) = db.lookup_moves(&pos)? {
         if porcelain {
@@ -2371,7 +2402,7 @@ fn abk2abk(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, 0)?;
     Ok(())
 }
 
@@ -3212,7 +3243,7 @@ fn bin2bin(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, 0)?;
     Ok(())
 }
 

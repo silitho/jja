@@ -9,14 +9,18 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{Error, Read, Seek, SeekFrom};
 use std::path::Path;
 
-use shakmaty::Chess;
+use shakmaty::san::San;
+use shakmaty::{Chess, Position};
 
 use crate::hash::zobrist_hash;
 use crate::polyglot::*;
+
+use termtree::Tree;
 
 /// `PolyGlotBook` is a struct that represents a PolyGlot opening book.
 ///
@@ -108,6 +112,74 @@ impl PolyGlotBook {
         } else {
             Ok(Some(book))
         }
+    }
+
+    pub fn tree(
+        &mut self,
+        position: &Chess,
+        max_ply: u16,
+    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+        fn build_tree(
+            book: &mut PolyGlotBook,
+            position: &Chess,
+            parent: &mut Tree<String>,
+            ply: u16,
+            max_ply: u16,
+            visited_keys: &mut HashSet<u64>,
+        ) {
+            if ply >= max_ply {
+                return;
+            }
+
+            let moves = match book.lookup_moves(position) {
+                Ok(moves) => moves,
+                Err(_) => return,
+            };
+
+            if let Some(book_entries) = moves {
+                for entry in book_entries {
+                    let m = to_move(position, entry.mov).unwrap();
+                    let mut new_position = position.clone();
+                    new_position.play_unchecked(&m);
+
+                    let key = zobrist_hash(&new_position);
+                    if visited_keys.contains(&key) {
+                        continue;
+                    }
+                    visited_keys.insert(key);
+
+                    let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                    build_tree(
+                        book,
+                        &new_position,
+                        &mut new_tree,
+                        ply + 1,
+                        max_ply,
+                        visited_keys,
+                    );
+
+                    visited_keys.remove(&key);
+                    parent.push(new_tree);
+                }
+            }
+        }
+
+        let key = zobrist_hash(position);
+        let mut root_tree = Tree::new(format!("{:#x}", key));
+
+        let mut visited_keys = HashSet::new();
+        visited_keys.insert(key);
+
+        build_tree(
+            self,
+            position,
+            &mut root_tree,
+            0,
+            max_ply,
+            &mut visited_keys,
+        );
+
+        Ok(root_tree)
     }
 
     // Helper function to find the book key for a target key.

@@ -113,6 +113,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- find learned `-t <max-ply>`, `--tree=<max-ply>` to display lines from the opening
+  book as a tree using the nice [termtree](https://crates.io/crates/termtree) crate
 - drop the build dependency upon the [built](https://crates.io/crates/built) crate
 - drop the unused dependency on the
   [ħyphenation](https://crates.io/crates/hyphenation) crate

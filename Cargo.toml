@@ -32,6 +32,7 @@ sha2 = "0.10.6"
 shakmaty = "0.23.1"
 shell-escape = "0.1.5"
 tempfile = "3.4.0"
+termtree = "0.4.1"
 textwrap = { version = "0.16.0", default-features = false }
 
 [patch.crates-io]

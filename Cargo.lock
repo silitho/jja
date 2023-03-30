@@ -939,6 +939,7 @@ dependencies = [
  "shakmaty",
  "shell-escape",
  "tempfile",
+ "termtree",
  "test_bin",
  "textwrap",
  "username",
@@ -1750,6 +1751,12 @@ checksum = "be55cf8942feac5c765c2c993422806843c9a9a45d4d5c407ad6dd2ea95eb9b6"
 dependencies = [
  "winapi-util",
 ]
+
+[[package]]
+name = "termtree"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3369f5ac52d5eb6ab48c6b4ffdc8efbcad6b89c765749064ba298f2c68a16a76"
 
 [[package]]
 name = "test_bin"

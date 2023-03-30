@@ -329,12 +329,13 @@ pub fn create_opening_book(
         book: opening_book,
     };
 
+    let mut i = 0;
     for arg in pgn_files {
         let file = File::open(arg)?;
         print_progress_bar_info_if_tty!(
             "Opening",
             &format!("input PGN file `{}'", arg),
-            progress_bar::Color::Green,
+            progress_bar::Color::Yellow,
             progress_bar::Style::Bold
         );
 
@@ -434,7 +435,23 @@ pub fn create_opening_book(
         for book_thread in book_threads {
             book_thread.join().unwrap();
         }
+
+        i += 1;
     }
+
+    print_progress_bar_info_if_tty!(
+        "Success",
+        &format!("reading `{}' input PGN files.", i),
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
+
+    print_progress_bar_info_if_tty!(
+        "Compacting",
+        "the temporary rocksdb database. This may take a while.",
+        progress_bar::Color::Green,
+        progress_bar::Style::Bold
+    );
 
     // Note about prepare_for_bulk_load();
     // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
