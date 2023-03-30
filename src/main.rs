@@ -371,12 +371,19 @@ Filter conditions can be combined using the following logical operators:
 - 'AND' (logical AND)
 - 'OR'  (logical OR)
 
+Example:
+--filter=\"Event =~ World White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
+
 Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
 ECO, Opening, TimeControl, and Termination.
 
-Example:
---filter=\"Event =~ World White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
+In addition to these are four special variables, namely, Player, Elo, Title, and
+RatingDiff. These variables may be used to match the relevant header from either
+one of the sides. E.g the filter:
+--filter=\"Player =~ Carlsen\"
+is functionally equivalent to
+--filter=\"(White =~ Carlsen OR Black =~ Carlsen)\"
 
 Note: The filtering is designed to be simple and fast. The tokens, including
 parantheses are split by whitespace. Quoting variables is not allowed. For more

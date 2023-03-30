@@ -208,6 +208,21 @@ impl FromStr for Operator {
     }
 }
 
+impl fmt::Display for Operator {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let operator_str = match self {
+            Operator::Eq => "=",
+            Operator::Ne => "!=",
+            Operator::Lt => "<",
+            Operator::Le => "<=",
+            Operator::Gt => ">",
+            Operator::Ge => ">=",
+            Operator::Re => "=~",
+        };
+        write!(f, "{}", operator_str)
+    }
+}
+
 impl fmt::Display for Field {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let field_str = match self {
@@ -327,6 +342,14 @@ impl Display for FilterExpressionParseError {
 
 impl Error for FilterExpressionParseError {}
 
+impl From<()> for FilterExpressionParseError {
+    fn from(_: ()) -> Self {
+        FilterExpressionParseError::InvalidField(
+            "Player, Elo, Title or RatingDiff expected".to_string(),
+        )
+    }
+}
+
 /// Parses a filter expression string into a vector of `FilterExpression` instances.
 ///
 /// The filter expression string should contain filter conditions, which consist of
@@ -382,13 +405,7 @@ pub fn parse_filter_expression(
                 components.push(FilterComponent::LogicalOperator(logical_operator));
             }
             _ => {
-                let field = match Field::from_str(token) {
-                    Ok(field) => field,
-                    Err(_) => {
-                        return Err(FilterExpressionParseError::InvalidField(token.to_string()))
-                    }
-                };
-
+                let field_str = token;
                 let operator_str = tokens
                     .next()
                     .ok_or(FilterExpressionParseError::MissingOperator)?;
@@ -405,27 +422,49 @@ pub fn parse_filter_expression(
                     .next()
                     .ok_or(FilterExpressionParseError::MissingValue)?;
 
-                let regex = if let Operator::Re = operator {
-                    match RegexBuilder::new(&value).case_insensitive(true).build() {
-                        Ok(re) => Some(re),
-                        Err(err) => {
-                            eprintln!("Invalid regex in filter expression `{}': {}", &value, err);
-                            return Err(FilterExpressionParseError::InvalidRegex(
-                                value.to_string(),
-                            ));
-                        }
-                    }
+                if field_str == "Player"
+                    || field_str == "Elo"
+                    || field_str == "Title"
+                    || field_str == "RatingDiff"
+                {
+                    let player_dependent_expression =
+                        build_player_dependent_expression(field_str, operator, value)?;
+                    components.extend(player_dependent_expression);
                 } else {
-                    None
-                };
+                    let field = match Field::from_str(field_str) {
+                        Ok(field) => field,
+                        Err(_) => {
+                            return Err(FilterExpressionParseError::InvalidField(
+                                field_str.to_string(),
+                            ))
+                        }
+                    };
 
-                let expression = FilterExpression {
-                    field,
-                    operator,
-                    value: value.to_string(),
-                    regex,
-                };
-                components.push(FilterComponent::Expression(expression));
+                    let regex = if let Operator::Re = operator {
+                        match RegexBuilder::new(&value).case_insensitive(true).build() {
+                            Ok(re) => Some(re),
+                            Err(err) => {
+                                eprintln!(
+                                    "Invalid regex in filter expression `{}': {}",
+                                    &value, err
+                                );
+                                return Err(FilterExpressionParseError::InvalidRegex(
+                                    value.to_string(),
+                                ));
+                            }
+                        }
+                    } else {
+                        None
+                    };
+
+                    let expression = FilterExpression {
+                        field,
+                        operator,
+                        value: value.to_string(),
+                        regex,
+                    };
+                    components.push(FilterComponent::Expression(expression));
+                }
             }
         }
 
@@ -503,6 +542,24 @@ pub fn game_passes_filter(
     evaluate_expression(filter_expr, game_tags, &mut index)
 }
 
+fn build_player_dependent_expression(
+    field: &str,
+    operator: Operator,
+    value: &str,
+) -> Result<Vec<FilterComponent>, FilterExpressionParseError> {
+    let field = if field == "Player" { "" } else { field };
+    let white_field = Field::from_str(&format!("White{}", field))?;
+    let black_field = Field::from_str(&format!("Black{}", field))?;
+
+    let operator_str = operator.to_string();
+    let expression = format!(
+        "( {} {} {} OR {} {} {} )",
+        white_field, operator_str, value, black_field, operator_str, value
+    );
+
+    parse_filter_expression(&expression)
+}
+
 fn compare_tag_value(
     tag_value: &str,
     operator: &Operator,
@@ -545,6 +602,7 @@ fn compare_tag_value(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use regex::Regex;
     use std::collections::HashMap;
 
     fn build_game_tags() -> HashMap<String, String> {
@@ -569,24 +627,28 @@ mod tests {
                     field: Field::Event,
                     operator: Operator::Re,
                     value: "World".to_string(),
+                    regex: None,
                 }),
                 FilterComponent::LogicalOperator(LogicalOperator::And),
                 FilterComponent::Expression(FilterExpression {
                     field: Field::White,
                     operator: Operator::Re,
                     value: "Carlsen".to_string(),
+                    regex: None,
                 }),
                 FilterComponent::LogicalOperator(LogicalOperator::And),
                 FilterComponent::Expression(FilterExpression {
                     field: Field::Result,
                     operator: Operator::Eq,
                     value: "1-0".to_string(),
+                    regex: None,
                 }),
                 FilterComponent::LogicalOperator(LogicalOperator::Or),
                 FilterComponent::Expression(FilterExpression {
                     field: Field::ECO,
                     operator: Operator::Eq,
                     value: "C65".to_string(),
+                    regex: None,
                 }),
             ]
         );
@@ -611,5 +673,109 @@ mod tests {
         let game_tags = build_game_tags();
 
         assert!(!game_passes_filter(&parsed_expr, &game_tags));
+    }
+
+    #[test]
+    fn test_parse_filter_expression_player() {
+        let filter_expr = "Player =~ ^M";
+        let parsed = parse_filter_expression(filter_expr).unwrap();
+        assert_eq!(
+            parsed,
+            vec![
+                FilterComponent::OpenParenthesis,
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::White,
+                    operator: Operator::Re,
+                    value: "^M".to_string(),
+                    regex: Some(Regex::new("(?i)^M").unwrap()),
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::Or),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::Black,
+                    operator: Operator::Re,
+                    value: "^M".to_string(),
+                    regex: Some(Regex::new("(?i)^M").unwrap()),
+                }),
+                FilterComponent::CloseParenthesis
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_filter_expression_elo() {
+        let filter_expr = "Elo >= 2400";
+        let parsed = parse_filter_expression(filter_expr).unwrap();
+        assert_eq!(
+            parsed,
+            vec![
+                FilterComponent::OpenParenthesis,
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::WhiteElo,
+                    operator: Operator::Ge,
+                    value: "2400".to_string(),
+                    regex: None,
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::Or),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::BlackElo,
+                    operator: Operator::Ge,
+                    value: "2400".to_string(),
+                    regex: None,
+                }),
+                FilterComponent::CloseParenthesis
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_filter_expression_title() {
+        let filter_expr = "Title = GM";
+        let parsed = parse_filter_expression(filter_expr).unwrap();
+        assert_eq!(
+            parsed,
+            vec![
+                FilterComponent::OpenParenthesis,
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::WhiteTitle,
+                    operator: Operator::Eq,
+                    value: "GM".to_string(),
+                    regex: None,
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::Or),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::BlackTitle,
+                    operator: Operator::Eq,
+                    value: "GM".to_string(),
+                    regex: None,
+                }),
+                FilterComponent::CloseParenthesis
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_filter_expression_ratingdiff() {
+        let filter_expr = "RatingDiff < 10";
+        let parsed = parse_filter_expression(filter_expr).unwrap();
+        assert_eq!(
+            parsed,
+            vec![
+                FilterComponent::OpenParenthesis,
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::WhiteRatingDiff,
+                    operator: Operator::Lt,
+                    value: "10".to_string(),
+                    regex: None,
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::Or),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::BlackRatingDiff,
+                    operator: Operator::Lt,
+                    value: "10".to_string(),
+                    regex: None,
+                }),
+                FilterComponent::CloseParenthesis
+            ]
+        );
     }
 }

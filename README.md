@@ -128,6 +128,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- make filter learned special variables `Player`, `Elo`, `Title`, and `RatingDiff`
+  to match the relevant field from either colour
 - make learned `--filter=<expression>` to filter PGN games by headers. The filtering
   is designed to be simple and fast. The tokens, including parantheses are split by
   whitespace. Quoting variables is not allowed.
