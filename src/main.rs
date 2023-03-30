@@ -848,7 +848,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if let Ok(Some(value)) = matches.try_get_one::<u64>("find-tree") {
                     *value.min(&1024) as u16
                 } else {
-                    36
+                    6
                 }
             } else {
                 0
@@ -1576,7 +1576,7 @@ fn command_find(
     } else if ext == "bin" {
         return polyglot_find(porcelain, path, epd, tree_ply);
     } else if ext == "ctg" {
-        return ctg_find(porcelain, path, epd);
+        return ctg_find(porcelain, path, epd, tree_ply);
     }
 
     eprintln!("Unsupported chess file extension `{}'.", ext);
@@ -1818,8 +1818,21 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 /// # Returns
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the CTG database.
-fn ctg_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn ctg_find(
+    porcelain: bool,
+    filename: &str,
+    epd: &str,
+    tree_ply: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(filename)?;
+
+    if tree_ply > 0 {
+        let epd = Epd::from_ascii(epd.as_bytes())?;
+        let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+        print!("{}", db.tree(&pos, tree_ply)?);
+        return Ok(());
+    }
 
     if let Some(mut moves) = db.lookup_moves(epd)? {
         if moves.is_empty() {
@@ -1922,8 +1935,7 @@ fn polyglot_find(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if tree_ply > 0 {
-        let tree = db.tree(&pos, tree_ply)?;
-        println!("{}", tree);
+        print!("{}", db.tree(&pos, tree_ply)?);
         return Ok(());
     }
 

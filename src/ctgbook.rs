@@ -10,13 +10,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use shakmaty::fen::Epd;
+use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position};
+
+use colored::*;
+use termtree::Tree;
 
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashMap, ZobristHasherBuilder};
@@ -68,6 +72,27 @@ impl CtgEntry {
         } else {
             self.perf_rating_score as f64 / self.perf_rating_games as f64
         }
+    }
+}
+
+pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String {
+    let mut san = San::from_move(position, &move_).to_string();
+    if let Some(nags) = &entry.nags {
+        san.push_str(&nags);
+    }
+
+    let is_question_mark = entry.nags.as_ref().map_or(false, |s| s.contains('?'));
+    match entry.recommendation {
+        0xa4 => san.green().to_string(),
+        0x80 => {
+            if is_question_mark {
+                san.blue().to_string()
+            } else {
+                san.green().to_string()
+            }
+        }
+        0x40 => san.red().to_string(),
+        _ => san,
     }
 }
 
@@ -373,6 +398,87 @@ impl CtgBook {
         }
 
         Ok(&self.tree)
+    }
+
+    pub fn tree(
+        &mut self,
+        position: &Chess,
+        max_ply: u16,
+    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+        fn build_tree(
+            book: &mut CtgBook,
+            position: &Chess,
+            parent: &mut Tree<String>,
+            ply: u16,
+            max_ply: u16,
+            visited_keys: &mut HashSet<u64>,
+        ) {
+            if ply >= max_ply {
+                return;
+            }
+
+            let epd = format!(
+                "{}",
+                Epd::from_position(position.clone(), EnPassantMode::Legal)
+            );
+            let moves = match book.lookup_moves(&epd) {
+                Ok(moves) => moves,
+                Err(_) => return,
+            };
+
+            if let Some(mut book_entries) = moves {
+                sort_ctg_moves(book_entries.as_mut_slice());
+                for entry in book_entries {
+                    //TODO: Better error handling, too many unwrap.
+                    let m = Uci::from_ascii(entry.uci.as_bytes())
+                        .unwrap()
+                        .to_move(position)
+                        .unwrap();
+                    let mut new_position = position.clone();
+                    new_position.play_unchecked(&m);
+
+                    let key = zobrist_hash(&new_position);
+                    if visited_keys.contains(&key) {
+                        continue;
+                    }
+                    visited_keys.insert(key);
+
+                    let mut new_tree = Tree::new(display_move(position, &entry, &m));
+                    build_tree(
+                        book,
+                        &new_position,
+                        &mut new_tree,
+                        ply + 1,
+                        max_ply,
+                        visited_keys,
+                    );
+
+                    //visited_keys.remove(&key);
+                    parent.push(new_tree);
+                }
+            }
+        }
+
+        let epd = format!(
+            "{}",
+            Epd::from_position(position.clone(), EnPassantMode::Legal)
+        );
+        let mut root_tree = Tree::new(epd);
+
+        let key = zobrist_hash(position);
+        let mut visited_keys = HashSet::new();
+        visited_keys.insert(key);
+
+        build_tree(
+            self,
+            position,
+            &mut root_tree,
+            0,
+            max_ply,
+            &mut visited_keys,
+        );
+
+        Ok(root_tree)
     }
 
     /// Searches for a position in the CTG database.

@@ -14,8 +14,9 @@ use std::fs::File;
 use std::io::{Error, Read, Seek, SeekFrom};
 use std::path::Path;
 
+use shakmaty::fen::Epd;
 use shakmaty::san::San;
-use shakmaty::{Chess, Position};
+use shakmaty::{Chess, EnPassantMode, Position};
 
 use crate::hash::zobrist_hash;
 use crate::polyglot::*;
@@ -136,9 +137,14 @@ impl PolyGlotBook {
                 Err(_) => return,
             };
 
-            if let Some(book_entries) = moves {
+            if let Some(mut book_entries) = moves {
+                book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
                 for entry in book_entries {
-                    let m = to_move(position, entry.mov).unwrap();
+                    let mov = entry.mov;
+                    let m = match to_move(position, mov) {
+                        Some(m) => m,
+                        None => continue,
+                    };
                     let mut new_position = position.clone();
                     new_position.play_unchecked(&m);
 
@@ -158,15 +164,19 @@ impl PolyGlotBook {
                         visited_keys,
                     );
 
-                    visited_keys.remove(&key);
+                    //visited_keys.remove(&key);
                     parent.push(new_tree);
                 }
             }
         }
 
-        let key = zobrist_hash(position);
-        let mut root_tree = Tree::new(format!("{:#x}", key));
+        let epd = format!(
+            "{}",
+            Epd::from_position(position.clone(), EnPassantMode::Legal)
+        );
+        let mut root_tree = Tree::new(epd);
 
+        let key = zobrist_hash(position);
         let mut visited_keys = HashSet::new();
         visited_keys.insert(key);
 
