@@ -392,7 +392,7 @@ pub fn create_opening_book(
     // Note about prepare_for_bulk_load();
     // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
     // because otherwise the read can be very slow.
-    db.compact_range(None::<&[u8]>, None::<&[u8]>);
+    opening_book.compact_range(None::<&[u8]>, None::<&[u8]>);
 
     Ok(opening_book)
 }
