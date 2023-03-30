@@ -505,23 +505,13 @@ pub fn create_opening_book(
 
 #[cfg(test)]
 mod tests {
+    use quick_csv::Csv;
+
     use shakmaty::uci::Uci;
     use shakmaty::Square;
-    use std::io;
 
     fn get_jja() -> std::process::Command {
         test_bin::get_test_bin("jja")
-    }
-    fn get_csv() -> csv::ReaderBuilder {
-        let mut builder = csv::ReaderBuilder::new();
-        builder
-            .has_headers(true)
-            .delimiter(b',')
-            .comment(Some(b'#'))
-            .double_quote(false)
-            .escape(Some(b'\\'))
-            .flexible(false);
-        builder
     }
 
     #[test]
@@ -547,32 +537,29 @@ mod tests {
             .expect("execute jja-find");
         assert!(o.status.success());
 
-        let csv = get_csv();
-        let mut csv = csv.from_reader(o.stdout.as_slice());
+        let reader = Csv::from_reader(o.stdout.as_slice())
+            .delimiter(b',')
+            .has_header(true);
 
-        let rec = csv.records().next().expect("csv line").expect("csv record");
-        let uci = Uci::from_ascii(
-            rec.get(1)
-                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))
-                .expect("uci column")
-                .as_bytes(),
-        )
-        .expect("uci move");
-        let weight = str::parse::<u16>(
-            rec.get(2)
-                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))
-                .expect("weight column"),
-        )
-        .expect("weight");
+        for record_result in reader {
+            let record = record_result.expect("csv record");
+            let mut columns = record.columns().expect("cannot convert csv record to utf8");
 
-        assert_eq!(
-            uci,
-            Uci::Normal {
-                from: Square::E2,
-                to: Square::E4,
-                promotion: None
-            }
-        );
-        assert_eq!(weight, 65520);
+            let uci =
+                Uci::from_ascii(columns.nth(1).expect("uci column").as_bytes()).expect("uci move");
+            let weight = str::parse::<u16>(columns.next().expect("weight column")).expect("weight");
+
+            assert_eq!(
+                uci,
+                Uci::Normal {
+                    from: Square::E2,
+                    to: Square::E4,
+                    promotion: None
+                }
+            );
+            assert_eq!(weight, 65520);
+
+            break;
+        }
     }
 }
