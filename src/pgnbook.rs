@@ -109,6 +109,44 @@ fn game_entry_merge(
     Some(merged_entry_bytes)
 }
 
+fn game_entry_partial_merge(
+    _key: &[u8],
+    left: Option<&[u8]>,
+    right: &rocksdb::MergeOperands,
+) -> Option<Vec<u8>> {
+    let mut merged_entries = Vec::new();
+
+    if let Some(left_entry_bytes) = left {
+        let left_entry = GameEntry::deserialize(&mut Cursor::new(left_entry_bytes)).ok()?;
+        merged_entries.push(left_entry);
+    }
+
+    for operand in right {
+        let right_entry = GameEntry::deserialize(&mut Cursor::new(operand)).ok()?;
+
+        let mut found = false;
+        for merged_entry in &mut merged_entries {
+            if merged_entry.mov == right_entry.mov {
+                merged_entry.ngames += right_entry.ngames;
+                merged_entry.nwon += right_entry.nwon;
+                merged_entry.nlost += right_entry.nlost;
+                found = true;
+                break;
+            }
+        }
+
+        if !found {
+            merged_entries.push(right_entry);
+        }
+    }
+
+    let mut merged_entry_bytes = Vec::new();
+    for entry in &merged_entries {
+        entry.serialize(&mut merged_entry_bytes).unwrap();
+    }
+    Some(merged_entry_bytes)
+}
+
 pub fn merge_game_entries(data: &[u8]) -> Vec<GameEntry> {
     let mut cursor = Cursor::new(data);
     let mut game_entries: Vec<GameEntry> = vec![];
@@ -280,7 +318,7 @@ pub fn create_opening_book(
         db_options.set_merge_operator(
             "game_entry_merge",
             game_entry_merge,
-            |_key, _left, _right| None,
+            game_entry_partial_merge,
         );
         opening_book.create_cf("opening_book", &db_options)?;
     }
@@ -315,24 +353,13 @@ pub fn create_opening_book(
 
         let mut opening_book_maker = OpeningBookMaker::new(max_ply);
         let (send, recv) = crossbeam::channel::bounded(1024 * threads);
-        let (progress_sender, progress_receiver) = crossbeam::channel::bounded(1024 * threads);
 
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
             .spawn(move || {
                 for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
-                    send.send(game.expect("io")).unwrap();
-                    progress_sender.send(()).unwrap();
-                }
-            })
-            .unwrap();
-
-        // Progress reporting thread
-        let progress_thread = std::thread::Builder::new()
-            .name("jja-report".to_string())
-            .spawn(move || {
-                for _ in progress_receiver {
                     inc_progress_bar_if_tty!();
+                    send.send(game.expect("io")).unwrap();
                 }
             })
             .unwrap();
@@ -403,7 +430,6 @@ pub fn create_opening_book(
         }
 
         parser_thread.join().unwrap();
-        progress_thread.join().unwrap();
         for book_thread in book_threads {
             book_thread.join().unwrap();
         }
