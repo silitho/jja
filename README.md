@@ -95,6 +95,21 @@ alt="jja intro"
 title="jja intro"
 />
 
+# License
+
+__jja__ is free software: you can redistribute it and/or modify it under the
+terms of the __GNU General Public License__ as published by the Free Software
+Foundation, either __version 3__ of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but __WITHOUT
+ANY WARRANTY__; without even the implied warranty of __MERCHANTABILITY__ or
+__FITNESS FOR A PARTICULAR PURPOSE__.  See the GNU General Public License for
+more details.
+
+You should have received a copy of the GNU General Public License along with
+this program.  If not, see <http://www.gnu.org/licenses/>.
+
 # Jin, Jîyan, Azadî
 
 I've started hacking this on International Women's Day 2023, a day to honor the
