@@ -412,12 +412,6 @@ pub fn create_opening_book(
     // Note about prepare_for_bulk_load();
     // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
     // because otherwise the read can be very slow.
-    print_progress_bar_info_if_tty!(
-        "Compacting",
-        "the temporary rocksdb database...",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
     opening_base
         .book
         .compact_range(None::<&[u8]>, None::<&[u8]>);

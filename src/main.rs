@@ -3293,12 +3293,6 @@ pub fn polyglot_make(
         compression_level,
     )?;
 
-    print_progress_bar_info_if_tty!(
-        "Counting",
-        "positions in the temporary rocksdb database...",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
     let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
     let book_len = (*base.book)
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
@@ -3309,7 +3303,7 @@ pub fn polyglot_make(
 
     print_progress_bar_info_if_tty!(
         "Found",
-        &format!("{} positions in the input PGN files.", book_len),
+        &format!("{} unique positions in the input PGN files.", book_len),
         progress_bar::Color::Green,
         progress_bar::Style::Bold
     );
