@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
-use std::io::{BufRead, Cursor, Seek};
+use std::io::{BufRead, Seek};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -43,7 +43,6 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::pgn::pgn2epd;
-use jja::pgnbook::{create_opening_book, GameEntry};
 use jja::polyglot::{
     entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
     POLYGLOT_EDIT_COMMENT,
@@ -58,6 +57,11 @@ use jja::{
     print_progress_bar_info_if_tty, set_progress_bar_action_if_tty, set_progress_bar_max_if_tty,
     set_progress_bar_progression_if_tty,
 };
+
+#[cfg(unix)]
+use jja::pgnbook::{create_opening_book, GameEntry};
+#[cfg(unix)]
+use std::io::Cursor;
 
 enum MoveSelection {
     BestMove,
@@ -356,7 +360,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .short('M')
                         .long("max-ply")
                         .num_args(1)
-                        .default_value("84")
+                        .default_value("1024")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
                         .value_name("ply")
                         .help("Specify the maximum ply-depth of lines included in the book"),
@@ -437,7 +441,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .arg(
                     Arg::new("make-zstd-level")
                         .long("zstd")
-                        .default_value("9")
+                        .default_value("4")
                         .value_name("level")
                         .value_parser(clap::value_parser!(u64).range(1..=22))
                         .help(concat!("The compression factor to use with zstd compression.",
@@ -3214,6 +3218,7 @@ fn bin2bin(
     Ok(())
 }
 
+#[cfg(unix)]
 #[allow(clippy::too_many_arguments)]
 pub fn polyglot_make(
     _porcelain: bool,
@@ -3420,6 +3425,30 @@ pub fn polyglot_make(
     finalize_progress_bar_if_tty!();
 
     Ok(())
+}
+
+#[cfg(windows)]
+pub fn polyglot_make(
+    _porcelain: bool,
+    _nthreads: usize,
+    _use_compression: bool,
+    _compression_level: i32,
+    _input_files: &[String],
+    _output_filename: &str,
+    _max_ply: u64,
+    _min_games: u64,
+    _min_score: u64,
+    _only_white: bool,
+    _only_black: bool,
+    _uniform: bool,
+    _preserve_null: bool,
+    _scale_weights: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    eprintln!("");
+    Err(Box::new(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "This command is not supported on this platorm.",
+    )))
 }
 
 /// Merges two PolyGlot opening books into a single one.
