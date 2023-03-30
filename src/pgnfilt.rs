@@ -562,7 +562,8 @@ mod tests {
 
     #[test]
     fn test_game_passes_filter() {
-        let filter_expr = "Event =~ World AND White =~ Carlsen AND ( Result = 1/2-1/2 OR ECO = C65 )";
+        let filter_expr =
+            "Event =~ World AND White =~ Carlsen AND ( Result = 1/2-1/2 OR ECO = C65 )";
         let parsed_expr = parse_filter_expression(filter_expr).unwrap();
 
         let game_tags = build_game_tags();
