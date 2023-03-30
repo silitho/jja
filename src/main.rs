@@ -59,9 +59,7 @@ use jja::{
 };
 
 #[cfg(unix)]
-use jja::pgnbook::{create_opening_book, GameEntry};
-#[cfg(unix)]
-use std::io::Cursor;
+use jja::pgnbook::{create_opening_book, merge_game_entries, GameEntry};
 
 enum MoveSelection {
     BestMove,
@@ -3295,6 +3293,12 @@ pub fn polyglot_make(
         compression_level,
     )?;
 
+    print_progress_bar_info_if_tty!(
+        "Counting",
+        "positions in the temporary rocksdb database...",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
     let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
     let book_len = (*base.book)
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
@@ -3306,7 +3310,7 @@ pub fn polyglot_make(
     print_progress_bar_info_if_tty!(
         "Found",
         &format!("{} positions in the input PGN files.", book_len),
-        progress_bar::Color::Yellow,
+        progress_bar::Color::Green,
         progress_bar::Style::Bold
     );
 
@@ -3332,13 +3336,7 @@ pub fn polyglot_make(
     let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
     for (key, entry_vec_bytes) in iter.filter_map(Result::ok) {
-        let entry_vec: Vec<GameEntry> = entry_vec_bytes
-            .chunks_exact(GameEntry::SERIALIZED_SIZE)
-            .map(|chunk| {
-                let mut cursor = Cursor::new(chunk);
-                GameEntry::deserialize(&mut cursor).unwrap()
-            })
-            .collect();
+        let entry_vec = merge_game_entries(&entry_vec_bytes);
         let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
         let filtered_entry_vec: Vec<GameEntry> = entry_vec
             .into_iter()

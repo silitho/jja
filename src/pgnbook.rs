@@ -26,7 +26,6 @@ use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
-#[repr(C, packed)]
 pub struct GameEntry {
     pub mov: u16,
     pub ngames: u64,
@@ -97,37 +96,42 @@ fn game_entry_merge(
     existing_val: Option<&[u8]>,
     operands: &rocksdb::MergeOperands,
 ) -> Option<Vec<u8>> {
-    let mut merged_entries = vec![];
+    let mut merged_entry_bytes = Vec::new();
 
     if let Some(bytes) = existing_val {
-        let existing_entry = GameEntry::deserialize(&mut Cursor::new(bytes)).unwrap();
-        merged_entries.push(existing_entry);
+        merged_entry_bytes.extend_from_slice(bytes);
     }
 
     for new_val in operands.iter() {
-        let new_entry = GameEntry::deserialize(&mut Cursor::new(new_val)).unwrap();
+        merged_entry_bytes.extend_from_slice(new_val);
+    }
+
+    Some(merged_entry_bytes)
+}
+
+pub fn merge_game_entries(data: &[u8]) -> Vec<GameEntry> {
+    let mut cursor = Cursor::new(data);
+    let mut game_entries: Vec<GameEntry> = vec![];
+
+    while let Ok(entry) = GameEntry::deserialize(&mut cursor) {
         let mut found = false;
 
-        for existing_entry in &mut merged_entries {
-            if existing_entry.mov == new_entry.mov {
-                existing_entry.ngames += new_entry.ngames;
-                existing_entry.nwon += new_entry.nwon;
-                existing_entry.nlost += new_entry.nlost;
+        for existing_entry in &mut game_entries {
+            if existing_entry.mov == entry.mov {
+                existing_entry.ngames += entry.ngames;
+                existing_entry.nwon += entry.nwon;
+                existing_entry.nlost += entry.nlost;
                 found = true;
                 break;
             }
         }
 
         if !found {
-            merged_entries.push(new_entry);
+            game_entries.push(entry);
         }
     }
 
-    let mut merged_entry_bytes = Vec::new();
-    for entry in &merged_entries {
-        entry.serialize(&mut merged_entry_bytes).unwrap();
-    }
-    Some(merged_entry_bytes)
+    game_entries
 }
 
 pub struct OpeningBookMaker {
@@ -345,6 +349,8 @@ pub fn create_opening_book(
                         let mut pos = game.pos;
                         let mut hash = zobrist_hash(&pos);
 
+                        let mut batch = rocksdb::WriteBatch::default();
+
                         for san in game.sans.into_iter() {
                             let mov = match san.to_move(&pos) {
                                 Ok(mov) => mov,
@@ -385,10 +391,11 @@ pub fn create_opening_book(
                             let key = entry_key.to_le_bytes();
                             let mut new_entry_bytes = Vec::new();
                             new_entry.serialize(&mut new_entry_bytes).unwrap();
-                            opening_book
-                                .merge_cf(&opening_book_cf, key, &new_entry_bytes)
-                                .expect("Failed to merge");
+                            batch.merge_cf(&opening_book_cf, key, &new_entry_bytes);
                         }
+                        opening_book
+                            .write(batch)
+                            .expect("Failed to write batch merge operation");
                     }
                 })
                 .unwrap();
@@ -405,6 +412,12 @@ pub fn create_opening_book(
     // Note about prepare_for_bulk_load();
     // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
     // because otherwise the read can be very slow.
+    print_progress_bar_info_if_tty!(
+        "Compacting",
+        "the temporary rocksdb database...",
+        progress_bar::Color::Yellow,
+        progress_bar::Style::Bold
+    );
     opening_base
         .book
         .compact_range(None::<&[u8]>, None::<&[u8]>);
