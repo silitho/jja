@@ -76,9 +76,9 @@ impl CtgEntry {
 }
 
 pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String {
-    let mut san = San::from_move(position, &move_).to_string();
+    let mut san = San::from_move(position, move_).to_string();
     if let Some(nags) = &entry.nags {
-        san.push_str(&nags);
+        san.push_str(nags);
     }
 
     let is_question_mark = entry.nags.as_ref().map_or(false, |s| s.contains('?'));

@@ -7,15 +7,19 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io::{self, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use byteorder::{LittleEndian, WriteBytesExt};
 
+use shakmaty::fen::Epd;
+use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Position};
+use shakmaty::{Chess, EnPassantMode, Position};
+
+use termtree::Tree;
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
@@ -56,6 +60,8 @@ pub struct AbkBook {
     pub probability_win_percent: u32,
     /// The maximum half move depth the book can be used for.
     pub use_book_half_move: u32,
+    /// Whether we should update progress bar during book traversal
+    pub print_progress: bool,
 }
 
 impl Default for AbkBook {
@@ -81,6 +87,7 @@ impl AbkBook {
             probability_games: 0,
             probability_win_percent: 0,
             use_book_half_move: 0,
+            print_progress: true,
         }
     }
 
@@ -126,6 +133,8 @@ impl AbkBook {
         let probability_win_percent = u32::from_le_bytes(header[246..250].try_into().unwrap());
         let use_book_half_move = u32::from_le_bytes(header[250..254].try_into().unwrap());
 
+        let print_progress = true;
+
         let moves = Vec::new();
 
         Ok(Self {
@@ -143,6 +152,7 @@ impl AbkBook {
             probability_games,
             probability_win_percent,
             use_book_half_move,
+            print_progress,
         })
     }
 
@@ -175,7 +185,9 @@ impl AbkBook {
             file.write_u32::<LittleEndian>(entry.flags)?;
             file.write_u32::<LittleEndian>(entry.next_move)?;
             file.write_u32::<LittleEndian>(entry.next_sibling)?;
-            inc_progress_bar_if_tty!();
+            if self.print_progress {
+                inc_progress_bar_if_tty!();
+            }
         }
 
         Ok(())
@@ -303,6 +315,80 @@ impl AbkBook {
         }
     }
 
+    pub fn tree(
+        &mut self,
+        position: &Chess,
+        max_ply: u16,
+    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+        fn build_tree(
+            book: &mut AbkBook,
+            position: &Chess,
+            parent: &mut Tree<String>,
+            ply: u16,
+            max_ply: u16,
+            visited_keys: &mut HashSet<u64>,
+        ) {
+            if ply >= max_ply {
+                return;
+            }
+
+            let mut book_entries = match book.lookup_moves(position) {
+                Some(moves) => moves,
+                None => return,
+            };
+            book_entries.sort_unstable_by_key(|mov| {
+                std::cmp::Reverse((mov.priority, mov.nwon, mov.ngames))
+            });
+
+            for entry in book_entries {
+                //TODO: Better error handling, too many unwrap.
+                let m = Uci::from(entry).to_move(position).unwrap();
+                let mut new_position = position.clone();
+                new_position.play_unchecked(&m);
+
+                let key = zobrist_hash(&new_position);
+                if visited_keys.contains(&key) {
+                    continue;
+                }
+                visited_keys.insert(key);
+
+                let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                build_tree(
+                    book,
+                    &new_position,
+                    &mut new_tree,
+                    ply + 1,
+                    max_ply,
+                    visited_keys,
+                );
+
+                //visited_keys.remove(&key);
+                parent.push(new_tree);
+            }
+        }
+
+        let epd = format!(
+            "{}",
+            Epd::from_position(position.clone(), EnPassantMode::Legal)
+        );
+        let mut root_tree = Tree::new(epd);
+
+        let key = zobrist_hash(position);
+        let mut visited_keys = HashSet::new();
+        visited_keys.insert(key);
+
+        build_tree(
+            self,
+            position,
+            &mut root_tree,
+            0,
+            max_ply,
+            &mut visited_keys,
+        );
+
+        Ok(root_tree)
+    }
+
     pub fn traverse_book_and_merge(
         &mut self,
         pos: &Chess,
@@ -383,7 +469,9 @@ impl AbkBook {
                     }
 
                     self.moves.push(entry);
-                    inc_progress_bar_if_tty!();
+                    if self.print_progress {
+                        inc_progress_bar_if_tty!();
+                    }
 
                     // Update move statistics.
                     self.min_games = self.min_games.min(entry.ngames);
@@ -538,7 +626,9 @@ impl AbkBook {
             current_pointer = book_move.next_sibling.try_into().unwrap_or(usize::MAX);
 
             moves.push(book_move);
-            inc_progress_bar_if_tty!();
+            if self.print_progress {
+                inc_progress_bar_if_tty!();
+            }
         }
 
         //self.adjust_book_moves();

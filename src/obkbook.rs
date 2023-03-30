@@ -12,8 +12,11 @@ use std::io::{Error, ErrorKind, Read};
 use std::path::Path;
 
 use shakmaty::fen::Epd;
+use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, EnPassantMode, Position, Square};
+
+use termtree::Tree;
 
 use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
@@ -263,5 +266,81 @@ impl ObkBook {
         }
 
         book
+    }
+
+    pub fn tree(
+        &mut self,
+        position: &Chess,
+        max_ply: u16,
+    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+        fn build_tree(
+            moves: &Vec<ObkMoveEntry>,
+            position: &Chess,
+            parent: &mut Tree<String>,
+            ply: u16,
+            max_ply: u16,
+            visited_keys: &mut HashSet<u64>,
+        ) {
+            if ply >= max_ply {
+                return;
+            }
+
+            let key = zobrist_hash(position);
+            let mut book_entries: Vec<&ObkMoveEntry> =
+                moves.iter().filter(|entry| entry.key == key).collect();
+            if book_entries.is_empty() {
+                return;
+            }
+            book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
+
+            for entry in book_entries {
+                let m = match Uci::from(*entry).to_move(position) {
+                    Ok(m) => m,
+                    Err(_) => continue,
+                };
+                let mut new_position = position.clone();
+                new_position.play_unchecked(&m);
+
+                let key = zobrist_hash(&new_position);
+                if visited_keys.contains(&key) {
+                    continue;
+                }
+                visited_keys.insert(key);
+
+                let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                build_tree(
+                    moves,
+                    &new_position,
+                    &mut new_tree,
+                    ply + 1,
+                    max_ply,
+                    visited_keys,
+                );
+
+                //visited_keys.remove(&key);
+                parent.push(new_tree);
+            }
+        }
+
+        let epd = format!(
+            "{}",
+            Epd::from_position(position.clone(), EnPassantMode::Legal)
+        );
+        let mut root_tree = Tree::new(epd);
+
+        let key = zobrist_hash(position);
+        let mut visited_keys = HashSet::new();
+        visited_keys.insert(key);
+
+        build_tree(
+            &self.moves,
+            position,
+            &mut root_tree,
+            0,
+            max_ply,
+            &mut visited_keys,
+        );
+
+        Ok(root_tree)
     }
 }

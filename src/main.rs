@@ -67,10 +67,10 @@ enum MoveSelection {
     WeightedRandom,
 }
 
-const PKG_NAME: &'static str = "jja";
-const PKG_AUTHOR: &'static str = "Ali Polatel <alip@exherbo.org>";
-const PKG_VERSION: &'static str = "0.3.2";
-const PKG_DESCRIPTION: &'static str = "jja: swiss army knife for chess file formats";
+const PKG_NAME: &str = "jja";
+const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
+const PKG_VERSION: &str = "0.3.2";
+const PKG_DESCRIPTION: &str = "jja: swiss army knife for chess file formats";
 
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -1570,9 +1570,9 @@ fn command_find(
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if ext == "abk" {
-        return abk_find(porcelain, path, epd);
+        return abk_find(porcelain, path, epd, tree_ply);
     } else if ext == "obk" {
-        return obk_find(porcelain, path, epd);
+        return obk_find(porcelain, path, epd, tree_ply);
     } else if ext == "bin" {
         return polyglot_find(porcelain, path, epd, tree_ply);
     } else if ext == "ctg" {
@@ -1595,8 +1595,22 @@ fn command_find(
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
 /// searching operation.
-fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db: AbkBook = AbkBook::open(filename)?;
+fn abk_find(
+    porcelain: bool,
+    filename: &str,
+    epd: &str,
+    tree_ply: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db: AbkBook = AbkBook::open(filename)?;
+
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+    if tree_ply > 0 {
+        db.print_progress = false;
+        print!("{}", db.tree(&pos, tree_ply)?);
+        return Ok(());
+    }
 
     init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
     print_progress_bar_info_if_tty!(
@@ -1611,8 +1625,6 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
         progress_bar::Style::Bold
     );
 
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let moves = db.lookup_moves(&pos);
 
     finalize_progress_bar_if_tty!();
@@ -1681,7 +1693,12 @@ fn abk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 /// # Returns
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Result indicating whether the operation was successful.
-fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn obk_find(
+    porcelain: bool,
+    filename: &str,
+    epd: &str,
+    tree_ply: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(filename)?;
 
     init_progress_bar_if_tty!(db.move_count.try_into().unwrap_or(usize::MAX));
@@ -1712,6 +1729,12 @@ fn obk_find(porcelain: bool, filename: &str, epd: &str) -> Result<(), Box<dyn st
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+    if tree_ply > 0 {
+        print!("{}", db.tree(&pos, tree_ply)?);
+        return Ok(());
+    }
+
     let key = zobrist_hash(&pos);
 
     let mut entries: Vec<&ObkMoveEntry> =
@@ -1828,7 +1851,7 @@ fn ctg_find(
 
     if tree_ply > 0 {
         let epd = Epd::from_ascii(epd.as_bytes())?;
-        let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+        let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
         print!("{}", db.tree(&pos, tree_ply)?);
         return Ok(());
