@@ -7,11 +7,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::{
+    collections::HashMap,
     fs::File,
     io::{Cursor, Read, Write},
     mem,
     path::Path,
-    sync::Arc,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
 };
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
@@ -21,6 +25,7 @@ use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::hash::zobrist_hash;
+use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_uci;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
@@ -174,14 +179,18 @@ pub fn merge_game_entries(data: &[u8]) -> Vec<GameEntry> {
 
 pub struct OpeningBookMaker {
     games: usize,
+    nfilt: usize,
     game: Game,
     max_ply: u64,
+    headers: HashMap<String, String>,
+    parsed_filter_expr: Option<Vec<FilterComponent>>,
 }
 
 impl OpeningBookMaker {
-    fn new(max_ply: u64) -> OpeningBookMaker {
+    fn new(max_ply: u64, parsed_filter_expr: Option<Vec<FilterComponent>>) -> OpeningBookMaker {
         OpeningBookMaker {
             games: 0,
+            nfilt: 0,
             game: Game {
                 pos: Chess::default(),
                 sans: Vec::new(),
@@ -189,6 +198,8 @@ impl OpeningBookMaker {
                 valid: true,
             },
             max_ply,
+            parsed_filter_expr,
+            headers: HashMap::new(),
         }
     }
 }
@@ -201,6 +212,15 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn header(&mut self, key: &[u8], value: RawHeader<'_>) {
+        if self.parsed_filter_expr.is_some() && Field::from_utf8(key).is_some() {
+            // Collect headers in a HashMap for filtering in end_headers.
+            // SAFETY: Field::from_utf8 guarantees valid utf-8
+            // in this branch of the if conditional.
+            let key = unsafe { std::str::from_utf8_unchecked(key) }.to_string();
+            self.headers
+                .insert(key, value.decode_utf8_lossy().to_string());
+        }
+
         // Support games from a non-standard starting position.
         if key == b"FEN" {
             let fen = match Fen::from_ascii(value.as_bytes()) {
@@ -255,6 +275,13 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn end_headers(&mut self) -> Skip {
+        if let Some(parsed_filter_expr) = &self.parsed_filter_expr {
+            if !game_passes_filter(parsed_filter_expr, &self.headers) {
+                self.game.valid = false; // skip game.
+                self.nfilt += 1;
+            }
+            self.headers.clear();
+        }
         Skip(!self.game.valid)
     }
 
@@ -300,6 +327,7 @@ pub fn create_opening_book(
     threads: usize,
     use_compression: bool,
     compression_level: i32,
+    parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<GameBase, Box<dyn std::error::Error>> {
     let mut db_options = rocksdb::Options::default();
     db_options.create_if_missing(true);
@@ -330,6 +358,8 @@ pub fn create_opening_book(
     };
 
     let mut i = 0;
+    let games = Arc::new(AtomicUsize::new(0));
+    let nfilt = Arc::new(AtomicUsize::new(0));
     for arg in pgn_files {
         let file = File::open(arg)?;
         print_progress_bar_info_if_tty!(
@@ -353,8 +383,11 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        let mut opening_book_maker = OpeningBookMaker::new(max_ply);
+        let mut opening_book_maker = OpeningBookMaker::new(max_ply, parsed_filter_expr.clone());
         let (send, recv) = crossbeam::channel::bounded(1024 * threads);
+
+        let games_clone = Arc::clone(&games);
+        let nfilt_clone = Arc::clone(&nfilt);
 
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
@@ -363,6 +396,8 @@ pub fn create_opening_book(
                     inc_progress_bar_if_tty!();
                     send.send(game.expect("io")).unwrap();
                 }
+                games_clone.fetch_add(opening_book_maker.games, Ordering::SeqCst);
+                nfilt_clone.fetch_add(opening_book_maker.nfilt, Ordering::SeqCst);
             })
             .unwrap();
 
@@ -441,7 +476,12 @@ pub fn create_opening_book(
 
     print_progress_bar_info_if_tty!(
         "Success",
-        &format!("reading `{}' input PGN files.", i),
+        &format!(
+            "reading {} games, with {} filtered out, in {} input PGN files.",
+            games.load(Ordering::SeqCst),
+            nfilt.load(Ordering::SeqCst),
+            i
+        ),
         progress_bar::Color::Green,
         progress_bar::Style::Bold
     );

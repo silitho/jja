@@ -934,6 +934,7 @@ dependencies = [
  "progress_bar",
  "quick-csv",
  "rand",
+ "regex",
  "rocksdb",
  "sha2",
  "shakmaty",

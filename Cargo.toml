@@ -28,6 +28,7 @@ prettytable-rs = { version = "0.10.0", default-features = false }
 progress_bar = "1.0.3"
 quick-csv = "0.1.6"
 rand = "0.8.5"
+regex = { version = "1.7.3", default-features = false, features = ["aho-corasick", "memchr", "std", "unicode"] }
 sha2 = "0.10.6"
 shakmaty = "0.23.1"
 shell-escape = "0.1.5"

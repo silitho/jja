@@ -37,6 +37,7 @@ pub mod obkbook;
 pub mod pgn;
 #[cfg(unix)]
 pub mod pgnbook;
+pub mod pgnfilt;
 pub mod polyglot;
 pub mod polyglotbook;
 pub mod quote;

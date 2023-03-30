@@ -43,6 +43,7 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::pgn::pgn2epd;
+use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
     POLYGLOT_EDIT_COMMENT,
@@ -355,6 +356,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .subcommand(
             Command::new("make")
                 .about("Compile PGN files into an opening book")
+                .after_help("## FILTER EXPRESSION
+The filter expression string should contain filter conditions, which consist of
+a tag name, a comparison operator, and a value. The following operators are supported:
+- '>'  (greater than)
+- '>=' (greater than or equal to)
+- '<'  (less than)
+- '<=' (less than or equal to)
+- '='  (equal to)
+- '!=' (not equal to)
+- '=~' (regex match)
+
+Filter conditions can be combined using the following logical operators:
+- 'AND' (logical AND)
+- 'OR'  (logical OR)
+
+Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
+BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
+ECO, Opening, TimeControl, and Termination.
+")
                 .arg(
                     Arg::new("make-pgn")
                         .num_args(1..)
@@ -453,6 +473,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .value_parser(clap::value_parser!(u64).range(1..=22))
                         .help(concat!("The compression factor to use with zstd compression.",
                             " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
+                )
+                .arg(
+                    Arg::new("make-filter")
+                        .short('f')
+                        .long("filter")
+                        .value_name("expression")
+                        .num_args(1)
+                        .help("Filter games by combining tag criteria with operators")
                 )
         )
         .subcommand(
@@ -880,6 +908,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .get_one::<u64>("make-zstd-level")
                 .expect("compression level");
 
+            // Filter handling
+            let parsed_filter_expr = match matches.try_get_one::<String>("make-filter")? {
+                Some(filter_expr) => match parse_filter_expression(filter_expr) {
+                    Ok(expr) => Some(expr),
+                    Err(e) => {
+                        eprintln!("Error parsing filter expression: {}", e);
+                        std::process::exit(1);
+                    }
+                },
+                None => None,
+            };
+
             command_make(
                 porcelain,
                 *nthreads as usize,
@@ -895,6 +935,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 uniform,
                 preserve_null,
                 scale_weights,
+                parsed_filter_expr,
             )?
         }
         ("merge", matches) => {
@@ -1441,6 +1482,7 @@ pub fn command_make(
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
+    parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -1471,6 +1513,7 @@ pub fn command_make(
             uniform,
             preserve_null,
             scale_weights,
+            parsed_filter_expr,
         );
     }
 
@@ -3299,6 +3342,7 @@ pub fn polyglot_make(
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
+    parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* Output */
     init_progress_bar_if_tty!(0);
@@ -3357,6 +3401,7 @@ pub fn polyglot_make(
         nthreads,
         use_compression,
         compression_level,
+        parsed_filter_expr,
     )?;
 
     let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
