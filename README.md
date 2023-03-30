@@ -138,7 +138,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
   however in return makes importing huge PGN files possible.
 - new make command to make polyglot books out of pgn files, runs multithreaded
   with as many threads as the cpu number of the system by default, use `-T`, `--threads`
-  to override, works transparently with compressed files (zstd, bzip2, gunzip, lz4)
+  to override, works transparently with compressed PGN files (zstd, bzip2, gunzip, lz4)
 
 ## 0.3.2
 
