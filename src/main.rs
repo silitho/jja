@@ -365,7 +365,7 @@ a tag name, a comparison operator, and a value. The following operators are supp
 - '<=' (less than or equal to)
 - '='  (equal to)
 - '!=' (not equal to)
-- '=~' (regex match)
+- '=~' (regex match, case insensitive)
 
 Filter conditions can be combined using the following logical operators:
 - 'AND' (logical AND)
@@ -377,6 +377,10 @@ ECO, Opening, TimeControl, and Termination.
 
 Example:
 --filter=\"Event =~ World White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
+
+Note: The filtering is designed to be simple and fast. The tokens, including
+parantheses are split by whitespace. Quoting variables is not allowed. For more
+sophisticated filtering needs, use pgn-extract.
 ")
                 .arg(
                     Arg::new("make-pgn")

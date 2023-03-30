@@ -128,7 +128,9 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
-- make learned `--filter=<expression>` to filter PGN games by headers
+- make learned `--filter=<expression>` to filter PGN games by headers. The filtering
+  is designed to be simple and fast. The tokens, including parantheses are split by
+  whitespace. Quoting variables is not allowed.
 - find learned `-t <max-ply>`, `--tree=<max-ply>` to display lines from the opening
   book as a tree using the nice [termtree](https://crates.io/crates/termtree) crate
 - drop the build dependency upon the [built](https://crates.io/crates/built) crate
