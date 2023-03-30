@@ -3546,6 +3546,7 @@ pub fn polyglot_make(
     _uniform: bool,
     _preserve_null: bool,
     _scale_weights: bool,
+    _parsed_filter_expr: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     eprintln!("");
     Err(Box::new(std::io::Error::new(
