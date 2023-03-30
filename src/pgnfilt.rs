@@ -105,7 +105,7 @@ pub enum Operator {
 /// - field: Field: The game field to be compared (e.g., WhiteElo, Result, Date, etc.).
 /// - operator: Operator: The comparison operator to be used (e.g., Eq, Gt, Re, etc.).
 /// - value: String: The value to be compared against the game field's value.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct FilterExpression {
     field: Field,
     operator: Operator,
@@ -126,7 +126,7 @@ pub struct FilterExpression {
 /// both expressions must be true for a game to match the filter.
 /// - Or: Represents the logical OR operator. When used between two filter expressions,
 /// at least one of the expressions must be true for a game to match the filter.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum LogicalOperator {
     And,
     Or,
@@ -151,7 +151,7 @@ pub enum LogicalOperator {
 /// - LogicalOperator(LogicalOperator): Represents a logical operator used to combine filter expressions.
 /// - OpenParenthesis: Represents an open parenthesis used to group filter expressions.
 /// - CloseParenthesis: Represents a close parenthesis used to group filter expressions.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum FilterComponent {
     Expression(FilterExpression),
     LogicalOperator(LogicalOperator),
@@ -507,5 +507,76 @@ fn compare_tag_value(tag_value: &str, operator: &Operator, value: &str) -> bool 
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn build_game_tags() -> HashMap<String, String> {
+        let mut game_tags = HashMap::new();
+        game_tags.insert("Event".to_string(), "World Championship".to_string());
+        game_tags.insert("White".to_string(), "Magnus Carlsen".to_string());
+        game_tags.insert("Black".to_string(), "Fabiano Caruana".to_string());
+        game_tags.insert("Result".to_string(), "1-0".to_string());
+        game_tags.insert("ECO".to_string(), "C65".to_string());
+        game_tags
+    }
+
+    #[test]
+    fn test_parse_filter_expression() {
+        let filter_expr = "Event =~ World AND White =~ Carlsen AND Result = 1-0 OR ECO = C65";
+        let parsed_expr = parse_filter_expression(filter_expr).unwrap();
+
+        assert_eq!(
+            parsed_expr,
+            vec![
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::Event,
+                    operator: Operator::Re,
+                    value: "World".to_string(),
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::And),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::White,
+                    operator: Operator::Re,
+                    value: "Carlsen".to_string(),
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::And),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::Result,
+                    operator: Operator::Eq,
+                    value: "1-0".to_string(),
+                }),
+                FilterComponent::LogicalOperator(LogicalOperator::Or),
+                FilterComponent::Expression(FilterExpression {
+                    field: Field::ECO,
+                    operator: Operator::Eq,
+                    value: "C65".to_string(),
+                }),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_game_passes_filter() {
+        let filter_expr = "Event =~ World AND White =~ Carlsen AND ( Result = 1/2-1/2 OR ECO = C65 )";
+        let parsed_expr = parse_filter_expression(filter_expr).unwrap();
+
+        let game_tags = build_game_tags();
+
+        assert!(game_passes_filter(&parsed_expr, &game_tags));
+    }
+
+    #[test]
+    fn test_game_does_not_pass_filter() {
+        let filter_expr = "Event =~ World AND White =~ Carlsen AND ( Result = 0-1 OR ECO = B33 )";
+        let parsed_expr = parse_filter_expression(filter_expr).unwrap();
+
+        let game_tags = build_game_tags();
+
+        assert!(!game_passes_filter(&parsed_expr, &game_tags));
     }
 }
