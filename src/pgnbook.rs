@@ -250,6 +250,7 @@ pub fn create_opening_book(
     db_options.create_if_missing(true);
     db_options.set_error_if_exists(true);
     db_options.create_missing_column_families(true);
+    db_options.prepare_for_bulk_load(true);
     db_options.increase_parallelism(threads as i32);
     if use_compression {
         db_options.set_compression_type(rocksdb::DBCompressionType::Zstd);
@@ -387,6 +388,11 @@ pub fn create_opening_book(
             book_thread.join().unwrap();
         }
     }
+
+    // Note about prepare_for_bulk_load();
+    // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
+    // because otherwise the read can be very slow.
+    opening_book.compact_range(None, None);
 
     Ok(opening_book)
 }
