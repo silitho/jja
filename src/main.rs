@@ -3286,7 +3286,7 @@ pub fn polyglot_make(
         std::process::exit(1);
     })?;
 
-    let book = create_opening_book(
+    let base = create_opening_book(
         input_files,
         &db_path,
         max_ply,
@@ -3295,8 +3295,8 @@ pub fn polyglot_make(
         compression_level,
     )?;
 
-    let book_cf = book.cf_handle("opening_book").unwrap().clone();
-    let book_len = (*book)
+    let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
+    let book_len = (*base.book)
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
         .count();
 
@@ -3328,7 +3328,7 @@ pub fn polyglot_make(
         progress_bar::Style::Bold
     );
 
-    let iter = (*book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
+    let iter = (*base.book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
     let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
     for (key, entry_vec_bytes) in iter.filter_map(Result::ok) {
@@ -3363,9 +3363,6 @@ pub fn polyglot_make(
             book.insert(key_value, filtered_entry_vec);
         }
     }
-
-    // Clean up the temporary database, no longer needed.
-    std::fs::remove_dir_all(&db_path)?;
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
     progress_bar::set_progress_bar_progression(0);

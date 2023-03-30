@@ -34,6 +34,19 @@ pub struct GameEntry {
     pub nlost: u64,
 }
 
+pub struct GameBase {
+    pub path: Box<Path>,
+    pub book: Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>,
+}
+
+impl Drop for GameBase {
+    fn drop(&mut self) {
+        if let Err(e) = std::fs::remove_dir_all(&*self.path) {
+            eprintln!("Error removing the database directory: {}", e);
+        }
+    }
+}
+
 impl GameEntry {
     pub const SERIALIZED_SIZE: usize = mem::size_of::<u16>() + 3 * mem::size_of::<u64>();
 
@@ -245,7 +258,7 @@ pub fn create_opening_book(
     threads: usize,
     use_compression: bool,
     compression_level: i32,
-) -> Result<Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>, Box<dyn std::error::Error>> {
+) -> Result<GameBase, Box<dyn std::error::Error>> {
     let mut db_options = rocksdb::Options::default();
     db_options.create_if_missing(true);
     db_options.set_error_if_exists(true);
@@ -256,10 +269,6 @@ pub fn create_opening_book(
         db_options.set_compression_type(rocksdb::DBCompressionType::Zstd);
         db_options.set_compression_options(-1, compression_level, 0, 0);
     }
-    /*
-        rocksdb::ColumnFamilyDescriptor::new("opening_book", db_options)
-    };
-    */
     let opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();
@@ -272,6 +281,10 @@ pub fn create_opening_book(
         opening_book.create_cf("opening_book", &db_options)?;
     }
     let opening_book = Arc::new(opening_book);
+    let opening_base = GameBase {
+        path: db_path.into(),
+        book: opening_book,
+    };
 
     for arg in pgn_files {
         let file = File::open(arg)?;
@@ -323,7 +336,7 @@ pub fn create_opening_book(
         let mut book_threads = Vec::new();
         for _ in 0..threads {
             let recv = recv.clone();
-            let opening_book = opening_book.clone();
+            let opening_book = opening_base.book.clone();
             let book_thread = std::thread::Builder::new()
                 .name("jja-book".to_string())
                 .spawn(move || {
@@ -392,9 +405,11 @@ pub fn create_opening_book(
     // Note about prepare_for_bulk_load();
     // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
     // because otherwise the read can be very slow.
-    opening_book.compact_range(None::<&[u8]>, None::<&[u8]>);
+    opening_base
+        .book
+        .compact_range(None::<&[u8]>, None::<&[u8]>);
 
-    Ok(opening_book)
+    Ok(opening_base)
 }
 
 #[cfg(test)]
