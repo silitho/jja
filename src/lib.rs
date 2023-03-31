@@ -34,6 +34,12 @@ pub mod eco;
 pub mod hash;
 pub mod obk;
 pub mod obkbook;
+/// The `pgn` module provides functionality for processing Portable Game Notation (PGN)
+/// files and converting them to Extended Position Description (EPD) format.
+///
+/// This module includes a `PositionTracker` struct for tracking the position of a chess game
+/// as moves are applied. It also provides a `pgn2epd` function for converting PGN strings
+/// to their corresponding EPD representation.
 pub mod pgn;
 #[cfg(unix)]
 pub mod pgnbook;

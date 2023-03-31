@@ -97,7 +97,6 @@ impl Visitor for PositionTracker {
     }
 }
 
-
 /// Converts a PGN string into an EPD string representing the final position.
 ///
 /// This function takes a PGN string as input, processes the moves, and then
