@@ -11,7 +11,7 @@ intention of the author was to convert their opening books which were saved with
 ChessBase's proprietary CTG format to the free and open PolyGlot format.
 Overtime they intend to add support for other chess file formats (
 [cbh](https://www.chessprogramming.org%2FChessBase_%28Database%29%23Formats),
-[epd](https://www.chessprogramming.org/Extended_Position_Description)
+[epd](https://www.chessprogramming.org/Extended_Position_Description),
 [pgn](https://www.chessprogramming.org/Portable_Game_Notation),
 [si4](https://www.chessprogramming.org/SCID#Database_Format),
 [si5](https://www.chessprogramming.org/SCID#Database_Format)
@@ -42,7 +42,8 @@ You may disable this custom usage using `--no-learn` as it may confuse other
 software making use of this field.
 
 Note, [Arena](https://www.chessprogramming.org/ABK), aka `abk`, opening book file
-writing support is only supported from Chessbase, aka `ctg` books. Use the command
+writing support is only supported from
+[ChessBase](https://www.chessprogramming.org/CTG), aka `ctg` books. Use the command
 line flags `--author`, `--comment`, `--probability-priority`, `--probability-games`,
 `--probability-win-percent` to configure [ABK](https://www.chessprogramming.org/ABK)
 header metadata. Game statistics (minimum number of games/wins, win percentages for
@@ -95,9 +96,10 @@ $> sudo install -m755 jja-${JJA_VERSION}.bin /usr/local/bin
 
 Use `jja info` to get brief information about the chess file.
 Use `jja find` to search for a position in a chess file.
-Use `jja edit` to edit opening book files and convert to PolyGlot files.
+Use `jja edit` to edit opening book files and convert to
+[PolyGlot](http://hgm.nubati.net/book_format.html) files.
 
-jja determines the type of the file using its file extension. Files with the
+___jja___ determines the type of the file using its file extension. Files with the
 extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
 books.  Files with the extension `.ctg` are considered
 [ChessBase](https://www.chessprogramming.org/CTG) books. Files with the extension
@@ -124,7 +126,9 @@ title="jja intro"
 Thanks to ___Steinar H. Gunderson___, for publishing the [CTG
 Specification](https://web.archive.org/web/20210129162445/https://rybkaforum.net/cgi-bin/rybkaforum/topic_show.pl?tid=2319),
 and authoring the [remoteglot](http://git.sesse.net/?p=remoteglot;a=summary) tool.
-The CTG probing code in ___jja___ is very directly ported from their C probing code,
+The [CTG](https://www.chessprogramming.org/CTG) probing code in ___jja___ is very
+directly ported from their
+[C](https://en.wikipedia.org%2Fwiki%2FC_%28programming_language%29%) probing code,
 and the specification has been an enormous help in clearing up various rough edges.
 
 Thanks to ___Fabien Letouzey___, the author of the original
@@ -149,7 +153,7 @@ Thanks to ___Jens Nissen___, the author of [ChessX](https://chessx.sourceforge.i
 [ABK](https://www.chessprogramming.org/ABK) probing codes in ___jja___ use ideas and
 code excerpts from [ChessX](https://chessx.sourceforge.io/).
 
-Thanks to ___[LiChess](https://lichess.org)___, the best chess website on the
+Thanks to [LiChess](https://lichess.org), the best chess website on the
 planet. The `quote` command of ___jja___ has a selection of quotes imported from the
 [LiChess](https://lichess.org) codebase.
 
