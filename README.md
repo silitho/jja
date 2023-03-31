@@ -9,22 +9,28 @@ This is ___jja___, a command line utility to interact with various chess file
 formats. It is still in its very early stages of development. The initial
 intention of the author was to convert their opening books which were saved with
 ChessBase's proprietary CTG format to the free and open PolyGlot format.
-Overtime they intend to add support for other chess file formats (cbh, epd,
-pgn, si4, si5 and so on).
+Overtime they intend to add support for other chess file formats (
+[cbh](https://www.chessprogramming.org%2FChessBase_%28Database%29%23Formats),
+[epd](https://www.chessprogramming.org/Extended_Position_Description)
+[pgn](https://www.chessprogramming.org/Portable_Game_Notation),
+[si4](https://www.chessprogramming.org/SCID#Database_Format),
+[si5](https://www.chessprogramming.org/SCID#Database_Format)
+and so on).
 
 # Formats
 
 As of version 0.3.1, ___jja___ supports reading/querying:
 
-- PolyGlot, aka `bin`
-- Arena, aka `abk`
-- ChessBase, aka `ctg`
-- ChessMaster, aka `obk` (version 1 and 2, w\o,with text notes)
+- [PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`
+- [Arena](https://www.chessprogramming.org/ABK), aka `abk`
+- [ChessBase](https://www.chessprogramming.org/CTG), aka `ctg`
+- [ChessMaster](https://www.chessprogramming.org/Chessmaster), aka `obk`
+  (version 1 and 2, w\o,with text notes)
 
 opening book files, whereas it supports writing/converting to:
 
-- PolyGlot, aka `bin`
-- Arena, aka `abk`
+- [PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`
+- [Arena](https://www.chessprogramming.org/ABK), aka `abk`
 
 opening book files.
 
@@ -35,28 +41,36 @@ field, such as *NAGs* during `ctg` conversion or *priority* during `abk` convers
 You may disable this custom usage using `--no-learn` as it may confuse other
 software making use of this field.
 
-Note, Arena, aka `abk`, opening book file writing support is only supported from
-Chessbase, aka `ctg` books. Use the command line flags `--author`, `--comment`,
-`--probability-priority`, `--probability-games`, `--probability-win-percent` to
-configure ABK header metadata. Game statistics (minimum number of games/wins, win
-percentages for both sides) are managed automatically by ___jja___.
+Note, [Arena](https://www.chessprogramming.org/ABK), aka `abk`, opening book file
+writing support is only supported from Chessbase, aka `ctg` books. Use the command
+line flags `--author`, `--comment`, `--probability-priority`, `--probability-games`,
+`--probability-win-percent` to configure [ABK](https://www.chessprogramming.org/ABK)
+header metadata. Game statistics (minimum number of games/wins, win percentages for
+both sides) are managed automatically by ___jja___.
 
-In-place editing for Arena opening books is also possible using `-i,
---in-place=SUFFIX` command line option. Conversion from PolyGlot, aka `bin`, and
-ChessMaster, aka `obk` opening books to Arena, aka `abk` opening book files is
+In-place editing for [Arena](https://www.chessprogramming.org/ABK) opening books is
+also possible using `-i, --in-place=SUFFIX` command line option. Conversion from
+[PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`, and
+[ChessMaster](https://www.chessprogramming.org/Chessmaster), aka `obk` opening books
+to [Arena](https://www.chessprogramming.org/ABK), aka `abk` opening book files is
 planned for a future release.
 
 # Install
 
-To compile from source, use `cargo install jja`. This requires the rust
-toolchain to be installed.
+To compile from source, use `cargo install jja`. This requires the [Rust
+Toolchain](https://rustup.rs/) to be installed.
 
-As an alternative, static builds of ___jja___ are hosted on
-[chesswob.org](https://chesswob.org/jja) for 64-bit Linux and Windows.  These
-versions are signed by GnuPG, using key
+As an alternative, [static builds](https://en.wikipedia.org/wiki/Static_library) of
+___jja___ are hosted on [chesswob.org](https://chesswob.org/jja) for
+[64-bit](https://en.wikipedia.org/wiki/64-bit_computing)
+[Linux](https://en.wikipedia.org/wiki/Linux) and
+[Windows](https://en.wikipedia.org/wiki/Microsoft_Windows). These versions are
+signed by [GnuPG](https://gnupg.org/), using key
 [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire the
-latest version from [chesswob.org](https://chesswob.org/jja), verify the checksum
-and the GnuPG signature:
+latest version from [chesswob.org](https://chesswob.org/jja), verify the
+[checksum](https://en.wikipedia.org/wiki/Checksum)
+and the [GnuPG](https://gnupg.org/)
+[signature](https://en.wikipedia.org/wiki/Digital_signature):
 
 ```
 $> export JJA_VERSION=0.3.2
@@ -83,15 +97,19 @@ Use `jja info` to get brief information about the chess file.
 Use `jja find` to search for a position in a chess file.
 Use `jja edit` to edit opening book files and convert to PolyGlot files.
 
-jja determines the type of the file using its file extension.  Files with the
-extension `.bin` are considered PolyGlot books.  Files with the extension `.ctg` are
-considered ChessBase books. Files with the extension `.abk` are considered Arena
-books.  Files with extension `.obk` are considered ChessMaster books.
+jja determines the type of the file using its file extension. Files with the
+extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
+books.  Files with the extension `.ctg` are considered
+[ChessBase](https://www.chessprogramming.org/CTG) books. Files with the extension
+`.abk` are considered [Arena](https://www.chessprogramming.org/ABK) books.  Files
+with extension `.obk` are considered
+[ChessMaster](https://www.chessprogramming.org/Chessmaster) books.
 
-By default if the standard output is a TTY, ___jja___ will display
-information using fancy tables. Use `--porcelain` command line
-option to get the output in CSV (comma-separated values) format
-instead.
+By default if the standard output is a
+[TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
+information using fancy tables. Use `--porcelain` command line option to get the
+output in [CSV](https://en.wikipedia.org/wiki/Comma-separated_values)
+(comma-separated values) format instead.
 
 # Demo
 
@@ -103,39 +121,50 @@ title="jja intro"
 # Acknowledgements
 
 
-Thanks to Steinar H. Gunderson, for publishing the [CTG
+Thanks to ___Steinar H. Gunderson___, for publishing the [CTG
 Specification](https://web.archive.org/web/20210129162445/https://rybkaforum.net/cgi-bin/rybkaforum/topic_show.pl?tid=2319),
 and authoring the [remoteglot](http://git.sesse.net/?p=remoteglot;a=summary) tool.
 The CTG probing code in ___jja___ is very directly ported from their C probing code,
 and the specification has been an enormous help in clearing up various rough edges.
 
-Thanks to Fabien Letouzey, the author of the original PolyGlot software. The
-PolyGlot probing, book making and merging code in ___jja___ is mostly ported from
-their respective C code.
+Thanks to ___Fabien Letouzey___, the author of the original
+[PolyGlot](http://hgm.nubati.net/book_format.html) software. The
+[PolyGlot](http://hgm.nubati.net/book_format.html) probing, book making and merging
+code in ___jja___ is mostly ported from their respective
+[C](https://en.wikipedia.org%2Fwiki%2FC_%28programming_language%29%) code.
 
-Thanks to Michel Van den Bergh, the author of pg\_utils, a collection of tools to
-interact with PolyGlot opening books. The PolyGlot book editing code of ___jja___
+Thanks to ___Michel Van den Bergh___, the author of pg\_utils, a collection of tools to
+interact with [PolyGlot](http://hgm.nubati.net/book_format.html) opening books. The
+[PolyGlot](http://hgm.nubati.net/book_format.html) book editing code of ___jja___
 uses many ideas and code excerpts from pg\_utils.
 
-Thanks to Peter Österlund, the author of
-[DroidFish](https://www.chessprogramming.org/DroidFish). The Abk opening book
-interface code in ___jja___ makes use of ideas and code excerpts from DroidFish.
+Thanks to ___Peter Österlund___, the author of
+[DroidFish](https://www.chessprogramming.org/DroidFish). The
+[ABK](https://www.chessprogramming.org/ABK) opening book interface code in ___jja___
+makes use of ideas and code excerpts from
+[DroidFish](https://www.chessprogramming.org/DroidFish).
 
-Thanks to Jens Nissen, the author of [ChessX](https://chessx.sourceforge.io/). The
-CTG and Abk probing codes in ___jja___ use ideas and code excerpts from ChessX.
+Thanks to ___Jens Nissen___, the author of [ChessX](https://chessx.sourceforge.io/). The
+[CTG](https://www.chessprogramming.org/CTG) and
+[ABK](https://www.chessprogramming.org/ABK) probing codes in ___jja___ use ideas and
+code excerpts from [ChessX](https://chessx.sourceforge.io/).
 
-Thanks to LiChess, the best chess website on the planet. The `quote` command of
-___jja___ has a selection of quotes imported from the LiChess codebase.
+Thanks to ___[LiChess](https://lichess.org)___, the best chess website on the
+planet. The `quote` command of ___jja___ has a selection of quotes imported from the
+[LiChess](https://lichess.org) codebase.
 
-Thanks to Shane Hudson, the author of [Scid vs.
-PC](https://scidvspc.sourceforge.net/). The `jja eco` command uses the ECO
-classification which has been done by the Scid project. In addition, the
-PolyGlot editing code of ___jja___ uses ideas and code from Scid.
+Thanks to ___Shane Hudson___, the author of [Scid vs.
+PC](https://scidvspc.sourceforge.net/). The `jja eco` command uses the
+[ECO](https://www.chessprogramming.org/ECO) classification which has been done by
+the [Scid](https://scidvspc.sourceforge.net/) project. In addition, the
+[PolyGlot](http://hgm.nubati.net/book_format.html) editing code of ___jja___ uses
+ideas and code from [Scid](https://scidvspc.sourceforge.net/).
 
-Thanks to Marcus Bufett, the author of
+Thanks to ___Marcus Bufett___, the author of
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli). The
-chessboard displaying code in PolyGlot and Abk edit screens is borrowed from
-chess-tactics-cli.
+chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html) and
+[ABK](https://www.chessprogramming.org/ABK) edit screens is borrowed from
+[chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli).
 
 # License
 
@@ -164,7 +193,8 @@ human being is granted the freedom to express themselves and pursue their
 dreams. I also honor the memory of Mahsa Amini, whose tragic death reminds us
 of the urgent need to fight for women's freedom and safety.
 
-More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
+More on Wikipedia,
+[WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org%2Fwiki%2FWoman%2C_Life%2C_Freedom%)
 
 # ChangeLog
 
