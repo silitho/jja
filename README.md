@@ -165,6 +165,7 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- quote learned many more chess quotes which were imported from archive.org
 - make filter learned special variables `Player`, `Elo`, `Title`, and `RatingDiff`
   to match the relevant field from either colour
 - make learned `--filter=<expression>` to filter PGN games by headers. The filtering
