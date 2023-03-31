@@ -255,9 +255,52 @@ fn piece_ascii(piece: &Piece) -> String {
 #[cfg(test)]
 mod tests {
     use shakmaty::fen::Epd;
-    use shakmaty::{CastlingMode, Chess};
+    use shakmaty::{CastlingMode, Chess, File};
 
     use super::*;
+
+    #[test]
+    fn test_king_file_white() {
+        // Create a position with the white king on the e-file
+        let epd =
+            Epd::from_ascii(b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
+        let pos: Chess = epd.into_position(CastlingMode::Standard).unwrap();
+
+        // Check if king_file returns the correct file for the white king
+        let white_king_file = king_file(&pos);
+        assert_eq!(white_king_file, File::E);
+    }
+
+    #[test]
+    fn test_king_file_black() {
+        // Create a position with the black king on the e-file
+        let epd =
+            Epd::from_ascii(b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
+        let pos: Chess = epd.into_position(CastlingMode::Standard).unwrap();
+
+        // Check if king_file returns the correct file for the black king
+        let black_king_file = king_file(&pos);
+        assert_eq!(black_king_file, File::E);
+    }
+
+    #[test]
+    fn test_king_file_custom_position() {
+        // Create a custom position with the white king on the c-file and the black king on the g-file
+        let epd = Epd::from_ascii(
+            b"r1bqr1k1/1pp2ppp/p1np1n2/2b1p1B1/2B1P3/2NP4/PPPQNPPP/2KR3R w - - 0 9",
+        )
+        .unwrap();
+        let pos: Chess = epd.into_position(CastlingMode::Standard).unwrap();
+
+        // Check if king_file returns the correct file for the white king
+        let white_king_file = king_file(&pos);
+        assert_eq!(white_king_file, File::C);
+
+        // Check if king_file returns the correct file for the black king
+        let pos = pos.swap_turn().unwrap();
+        let black_king_file = king_file(&pos);
+        assert_eq!(black_king_file, File::G);
+    }
 
     #[test]
     fn test_has_en_passant_true() {
