@@ -95,6 +95,43 @@ alt="jja intro"
 title="jja intro"
 />
 
+# Acknowledgements
+
+
+Thanks to Steinar H. Gunderson, for publishing the [CTG
+Specification](https://web.archive.org/web/20210129162445/https://rybkaforum.net/cgi-bin/rybkaforum/topic_show.pl?tid=2319),
+and authoring the [remoteglot](http://git.sesse.net/?p=remoteglot;a=summary) tool.
+The CTG probing code in ___jja___ is very directly ported from their C probing code,
+and the specification has been an enormous help in clearing up various rough edges.
+
+Thanks to Fabien Letouzey, the author of the original PolyGlot software. The
+PolyGlot probing, book making and merging code in ___jja___ is mostly ported from
+their respective C code.
+
+Thanks to Michel Van den Bergh, the author of pg\_utils, a collection of tools to
+interact with PolyGlot opening books. The PolyGlot book editing code of ___jja___
+uses many ideas and code excerpts from pg\_utils.
+
+Thanks to Peter Österlund, the author of
+[DroidFish](https://www.chessprogramming.org/DroidFish). The Abk opening book
+interface code in ___jja___ makes use of ideas and code excerpts from DroidFish.
+
+Thanks to Jens Nissen, the author of [ChessX](https://chessx.sourceforge.io/). The
+CTG and Abk probing codes in ___jja___ use ideas and code excerpts from ChessX.
+
+Thanks to LiChess, the best chess website on the planet. The `quote` command of
+___jja___ has a selection of quotes imported from the LiChess codebase.
+
+Thanks to Shane Hudson, the author of [Scid vs.
+PC](https://scidvspc.sourceforge.net/). The `jja eco` command uses the ECO
+classification which has been done by the Scid project. In addition, the
+PolyGlot editing code of ___jja___ uses ideas and code from Scid.
+
+Thanks to Marcus Bufett, the author of
+[chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli). The
+chessboard displaying code in PolyGlot and Abk edit screens is borrowed from
+chess-tactics-cli.
+
 # License
 
 __jja__ is free software: you can redistribute it and/or modify it under the
