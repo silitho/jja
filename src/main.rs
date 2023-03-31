@@ -31,8 +31,6 @@ use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Positio
 use clap::{Arg, ArgAction, Command};
 use humansize::{format_size, DECIMAL};
 
-use rand::prelude::SliceRandom;
-
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
 use jja::chess::{edit_comment, get_board_lines, ChessMove, ROOT};
@@ -50,7 +48,7 @@ use jja::polyglot::{
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
-use jja::random::play_random_game;
+use jja::random::{play_random_book_game, play_random_game, MoveSelection};
 use jja::reexec::jja_call;
 use jja::system::{edit_tempfile, get_username, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
 use jja::{
@@ -61,12 +59,6 @@ use jja::{
 
 #[cfg(unix)]
 use jja::pgnbook::{create_opening_book, merge_game_entries, GameEntry};
-
-enum MoveSelection {
-    BestMove,
-    UniformRandom,
-    WeightedRandom,
-}
 
 const PKG_NAME: &str = "jja";
 const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
@@ -3906,13 +3898,13 @@ fn command_play(
 /// # Returns
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
-fn command_play_book_match<'a>(
+fn command_play_book_match(
     porcelain: bool,
     count: u64,
     chess960: bool,
     move_selection: MoveSelection,
-    book1: &'a mut PolyGlotBook,
-    book2: &'a mut PolyGlotBook,
+    book1: &mut PolyGlotBook,
+    book2: &mut PolyGlotBook,
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -3940,107 +3932,49 @@ fn command_play_book_match<'a>(
     let mut n: u64 = 0;
     let mut wdl = (0, 0, 0); // (wins, draws, losses) for book1
 
-    let mut book1_miss = false;
-    let mut book2_miss = false;
-
+    let mut book1_starts_game = position.turn() == Color::White;
     while n < count || count == 0 {
         if interrupted.load(Ordering::SeqCst) {
             break;
         }
 
-        let mut pos = position.clone();
-        let mut is_book1_turn = true;
+        let outcome = if book1_starts_game {
+            play_random_book_game(&position, book1, book2, &move_selection)?
+        } else {
+            play_random_book_game(&position, book2, book1, &move_selection)?
+        };
+        inc_progress_bar_if_tty!();
 
-        loop {
-            let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
-            let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
-                match book.lookup_moves(&pos)? {
-                    Some(mut entries) => {
-                        let mut rng = rand::thread_rng();
-                        let chosen = match move_selection {
-                            MoveSelection::BestMove => {
-                                entries.sort_by(|a, b| {
-                                    let aw = a.weight;
-                                    let bw = b.weight;
-                                    bw.cmp(&aw) /* reverse sort by weight */
-                                });
-                                &entries[0]
-                            }
-                            MoveSelection::UniformRandom => entries.choose(&mut rng).unwrap(),
-                            MoveSelection::WeightedRandom => {
-                                entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?
-                            }
-                        };
-                        to_move(&pos, chosen.mov).ok_or_else(|| {
-                            let epd = format!(
-                                "{}",
-                                Epd::from_position(pos.clone(), EnPassantMode::Legal)
-                            );
-                            std::io::Error::new(
-                                std::io::ErrorKind::InvalidData,
-                                format!(
-                                    "Failed to convert the chosen entry `{:?} in position `{}'.",
-                                    chosen, epd
-                                ),
-                            )
-                        })?
-                    }
-                    None => {
-                        if is_book1_turn {
-                            book1_miss = true;
-                        } else {
-                            book2_miss = true;
-                        }
-                        let legal_moves = pos.legal_moves().as_slice().to_vec();
-                        legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
-                    }
-                }
-            } else {
-                let legal_moves = pos.legal_moves().as_slice().to_vec();
-                legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+        if book1_starts_game {
+            match outcome {
+                Outcome::Draw => wdl.1 += 1,
+                Outcome::Decisive { winner } if winner == position.turn() => wdl.0 += 1,
+                Outcome::Decisive { .. } => wdl.2 += 1,
             };
-
-            pos.play_unchecked(&move_);
-
-            if let Some(outcome) = pos.outcome() {
-                inc_progress_bar_if_tty!();
-
-                if is_book1_turn {
-                    match outcome {
-                        Outcome::Draw => wdl.1 += 1,
-                        Outcome::Decisive { winner } if winner == pos.turn() => wdl.0 += 1,
-                        Outcome::Decisive { .. } => wdl.2 += 1,
-                    }
-                } else {
-                    match outcome {
-                        Outcome::Draw => wdl.1 += 1,
-                        Outcome::Decisive { winner } if winner != pos.turn() => wdl.0 += 1,
-                        Outcome::Decisive { .. } => wdl.2 += 1,
-                    }
-                }
-
-                if n > 0 && n % 100 == 0 {
-                    print_progress_bar_info_if_tty!(
-                        "Score:",
-                        &format!(
-                            "Book1 +{} ={} -{} Book2 => {}",
-                            wdl.0,
-                            wdl.1,
-                            wdl.2,
-                            wdl.0 - wdl.2
-                        ),
-                        progress_bar::Color::Yellow,
-                        progress_bar::Style::Bold
-                    );
-                }
-
-                break;
-            }
-
-            is_book1_turn = !is_book1_turn;
+        } else {
+            match outcome {
+                Outcome::Draw => wdl.1 += 1,
+                Outcome::Decisive { winner } if winner != position.turn() => wdl.0 += 1,
+                Outcome::Decisive { .. } => wdl.2 += 1,
+            };
         }
+        book1_starts_game = !book1_starts_game;
 
         n += 1;
+        if n > 0 && n % 250 == 0 {
+            print_progress_bar_info_if_tty!(
+                "Score:",
+                &format!(
+                    "Book1 +{} ={} -{} Book2 => {}",
+                    wdl.0,
+                    wdl.1,
+                    wdl.2,
+                    wdl.0 - wdl.2
+                ),
+                progress_bar::Color::Yellow,
+                progress_bar::Style::Bold
+            );
+        }
     }
 
     finalize_progress_bar_if_tty!();

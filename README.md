@@ -198,6 +198,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix match to alternate colour between books during random playouts
 - quote accepts an optional index argument to print the quote at the specified
   index, rather than a random quote
 - quote learned many more chess quotes which were imported from archive.org

@@ -7,7 +7,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use rand::seq::SliceRandom;
-use shakmaty::{Chess, Move, Position};
+use shakmaty::fen::Epd;
+use shakmaty::{Chess, EnPassantMode, Move, Outcome, Position};
+
+use crate::polyglot::to_move;
+use crate::polyglotbook::PolyGlotBook;
+
+#[derive(Copy, Clone, Debug)]
+pub enum MoveSelection {
+    BestMove,
+    UniformRandom,
+    WeightedRandom,
+}
 
 /// Plays a random chess game starting from the given position with the specified initial_move.
 ///
@@ -37,4 +48,72 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::
     }
 
     position.outcome().expect("game outcome")
+}
+
+pub fn play_random_book_game(
+    position: &Chess,
+    book1: &mut PolyGlotBook,
+    book2: &mut PolyGlotBook,
+    move_selection: &MoveSelection,
+) -> Result<Outcome, Box<dyn std::error::Error>> {
+    let mut pos = position.clone();
+    let mut is_book1_turn = true;
+    let mut book1_miss = false;
+    let mut book2_miss = false;
+
+    loop {
+        let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
+        let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
+            match book.lookup_moves(&pos)? {
+                Some(mut entries) => {
+                    let mut rng = rand::thread_rng();
+                    let chosen = match move_selection {
+                        MoveSelection::BestMove => {
+                            entries.sort_by(|a, b| {
+                                let aw = a.weight;
+                                let bw = b.weight;
+                                bw.cmp(&aw) /* reverse sort by weight */
+                            });
+                            &entries[0]
+                        }
+                        MoveSelection::UniformRandom => entries.choose(&mut rng).unwrap(),
+                        MoveSelection::WeightedRandom => {
+                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?
+                        }
+                    };
+                    to_move(&pos, chosen.mov).ok_or_else(|| {
+                        let epd =
+                            format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+                        std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            format!(
+                                "Failed to convert the chosen entry `{:?} in position `{}'.",
+                                chosen, epd
+                            ),
+                        )
+                    })?
+                }
+                None => {
+                    if is_book1_turn {
+                        book1_miss = true;
+                    } else {
+                        book2_miss = true;
+                    }
+                    let legal_moves = pos.legal_moves().as_slice().to_vec();
+                    legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+                }
+            }
+        } else {
+            let legal_moves = pos.legal_moves().as_slice().to_vec();
+            legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+        };
+
+        pos.play_unchecked(&move_);
+
+        if let Some(outcome) = pos.outcome() {
+            return Ok(outcome);
+        }
+
+        is_book1_turn = !is_book1_turn;
+    }
 }
