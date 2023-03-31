@@ -36,12 +36,13 @@ opening book files, whereas it supports writing/converting to:
 
 opening book files.
 
-During opening book conversion, ___jja___ uses the information provided in various input
-opening book formats to come up with a **move weight** which accompanies the move in
-the PolyGlot opening file. ___jja___ also writes some custom numbers in the **learn**
-field, such as *NAGs* during `ctg` conversion or *priority* during `abk` conversion.
-You may disable this custom usage using `--no-learn` as it may confuse other
-software making use of this field.
+During opening book conversion, ___jja___ uses the information provided in various
+input opening book formats to come up with a **move weight** which accompanies the
+move in the [PolyGlot](http://hgm.nubati.net/book_format.html) opening file.
+___jja___ also writes some custom numbers in the **learn** field, such as
+[NAGs](https://en.wikipedia.org/wiki/Numeric_Annotation_Glyphs) during `ctg`
+conversion or **priority** during `abk` conversion.  You may disable this custom
+usage using `--no-learn` as it may confuse other software making use of this field.
 
 Note, [Arena](https://www.chessprogramming.org/ABK), aka `abk`, opening book file
 writing support is only supported from
