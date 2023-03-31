@@ -128,38 +128,38 @@ title="jja intro"
 
 Thanks to ___Steinar H. Gunderson___, for publishing the [CTG
 Specification](https://web.archive.org/web/20210129162445/https://rybkaforum.net/cgi-bin/rybkaforum/topic_show.pl?tid=2319),
-and authoring the [remoteglot](http://git.sesse.net/?p=remoteglot;a=summary) tool.
+and authoring the [remoteglot](http://git.sesse.net/?p=remoteglot;a=summary) tool:
 The [CTG](https://www.chessprogramming.org/CTG) probing code in ___jja___ is very
 directly ported from their
 [C](https://en.wikipedia.org%2Fwiki%2FC_%28programming_language%29%) probing code,
 and the specification has been an enormous help in clearing up various rough edges.
 Thanks to ___Fabien Letouzey___, the author of the original
-[PolyGlot](http://hgm.nubati.net/book_format.html) software. The
+[PolyGlot](http://hgm.nubati.net/book_format.html) software: The
 [PolyGlot](http://hgm.nubati.net/book_format.html) probing, book making and merging
 code in ___jja___ is mostly ported from their respective
 [C](https://en.wikipedia.org%2Fwiki%2FC_%28programming_language%29%) code. Thanks to
 ___Michel Van den Bergh___, the author of pg\_utils, a collection of tools to
-interact with [PolyGlot](http://hgm.nubati.net/book_format.html) opening books. The
+interact with [PolyGlot](http://hgm.nubati.net/book_format.html) opening books: The
 [PolyGlot](http://hgm.nubati.net/book_format.html) book editing code of ___jja___
 uses many ideas and code excerpts from pg\_utils. Thanks to ___Peter Österlund___,
-the author of [DroidFish](https://www.chessprogramming.org/DroidFish). The
+the author of [DroidFish](https://www.chessprogramming.org/DroidFish): The
 [ABK](https://www.chessprogramming.org/ABK) opening book interface code in ___jja___
 makes use of ideas and code excerpts from
 [DroidFish](https://www.chessprogramming.org/DroidFish). Thanks to ___Jens
-Nissen___, the author of [ChessX](https://chessx.sourceforge.io/). The
+Nissen___, the author of [ChessX](https://chessx.sourceforge.io/): The
 [CTG](https://www.chessprogramming.org/CTG) and
 [ABK](https://www.chessprogramming.org/ABK) probing codes in ___jja___ use ideas and
 code excerpts from [ChessX](https://chessx.sourceforge.io/). Thanks to
 [LiChess](https://lichess.org), the best chess website on the planet. The `quote`
 command of ___jja___ has a selection of quotes imported from the
 [LiChess](https://lichess.org) codebase. Thanks to ___Shane Hudson___, the author of
-[Scid vs.  PC](https://scidvspc.sourceforge.net/). The `jja eco` command uses the
+[Scid vs.  PC](https://scidvspc.sourceforge.net/): The `jja eco` command uses the
 [ECO](https://www.chessprogramming.org/ECO) classification which has been done by
 the [Scid](https://scidvspc.sourceforge.net/) project. In addition, the
 [PolyGlot](http://hgm.nubati.net/book_format.html) editing code of ___jja___ uses
 ideas and code from [Scid](https://scidvspc.sourceforge.net/). Thanks to ___Marcus
 Bufett___, the author of
-[chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli). The
+[chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli): The
 chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html) and
 [ABK](https://www.chessprogramming.org/ABK) edit screens is borrowed from
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli).
