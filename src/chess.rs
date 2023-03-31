@@ -178,7 +178,7 @@ pub fn king_file(position: &dyn Position) -> File {
 ///
 /// A `bool` indicating if there is an en passant square in the position.
 pub fn has_en_passant(position: &dyn Position) -> bool {
-    for mv in position.legal_moves() {
+    for mv in position.en_passant_moves() {
         if let Move::EnPassant { from: _, to: _ } = mv {
             return true;
         }
@@ -250,4 +250,35 @@ fn piece_ascii(piece: &Piece) -> String {
         (shakmaty::Role::King, shakmaty::Color::White) => "♚",
     }
     .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use shakmaty::fen::Epd;
+    use shakmaty::{CastlingMode, Chess};
+
+    use super::*;
+
+    #[test]
+    fn test_has_en_passant_true() {
+        // Create a position with an en passant opportunity
+        let epd =
+            Epd::from_ascii(b"rnbqkbnr/ppp3pp/4p3/3pPp2/3P4/8/PPP2PPP/RNBQKBNR w KQkq f6 0 4")
+                .unwrap();
+        let pos: Chess = epd.into_position(CastlingMode::Standard).unwrap();
+
+        // Check if has_en_passant returns true
+        assert_eq!(has_en_passant(&pos), true);
+    }
+
+    #[test]
+    fn test_has_en_passant_false() {
+        // Create a position without an en passant opportunity
+        let epd =
+            Epd::from_ascii(b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
+        let pos: Chess = epd.into_position(CastlingMode::Standard).unwrap();
+
+        // Check if has_en_passant returns false
+        assert_eq!(has_en_passant(&pos), false);
+    }
 }
