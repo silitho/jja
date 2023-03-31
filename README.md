@@ -1,6 +1,6 @@
 # jja
 
-This is `jja`, a command line utility to interact with various chess file
+This is ___jja___, a command line utility to interact with various chess file
 formats. It is still in its very early stages of development. The initial
 intention of the author was to convert their opening books which were saved with
 ChessBase's proprietary CTG format to the free and open PolyGlot format.
@@ -9,7 +9,7 @@ pgn, si4, si5 and so on).
 
 # Formats
 
-As of version 0.3.1, `jja` supports reading/querying:
+As of version 0.3.1, ___jja___ supports reading/querying:
 
 - PolyGlot, aka `bin`
 - Arena, aka `abk`
@@ -23,9 +23,9 @@ opening book files, whereas it supports writing/converting to:
 
 opening book files.
 
-During opening book conversion, `jja` uses the information provided in various input
+During opening book conversion, ___jja___ uses the information provided in various input
 opening book formats to come up with a **move weight** which accompanies the move in
-the PolyGlot opening file. `jja` also writes some custom numbers in the **learn**
+the PolyGlot opening file. ___jja___ also writes some custom numbers in the **learn**
 field, such as *NAGs* during `ctg` conversion or *priority* during `abk` conversion.
 You may disable this custom usage using `--no-learn` as it may confuse other
 software making use of this field.
@@ -34,7 +34,7 @@ Note, Arena, aka `abk`, opening book file writing support is only supported from
 Chessbase, aka `ctg` books. Use the command line flags `--author`, `--comment`,
 `--probability-priority`, `--probability-games`, `--probability-win-percent` to
 configure ABK header metadata. Game statistics (minimum number of games/wins, win
-percentages for both sides) are managed automatically by `jja`.
+percentages for both sides) are managed automatically by ___jja___.
 
 In-place editing for Arena opening books is also possible using `-i,
 --in-place=SUFFIX` command line option. Conversion from PolyGlot, aka `bin`, and
@@ -46,7 +46,7 @@ planned for a future release.
 To compile from source, use `cargo install jja`. This requires the rust
 toolchain to be installed.
 
-As an alternative, static builds of `jja` are hosted on
+As an alternative, static builds of ___jja___ are hosted on
 [chesswob.org](https://chesswob.org/jja) for 64-bit Linux and Windows.  These
 versions are signed by GnuPG, using key
 [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire the
@@ -83,7 +83,7 @@ extension `.bin` are considered PolyGlot books.  Files with the extension `.ctg`
 considered ChessBase books. Files with the extension `.abk` are considered Arena
 books.  Files with extension `.obk` are considered ChessMaster books.
 
-By default if the standard output is a TTY, `jja` will display
+By default if the standard output is a TTY, ___jja___ will display
 information using fancy tables. Use `--porcelain` command line
 option to get the output in CSV (comma-separated values) format
 instead.
