@@ -198,6 +198,9 @@ More on Wikipedia,
 
 ## ?
 
+- match command is now multithreaded and uses as many threads as there're cpus on
+  the machine by default. Use `-T=<threads>`, `--threads=<threads>` or the
+  `JJA_NPROC` environment variable to override
 - fix match to alternate colour between books during random playouts
 - quote accepts an optional index argument to print the quote at the specified
   index, rather than a random quote

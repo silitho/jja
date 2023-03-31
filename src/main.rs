@@ -13,7 +13,7 @@ use std::io::{BufRead, Seek};
 use std::path::Path;
 use std::str;
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex,
 };
 
@@ -1052,12 +1052,13 @@ sophisticated filtering needs, use pgn-extract.
 
             command_play_book_match(
                 porcelain,
-                *count,
+                *count as usize,
                 chess960,
                 move_selection,
                 &mut book1,
                 &mut book2,
                 &epd,
+                *nthreads as usize,
             )?;
 
             // The temporary files are automatically deleted when they go out of scope
@@ -3894,18 +3895,20 @@ fn command_play(
 /// * `book1` - A reference to the first PolyGlotBook.
 /// * `book2` - A reference to the second PolyGlotBook.
 /// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
+/// * `nthreads` - Number of parallel game threads to spawn
 ///
 /// # Returns
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
 fn command_play_book_match(
     porcelain: bool,
-    count: u64,
+    count: usize,
     chess960: bool,
     move_selection: MoveSelection,
     book1: &mut PolyGlotBook,
     book2: &mut PolyGlotBook,
     epd: &str,
+    nthreads: usize,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let castling_mode = if chess960 {
@@ -3929,55 +3932,110 @@ fn command_play_book_match(
         progress_bar::Style::Bold
     );
 
-    let mut n: u64 = 0;
-    let mut wdl = (0, 0, 0); // (wins, draws, losses) for book1
+    let n = Arc::new(AtomicUsize::new(0));
+    let wdl = Arc::new(Mutex::new((0, 0, 0))); // (wins, draws, losses) for book1
 
-    let mut book1_starts_game = position.turn() == Color::White;
-    while n < count || count == 0 {
-        if interrupted.load(Ordering::SeqCst) {
-            break;
-        }
+    let mut threads = Vec::new();
 
-        let outcome = if book1_starts_game {
-            play_random_book_game(&position, book1, book2, &move_selection)?
-        } else {
-            play_random_book_game(&position, book2, book1, &move_selection)?
-        };
-        inc_progress_bar_if_tty!();
+    // Spawn the reporter thread.
+    let n_report = Arc::clone(&n);
+    let wdl_report = Arc::clone(&wdl);
+    let interrupted_report = Arc::clone(&interrupted);
+    let total_games = if count == 0 { usize::MAX } else { count };
+    let report = std::thread::Builder::new()
+        .name("jja-report".to_string())
+        .spawn(move || {
+            let mut ngames = 0;
+            while !interrupted_report.load(Ordering::SeqCst) {
+                std::thread::sleep(std::time::Duration::from_secs(1));
 
-        if book1_starts_game {
-            match outcome {
-                Outcome::Draw => wdl.1 += 1,
-                Outcome::Decisive { winner } if winner == position.turn() => wdl.0 += 1,
-                Outcome::Decisive { .. } => wdl.2 += 1,
-            };
-        } else {
-            match outcome {
-                Outcome::Draw => wdl.1 += 1,
-                Outcome::Decisive { winner } if winner != position.turn() => wdl.0 += 1,
-                Outcome::Decisive { .. } => wdl.2 += 1,
-            };
-        }
-        book1_starts_game = !book1_starts_game;
+                let my_n = n_report.load(Ordering::SeqCst);
+                for _ in 0..my_n - ngames {
+                    inc_progress_bar_if_tty!();
+                }
+                ngames = my_n;
 
-        n += 1;
-        if n > 0 && n % 250 == 0 {
-            print_progress_bar_info_if_tty!(
-                "Score:",
-                &format!(
-                    "Book1 +{} ={} -{} Book2 => {}",
-                    wdl.0,
-                    wdl.1,
-                    wdl.2,
-                    wdl.0 - wdl.2
-                ),
-                progress_bar::Color::Yellow,
-                progress_bar::Style::Bold
-            );
-        }
+                let wdl = wdl_report.lock().unwrap();
+                print_progress_bar_info_if_tty!(
+                    "Score:",
+                    &format!(
+                        "Book1 +{} ={} -{} Book2 => {}",
+                        wdl.0,
+                        wdl.1,
+                        wdl.2,
+                        wdl.0 - wdl.2
+                    ),
+                    progress_bar::Color::Yellow,
+                    progress_bar::Style::Bold
+                );
+
+                if ngames >= total_games {
+                    break;
+                }
+            }
+        })?;
+
+    for i in 0..nthreads {
+        let n = Arc::clone(&n);
+        let wdl = Arc::clone(&wdl);
+        let mut book1 = book1.try_clone()?;
+        let mut book2 = book2.try_clone()?;
+        let interrupted = Arc::clone(&interrupted);
+        let position = position.clone();
+
+        let thread = std::thread::Builder::new()
+            .name("jja-rand".to_string())
+            .spawn(move || {
+                let mut book1_starts_game = i % 2 == 0;
+                let chunk_size = if count == 0 {
+                    usize::MAX
+                } else {
+                    count / nthreads + if i < count % nthreads { 1 } else { 0 }
+                };
+
+                for _ in 0..chunk_size {
+                    if interrupted.load(Ordering::SeqCst) {
+                        break;
+                    }
+
+                    let outcome = if book1_starts_game {
+                        play_random_book_game(&position, &mut book1, &mut book2, &move_selection)
+                            .unwrap()
+                    } else {
+                        play_random_book_game(&position, &mut book2, &mut book1, &move_selection)
+                            .unwrap()
+                    };
+
+                    let mut wdl = wdl.lock().unwrap();
+                    if book1_starts_game {
+                        match outcome {
+                            Outcome::Draw => wdl.1 += 1,
+                            Outcome::Decisive { winner } if winner == position.turn() => wdl.0 += 1,
+                            Outcome::Decisive { .. } => wdl.2 += 1,
+                        };
+                    } else {
+                        match outcome {
+                            Outcome::Draw => wdl.1 += 1,
+                            Outcome::Decisive { winner } if winner != position.turn() => wdl.0 += 1,
+                            Outcome::Decisive { .. } => wdl.2 += 1,
+                        };
+                    }
+
+                    book1_starts_game = !book1_starts_game;
+                    n.fetch_add(1, Ordering::SeqCst);
+                }
+            })?;
+
+        threads.push(thread);
     }
 
+    for thread in threads {
+        thread.join().unwrap();
+    }
+    report.join().unwrap();
     finalize_progress_bar_if_tty!();
+
+    let wdl = Arc::try_unwrap(wdl).unwrap().into_inner().unwrap();
 
     let ngames = wdl.0 + wdl.1 + wdl.2;
     if porcelain {
