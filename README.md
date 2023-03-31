@@ -5,6 +5,7 @@
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 [![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
+[![gitter](https://badges.gitter.im/caissa.svg)](https://matrix.to/#/#caissa:gitter.im)
 
 This is ___jja___, a command line utility to interact with various chess file
 formats. It is still in its very early stages of development. The initial intention
