@@ -313,12 +313,13 @@ impl Visitor for OpeningBookMaker {
 /// # Arguments
 /// * pgn_files: A list of PGN file paths.
 /// * max_ply: Maximum number of plies to include in the opening book.
+/// * filter_side: Given a colour, only includes only moves with that colour to move.
 /// * threads: Number of threads to use for parallel processing.
 /// * use_compression: Whether to use compression in the rocksdb database.
 /// * compression_level: The compression level to use for the rocksdb database.
 ///
 /// # Returns
-/// A Result containing a sled::Db representing the opening book, or an error if there was a
+/// A Result containing a GameBase representing the opening book, or an error if there was a
 /// problem creating the book.
 pub fn create_opening_book(
     pgn_files: &[String],
