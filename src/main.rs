@@ -912,8 +912,8 @@ sophisticated filtering needs, use pgn-extract.
             let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
             let min_games = matches.get_one::<u64>("make-min-games").expect("min games");
             let min_score = matches.get_one::<u64>("make-min-score").expect("score");
-            let only_white = matches.get_flag("make-only-white");
             let only_black = matches.get_flag("make-only-black");
+            let only_white = matches.get_flag("make-only-white");
             let uniform = matches.get_flag("make-uniform");
             let preserve_null = submatches.get_flag("make-preserve-null");
             let scale_weights = submatches.get_flag("make-scale");
@@ -921,6 +921,15 @@ sophisticated filtering needs, use pgn-extract.
             let compression_level = matches
                 .get_one::<u64>("make-zstd-level")
                 .expect("compression level");
+
+            // Filter side to move
+            let filter_side = if only_white {
+                Some(Color::White)
+            } else if only_black {
+                Some(Color::Black)
+            } else {
+                None
+            };
 
             // Filter handling
             let parsed_filter_expr = match matches.try_get_one::<String>("make-filter")? {
@@ -944,8 +953,7 @@ sophisticated filtering needs, use pgn-extract.
                 *max_ply,
                 *min_games,
                 *min_score,
-                only_white,
-                only_black,
+                filter_side,
                 uniform,
                 preserve_null,
                 scale_weights,
@@ -1491,8 +1499,7 @@ pub fn command_make(
     max_ply: u64,
     min_games: u64,
     min_score: u64,
-    only_white: bool,
-    only_black: bool,
+    filter_side: Option<Color>,
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
@@ -1522,8 +1529,7 @@ pub fn command_make(
             max_ply,
             min_games,
             min_score,
-            only_white,
-            only_black,
+            filter_side,
             uniform,
             preserve_null,
             scale_weights,
@@ -3351,8 +3357,7 @@ pub fn polyglot_make(
     max_ply: u64,
     min_games: u64,
     min_score: u64,
-    only_white: bool,
-    only_black: bool,
+    filter_side: Option<Color>,
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
@@ -3383,7 +3388,7 @@ pub fn polyglot_make(
         "Traversing",
         &format!(
             "the input PGN files with max ply {} using {} threads. This may take a while.",
-            max_ply, nthreads
+            max_ply, nthreads,
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3412,6 +3417,7 @@ pub fn polyglot_make(
         input_files,
         &db_path,
         max_ply,
+        filter_side,
         nthreads,
         use_compression,
         compression_level,
@@ -3434,13 +3440,13 @@ pub fn polyglot_make(
     );
 
     /*
-     * Filter based on max-ply, min-score, min-games, only-white, only-black.
+     * Filter based on min-score, min-games, and preserve_null.
      */
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions based on min_games:{} min_score:{} only_white:{} only_black:{} preserve_null:{}.",
-            min_games, min_score, only_white, only_black, preserve_null
+            "the positions based on min_games:{} min_score:{} preserve_null:{} filter_side:{:?}",
+            min_games, min_score, preserve_null, filter_side,
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3471,8 +3477,6 @@ pub fn polyglot_make(
                 (preserve_null || white_won + draws > 0)
                     && total_games >= min_games
                     && score >= min_score as f64
-                    && (if only_white { black_won == 0 } else { true })
-                    && (if only_black { white_won == 0 } else { true })
             })
             .collect();
 
@@ -3550,10 +3554,9 @@ pub fn polyglot_make(
     _input_files: &[String],
     _output_filename: &str,
     _max_ply: u64,
+    _filter_side: Option<Color>,
     _min_games: u64,
     _min_score: u64,
-    _only_white: bool,
-    _only_black: bool,
     _uniform: bool,
     _preserve_null: bool,
     _scale_weights: bool,

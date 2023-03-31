@@ -22,7 +22,7 @@ use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
 
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
+use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Position};
 
 use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
@@ -324,6 +324,7 @@ pub fn create_opening_book(
     pgn_files: &[String],
     db_path: &Path,
     max_ply: u64,
+    filter_side: Option<Color>,
     threads: usize,
     use_compression: bool,
     compression_level: i32,
@@ -435,6 +436,15 @@ pub fn create_opening_book(
 
                             pos.play_unchecked(&mov);
                             hash = zobrist_hash(&pos);
+
+                            // Filter based on side to move.
+                            if let Some(filter_side) = filter_side {
+                                if (wtm && filter_side != Color::White)
+                                    || (!wtm && filter_side != Color::Black)
+                                {
+                                    continue;
+                                }
+                            }
 
                             let new_entry = GameEntry {
                                 mov: from_uci(uci),
