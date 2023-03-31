@@ -1,5 +1,10 @@
 # jja
 
+[![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
+[![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
+[![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
+[![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
+
 This is ___jja___, a command line utility to interact with various chess file
 formats. It is still in its very early stages of development. The initial
 intention of the author was to convert their opening books which were saved with
