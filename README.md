@@ -4,12 +4,14 @@
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
+[![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
 
 This is ___jja___, a command line utility to interact with various chess file
-formats. It is still in its very early stages of development. The initial
-intention of the author was to convert their opening books which were saved with
-ChessBase's proprietary CTG format to the free and open PolyGlot format.
-Overtime they intend to add support for other chess file formats (
+formats. It is still in its very early stages of development. The initial intention
+of the author was to convert their opening books which were saved with ChessBase's
+proprietary [CTG]((https://www.chessprogramming.org/CTG) format to the free and open
+[PolyGlot](http://hgm.nubati.net/book_format.html) format. Overtime they intend to
+add support for other chess file formats (
 [cbh](https://www.chessprogramming.org%2FChessBase_%28Database%29%23Formats),
 [epd](https://www.chessprogramming.org/Extended_Position_Description),
 [pgn](https://www.chessprogramming.org/Portable_Game_Notation),
