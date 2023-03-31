@@ -441,7 +441,7 @@ pub fn parse_filter_expression(
                     };
 
                     let regex = if let Operator::Re = operator {
-                        match RegexBuilder::new(&value).case_insensitive(true).build() {
+                        match RegexBuilder::new(value).case_insensitive(true).build() {
                             Ok(re) => Some(re),
                             Err(err) => {
                                 eprintln!(

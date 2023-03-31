@@ -321,6 +321,7 @@ impl Visitor for OpeningBookMaker {
 /// # Returns
 /// A Result containing a GameBase representing the opening book, or an error if there was a
 /// problem creating the book.
+#[allow(clippy::too_many_arguments)]
 pub fn create_opening_book(
     pgn_files: &[String],
     db_path: &Path,
