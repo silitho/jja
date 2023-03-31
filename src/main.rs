@@ -49,7 +49,7 @@ use jja::polyglot::{
     POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
-use jja::quote::{print_quote, wrap_text};
+use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
 use jja::random::play_random_game;
 use jja::reexec::jja_call;
 use jja::system::{edit_tempfile, get_username, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
@@ -687,7 +687,17 @@ sophisticated filtering needs, use pgn-extract.
                     .help("Specify (partial) ECO code"),
             ),
         )
-        .subcommand(Command::new("quote").about("Print a chess quote"))
+        .subcommand(
+            Command::new("quote")
+                .about("Print a chess quote")
+                .arg(
+                    Arg::new("quote-index")
+                    .num_args(1)
+                    .value_name("index")
+                    .value_parser(clap::value_parser!(u64).range(0 .. QUOTE_MAX as u64))
+                    .help("Specify the index of the quote to display")
+                )
+        )
         .get_matches();
 
     /* Threads */
@@ -742,8 +752,13 @@ sophisticated filtering needs, use pgn-extract.
     }
 
     match matches.subcommand().unwrap() {
-        ("quote", _) => {
-            print_quote();
+        ("quote", matches) => {
+            let idx = if matches.contains_id("quote-index") {
+                Some(*matches.get_one::<u64>("quote-index").expect("quote index") as usize)
+            } else {
+                None
+            };
+            print_quote(idx);
             return Ok(());
         }
         ("hash", matches) => {

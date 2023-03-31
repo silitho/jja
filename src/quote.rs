@@ -28,8 +28,14 @@ use textwrap::wrap;
 
 /// Prints a random quote from a predefined list of chess-related quotes.
 /// The quote is formatted with a maximum line width of 72 characters.
-pub fn print_quote() {
-    let (quote, author) = QUOTE[rand::thread_rng().gen_range(0..QUOTE_MAX)];
+pub fn print_quote(idx: Option<usize>) {
+    let idx = if let Some(idx) = idx {
+        idx
+    } else {
+        rand::thread_rng().gen_range(0..QUOTE_MAX)
+    };
+
+    let (quote, author) = QUOTE[idx];
     for line in wrap_text(quote, 72).into_iter() {
         println!("{}", line);
     }
@@ -56,7 +62,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 }
 
 // The maximum number of quotes in the predefined list.
-const QUOTE_MAX: usize = 963;
+pub const QUOTE_MAX: usize = 963;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [

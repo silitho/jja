@@ -165,6 +165,8 @@ More on Wikipedia, [WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wi
 
 ## ?
 
+- quote accepts an optional index argument to print the quote at the specified
+  index, rather than a random quote
 - quote learned many more chess quotes which were imported from archive.org
 - make filter learned special variables `Player`, `Elo`, `Title`, and `RatingDiff`
   to match the relevant field from either colour

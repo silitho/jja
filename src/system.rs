@@ -198,7 +198,7 @@ pub fn edit_tempfile(contents: Option<String>) -> Result<String, Box<dyn std::er
     let hash_data = hasher.finalize();
 
     if !*IS_TTY && hash_orig == hash_data {
-        print_quote();
+        print_quote(None);
         std::process::exit(1);
     }
 
