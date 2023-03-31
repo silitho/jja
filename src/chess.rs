@@ -121,19 +121,6 @@ pub fn edit_comment(position: Chess) -> String {
     format!("{}\n{}\n{}", header, san_line, uci_line)
 }
 
-/// Returns the square with the rank mirrored along the center of the board.
-///
-/// # Arguments
-///
-/// * `s` - A `Square` to be mirrored.
-///
-/// # Returns
-///
-/// A `Square` with the mirrored rank.
-pub fn square_mirror_rank(s: Square) -> Square {
-    Square::try_from(s as u8 ^ 0x38).expect("mirror rank square")
-}
-
 /// Returns the square with the file mirrored along the center of the board.
 ///
 /// # Arguments
