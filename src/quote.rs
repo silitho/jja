@@ -36,6 +36,8 @@ pub fn print_quote(idx: Option<usize>) {
     };
 
     let (quote, author) = QUOTE[idx];
+
+    print!("{}: ", idx);
     for line in wrap_text(quote, 72).into_iter() {
         println!("{}", line);
     }
