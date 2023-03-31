@@ -343,7 +343,6 @@ pub fn create_opening_book(
     let opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();
-        // Set the merge operator for the database without using a partial merge function.
         db_options.set_merge_operator(
             "game_entry_merge",
             game_entry_merge,
