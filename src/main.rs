@@ -480,6 +480,16 @@ sophisticated filtering needs, use pgn-extract.
                             " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
                 )
                 .arg(
+                    Arg::new("make-max-open-files")
+                        .long("max-open-files")
+                        .allow_hyphen_values(true)
+                        .default_value("1024")
+                        .value_name("level")
+                        .value_parser(clap::value_parser!(i32).range(-1i64..=i32::MAX as i64))
+                        .help(concat!("Sets the number of open files that can be used by the temporary DB",
+                                "Value -1 means files opened are always kept open."))
+                )
+                .arg(
                     Arg::new("make-filter")
                         .short('f')
                         .long("filter")
@@ -927,6 +937,9 @@ sophisticated filtering needs, use pgn-extract.
             let compression_level = matches
                 .get_one::<u64>("make-zstd-level")
                 .expect("compression level");
+            let max_open_files = matches
+                .get_one::<i32>("make-max-open-files")
+                .expect("max open files");
 
             // Filter side to move
             let filter_side = if only_white {
@@ -954,6 +967,7 @@ sophisticated filtering needs, use pgn-extract.
                 *nthreads as usize,
                 use_compression,
                 *compression_level as i32,
+                *max_open_files,
                 input_files.as_slice(),
                 output_file,
                 *max_ply,
@@ -1501,6 +1515,7 @@ pub fn command_make(
     nthreads: usize,
     use_compression: bool,
     compression_level: i32,
+    max_open_files: i32,
     input_files: &[String],
     output_file: &Path,
     max_ply: u64,
@@ -1531,6 +1546,7 @@ pub fn command_make(
             nthreads,
             use_compression,
             compression_level,
+            max_open_files,
             input_files,
             output_path,
             max_ply,
@@ -3358,6 +3374,7 @@ pub fn polyglot_make(
     nthreads: usize,
     use_compression: bool,
     compression_level: i32,
+    max_open_files: i32,
     input_files: &[String],
     output_filename: &str,
     max_ply: u64,
@@ -3427,6 +3444,7 @@ pub fn polyglot_make(
         nthreads,
         use_compression,
         compression_level,
+        max_open_files,
         parsed_filter_expr,
     )?;
 
@@ -3874,6 +3892,7 @@ fn command_play(
 /// # Returns
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
+#[allow(clippy::too_many_arguments)]
 fn command_play_book_match(
     porcelain: bool,
     count: usize,
@@ -3899,7 +3918,7 @@ fn command_play_book_match(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    init_progress_bar_if_tty!(count.try_into().unwrap_or(usize::MAX));
+    init_progress_bar_if_tty!(count);
     set_progress_bar_action_if_tty!(
         "Playing",
         progress_bar::Color::Blue,
