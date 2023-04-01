@@ -1,16 +1,12 @@
-image: archlinux
+iage: archlinux
 arch: x86_64
 artifacts: [ "jja/target/x86_64-pc-windows-msvc/release/jja.exe" ]
 packages:
 - clang
-- clang-dev
-- clang-static
-- llvm-dev
 - openssl
 - openssl-dev
 - ncurses-dev
 - cargo
-- wine
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
@@ -18,4 +14,14 @@ tasks:
     uname -a
     rustc --version
     rustc --print cfg
-    false
+- deps: |
+    sudo sed -i -z -e 's|#\[multilib]\n#Include|[multilib]\nInclude|' /etc/pacman.conf
+    sudo pacman -S --noconfirm wine-staging wine-gecko wine-mono
+    sudo cargo install cargo-xwin -j$(nproc) -vv
+    sudo mv /root/.cargo/bin/cargo-xwin /usr/local/bin/
+- build_release: |
+    cd jja
+    cargo xwin build --target x86_64-pc-windows-msvc --release -j$(nproc) -vv
+- test: |
+    cd jja
+    cargo xwin test --target x86_64-pc-windows-msvc -- --nocapture
