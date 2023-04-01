@@ -1,0 +1,21 @@
+image: archlinux
+arch: x86_64
+artifacts: [ "jja/target/x86_64-pc-windows-msvc/release/jja.exe" ]
+packages:
+- clang
+- clang-dev
+- clang-static
+- llvm-dev
+- openssl
+- openssl-dev
+- ncurses-dev
+- cargo
+- wine
+sources:
+- https://git.sr.ht/~alip/jja
+tasks:
+- init: |
+    uname -a
+    rustc --version
+    rustc --print cfg
+    false
