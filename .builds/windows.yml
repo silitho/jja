@@ -1,4 +1,4 @@
-iage: archlinux
+image: archlinux
 arch: x86_64
 artifacts: [ "jja/target/x86_64-pc-windows-msvc/release/jja.exe" ]
 packages:
