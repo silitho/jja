@@ -6,8 +6,6 @@ packages:
 - llvm
 - libunwind
 - openssl
-- openssl-dev
-- ncurses-dev
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
