@@ -20,7 +20,7 @@ tasks:
     rustc --print cfg
 - build_release: |
     cd jja
-    env RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
+    env RUSTFLAGS="-Ctarget-feature=+crt-static -Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
     strip target/release/jja
 - bench_make: |
     cd jja
