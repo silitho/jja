@@ -13,6 +13,7 @@ tasks:
     uname -a
 - deps: |
     sudo sed -i -z -e 's|#\[multilib]\n#Include|[multilib]\nInclude|' /etc/pacman.conf
+    sudo pacman -Sy
     sudo pacman -S --noconfirm wine-staging wine-gecko wine-mono
 - rust: |
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup.sh
