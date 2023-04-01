@@ -57,7 +57,6 @@ use jja::{
     set_progress_bar_progression_if_tty,
 };
 
-#[cfg(unix)]
 use jja::pgnbook::{create_opening_book, merge_game_entries, GameEntry};
 
 const PKG_NAME: &str = "jja";
@@ -3353,7 +3352,6 @@ fn bin2bin(
     Ok(())
 }
 
-#[cfg(unix)]
 #[allow(clippy::too_many_arguments)]
 pub fn polyglot_make(
     _porcelain: bool,
@@ -3551,30 +3549,6 @@ pub fn polyglot_make(
     finalize_progress_bar_if_tty!();
 
     Ok(())
-}
-
-#[cfg(windows)]
-pub fn polyglot_make(
-    _porcelain: bool,
-    _nthreads: usize,
-    _use_compression: bool,
-    _compression_level: i32,
-    _input_files: &[String],
-    _output_filename: &str,
-    _max_ply: u64,
-    _filter_side: Option<Color>,
-    _min_games: u64,
-    _min_score: u64,
-    _uniform: bool,
-    _preserve_null: bool,
-    _scale_weights: bool,
-    _parsed_filter_expr: bool,
-) -> Result<(), Box<dyn std::error::Error>> {
-    eprintln!("");
-    Err(Box::new(std::io::Error::new(
-        std::io::ErrorKind::Unsupported,
-        "This command is not supported on this platorm.",
-    )))
 }
 
 /// Merges two PolyGlot opening books into a single one.

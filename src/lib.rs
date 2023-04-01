@@ -41,7 +41,6 @@ pub mod obkbook;
 /// as moves are applied. It also provides a `pgn2epd` function for converting PGN strings
 /// to their corresponding EPD representation.
 pub mod pgn;
-#[cfg(unix)]
 pub mod pgnbook;
 pub mod pgnfilt;
 pub mod polyglot;
