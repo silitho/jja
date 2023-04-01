@@ -3,25 +3,34 @@ arch: x86_64
 artifacts: [ "jja/target/x86_64-pc-windows-msvc/release/jja.exe" ]
 packages:
 - clang
+- llvm
+- libunwind
 - openssl
 - openssl-dev
 - ncurses-dev
-- cargo
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
     uname -a
-    rustc --version
-    rustc --print cfg
 - deps: |
     sudo sed -i -z -e 's|#\[multilib]\n#Include|[multilib]\nInclude|' /etc/pacman.conf
     sudo pacman -S --noconfirm wine-staging wine-gecko wine-mono
-    sudo cargo install cargo-xwin -j$(nproc) -vv
-    sudo mv /root/.cargo/bin/cargo-xwin /usr/local/bin/
-- build_release: |
+- rust: |
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup.sh
+    chmod +x rustup.sh
+    ./rustup.sh -y
+    source ~/.cargo/env
+    rustc --version
+    rustc --print cfg
+    rustup target add x86_64-pc-windows-msvc
+    cargo install cargo-xwin -j$(nproc) -vv
+- build: |
+    source ~/.cargo/env
     cd jja
     cargo xwin build --target x86_64-pc-windows-msvc --release -j$(nproc) -vv
 - test: |
+    source ~/.cargo/env
     cd jja
-    cargo xwin test --target x86_64-pc-windows-msvc -- --nocapture
+    cargo xwin build --target x86_64-pc-windows-msvc -j$(nproc) -vv
+    cargo xwin test --target x86_64-pc-windows-msvc -vv
