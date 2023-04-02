@@ -213,7 +213,8 @@ More on Wikipedia,
 - fix match to alternate colour between books during random playouts
 - quote accepts an optional index argument to print the quote at the specified
   index, rather than a random quote
-- quote learned many more chess quotes which were imported from archive.org
+- quote learned many more chess quotes which were imported from archive.org,
+  goodreads.com and nitter.net
 - make filter learned special variables `Player`, `Elo`, `Title`, and `RatingDiff`
   to match the relevant field from either colour
 - make learned `--filter=<expression>` to filter PGN games by headers. The filtering
