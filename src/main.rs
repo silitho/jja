@@ -95,6 +95,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .default_missing_value("csv"),
         )
         .arg(
+            Arg::new("debug")
+                .short('d')
+                .long("debug")
+                .global(true)
+                .env("JJA_DEBUG")
+                .action(ArgAction::SetTrue)
+                .help("Annotate program executionn")
+        )
+        .arg(
             Arg::new("threads")
                 .short('T')
                 .long("threads")
@@ -701,6 +710,9 @@ sophisticated filtering needs, use pgn-extract.
         )
         .get_matches();
 
+    /* Debug */
+    let debug = matches.get_flag("debug");
+
     /* Threads */
     let nthreads = matches.get_one::<u64>("threads").expect("threads");
     NPROC.store(*nthreads as usize, Ordering::SeqCst);
@@ -964,6 +976,7 @@ sophisticated filtering needs, use pgn-extract.
 
             command_make(
                 porcelain,
+                debug,
                 *nthreads as usize,
                 use_compression,
                 *compression_level as i32,
@@ -1512,6 +1525,7 @@ fn command_edit(
 #[allow(clippy::too_many_arguments)]
 pub fn command_make(
     porcelain: bool,
+    debug: bool,
     nthreads: usize,
     use_compression: bool,
     compression_level: i32,
@@ -1543,6 +1557,7 @@ pub fn command_make(
     if output_ext == "bin" {
         return polyglot_make(
             porcelain,
+            debug,
             nthreads,
             use_compression,
             compression_level,
@@ -3371,6 +3386,7 @@ fn bin2bin(
 #[allow(clippy::too_many_arguments)]
 pub fn polyglot_make(
     _porcelain: bool,
+    debug: bool,
     nthreads: usize,
     use_compression: bool,
     compression_level: i32,
@@ -3434,6 +3450,7 @@ pub fn polyglot_make(
     let base = create_opening_book(
         input_files,
         &db_path,
+        debug,
         max_ply,
         filter_side,
         nthreads,

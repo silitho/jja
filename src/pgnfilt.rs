@@ -13,6 +13,9 @@ use std::str::FromStr;
 
 use regex::RegexBuilder;
 
+use crate::print_progress_bar_info_if_tty;
+use crate::system::{DISPLAY_PROGRESS, IS_TTY};
+
 /// Represents the various fields of a chess game that can be used for filtering.
 ///
 /// This enumeration lists the different game fields that can be involved in filtering
@@ -484,11 +487,13 @@ pub fn parse_filter_expression(
 pub fn game_passes_filter(
     filter_expr: &[FilterComponent],
     game_tags: &HashMap<String, String>,
+    debug: bool,
 ) -> bool {
     fn evaluate_expression(
         filter_expr: &[FilterComponent],
         game_tags: &HashMap<String, String>,
         index: &mut usize,
+        debug: bool,
     ) -> bool {
         let mut result = true;
         let mut current_operator = None;
@@ -497,7 +502,7 @@ pub fn game_passes_filter(
             match &filter_expr[*index] {
                 FilterComponent::OpenParenthesis => {
                     *index += 1;
-                    let inner_result = evaluate_expression(filter_expr, game_tags, index);
+                    let inner_result = evaluate_expression(filter_expr, game_tags, index, debug);
 
                     result = match current_operator {
                         Some(LogicalOperator::And) => result && inner_result,
@@ -520,6 +525,27 @@ pub fn game_passes_filter(
                         None => false,
                     };
 
+                    if debug && comparison_result {
+                        // Conditionally print debug information
+                        let msg = format!(
+                            "Field: {}, Operator: {:?}, Value: {}, Tag Value: {:?}",
+                            field,
+                            operator,
+                            value,
+                            tag_value.unwrap(),
+                        );
+                        if *IS_TTY {
+                            print_progress_bar_info_if_tty!(
+                                "Matching",
+                                &msg,
+                                progress_bar::Color::Green,
+                                progress_bar::Style::Bold
+                            );
+                        } else {
+                            eprintln!("{}", msg);
+                        }
+                    }
+
                     result = match current_operator {
                         Some(LogicalOperator::And) => result && comparison_result,
                         Some(LogicalOperator::Or) => result || comparison_result,
@@ -539,7 +565,7 @@ pub fn game_passes_filter(
     }
 
     let mut index = 0;
-    evaluate_expression(filter_expr, game_tags, &mut index)
+    evaluate_expression(filter_expr, game_tags, &mut index, debug)
 }
 
 fn build_player_dependent_expression(

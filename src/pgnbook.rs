@@ -199,6 +199,7 @@ pub fn merge_game_entries(data: &[u8]) -> Vec<GameEntry> {
 }
 
 pub struct OpeningBookMaker {
+    debug: bool,
     games: usize,
     nfilt: usize,
     game: Game,
@@ -208,8 +209,13 @@ pub struct OpeningBookMaker {
 }
 
 impl OpeningBookMaker {
-    fn new(max_ply: u64, parsed_filter_expr: Option<Vec<FilterComponent>>) -> OpeningBookMaker {
+    fn new(
+        debug: bool,
+        max_ply: u64,
+        parsed_filter_expr: Option<Vec<FilterComponent>>,
+    ) -> OpeningBookMaker {
         OpeningBookMaker {
+            debug,
             games: 0,
             nfilt: 0,
             game: Game {
@@ -327,7 +333,7 @@ impl Visitor for OpeningBookMaker {
 
     fn end_headers(&mut self) -> Skip {
         if let Some(parsed_filter_expr) = &self.parsed_filter_expr {
-            if !game_passes_filter(parsed_filter_expr, &self.headers) {
+            if !game_passes_filter(parsed_filter_expr, &self.headers, self.debug) {
                 self.game.valid = false; // skip game.
                 self.nfilt += 1;
             }
@@ -376,6 +382,7 @@ impl Visitor for OpeningBookMaker {
 pub fn create_opening_book(
     pgn_files: &[String],
     db_path: &Path,
+    debug: bool,
     max_ply: u64,
     filter_side: Option<Color>,
     threads: usize,
@@ -447,7 +454,8 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        let mut opening_book_maker = OpeningBookMaker::new(max_ply, parsed_filter_expr.clone());
+        let mut opening_book_maker =
+            OpeningBookMaker::new(debug, max_ply, parsed_filter_expr.clone());
         let (send, recv) = crossbeam::channel::bounded(1024 * threads);
 
         let games_clone = Arc::clone(&games);
@@ -496,7 +504,10 @@ pub fn create_opening_book(
                                         "{}",
                                         Epd::from_position(pos, EnPassantMode::Legal)
                                     );
-                                    let msg = format!("illegal SAN move `{}' in position `{}': {}", san, epd, err);
+                                    let msg = format!(
+                                        "illegal SAN move `{}' in position `{}': {}",
+                                        san, epd, err
+                                    );
                                     if *IS_TTY {
                                         print_progress_bar_info_if_tty!(
                                             "Skipping",
