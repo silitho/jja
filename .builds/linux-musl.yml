@@ -18,10 +18,13 @@ tasks:
     uname -a
     rustc --version
     rustc --print cfg
-- build_release: |
+- build: |
     cd jja
     env RUSTFLAGS="-Ctarget-feature=+crt-static -Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
     strip target/release/jja
-- bench_make: |
+- test: |
+    cd jja
+    cargo test --release -vv
+- bench: |
     cd jja
     ./misc/bench-make.sh
