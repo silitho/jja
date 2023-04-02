@@ -11,6 +11,8 @@
 
 use std::borrow::Cow;
 
+use colored::*;
+
 use rand::Rng;
 
 use textwrap::wrap;
@@ -37,11 +39,11 @@ pub fn print_quote(idx: Option<usize>) {
 
     let (quote, author) = QUOTE[idx];
 
-    print!("{}: ", idx);
+    print!("{}: ", idx.to_string().bold());
     for line in wrap_text(quote, 72).into_iter() {
-        println!("{}", line);
+        println!("{}", line.cyan());
     }
-    println!("\t-- {}", author);
+    println!("\t-- {}", author.magenta());
 }
 
 /// Wraps the given text to fit within the specified line width.
