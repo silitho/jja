@@ -347,7 +347,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .subcommand(
             Command::new("make")
                 .about("Compile PGN files into an opening book")
-                .after_help("## FILTER EXPRESSION
+                .after_help("## FILTER EXPRESSIONS
 The filter expression string should contain filter conditions, which consist of
 a tag name, a comparison operator, and a value. The following operators are supported:
 - '>'  (greater than)
