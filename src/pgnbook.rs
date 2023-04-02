@@ -101,16 +101,36 @@ fn game_entry_merge(
     existing_val: Option<&[u8]>,
     operands: &rocksdb::MergeOperands,
 ) -> Option<Vec<u8>> {
+    let mut merged_entries = Vec::new();
+
+    if let Some(existing_entry_bytes) = existing_val {
+        let existing_entry = GameEntry::deserialize(&mut Cursor::new(existing_entry_bytes)).ok()?;
+        merged_entries.push(existing_entry);
+    }
+
+    for operand in operands {
+        let new_entry = GameEntry::deserialize(&mut Cursor::new(operand)).ok()?;
+
+        let mut found = false;
+        for merged_entry in &mut merged_entries {
+            if merged_entry.mov == new_entry.mov {
+                merged_entry.ngames += new_entry.ngames;
+                merged_entry.nwon += new_entry.nwon;
+                merged_entry.nlost += new_entry.nlost;
+                found = true;
+                break;
+            }
+        }
+
+        if !found {
+            merged_entries.push(new_entry);
+        }
+    }
+
     let mut merged_entry_bytes = Vec::new();
-
-    if let Some(bytes) = existing_val {
-        merged_entry_bytes.extend_from_slice(bytes);
+    for entry in &merged_entries {
+        entry.serialize(&mut merged_entry_bytes).unwrap();
     }
-
-    for new_val in operands.iter() {
-        merged_entry_bytes.extend_from_slice(new_val);
-    }
-
     Some(merged_entry_bytes)
 }
 
