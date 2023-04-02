@@ -66,7 +66,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 }
 
 // The maximum number of quotes in the predefined list.
-pub const QUOTE_MAX: usize = 1223;
+pub const QUOTE_MAX: usize = 1475;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
@@ -4757,5 +4757,1013 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"Ecco, sai giocare a scacchi. Adesso devi diventare un giocatore. Ci vorrà un po' di più."#,
         r#"Guenassia Jean-Michel, Le Club des incorrigibles optimistes"#,
+    ),
+    (
+        r#"... chess made my life more pleasuring and more rich."#,
+        r#"LeonidZorin"#,
+    ),
+    (
+        r#"A chess player never has a heart attack in a good position."#,
+        r#"Larsen"#,
+    ),
+    (
+        r#"A chess tournament disguised as a circus."#,
+        r#"JohnConnally"#,
+    ),
+    (
+        r#"A computer beat me in chess, but it was no match when it came to kickboxing."#,
+        r#"Philips"#,
+    ),
+    (
+        r#"A defeatist spirit must inevitably lead to disaster."#,
+        r#"ZnoskoBorovski"#,
+    ),
+    (
+        r#"A draw can be obtained not only by repeating moves, but also by one weak move."#,
+        r#"Tartakower"#,
+    ),
+    (
+        r#"A gambit never becomes sheer routine as long as you fear you may lose the king and pawn ending!"#,
+        r#"Larsen"#,
+    ),
+    (
+        r#"A gambit never becomes sheer routine as long as you fear you may lose the king and pawn ending."#,
+        r#"Larsen"#,
+    ),
+    (
+        r#"A good sacrifice is one that is not necessarily sound but leaves your opponent dazed and confused."#,
+        r#"Short"#,
+    ),
+    (
+        r#"A passed pawn increases in strength as the number of pieces on the board diminishes."#,
+        r#"Capablanca"#,
+    ),
+    (
+        r#"A strong memory, concentration, imagination and a strong will is required to become a great chess player."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"A strong player requires only a few minutes of thought to get to the heart of the conflict. [...]"#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"A win is a win regardless of how badly destroyed your queenside pawns are!"#,
+        r#"Nakamura"#,
+    ),
+    (
+        r#"A woman can beat any man; it's difficult to imagine another kind of sport where woman can beat a man. That's why I like chess."#,
+        r#"Kosteniuk"#,
+    ),
+    (
+        r#"All that matters on the chessboard is good moves."#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"An impatient person plays differently than a more patient person."#,
+        r#"Kramnik"#,
+    ),
+    (
+        r#"Analyze! Analyze! Analyze!"#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Any experienced player knows how a change in the character of the play influences your psychological mood."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"At the board there sits a living person, with all his everyday thoughts and worries, sometimes far removed from chess."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"Baseball is a kind of collective chess with arms and legs in full play under sunlight."#,
+        r#"JacquesBarzun"#,
+    ),
+    (
+        r#"Becoming successful at chess allows you to discover your own personality. That's what I want for the kids I teach."#,
+        r#"Robovic"#,
+    ),
+    (
+        r#"Before the endgame the gods have placed the middlegame."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"Blitz chess kills your ideas."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"By all means examine the games of the great chess players, but don't swallow them whole."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"Chess can be described as the movement of pieces eating one another."#,
+        r#"Duchamp"#,
+    ),
+    (
+        r#"Chess demands total concentration and a love for the game."#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"Chess first of all teaches you to be objective."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Chess holds its master in its own bonds, shaking the mind and brain so that the inner freedom of the very strongest must suffer."#,
+        r#"Einstein"#,
+    ),
+    (
+        r#"Chess is a beautiful mistress to whom we keep coming back, no matter how many times she rejects us."#,
+        r#"Larsen"#,
+    ),
+    (
+        r#"Chess is a beautiful mistress."#,
+        r#"Larsen"#,
+    ),
+    (
+        r#"Chess is a cold bath for the mind."#,
+        r#"Simon"#,
+    ),
+    (
+        r#"Chess is a gold mine, as yet hardly explored by the press."#,
+        r#"LeontxoGarcía"#,
+    ),
+    (
+        r#"Chess is a natural cerebral high."#,
+        r#"Browne"#,
+    ),
+    (
+        r#"Chess is a sea in which a gnat may drink and an elephant may bathe."#,
+        r#"IndianProverb"#,
+    ),
+    (
+        r#"Chess is a test of wills."#,
+        r#"Keres"#,
+    ),
+    (
+        r#"Chess is as much a mystery as women."#,
+        r#"Purdy"#,
+    ),
+    (
+        r#"Chess is beautiful enough to waste your life for."#,
+        r#"Ree"#,
+    ),
+    (
+        r#"Chess is eminently and emphatically the philosopher's game."#,
+        r#"Morphy"#,
+    ),
+    (
+        r#"Chess is in its essence a game, in its form an art, and in its execution a science."#,
+        r#"BaronvonderLasa"#,
+    ),
+    (
+        r#"Chess is life in miniature."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"Chess is not for timid souls."#,
+        r#"Steinitz"#,
+    ),
+    (
+        r#"Chess is not only knowledge and logic."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Chess is so inspiring that I do not believe a good player is capable of having an evil thought during the game."#,
+        r#"Steinitz"#,
+    ),
+    (
+        r#"Chess is the game which reflects most honour on human wit."#,
+        r#"Voltaire"#,
+    ),
+    (
+        r#"Chess is the touchstone of intellect."#,
+        r#"Goethe"#,
+    ),
+    (
+        r#"Chess is useful in everyday situations like planning, concentration, combinations. You learn to win also to lose and be creative."#,
+        r#"Polgar"#,
+    ),
+    (
+        r#"Chess is war over the board. The object is to crush the opponent's mind."#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"Chess isn’t a game of speed, it is a game of speech through actions."#,
+        r#"Selman"#,
+    ),
+    (
+        r#"Chess mastery essentially consists of analyzing chess positions accurately."#,
+        r#"Botvinnik"#,
+    ),
+    (
+        r#"Chess opens and enriches your mind."#,
+        r#"Robovic"#,
+    ),
+    (
+        r#"Chess players look calm and collected, but in their mind they are out to castrate their opponent"#,
+        r#"RobertLittell"#,
+    ),
+    (
+        r#"Chess programs are our enemies, they destroy the romance of chess. They take away the beauty of the game. [...]"#,
+        r#"Aronian"#,
+    ),
+    (
+        r#"Chess will always be the master of us all."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Chess you don't learn, chess you understand."#,
+        r#"Korchnoi"#,
+    ),
+    (
+        r#"Chess, like love, is infectious at any age."#,
+        r#"Flohr"#,
+    ),
+    (
+        r#"Combinations with a queen sacrifice are among the most striking and memorable [...]"#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"Computers are useless, they can only give you answers."#,
+        r#"Picasso"#,
+    ),
+    (
+        r#"Contrary to many young colleagues I do believe that it makes sense to study the classics."#,
+        r#"Carlsen"#,
+    ),
+    (
+        r#"Don't be afraid of losing, be afraid of playing a game and not learning something."#,
+        r#"Heisman"#,
+    ),
+    (
+        r#"Don't worry about your rating, work on your playing strength and your rating will follow."#,
+        r#"Heisman"#,
+    ),
+    (
+        r#"Drawn games are sometimes more scintillating than any conclusive contest."#,
+        r#"Tartakower"#,
+    ),
+    (
+        r#"During a chess competition a chess master should be the combination of a beast of prey and a monk."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"During a chess competition a chessmaster should be a combination of a beast of prey and a monk."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Even the best grandmasters in the world have had to work hard to acquire the technique of rook endings."#,
+        r#"Keres"#,
+    ),
+    (
+        r#"Every top player has his own style, just as every painter has his own personal signature."#,
+        r#"Kramnik"#,
+    ),
+    (
+        r#"Everything is in a state of flux, and this includes the world of chess."#,
+        r#"Botvinnik"#,
+    ),
+    (
+        r#"Few things are as psychologically brutal as chess."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"Fischer is completely natural. He plays no roles. He's like a child - very, very simple."#,
+        r#"Rajscanyi"#,
+    ),
+    (
+        r#"For chess, that superb, cold, infinitely satisfying anodyne to life, I feel the ardor of a lover, the humility of a disciple."#,
+        r#"Wakefield"#,
+    ),
+    (
+        r#"For me, chess is life and every game is like a new life. Every chess player gets to live many lives in one lifetime."#,
+        r#"Gufeld"#,
+    ),
+    (
+        r#"For me, chess is not a profession. It is a way of life, a passion."#,
+        r#"Anand"#,
+    ),
+    (
+        r#"For us chess players the language of artist is something natural."#,
+        r#"Kramnik"#,
+    ),
+    (
+        r#"Genius. It's a word. What does it really mean? If I win I'm a genius. If I don't, I'm not."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"Good positions don't win games, good moves do."#,
+        r#"Abrahams"#,
+    ),
+    (
+        r#"He who fears the isolated queen's pawn should give up chess."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"I always urge players to study composed problems and endgames."#,
+        r#"Benko"#,
+    ),
+    (
+        r#"I am not some sort of freak. I might be very good at chess but I'm just a normal person."#,
+        r#"Carlsen"#,
+    ),
+    (
+        r#"I am still a victim of chess. It has all the beauty of art - and much more."#,
+        r#"Duchamp"#,
+    ),
+    (
+        r#"I believe that the best style is a universal one: tactical and positional at the same time."#,
+        r#"SusanPolgar"#,
+    ),
+    (
+        r#"I detest the endgame. A well-played game should be practically decided in the middlegame."#,
+        r#"Janowski"#,
+    ),
+    (
+        r#"I don't know how to play chess, but to me, life is like a game of chess."#,
+        r#"MrBrainwash"#,
+    ),
+    (
+        r#"I get more upset at losing at other things than chess. I always get upset when I lose at Monopoly."#,
+        r#"Carlsen"#,
+    ),
+    (
+        r#"I give 98 percent of my mental energy to chess. Others give only 2 percent."#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"I have added these principles to the law: get the Knights into action before both bishops are developed."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"I have never in my life played the french defense, which is the dullest of all openings."#,
+        r#"Steinitz"#,
+    ),
+    (
+        r#"I learned that fighting on the chess board could also have an impact on the political climate in the country."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"I lost the match. I blame only myself for this. There were many opportunities to win. But I missed them, no one else."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"I may be an old lion, but if someone puts his finger in my mouth, I'll bite it off!"#,
+        r#"Steinitz"#,
+    ),
+    (
+        r#"I play honestly and I play to win. If I lose, I take my medicine."#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"I prepare myself well. I know what I can do before I go in. I'm always confident."#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"I think a player constantly improves his understanding of chess with experience."#,
+        r#"Kramnik"#,
+    ),
+    (
+        r#"I think it's almost definite that the game is a draw theoretically."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"I will be again one of the best players in the world. To God, everything is possible. Most people think I won't make it [...]"#,
+        r#"Mecking"#,
+    ),
+    (
+        r#"I would never suggest to anyone that they drop school for chess. [...] your social skills need to be developed there."#,
+        r#"Anand"#,
+    ),
+    (
+        r#"I'd rather have a pawn than a finger."#,
+        r#"Fine"#,
+    ),
+    (
+        r#"I'm Alekhine, World Chess Champion, I don't need passport!"#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"If chess is a vast jungle, computers are the chainsaws in a giant environmentally insensitive logging company."#,
+        r#"Short"#,
+    ),
+    (
+        r#"If one piece stands poorly, the whole game stands poorly."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"If playing chess were made illegal by law, I would become an outlaw."#,
+        r#"MikhailTal"#,
+    ),
+    (
+        r#"If we talk about pure abilities and skills, I believe there should be no reason why women cannot play as well as men."#,
+        r#"Polgar"#,
+    ),
+    (
+        r#"In a game of chess, the fundamental law of development is struggle."#,
+        r#"Suetin"#,
+    ),
+    (
+        r#"In chess, as in life, opportunity strikes but once."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"In chess, as in life, opportunity strikes but once."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"In chess, just as in life, today's bliss may be tomorrow's poison."#,
+        r#"Assiac"#,
+    ),
+    (
+        r#"In life, unlike chess, the game continues after checkmate."#,
+        r#"IsaacAsimov"#,
+    ),
+    (
+        r#"In my opinion, the style of a player should not be formed under the influence of any single great master."#,
+        r#"Smyslov"#,
+    ),
+    (
+        r#"In the laboratory the gambits all test unfavorably, but the old rule wears well, that all gambits are sound over the board."#,
+        r#"Napier"#,
+    ),
+    (
+        r#"It doesn't require much for misfortune to strike in King's Gambit. One incautious move, and Black can be on the edge of the abyss."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"It is easy to play against the young players, for me they are like an open book."#,
+        r#"Petrosian"#,
+    ),
+    (
+        r#"It is not a move, even the best move, that you must seek, but a realisable plan."#,
+        r#"Borovsky"#,
+    ),
+    (
+        r#"It is not enough to be a good player... you must also play well."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"It is very difficult to play a single blitz game! You want to play for a long time. So I tend not to do that anymore."#,
+        r#"Anand"#,
+    ),
+    (
+        r#"It often happens that a player is so fond of his advantageous position that he is reluctant to transpose to a winning endgame."#,
+        r#"Reshevsky"#,
+    ),
+    (
+        r#"It's easy to get obsessed with chess. That's what happened with Fischer and Paul Morphy. I don't have that same obsession."#,
+        r#"Carlsen"#,
+    ),
+    (
+        r#"It's true that in chess as in politics, fund-raising and glad-handing matter."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"Lack of patience is probably the most common reason for losing a game, or drawing games that should have been won."#,
+        r#"Larsen"#,
+    ),
+    (
+        r#"Like mortars in old war films, they [the rooks] are often ready to destroy the opponent's unsupported defences."#,
+        r#"Suetin"#,
+    ),
+    (
+        r#"Losing your objectivity almost always means losing the game."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"Many have become chess masters - no one has become the master of chess."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"Memorization of variations could be even worse than playing in a tournament without looking in the books at all."#,
+        r#"Botvinnik 100th birthday"#,
+    ),
+    (
+        r#"Methodical thinking is of more use in chess than inspiration."#,
+        r#"Purdy"#,
+    ),
+    (
+        r#"My father said 'When in doubt, castle.'"#,
+        r#"Vonnegut"#,
+    ),
+    (
+        r#"My opponent is Short and the match will be short."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"My opponents make good moves too. Sometimes I don't take these things into consideration."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"No matter how much theory progresses, how radically styles change, chess play is inconceivable without tactics."#,
+        r#"Reshevsky"#,
+    ),
+    (
+        r#"No pawn exchanges, no file-opening, no attack."#,
+        r#"Nimzowitsch"#,
+    ),
+    (
+        r#"No, I do not want to sacrifice four days for two games. My time is too valuable to do that."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"Not all artists may be chess players, but all chess players are artists."#,
+        r#"Duchamp"#,
+    ),
+    (
+        r#"Nowadays, if you are not a GM by age 14, you can forget about it."#,
+        r#"Anand"#,
+    ),
+    (
+        r#"On the chessboard lies and hypocrisy do not last long."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"One bad move nullifies forty good ones."#,
+        r#"Horowitz"#,
+    ),
+    (
+        r#"Pawns not only create the sketch for the whole painting, they are also the soil, the foundation, of any position."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"People don't quit playing because they grow old. They grow old because they quit playing."#,
+        r#"Hall"#,
+    ),
+    (
+        r#"Physical training is very important for a chess player."#,
+        r#"Aronian"#,
+    ),
+    (
+        r#"Play on both sides of the board is my favourite strategy."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Psychologically, you have to have confidence in yourself and this confidence should be based on fact."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"Question to Rubinstein: "Who is your opponent tonight?" Answer: "Tonight I am playing against the black pieces."#,
+        r#"Rubinstein"#,
+    ),
+    (
+        r#"Sit there for five hours? Certainly not! A player must walk about between moves, it helps his thinking."#,
+        r#"Kotov"#,
+    ),
+    (
+        r#"Some part of a mistake is always correct."#,
+        r#"Tartakower"#,
+    ),
+    (
+        r#"Some people think that if their opponent plays a beautiful game, it’s OK to lose. I don’t. You have to be merciless."#,
+        r#"Carlsen"#,
+    ),
+    (
+        r#"Spassky sits at the board with the same dead expression whether he's mating or being mated."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"Strategy requires thought, tactics require observation."#,
+        r#"Euwe"#,
+    ),
+    (
+        r#"Style? I have no style."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"The Soviet game is chess. Ours is poker. We will have to play a creative mixture of both games."#,
+        r#"GeorgeShultz"#,
+    ),
+    (
+        r#"The ability to work hard for days on end without losing focus is a talent."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"The amount of points that can be gained by correct endgame play is enormous, yet often underestimated by youngsters and amateurs."#,
+        r#"Mednis"#,
+    ),
+    (
+        r#"The criterion of real strength is a deep penetration into the secrets of a position."#,
+        r#"Petrosian"#,
+    ),
+    (
+        r#"The essence of Capablanca's greatness is his rare talent for avoiding all that can complicate or confuse the conflict."#,
+        r#"Euwe"#,
+    ),
+    (
+        r#"The fact that the 7 hours time control allows us to play a great deep game is not of great importance for mass-media."#,
+        r#"Shirov"#,
+    ),
+    (
+        r#"The great master places a knight at e5; checkmate follows by itself."#,
+        r#"Tartakower"#,
+    ),
+    (
+        r#"The hallmark of the artist is simplicity."#,
+        r#"Evans"#,
+    ),
+    (
+        r#"The king is a strong piece - use it!"#,
+        r#"Fine"#,
+    ),
+    (
+        r#"The laws of chess do not permit a free choice: you have to move whether you like it or not."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"The loss of my childhood was the price for becoming the youngest world champion in history."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"The most powerful weapon in chess is to have the next move."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"The only thing chess players have in common is chess."#,
+        r#"Lodewijk"#,
+    ),
+    (
+        r#"The power of hanging pawns is based precisely in their mobility, in their ability to create acute situations instantly."#,
+        r#"Spassky"#,
+    ),
+    (
+        r#"The process of making pieces in chess do something useful [...] has received a special name: it is called the attack."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"The rise of the soviet school to the summit of world chess is a logical result of socialist cultural development."#,
+        r#"Kotov"#,
+    ),
+    (
+        r#"The scheme of a game is played on positional lines; the decision of it, as a rule, is effected by combinations."#,
+        r#"Reti"#,
+    ),
+    (
+        r#"The system set up by FIDE [...] Insures that there will always be a russian world champion; The russians arranged it that way."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"The winning of a pawn among good players of even strength often means the winning of the game."#,
+        r#"Capablanca"#,
+    ),
+    (
+        r#"There are more adventures on a chessboard than on all the seas of the world."#,
+        r#"PierreOrlan"#,
+    ),
+    (
+        r#"There is no better place for learning to work independently and to extend your horizon than in higher school."#,
+        r#"Botvinnik"#,
+    ),
+    (
+        r#"There is no remorse like the remorse of chess."#,
+        r#"Wells"#,
+    ),
+    (
+        r#"There just isn't enough televised chess."#,
+        r#"Letterman"#,
+    ),
+    (
+        r#"These young guys are playing checkers. I'm out there playing chess."#,
+        r#"KobeBryant"#,
+    ),
+    (
+        r#"They compare me with Lasker, which is an exaggerated honour. Lasker made mistakes in every game and I only in every second one!"#,
+        r#"Tal"#,
+    ),
+    (
+        r#"Time is precious when you do not have enough of it."#,
+        r#"Kramnik"#,
+    ),
+    (
+        r#"To avoid losing a piece, many a person has lost the game."#,
+        r#"Tartakower"#,
+    ),
+    (
+        r#"To be champion requires more than simply being a strong player; one has to be a strong human being as well."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"Two passed pawns advancing on the enemy pieces have brought me more than a dozen points in tournaments."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"Two passed pawns on the sixth beat everything, up to a royal flush."#,
+        r#"Rogers"#,
+    ),
+    (
+        r#"Under no circumstances should you play fast if you have winning position. Forget the clock, use all your time and make good moves."#,
+        r#"Benko"#,
+    ),
+    (
+        r#"Unfortunately, many regard the critic as an enemy, instead of seeing him as a guide to the truth [...]."#,
+        r#"Steinitz"#,
+    ),
+    (
+        r#"Up to this point white has been following well-known analysis. But now he makes a fatal error: he begins to use his own head."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"Variations can be interesting, if they show the beauty of chess."#,
+        r#"Bronstein"#,
+    ),
+    (
+        r#"We cannot resist the fascination of sacrifice, since a passion for sacrifices is part of a chessplayer's nature."#,
+        r#"Spielmann"#,
+    ),
+    (
+        r#"We like to think."#,
+        r#"GarryKasparov"#,
+    ),
+    (
+        r#"We need strong personalities and only one world champion to attract sponsors."#,
+        r#"Karpov"#,
+    ),
+    (
+        r#"Weak points or holes in the opponent's position must be occupied by pieces, not pawns."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"When I asked Fischer why he had not played a certain move in our game, he replied: 'Well, you laughed when I wrote it down!'"#,
+        r#"MikhailTal"#,
+    ),
+    (
+        r#"When I looked out of the window during the game it was raining for a while. I love the weather to be cool and it did change my mood."#,
+        r#"So"#,
+    ),
+    (
+        r#"When the chess game is over, the pawn and the king go back to the same box."#,
+        r#"IrishProverb"#,
+    ),
+    (
+        r#"When you absolutely don't know what to do anymore, it is time to panic."#,
+        r#"Wiel"#,
+    ),
+    (
+        r#"When you sit down to play a game you should think only about the position, but not about the opponent."#,
+        r#"Capablanca"#,
+    ),
+    (
+        r#"Whomever sees no other aim in the game than that of giving checkmate to one's opponent will never become a good chess player."#,
+        r#"Euwe"#,
+    ),
+    (
+        r#"With opposite coloured bishops the attacking side has in effect an extra piece in the shape of his bishop."#,
+        r#"Botvinnik"#,
+    ),
+    (
+        r#"Yes, I have played a blitz game once. It was on a train, in 1929."#,
+        r#"Botvinnik"#,
+    ),
+    (
+        r#"You cannot play at chess if you are kind-hearted."#,
+        r#"FrenchProverb"#,
+    ),
+    (
+        r#"You could say that both Fischer and Carlsen had or have the ability to let chess look simple."#,
+        r#"Anand"#,
+    ),
+    (
+        r#"You know, comrade Pachman, I don't enjoy being a Minister, I would rather play chess like you, or make a revolution in Venezuela."#,
+        r#"Guevara"#,
+    ),
+    (
+        r#"You must not let your opponent know how you feel."#,
+        r#"Kotov"#,
+    ),
+    (
+        r#"You sit at the board and suddenly your heart leaps. Your hand trembles to pick up the piece and move it."#,
+        r#"Kubrick"#,
+    ),
+    (
+        r#"Your body has to be in top condition. Your chess deteriorates as your body does. You can't separate body from mind."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"Your only task in the opening is to reach a playable middlegame."#,
+        r#"Portisch"#,
+    ),
+    (
+        r#"Youth has triumphed."#,
+        r#"84-year-old Mieses after defeating 86-year-old Dirk van Foreest"#,
+    ),
+    (
+        r#"Zugzwang is like getting trapped on a safety island in the middle of a highway when a thunderstorm starts."#,
+        r#"Bisguier"#,
+    ),
+    (
+        r#"[...] I have come to the personal conclusion that while all artists are not chess players, all chess players are artists."#,
+        r#"Duchamp"#,
+    ),
+    (
+        r#"[...] I hope my victory will make for greater interest in chess back home in the [United] States."#,
+        r#"Nakamura after Tata Steel Tournament."#,
+    ),
+    (
+        r#"[...] I rather look forward to a computer program winning the world chess championship. Humanity needs a lesson in humility."#,
+        r#"Dawkins"#,
+    ),
+    (
+        r#"[...] The ability to keep absorbing new information after many hours of study is a talent."#,
+        r#"Kasparov"#,
+    ),
+    (
+        r#"[...] because combinations are possible that chess is more than a lifeless mathematical exercise. They are the poetry of the game."#,
+        r#"Fine"#,
+    ),
+    (
+        r#"[...] my earnest desire is never to play for any stake but honor."#,
+        r#"Morphy"#,
+    ),
+    (
+        r#"[...] the queen is the most valuable and important piece and the whole outcome can depend upon how successfully she plays her role."#,
+        r#"Kotov"#,
+    ),
+    (
+        r#"[...] we learn by chess the habit of not being discouraged by present appearances in the state of our affairs. [...]"#,
+        r#"BenjaminFranklin"#,
+    ),
+    (
+        r#"[...] when you feel yourself an alien in the world, play chess. This will raise your spirits and be your counselor in war."#,
+        r#"Aristotle"#,
+    ),
+    (
+        r#"[...] you cannot make a great painter or a musician unless the gifts of paiting or music are inmate in the person."#,
+        r#"Alekhine"#,
+    ),
+    (
+        r#"Bishops move diagonally. That's why they often turn up where the kings don't expect them to be."#,
+        r#"Pratchett"#,
+    ),
+    (
+        r#"Chess constitutes an effective means in order to education and training of the intellect of man."#,
+        r#"CheGuevara"#,
+    ),
+    (
+        r#"Chess is so deep, I simply feel lost."#,
+        r#"Kramnik"#,
+    ),
+    (
+        r#"Chess is the only game greater than its players."#,
+        r#"TimRice"#,
+    ),
+    (
+        r#"Discovered check is the dive-bomber of the chessboard."#,
+        r#"Fine"#,
+    ),
+    (
+        r#"Turning chess into poker and hoping for a 'bluff' is not one of my convictions."#,
+        r#"Petrosian"#,
+    ),
+    (
+        r#"A chess problem is an exercise in pure mathematics."#,
+        r#"GodfreyHardy"#,
+    ),
+    (
+        r#"A good player is always lucky."#,
+        r#"Capablanca"#,
+    ),
+    (
+        r#"A player surprised is half beaten."#,
+        r#"Proverb"#,
+    ),
+    (
+        r#"All my games are real."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"Best by test: 1. e4."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"Chess is no whit inferior to the violin, and we have a large number of professional violinists."#,
+        r#"Botvinnik"#,
+    ),
+    (
+        r#"Chess is played with the mind and not with the hands!"#,
+        r#"Kahn"#,
+    ),
+    (
+        r#"Chess is ruthless: you've got to be prepared to kill people."#,
+        r#"NigelShort"#,
+    ),
+    (
+        r#"Chess is thirty to forty percent psychology. You don't have this when you play a computer. I can't confuse it."#,
+        r#"Polgar"#,
+    ),
+    (
+        r#"Daring ideas are like chess men moved forward. They may be beaten, but they may start a winning game."#,
+        r#"Goethe"#,
+    ),
+    (
+        r#"Daring ideas are like chessmen moving forward; they may be beaten, but they may start a winning game."#,
+        r#"Goethe"#,
+    ),
+    (
+        r#"Different people feel differently about resigning."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"I am still a victim of chess."#,
+        r#"Duchamp"#,
+    ),
+    (
+        r#"I began to succeed in decisive games. Perhaps because I realized a very simple truth: not only was I worried, but also my opponent."#,
+        r#"Tal"#,
+    ),
+    (
+        r#"I have always a slight feeling of pity for the man who has no knowledge of chess."#,
+        r#"Tarrasch"#,
+    ),
+    (
+        r#"I like the moment when I break a man's ego."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"I'd rather have a Pawn than a finger."#,
+        r#"Fine"#,
+    ),
+    (
+        r#"If your opponent offers you a draw, try to work out why he thinks he's worse off"#,
+        r#"NigelShort"#,
+    ),
+    (
+        r#"In chess, as it is played by masters, chance is practically eliminated."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"In chess, just as in life, today's bliss may be tomorrow's poison."#,
+        r#"Assaic"#,
+    ),
+    (
+        r#"It’s just you and your opponent at the board and you are trying to prove something"#,
+        r#"BobbyFischer"#,
+    ),
+    (
+        r#"Of chess it has been said that life is not long enough for it, but that is the fault of life, not chess"#,
+        r#"Napier"#,
+    ),
+    (
+        r#"Openings teach you openings. Endgames teach you chess!"#,
+        r#"Gerzadowicz"#,
+    ),
+    (
+        r#"Tactics flow from a superior position."#,
+        r#"Fischer"#,
+    ),
+    (
+        r#"The battle for the ultimate truth will never be won. And that's why chess is so fascinating."#,
+        r#"Kmoch"#,
+    ),
+    (
+        r#"The beauty of a move lies not in it's appearance but in the thought behind it."#,
+        r#"Nimzovich"#,
+    ),
+    (
+        r#"The defensive power of a pinned piece is only imaginary."#,
+        r#"Nimzowitsch"#,
+    ),
+    (
+        r#"The hardest game to win is a won game."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"The laws of chess are as beautiful as those governing the universe - and as deadly."#,
+        r#"Neville"#,
+    ),
+    (
+        r#"The laws of chess do not permit a free choice: you have to move whether you like it or not."#,
+        r#"Lasker"#,
+    ),
+    (
+        r#"The pin is mightier than the sword."#,
+        r#"Reinfeld"#,
+    ),
+    (
+        r#"Those who say they understand chess, understand nothing."#,
+        r#"Hubner"#,
+    ),
+    (
+        r#"We can't resist the fascination of sacrifice, since a passion for sacrifices is part of a chessplayer’s nature."#,
+        r#"Spielmann"#,
+    ),
+    (
+        r#"We must make sure that chess will not be like a dead language, very interesting, but for a very small group."#,
+        r#"SytzeFaber"#,
+    ),
+    (
+        r#"What would chess be without silly mistakes?"#,
+        r#"Richter"#,
+    ),
+    (
+        r#"Winning isn't everything... but losing is nothing."#,
+        r#"Mednis"#,
+    ),
+    (
+        r#"You know, comrade Pachman, I don't enjoy being a minister. I would rather play chess like you"#,
+        r#"CheGuevara"#,
+    ),
+    (
+        r#"Your body has to be in top condition. Your chess deteriorates as your body does. You can't separate body from mind"#,
+        r#"BobbyFischer"#,
     ),
 ];
