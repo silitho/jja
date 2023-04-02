@@ -200,6 +200,9 @@ More on Wikipedia,
 
 ## ?
 
+- make learned about `ScidFlags`, a set of character flags used by the
+  [Scid](https://scidvspc.sourceforge.net/) software, which may be used in filter
+  expressions
 - make learned `--debug` flag to print information on matching filter expressions
 - quote learned many more chess quotes which were imported from goodreads.com
 - make learned `--max-open-files=<int>` to specify the maximum number of open files

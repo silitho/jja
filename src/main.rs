@@ -376,7 +376,7 @@ Example:
 
 Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
-ECO, Opening, TimeControl, and Termination.
+ECO, Opening, TimeControl, Termination, and ScidFlags
 
 In addition to these are four special variables, namely, Player, Elo, Title, and
 RatingDiff. These variables may be used to match the relevant header from either
@@ -388,6 +388,26 @@ is functionally equivalent to
 Note: The filtering is designed to be simple and fast. The tokens, including
 parantheses are split by whitespace. Quoting variables is not allowed. For more
 sophisticated filtering needs, use pgn-extract.
+
+## Scid Flags
+Scid uses one character flags, DWBMENPTKQ!?U123456, for each field where:
+D - Deleted
+W - White opening
+B - Black opening
+M - Middlegame
+E - Endgame
+N - Novelty
+P - Pawn structure
+T - Tactics
+K - Kingside play
+Q - Queenside play
+! - Brilliancy
+? - Blunder
+U - User-defined
+1..6 - Custom flags
+
+It is ill-advised to rely on the order of the characters.
+Use a regex match if/when you can.
 ")
                 .arg(
                     Arg::new("make-pgn")

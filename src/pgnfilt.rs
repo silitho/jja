@@ -46,6 +46,7 @@ use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 /// - Opening: The name of the opening played in the game.
 /// - TimeControl: The time control used for the game.
 /// - Termination: The manner in which the game was terminated (e.g., checkmate, draw by agreement).
+/// - ScidFlags: Game flags added by the SCID software (DWBMENPTKQ!?U123456)
 #[derive(Clone, Debug, PartialEq)]
 pub enum Field {
     Event,
@@ -65,6 +66,7 @@ pub enum Field {
     Opening,
     TimeControl,
     Termination,
+    ScidFlags,
 }
 
 /// Represents the various operators used for comparing field values in filter expressions.
@@ -190,6 +192,7 @@ impl FromStr for Field {
             "Opening" => Ok(Field::Opening),
             "TimeControl" => Ok(Field::TimeControl),
             "Termination" => Ok(Field::Termination),
+            "ScidFlags" => Ok(Field::ScidFlags),
             _ => Err(()),
         }
     }
@@ -248,6 +251,7 @@ impl fmt::Display for Field {
             Field::Opening => "Opening",
             Field::TimeControl => "TimeControl",
             Field::Termination => "Termination",
+            Field::ScidFlags => "ScidFlags",
         };
         write!(f, "{}", field_str)
     }
@@ -274,6 +278,7 @@ impl Field {
             b"Opening" => Some(Field::Opening),
             b"TimeControl" => Some(Field::TimeControl),
             b"Termination" => Some(Field::Termination),
+            b"ScidFlags" => Some(Field::ScidFlags),
             _ => None,
         }
     }
