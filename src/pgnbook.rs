@@ -466,6 +466,7 @@ pub fn create_opening_book(
         let nfilt_clone = Arc::clone(&nfilt);
 
         let interrupted_clone = interrupted.clone();
+        let pgn_file_name = arg.clone();
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
             .spawn(move || {
@@ -474,7 +475,28 @@ pub fn create_opening_book(
                     if interrupted_clone.load(Ordering::SeqCst) {
                         break;
                     }
-                    send.send(game.expect("io")).unwrap();
+                    match game {
+                        Ok(game) => {
+                            send.send(game).unwrap();
+                        }
+                        Err(err) => {
+                            let msg = format!(
+                                "to parse PGN input file `{}' at game {} due to error: {}",
+                                pgn_file_name, opening_book_maker.games, err
+                            );
+                            if *IS_TTY {
+                                print_progress_bar_info_if_tty!(
+                                    "Stopping",
+                                    &msg,
+                                    progress_bar::Color::Red,
+                                    progress_bar::Style::Bold
+                                );
+                            } else {
+                                eprintln!("{}", msg);
+                            }
+                            break;
+                        }
+                    };
                 }
                 games_clone.fetch_add(opening_book_maker.games, Ordering::SeqCst);
                 nfilt_clone.fetch_add(opening_book_maker.nfilt, Ordering::SeqCst);
