@@ -4822,10 +4822,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"An impatient person plays differently than a more patient person."#,
         r#"Kramnik"#,
     ),
-    (
-        r#"Analyze! Analyze! Analyze!"#,
-        r#"Alekhine"#,
-    ),
+    (r#"Analyze! Analyze! Analyze!"#, r#"Alekhine"#),
     (
         r#"Any experienced player knows how a change in the character of the play influences your psychological mood."#,
         r#"Kasparov"#,
@@ -4846,10 +4843,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Before the endgame the gods have placed the middlegame."#,
         r#"Tarrasch"#,
     ),
-    (
-        r#"Blitz chess kills your ideas."#,
-        r#"Fischer"#,
-    ),
+    (r#"Blitz chess kills your ideas."#, r#"Fischer"#),
     (
         r#"By all means examine the games of the great chess players, but don't swallow them whole."#,
         r#"Karpov"#,
@@ -4874,34 +4868,19 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess is a beautiful mistress to whom we keep coming back, no matter how many times she rejects us."#,
         r#"Larsen"#,
     ),
-    (
-        r#"Chess is a beautiful mistress."#,
-        r#"Larsen"#,
-    ),
-    (
-        r#"Chess is a cold bath for the mind."#,
-        r#"Simon"#,
-    ),
+    (r#"Chess is a beautiful mistress."#, r#"Larsen"#),
+    (r#"Chess is a cold bath for the mind."#, r#"Simon"#),
     (
         r#"Chess is a gold mine, as yet hardly explored by the press."#,
         r#"LeontxoGarcía"#,
     ),
-    (
-        r#"Chess is a natural cerebral high."#,
-        r#"Browne"#,
-    ),
+    (r#"Chess is a natural cerebral high."#, r#"Browne"#),
     (
         r#"Chess is a sea in which a gnat may drink and an elephant may bathe."#,
         r#"IndianProverb"#,
     ),
-    (
-        r#"Chess is a test of wills."#,
-        r#"Keres"#,
-    ),
-    (
-        r#"Chess is as much a mystery as women."#,
-        r#"Purdy"#,
-    ),
+    (r#"Chess is a test of wills."#, r#"Keres"#),
+    (r#"Chess is as much a mystery as women."#, r#"Purdy"#),
     (
         r#"Chess is beautiful enough to waste your life for."#,
         r#"Ree"#,
@@ -4914,18 +4893,9 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess is in its essence a game, in its form an art, and in its execution a science."#,
         r#"BaronvonderLasa"#,
     ),
-    (
-        r#"Chess is life in miniature."#,
-        r#"Kasparov"#,
-    ),
-    (
-        r#"Chess is not for timid souls."#,
-        r#"Steinitz"#,
-    ),
-    (
-        r#"Chess is not only knowledge and logic."#,
-        r#"Alekhine"#,
-    ),
+    (r#"Chess is life in miniature."#, r#"Kasparov"#),
+    (r#"Chess is not for timid souls."#, r#"Steinitz"#),
+    (r#"Chess is not only knowledge and logic."#, r#"Alekhine"#),
     (
         r#"Chess is so inspiring that I do not believe a good player is capable of having an evil thought during the game."#,
         r#"Steinitz"#,
@@ -4934,10 +4904,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess is the game which reflects most honour on human wit."#,
         r#"Voltaire"#,
     ),
-    (
-        r#"Chess is the touchstone of intellect."#,
-        r#"Goethe"#,
-    ),
+    (r#"Chess is the touchstone of intellect."#, r#"Goethe"#),
     (
         r#"Chess is useful in everyday situations like planning, concentration, combinations. You learn to win also to lose and be creative."#,
         r#"Polgar"#,
@@ -4954,10 +4921,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess mastery essentially consists of analyzing chess positions accurately."#,
         r#"Botvinnik"#,
     ),
-    (
-        r#"Chess opens and enriches your mind."#,
-        r#"Robovic"#,
-    ),
+    (r#"Chess opens and enriches your mind."#, r#"Robovic"#),
     (
         r#"Chess players look calm and collected, but in their mind they are out to castrate their opponent"#,
         r#"RobertLittell"#,
@@ -4974,10 +4938,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess you don't learn, chess you understand."#,
         r#"Korchnoi"#,
     ),
-    (
-        r#"Chess, like love, is infectious at any age."#,
-        r#"Flohr"#,
-    ),
+    (r#"Chess, like love, is infectious at any age."#, r#"Flohr"#),
     (
         r#"Combinations with a queen sacrifice are among the most striking and memorable [...]"#,
         r#"Karpov"#,
@@ -5134,10 +5095,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"I would never suggest to anyone that they drop school for chess. [...] your social skills need to be developed there."#,
         r#"Anand"#,
     ),
-    (
-        r#"I'd rather have a pawn than a finger."#,
-        r#"Fine"#,
-    ),
+    (r#"I'd rather have a pawn than a finger."#, r#"Fine"#),
     (
         r#"I'm Alekhine, World Chess Champion, I don't need passport!"#,
         r#"Alekhine"#,
@@ -5242,10 +5200,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Methodical thinking is of more use in chess than inspiration."#,
         r#"Purdy"#,
     ),
-    (
-        r#"My father said 'When in doubt, castle.'"#,
-        r#"Vonnegut"#,
-    ),
+    (r#"My father said 'When in doubt, castle.'"#, r#"Vonnegut"#),
     (
         r#"My opponent is Short and the match will be short."#,
         r#"Kasparov"#,
@@ -5278,10 +5233,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"On the chessboard lies and hypocrisy do not last long."#,
         r#"Lasker"#,
     ),
-    (
-        r#"One bad move nullifies forty good ones."#,
-        r#"Horowitz"#,
-    ),
+    (r#"One bad move nullifies forty good ones."#, r#"Horowitz"#),
     (
         r#"Pawns not only create the sketch for the whole painting, they are also the soil, the foundation, of any position."#,
         r#"Karpov"#,
@@ -5326,10 +5278,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Strategy requires thought, tactics require observation."#,
         r#"Euwe"#,
     ),
-    (
-        r#"Style? I have no style."#,
-        r#"Karpov"#,
-    ),
+    (r#"Style? I have no style."#, r#"Karpov"#),
     (
         r#"The Soviet game is chess. Ours is poker. We will have to play a creative mixture of both games."#,
         r#"GeorgeShultz"#,
@@ -5358,14 +5307,8 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"The great master places a knight at e5; checkmate follows by itself."#,
         r#"Tartakower"#,
     ),
-    (
-        r#"The hallmark of the artist is simplicity."#,
-        r#"Evans"#,
-    ),
-    (
-        r#"The king is a strong piece - use it!"#,
-        r#"Fine"#,
-    ),
+    (r#"The hallmark of the artist is simplicity."#, r#"Evans"#),
+    (r#"The king is a strong piece - use it!"#, r#"Fine"#),
     (
         r#"The laws of chess do not permit a free choice: you have to move whether you like it or not."#,
         r#"Lasker"#,
@@ -5470,10 +5413,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"We cannot resist the fascination of sacrifice, since a passion for sacrifices is part of a chessplayer's nature."#,
         r#"Spielmann"#,
     ),
-    (
-        r#"We like to think."#,
-        r#"GarryKasparov"#,
-    ),
+    (r#"We like to think."#, r#"GarryKasparov"#),
     (
         r#"We need strong personalities and only one world champion to attract sponsors."#,
         r#"Karpov"#,
@@ -5598,10 +5538,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess constitutes an effective means in order to education and training of the intellect of man."#,
         r#"CheGuevara"#,
     ),
-    (
-        r#"Chess is so deep, I simply feel lost."#,
-        r#"Kramnik"#,
-    ),
+    (r#"Chess is so deep, I simply feel lost."#, r#"Kramnik"#),
     (
         r#"Chess is the only game greater than its players."#,
         r#"TimRice"#,
@@ -5618,22 +5555,10 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"A chess problem is an exercise in pure mathematics."#,
         r#"GodfreyHardy"#,
     ),
-    (
-        r#"A good player is always lucky."#,
-        r#"Capablanca"#,
-    ),
-    (
-        r#"A player surprised is half beaten."#,
-        r#"Proverb"#,
-    ),
-    (
-        r#"All my games are real."#,
-        r#"Fischer"#,
-    ),
-    (
-        r#"Best by test: 1. e4."#,
-        r#"Fischer"#,
-    ),
+    (r#"A good player is always lucky."#, r#"Capablanca"#),
+    (r#"A player surprised is half beaten."#, r#"Proverb"#),
+    (r#"All my games are real."#, r#"Fischer"#),
+    (r#"Best by test: 1. e4."#, r#"Fischer"#),
     (
         r#"Chess is no whit inferior to the violin, and we have a large number of professional violinists."#,
         r#"Botvinnik"#,
@@ -5662,10 +5587,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Different people feel differently about resigning."#,
         r#"Fischer"#,
     ),
-    (
-        r#"I am still a victim of chess."#,
-        r#"Duchamp"#,
-    ),
+    (r#"I am still a victim of chess."#, r#"Duchamp"#),
     (
         r#"I began to succeed in decisive games. Perhaps because I realized a very simple truth: not only was I worried, but also my opponent."#,
         r#"Tal"#,
@@ -5678,10 +5600,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"I like the moment when I break a man's ego."#,
         r#"Fischer"#,
     ),
-    (
-        r#"I'd rather have a Pawn than a finger."#,
-        r#"Fine"#,
-    ),
+    (r#"I'd rather have a Pawn than a finger."#, r#"Fine"#),
     (
         r#"If your opponent offers you a draw, try to work out why he thinks he's worse off"#,
         r#"NigelShort"#,
@@ -5706,10 +5625,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Openings teach you openings. Endgames teach you chess!"#,
         r#"Gerzadowicz"#,
     ),
-    (
-        r#"Tactics flow from a superior position."#,
-        r#"Fischer"#,
-    ),
+    (r#"Tactics flow from a superior position."#, r#"Fischer"#),
     (
         r#"The battle for the ultimate truth will never be won. And that's why chess is so fascinating."#,
         r#"Kmoch"#,
@@ -5722,10 +5638,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"The defensive power of a pinned piece is only imaginary."#,
         r#"Nimzowitsch"#,
     ),
-    (
-        r#"The hardest game to win is a won game."#,
-        r#"Lasker"#,
-    ),
+    (r#"The hardest game to win is a won game."#, r#"Lasker"#),
     (
         r#"The laws of chess are as beautiful as those governing the universe - and as deadly."#,
         r#"Neville"#,
@@ -5734,10 +5647,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"The laws of chess do not permit a free choice: you have to move whether you like it or not."#,
         r#"Lasker"#,
     ),
-    (
-        r#"The pin is mightier than the sword."#,
-        r#"Reinfeld"#,
-    ),
+    (r#"The pin is mightier than the sword."#, r#"Reinfeld"#),
     (
         r#"Those who say they understand chess, understand nothing."#,
         r#"Hubner"#,
