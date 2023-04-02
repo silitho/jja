@@ -11,6 +11,8 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter, Result as FmtResult};
 use std::str::FromStr;
 
+use colored::*;
+
 use regex::RegexBuilder;
 
 use crate::print_progress_bar_info_if_tty;
@@ -528,11 +530,11 @@ pub fn game_passes_filter(
                     if debug && comparison_result {
                         // Conditionally print debug information
                         let msg = format!(
-                            "Field: {}, Operator: {:?}, Value: {}, Tag Value: {:?}",
-                            field,
-                            operator,
-                            value,
-                            tag_value.unwrap(),
+                            "Field: {}, Operator: {}, Value: {}, Tag Value: {}",
+                            field.to_string().magenta(),
+                            operator.to_string().cyan(),
+                            value.green(),
+                            tag_value.unwrap().green(),
                         );
                         if *IS_TTY {
                             print_progress_bar_info_if_tty!(
