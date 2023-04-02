@@ -9,11 +9,11 @@
 use std::{
     collections::HashMap,
     fs::File,
-    io::{Cursor, Read, Write},
+    io::{self, Cursor, Read, Write},
     mem,
     path::Path,
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc,
     },
 };
@@ -28,7 +28,9 @@ use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_uci;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
+use crate::{
+    finalize_progress_bar_if_tty, inc_progress_bar_if_tty, print_progress_bar_info_if_tty,
+};
 
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 pub struct GameEntry {
@@ -380,6 +382,15 @@ pub fn create_opening_book(
         book: opening_book,
     };
 
+    // Create an Arc<AtomicBool> to share between the main thread and the Ctrl+C handler
+    let interrupted = Arc::new(AtomicBool::new(false));
+    let interrupted_clone = interrupted.clone();
+
+    // Set the Ctrl+C handler
+    ctrlc::set_handler(move || {
+        interrupted_clone.store(true, Ordering::SeqCst);
+    })?;
+
     let mut i = 0;
     let games = Arc::new(AtomicUsize::new(0));
     let nfilt = Arc::new(AtomicUsize::new(0));
@@ -412,11 +423,15 @@ pub fn create_opening_book(
         let games_clone = Arc::clone(&games);
         let nfilt_clone = Arc::clone(&nfilt);
 
+        let interrupted_clone = interrupted.clone();
         let parser_thread = std::thread::Builder::new()
             .name("jja-parser".to_string())
             .spawn(move || {
                 for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
                     inc_progress_bar_if_tty!();
+                    if interrupted_clone.load(Ordering::SeqCst) {
+                        break;
+                    }
                     send.send(game.expect("io")).unwrap();
                 }
                 games_clone.fetch_add(opening_book_maker.games, Ordering::SeqCst);
@@ -428,11 +443,16 @@ pub fn create_opening_book(
         for _ in 0..threads {
             let recv = recv.clone();
             let opening_book = opening_base.book.clone();
+            let interrupted_clone = interrupted.clone();
             let book_thread = std::thread::Builder::new()
                 .name("jja-book".to_string())
                 .spawn(move || {
                     let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
                     for game in recv {
+                        if interrupted_clone.load(Ordering::SeqCst) {
+                            break;
+                        }
+
                         let mut pos = game.pos;
                         let mut hash = zobrist_hash(&pos);
 
@@ -501,6 +521,20 @@ pub fn create_opening_book(
         parser_thread.join().unwrap();
         for book_thread in book_threads {
             book_thread.join().unwrap();
+        }
+
+        if interrupted.load(Ordering::SeqCst) {
+            print_progress_bar_info_if_tty!(
+                "Failed",
+                "to read all games, process interrupted.",
+                progress_bar::Color::Red,
+                progress_bar::Style::Bold
+            );
+            finalize_progress_bar_if_tty!();
+            return Err(Box::new(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "operation was interrupted",
+            )));
         }
 
         i += 1;

@@ -3430,11 +3430,6 @@ pub fn polyglot_make(
         );
         std::fs::remove_dir_all(&db_path)?;
     }
-    let db_tmp = db_path.clone();
-    ctrlc::set_handler(move || {
-        std::fs::remove_dir_all(&db_tmp).unwrap();
-        std::process::exit(1);
-    })?;
 
     let base = create_opening_book(
         input_files,
