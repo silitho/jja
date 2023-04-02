@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/quote.rs: Chess Quotes
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// The author claims no copyright in the following compilation.
 //   Based in part upon LiChess' lila/modules/quote/src/main/Quote.scala
 //   which is licensed with
 //   GNU Affero General Public License 3 or any later version.
