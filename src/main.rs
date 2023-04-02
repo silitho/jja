@@ -515,8 +515,9 @@ Use a regex match if/when you can.
                         .default_value("1024")
                         .value_name("level")
                         .value_parser(clap::value_parser!(i32).range(-1i64..=i32::MAX as i64))
-                        .help(concat!("Sets the number of open files that can be used by the temporary DB",
-                                "Value -1 means files opened are always kept open."))
+                        .help(concat!("Sets the number of open files per thread that can be used by the temporary DB.",
+                                " Value -1 means files opened are always kept open",
+                                " (may result in too many files errors)."))
                 )
                 .arg(
                     Arg::new("make-filter")

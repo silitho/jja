@@ -206,7 +206,7 @@ More on Wikipedia,
 - make learned `--debug` flag to print information on matching filter expressions
 - quote learned many more chess quotes which were imported from goodreads.com
 - make learned `--max-open-files=<int>` to specify the maximum number of open files
-  opened by the temporary rocksdb
+  per thread opened by the temporary rocksdb
 - match command is now multithreaded and uses as many threads as there're cpus on
   the machine by default. Use `-T=<threads>`, `--threads=<threads>` or the
   `JJA_NPROC` environment variable to override

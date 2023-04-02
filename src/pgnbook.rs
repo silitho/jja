@@ -397,7 +397,11 @@ pub fn create_opening_book(
     db_options.create_missing_column_families(true);
     db_options.increase_parallelism(threads as i32);
     db_options.set_max_background_jobs(threads as i32);
-    db_options.set_max_open_files(max_open_files);
+    db_options.set_max_open_files(if max_open_files < 0 {
+        max_open_files
+    } else {
+        max_open_files.saturating_mul(threads as i32)
+    });
     db_options.prepare_for_bulk_load();
     if use_compression {
         db_options.set_compression_type(rocksdb::DBCompressionType::Zstd);
