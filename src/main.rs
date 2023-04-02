@@ -363,7 +363,7 @@ Filter conditions can be combined using the following logical operators:
 - 'OR'  (logical OR)
 
 Example:
---filter=\"Event =~ World White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
+--filter=\"Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
 
 Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
