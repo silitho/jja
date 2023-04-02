@@ -247,10 +247,20 @@ impl Visitor for OpeningBookMaker {
             let fen = match Fen::from_ascii(value.as_bytes()) {
                 Ok(fen) => fen,
                 Err(err) => {
-                    eprintln!(
+                    let msg = format!(
                         "invalid FEN header in game {}: {} ({:?})",
                         self.games, err, value
                     );
+                    if *IS_TTY {
+                        print_progress_bar_info_if_tty!(
+                            "Skipping",
+                            &msg,
+                            progress_bar::Color::Red,
+                            progress_bar::Style::Bold
+                        );
+                    } else {
+                        eprintln!("{}", msg);
+                    }
                     self.game.valid = false;
                     return;
                 }
@@ -259,10 +269,20 @@ impl Visitor for OpeningBookMaker {
             self.game.pos = match fen.into_position(CastlingMode::Chess960) {
                 Ok(pos) => pos,
                 Err(err) => {
-                    eprintln!(
+                    let msg = format!(
                         "illegal FEN header in game {}: {} ({:?})",
                         self.games, err, value
                     );
+                    if *IS_TTY {
+                        print_progress_bar_info_if_tty!(
+                            "Skipping",
+                            &msg,
+                            progress_bar::Color::Red,
+                            progress_bar::Style::Bold
+                        );
+                    } else {
+                        eprintln!("{}", msg);
+                    }
                     self.game.valid = false;
                     return;
                 }
@@ -271,7 +291,17 @@ impl Visitor for OpeningBookMaker {
             let result_str = match std::str::from_utf8(value.as_bytes()) {
                 Ok(s) => s,
                 Err(_) => {
-                    eprintln!("invalid Result header in game {}: {:?}", self.games, value);
+                    let msg = format!("invalid Result header in game {}: {:?}", self.games, value);
+                    if *IS_TTY {
+                        print_progress_bar_info_if_tty!(
+                            "Skipping",
+                            &msg,
+                            progress_bar::Color::Red,
+                            progress_bar::Style::Bold
+                        );
+                    } else {
+                        eprintln!("{}", msg);
+                    }
                     self.game.valid = false;
                     return;
                 }
@@ -466,10 +496,17 @@ pub fn create_opening_book(
                                         "{}",
                                         Epd::from_position(pos, EnPassantMode::Legal)
                                     );
-                                    eprintln!(
-                                        "illegal SAN move `{}' in position `{}': {}",
-                                        san, epd, err
-                                    );
+                                    let msg = format!("illegal SAN move `{}' in position `{}': {}", san, epd, err);
+                                    if *IS_TTY {
+                                        print_progress_bar_info_if_tty!(
+                                            "Skipping",
+                                            &msg,
+                                            progress_bar::Color::Red,
+                                            progress_bar::Style::Bold
+                                        );
+                                    } else {
+                                        eprintln!("{}", msg);
+                                    }
                                     break;
                                 }
                             };
