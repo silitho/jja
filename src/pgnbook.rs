@@ -111,19 +111,21 @@ fn game_entry_merge(
     for operand in operands {
         let new_entry = GameEntry::deserialize(&mut Cursor::new(operand)).ok()?;
 
-        let mut found = false;
-        for merged_entry in &mut merged_entries {
-            if merged_entry.mov == new_entry.mov {
-                merged_entry.ngames += new_entry.ngames;
-                merged_entry.nwon += new_entry.nwon;
-                merged_entry.nlost += new_entry.nlost;
-                found = true;
-                break;
+        // If the value is found then Result::Ok is returned, containing the index of the
+        // matching element. If there are multiple matches, then any one of the matches
+        // could be returned. The index is chosen deterministically, but is subject to
+        // change in future versions of Rust. If the value is not found then Result::Err is
+        // returned, containing the index where a matching element could be inserted while
+        // maintaining sorted order.
+        match merged_entries.binary_search_by(|probe| probe.mov.cmp(&new_entry.mov)) {
+            Ok(index) => {
+                merged_entries[index].ngames += new_entry.ngames;
+                merged_entries[index].nwon += new_entry.nwon;
+                merged_entries[index].nlost += new_entry.nlost;
             }
-        }
-
-        if !found {
-            merged_entries.push(new_entry);
+            Err(index) => {
+                merged_entries.insert(index, new_entry);
+            }
         }
     }
 
@@ -149,19 +151,16 @@ fn game_entry_partial_merge(
     for operand in right {
         let right_entry = GameEntry::deserialize(&mut Cursor::new(operand)).ok()?;
 
-        let mut found = false;
-        for merged_entry in &mut merged_entries {
-            if merged_entry.mov == right_entry.mov {
-                merged_entry.ngames += right_entry.ngames;
-                merged_entry.nwon += right_entry.nwon;
-                merged_entry.nlost += right_entry.nlost;
-                found = true;
-                break;
+        // See note in game_entry_merge about binary_search_by()
+        match merged_entries.binary_search_by(|probe| probe.mov.cmp(&right_entry.mov)) {
+            Ok(index) => {
+                merged_entries[index].ngames += right_entry.ngames;
+                merged_entries[index].nwon += right_entry.nwon;
+                merged_entries[index].nlost += right_entry.nlost;
             }
-        }
-
-        if !found {
-            merged_entries.push(right_entry);
+            Err(index) => {
+                merged_entries.insert(index, right_entry);
+            }
         }
     }
 
