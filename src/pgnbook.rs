@@ -372,7 +372,7 @@ impl Visitor for OpeningBookMaker {
 /// * max_ply: Maximum number of plies to include in the opening book.
 /// * filter_side: Given a colour, only includes only moves with that colour to move.
 /// * threads: Number of threads to use for parallel processing.
-/// * use_compression: Whether to use compression in the rocksdb database.
+/// * compression_which: Compression type to use for the rocksdb database.
 /// * compression_level: The compression level to use for the rocksdb database.
 ///
 /// # Returns
@@ -386,7 +386,7 @@ pub fn create_opening_book(
     max_ply: u64,
     filter_side: Option<Color>,
     threads: usize,
-    use_compression: bool,
+    compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
@@ -403,10 +403,8 @@ pub fn create_opening_book(
         max_open_files.saturating_mul(threads as i32)
     });
     db_options.prepare_for_bulk_load();
-    if use_compression {
-        db_options.set_compression_type(rocksdb::DBCompressionType::Zstd);
-        db_options.set_compression_options(-1, compression_level, 0, 0);
-    }
+    db_options.set_compression_type(compression_which);
+    db_options.set_compression_options(-1, compression_level, 0, 0);
     let opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();

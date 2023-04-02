@@ -494,19 +494,22 @@ Use a regex match if/when you can.
                         .help("Path to the output chess opening book file (.bin)"),
                 )
                 .arg(
-                    Arg::new("make-zstd")
-                        .long("no-zstd")
-                        .action(ArgAction::SetFalse)
-                        .help("Avoid using zstd compression for the rocksdb database"),
+                    Arg::new("make-compression")
+                        .short('C')
+                        .long("compression")
+                        .value_parser(["none", "bzip2", "lz4", "lz4hc", "snappy", "zlib", "zstd"])
+                        .default_value("zstd")
+                        .value_name("type")
+                        .help("Choose compression type for the rocksdb database"),
                 )
                 .arg(
-                    Arg::new("make-zstd-level")
-                        .long("zstd")
+                    Arg::new("make-compression-level")
+                        .short('L')
+                        .long("compression-level")
                         .default_value("4")
                         .value_name("level")
-                        .value_parser(clap::value_parser!(u64).range(1..=22))
-                        .help(concat!("The compression factor to use with zstd compression.",
-                            " Ranges from 1 up to 22. Levels >= 20 are ‘ultra’."))
+                        .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
+                        .help("The compression factor to use with compression")
                 )
                 .arg(
                     Arg::new("make-max-open-files")
@@ -966,9 +969,21 @@ Use a regex match if/when you can.
             let uniform = matches.get_flag("make-uniform");
             let preserve_null = submatches.get_flag("make-preserve-null");
             let scale_weights = submatches.get_flag("make-scale");
-            let use_compression = submatches.get_flag("make-zstd");
+            let compression_which = match submatches
+                .get_one::<String>("make-compression")
+                .expect("compression type")
+                .as_str()
+            {
+                "none" => rocksdb::DBCompressionType::None,
+                "bzip2" => rocksdb::DBCompressionType::Bz2,
+                "lz4" => rocksdb::DBCompressionType::Lz4,
+                "lz4hc" => rocksdb::DBCompressionType::Lz4hc,
+                "zlib" => rocksdb::DBCompressionType::Zlib,
+                "zstd" => rocksdb::DBCompressionType::Zstd,
+                _ => panic!("unexpected value for compression type"),
+            };
             let compression_level = matches
-                .get_one::<u64>("make-zstd-level")
+                .get_one::<u64>("make-compression-level")
                 .expect("compression level");
             let max_open_files = matches
                 .get_one::<i32>("make-max-open-files")
@@ -999,7 +1014,7 @@ Use a regex match if/when you can.
                 porcelain,
                 debug,
                 *nthreads as usize,
-                use_compression,
+                compression_which,
                 *compression_level as i32,
                 *max_open_files,
                 input_files.as_slice(),
@@ -1548,7 +1563,7 @@ pub fn command_make(
     porcelain: bool,
     debug: bool,
     nthreads: usize,
-    use_compression: bool,
+    compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
     input_files: &[String],
@@ -1580,7 +1595,7 @@ pub fn command_make(
             porcelain,
             debug,
             nthreads,
-            use_compression,
+            compression_which,
             compression_level,
             max_open_files,
             input_files,
@@ -3409,7 +3424,7 @@ pub fn polyglot_make(
     _porcelain: bool,
     debug: bool,
     nthreads: usize,
-    use_compression: bool,
+    compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
     input_files: &[String],
@@ -3475,7 +3490,7 @@ pub fn polyglot_make(
         max_ply,
         filter_side,
         nthreads,
-        use_compression,
+        compression_which,
         compression_level,
         max_open_files,
         parsed_filter_expr,

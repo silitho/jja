@@ -240,7 +240,8 @@ More on Wikipedia,
 - make learned to preserve moves with null moves in the book with `-0`, `--null`
 - make learned to avoid scaling weights using `--no-scale`
 - make learned to configure compression for the rocksdb database using
-  `--no-zstd`,`--zstd-level=<1..22>`
+  `--compression={none,bzip2,lz4,lz4hc,snappy,zlib,zstd}`,`--compression-level=<level>`,
+  defaults to zstd, level 4
 - use a temporary [rocksdb](https://crates.io/crates/rocksdb) database during pgn book
   make so as to better make use of memory, this reduces the performance a little,
   however in return makes importing huge PGN files possible.
