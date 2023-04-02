@@ -696,7 +696,7 @@ sophisticated filtering needs, use pgn-extract.
                     .num_args(1)
                     .value_name("index")
                     .value_parser(clap::value_parser!(u64).range(0 .. QUOTE_MAX as u64))
-                    .help("Specify the index of the quote to display")
+                    .help(format!("Specify the index of the quote to display, range: 0 ≤ idx < {}", QUOTE_MAX))
                 )
         )
         .get_matches();

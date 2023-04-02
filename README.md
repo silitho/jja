@@ -200,6 +200,7 @@ More on Wikipedia,
 
 ## ?
 
+- quote learned many more chess quotes which were imported from goodreads.com
 - make learned `--max-open-files=<int>` to specify the maximum number of open files
   opened by the temporary rocksdb
 - match command is now multithreaded and uses as many threads as there're cpus on

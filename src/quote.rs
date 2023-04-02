@@ -64,7 +64,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 }
 
 // The maximum number of quotes in the predefined list.
-pub const QUOTE_MAX: usize = 963;
+pub const QUOTE_MAX: usize = 1223;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
@@ -3736,5 +3736,1045 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"The boy doesn't have a clue about chess, and there's no future at all for him in this profession."#,
         r#"Botvinnik, said about a young 12 year old boy named Anatoly Karpov"#,
+    ),
+    (
+        r#"Daring ideas are like chessmen moved forward. They may be beaten, but they may start a winning game."#,
+        r#"Johann Wolfgang von Goethe"#,
+    ),
+    (
+        r#"It was like when you make a move in chess and just as you take your finger off the piece, you see the mistake you've made, and there's this panic because you don't know yet the scale of disaster you've left yourself open to."#,
+        r#"Kazuo Ishiguro, Never Let Me Go"#,
+    ),
+    (
+        r#"All this twaddle, the existence of God, atheism, determinism, liberation, societies, death, etc., are pieces of a chess game called language, and they are amusing only if one does not preoccupy oneself with 'winning or losing this game of chess."#,
+        r#"Marcel Duchamp"#,
+    ),
+    (
+        r#"How dreadful...to be caught up in a game and have no idea of the rules."#,
+        r#"Caroline Stevermer, Sorcery & Cecelia: or The Enchanted Chocolate Pot"#,
+    ),
+    (
+        r#"A queenoffers her hand to be kissed,& can form it into a fistwhile smiling the whole damn time."#,
+        r#"Elizabeth Acevedo, Clap When You Land"#,
+    ),
+    (
+        r#"In chess, as a purely intellectual game, where randomness is excluded, - for someone to play against himself is absurd ...It is as paradoxical, as attempting to jump over his own shadow."#,
+        r#"Stefan Zweig, Chess Story"#,
+    ),
+    (
+        r#"It's an entire world of just 64 squares. I feel safe in it. I can control it; I can dominate it. And it's predictable. So, if I get hurt, I only have myself to blame."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"[Chess] is a foolish expedient for making idle people believe they are doing something very clever, when they are only wasting their time. "#,
+        r#"George Bernard Shaw, The Irrational Knot"#,
+    ),
+    (
+        r#"I'm a chess piece. A pawn,' she said. 'I can be sacrificed, but I cannot be captured. To be captured would be the end of the game."#,
+        r#"Paolo Bacigalupi, Ship Breaker"#,
+    ),
+    (
+        r#"When the Pawn Hits the Conflicts He Thinks Like a King What He Knows Throws the Blows When He Goes to the Fight and He'll Win the Whole Thing 'Fore He Enters the Ring There's No Body to Batter When Your Mind Is Your Might So When You Go Solo, You Hold Your Own Hand and Remember That Depth Is the Greatest of Heights and If You Know Where You Stand, Then You Know Where to Land and If You Fall It Won't Matter, Cuz You'll Know That You're Right"#,
+        r#"Fiona Apple"#,
+    ),
+    (
+        r#"People, she was discovering, were like cockroaches: If you allowed one in, more were sure to follow."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"When you see a good move, look for a better one"#,
+        r#"Emanuel Lasker"#,
+    ),
+    (
+        r#"But she never thought about the way Terrible looked, at least not that way. He hadn’t been ugly to her for months; he’d gone from just being a face she was familiar with to being a face she loved to look at, a face that made her….happy. Who gave a shit what anyone else saw when they looked at him, when they saw the crooked, many times broken nose, or the scars, or the jutting brow or thick jaw and heavy muttonchops? She knew what she saw, and that was all that mattered. Knew what was behind those hard dark eyes, and wanted it more than anything."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"IF her life had taught her anything, it was that you never really knew what people had going on beneath the surface. People were shit. The only difference between them and animals was people felt the need to hide it."#,
+        r#"Stacia Kane, Unholy Ghosts"#,
+    ),
+    (
+        r#"How the hell did people do this, this emotion-and-forgiveness thing? How did they stand these feelings? She could barely handle it and she had lovely, necessary, reason-for-living drugs to smooth over the rough spots. How did people do this shit sober?"#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"An apocryphal story - the word "apocryphal" here means "obviously untrue" - tells of two people, long ago, who were very bored, and that instead of complaining about it they sat up all night and invented the game of chess so that everyone else in the world, on evenings when there is nothing to do, can also be bored by the perplexing and tedious game they invented."#,
+        r#"Lemony Snicket, Horseradish"#,
+    ),
+    (
+        r#"Living together/ is one move closer/ to living apart"#,
+        r#"Kristi Maxwell"#,
+    ),
+    (
+        r#"I like the moment when I break a man's ego"#,
+        r#"Bobby Fischer"#,
+    ),
+    (
+        r#"Life is more than just chess.Though king dies, life goes on."#,
+        r#"Toba Beta, Master of Stupidity"#,
+    ),
+    (
+        r#"Terrible thought she was brave. She remembered it now, heard his voice in her head as if he stood next to her. "They scared. Not you, though." Terrible thought she was brave, and if he - a man whose name was Terrible, a man whose path people scrambled to get out of - thought so, it must be true. She could do this, she would do this."#,
+        r#"Stacia Kane, Unholy Ghosts"#,
+    ),
+    (
+        r#"But is it not already an insult to call chess anything so narrow as a game? Is it not also a science, an art, hovering between these categories like Muhammad's coffin between heaven and earth, a unique yoking of opposites, ancient and yet eternally new, mechanically constituted and yet an activity of the imagination alone, limited to a fixed geometric area but unlimited in its permutations, constantly evolving and yet sterile, a cogitation producing nothing, a mathematics calculating nothing, an art without an artwork, an architecture without substance and yet demonstrably more durable in its essence and actual form than all books and works, the only game that belongs to all peoples and all eras, while no one knows what god put it on earth to deaden boredom, sharpen the mind, and fortify the spirit?"#,
+        r#"Stefan Zweig, Chess Story"#,
+    ),
+    (
+        r#"You ain’t know nothing, a man scoffed. How I’m supposed to trust some junkie Churchwitch-The words sliced through her like razor-sharp fangs. Her face flooded with shame, so hot she imagined it steamed in the icy air. At least it wasn’t difficult to identify the speaker. All she had to do was look for the man with Terrible’s fist locked around his neck.Ain’t think I hear you right, Terrible said in a calm, quiet voice. Wanna louden up? The man shook his head His eyes bulged. He looked like a bug, with his hands clenching into tiny useless fists. You sure? You got else to say, you best say it now, instead of later. Now we got us watchers. Later might not be true, dig? The man dug."#,
+        r#"Stacia Kane, Unholy Magic"#,
+    ),
+    (
+        r#"Chess isn't always competitive. Chess can also be beautiful."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"Chess lied to herself every day; it was just something she did, like taking her pills or making sure she had a pen in her bag. Little lies, mostly. Insignificant. Of course there were big ones there, too, like telling herself that she was more than just a junkie who got lucky enough to possess a talent not everyone had. That she was alone by choice and that she was not terrified of other people because they couldn’t be trusted, because they carried filth in their minds and pain in their hands and they would smear both all over her given half the chance."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"and a most curious country it was. There were a number of tiny little brooks running straight across it from side to side, and the ground between was divided up into squares by a number of little green hedges, that reached from brook to brook.I declare it's marked out just like a large chessboard!' Alice said at last. 'There ought to be some men moving about somewhere--and so there are!' she added in a tone of delight, and her heart began to beat quick with excitement as she went on. 'It's a great huge game of chess that's being played--all over the world--if this is the world at all, you know. Oh, what fun it is!"#,
+        r#"Lewis Carroll, Alice's Adventures in Wonderland / Through the Looking-Glass"#,
+    ),
+    (
+        r#"Tis action moves the world....[in] the game of chess, mind that: ye cannot leave your men to stand unmoving on the board and hope to win. A soldier must first step upon the battlefield if does mean to cross it."#,
+        r#"Susanna Kearsley, The Winter Sea"#,
+    ),
+    (
+        r#"If God wanted humans to play chess, he would have made us black or white."#,
+        r#"Zenna Henderson"#,
+    ),
+    (
+        r#"So aint you think just causen you in this car now means any damn thing. It aint. He pretending it do, he lying and saying it do, but it aint. Pretend that other dame just he friend, so he say, but aint like it true.Some churchbitch she is too. Leastaways that what Amy telling me. Amy say she met her once and she aint shit."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"Most Debunkers spent their money on actual things, rather than just buying anything they could swallow, smoke or snort. Unlike Chess."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"When had being an addict gotten so fucking hard? So exhausting? It had been so easy for so long; she had a steady supply, she kept to herself, nobody bothered her. Now she was constantly up to her ears in intrigue and complications, being torn in every direction but her own, all thanks to her need for those pills"#,
+        r#"Stacia Kane, Unholy Magic"#,
+    ),
+    (
+        r#"He examined the chess problem and set out the pieces. It was a tricky ending, involving a couple of knights.'White to play and mate in two moves.'Winston looked up at the portrait of Big Brother. White always mates, he thought with a sort of cloudy mysticism. Always, without exception, it is so arranged. In no chess problem since the beginning of the world has black ever won. Did it not symbolize the eternal, unvarying triumph of Good over Evil? The huge face gazed back at him, full of calm power. White always mates."#,
+        r#"George Orwell, 1984"#,
+    ),
+    (
+        r#"Chess is all about getting the king into check, you see. It's about killing the father. I would say that chess has more to do with the art of murder than it does with the art of war."#,
+        r#"Arturo Pérez-Reverte, The Flanders Panel"#,
+    ),
+    (
+        r#"A great chessplayer is not a great man, for he leaves the world as he found it."#,
+        r#"William Hazlitt, Table-Talk, Essays on Men and Manners"#,
+    ),
+    (
+        r#"Now mayhap you quit givin Terrible the fuckin slurpy-eyes an give Bump the listening, yay? Thinkin you can? Gots some fuckin chattering wants doin, needs you fuckin head on straight up."#,
+        r#"Stacia Kane, Sacrificial Magic"#,
+    ),
+    (
+        r#"Pawns are such fascinating pieces, too...So small, almost insignificant, and yet--they can depose kings. Don't you find that interesting?"#,
+        r#"Lavie Tidhar, The Bookman"#,
+    ),
+    (
+        r#"It was her problem, and she'd deal with it. Because dealing with personal problems was so fucking high on her list of skills."#,
+        r#"Stacia Kane, Sacrificial Magic"#,
+    ),
+    (
+        r#"I’m not into danger, either. Aw, Chess. You so into it you ain’t climb out with a rope. Why else you do your job, live down here, buy from Bump? It’s just—I mean—I just do, is all. Her cheeks burned. She shouldn’t have let him come in here. She should have just sent him home and let him wash his stupid shirt himself. No shame in it. Some of us needs an edge on things make us feel right, else we ain’t like feeling at all, aye?"#,
+        r#"Stacia Kane, Unholy Ghosts"#,
+    ),
+    (
+        r#"We are men who find chess fascinating. Did you expect our lives to be secretly interesting?"#,
+        r#"Noah Boyd, Agent X"#,
+    ),
+    (
+        r#"Like most conversations and most chess games, we all start off the same and we all end the same, with a brief moment of difference in between. Fertilization to fertilizer. Ashes to ashes. And we spark across the gap."#,
+        r#"Brian Christian, The Most Human Human: What Talking with Computers Teaches Us About What It Means to Be Alive"#,
+    ),
+    (
+        r#"His hands on the sides of her face, on her neck, holding her there. "Chessie...shit, Chessie, I love you so bad." His teeth on her throat, biting hard, his lips soothing the spot. "So fucking much, so...so bad."#,
+        r#"Stacia Kane, Sacrificial Magic"#,
+    ),
+    (
+        r#"Love is like a game of chess. You're white. He's black. You wait for him to make a move, while staring into his handsome, melting-you-on-the-inside eyes, then realize what a dummy he is to not tell you straight out to go first. The beginning is the crush stage. You begin to realize how much you want to defeat him, or make him fall in love with you. By the time you get to the heat of the game, you both moved and are hopefully dating. If you haven't forfeit then because you don't want to be cheated on, you make another move- head on shoulder, hand holding, etc. Black makes another move-he gives you his jacket on a freezing night. By the endgame, he either realizes how stupid he was to play with you and forfeits, or he realizes how smart you are and lets you defeat him (and love you). By the time you win, you're married to him. A happily ever after game of chess."#,
+        r#"Amrita Ramanathan"#,
+    ),
+    (
+        r#"The game gives us a satisfaction that Life denies us. And for the Chess player, the success which crowns his work, the great dispeller of sorrows, is named 'combination'."#,
+        r#"Emanuel Lasker"#,
+    ),
+    (
+        r#"There had been a few times over the past year when she felt like this, with her mind not only dizzied but nearly terrified by the endlessness of chess."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"Grandmaster games are said to begin with novelty, which is the first move of the game that exits the book. It could be the fifth, it could be the thirty-fifth. We think about a chess game as beginning with move one and ending with checkmate. But this is not the case. The games begins when it gets out of book, and it end when it goes into book..And this is why Game 6 [between Garry Kasparov and Deep Blue] didn't count...Tripping and falling into a well on your way to the field of battle is not the same thing as dying in it...Deep Blue is only itself out of book; prior to that it is nothing. Just the ghosts of the game itself."#,
+        r#"Brian Christian, The Most Human Human: What Talking with Computers Teaches Us About What It Means to Be Alive"#,
+    ),
+    (
+        r#"She’d fucked him over hardcore. She’d betrayed him and she’d lied to him, and she knew that as far as he was concerned she’d led him on and used him as well, had consorted with people who wanted to see him dead and given them information to help them make him so. Most of all, she’d hurt him. And if the pain in her chest was anything close to what he’d felt, she was more than willing to admit he deserved to get his own back. Was willing to do more than admit it; was willing to take it, in the hopes he’d eventually decide she’d been punished enough and they could maybe move on."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"The Pin is mightier than the sword"#,
+        r#"Fred Reinfeld"#,
+    ),
+    (
+        r#"Beer bottles, whiskey bottles, brown glass, green. They fell to the lawn and I'd feel serene. Adam was king to my stilted queen."#,
+        r#"Kate Bernheimer, The Complete Tales of Ketzia Gold"#,
+    ),
+    (
+        r#"No matter what the industry you choose to ultimately invest all your time and energy in, be sure you're the owner, founder, and CEO. Remember, if you don't own it, you can't control it nor can you depend on it."#,
+        r#"Brandi L. Bates, Moonshine For The Soul: A Path to Strength, Wisdom, Growth, Health & Happiness"#,
+    ),
+    (
+        r#"She wasn’t considering it, not really….but he did have a point. It was her job. Save the cold, and the disgusting suggestion that she might actually turn a trick or two wasn’t a half bad idea. That was the problem with Bump. Despite the fact that he was practically a textbook villain – she expected him to grow a mustache to twirl any day- his ideas made sense."#,
+        r#"Stacia Kane, Unholy Magic"#,
+    ),
+    (
+        r#"Aye. Freaky iffen you ask me. But guessing that what Terrible like, aye. What he deserve sneaking off into the bathroom with some rigmutton cunt, leaving me on my alones in the bar, and other men talking to me and saying I got me a date there and he fucking some whore while everyone outside the bathroom hearing them."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"I believe that, not only in chess, but in life in general, people place too much stock in ratings – they pay attention to which TV shows have the highest ratings, how many friends they have on Facebook, and it’s funny. The best shows often have low ratings and it is impossible to have thousands of real friends."#,
+        r#"Boris Gelfand"#,
+    ),
+    (
+        r#"With magic almost anything was possible; all objects had energy, and energy could be manipulated."#,
+        r#"Stacia Kane, Unholy Ghosts"#,
+    ),
+    (
+        r#"Her sigh felt dragged from the depths of her soul. Great. Working for Bump again."#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"Whereas a novice makes moves until he gets checkmated (proof), a Grand Master realizes 20 moves in advance that it’s futile to continue playing (conceptualizing)."#,
+        r#"Bill Gaede"#,
+    ),
+    (
+        r#"Then again, she had-through a bizarre combination of skill, dumb luck and incredible misfortune-managed to build up a file any Debunker would envy."#,
+        r#"Stacia Kane, Sacrificial Magic"#,
+    ),
+    (
+        r#"What is a weak pawn? A pawn that is exposed to attack and also difficult to defend is a weak pawn. There are several varieties: isolated, doubled, too advanced, retarded."#,
+        r#"Samuel Reshevsky, Art of Positional Play"#,
+    ),
+    (
+        r#"Like poetry, chess is also kinda poetic."#,
+        r#"Joshua the poetic penguin"#,
+    ),
+    (
+        r#"One night stands are like chess, only the loser desires a rematch."#,
+        r#"Robert Black"#,
+    ),
+    (
+        r#"I remember, back in college, how many possibilities life seemed to hold. Variations. I knew, of course, that I'd only live one of my fantasy lives, but for a few years there, I had them all, all the branches, all the variations. One day I could dream of being a novelist, one day I would be a journalist covering Washington, the next - oh, I don't know, a politician, a teacher, whatever. My dream lives. Full of dream wealth and dream women. All the things I was going to do, all the places I was going to live. They were mutually exclusive, of course, but since I didn't have any of them, in a sense I had them all. Like when you sit down at a chessboard to begin a game, and you don't know what the opening will be. Maybe it will be a Sicilian, or a French, or a Ruy Lopez. They all coexist, all the variations, until you start making the moves. You always dream of winning, no matter what line you choose, but the variations are still … different." … "Once the game begins, the possibilities narrow and narrow and narrow, the other variations fade, and you're left with what you've got - a position half of your own making, and half chance, as embodied by that stranger across the board. Maybe you've got a good game, or maybe you're in trouble, but in any case there's just that one position to work from. The might-have-beens are gone." (Unsound Variations)"#,
+        r#"George R.R. Martin, Dreamsongs, Volume II"#,
+    ),
+    (
+        r#"If one reads attentively, Wittgenstein writes as much in one of the rare pas- sages in which he makes use (in English) of the term to constitute with respect to the rules of chess:What idea do we have of the king of chess, and what is its relation to the rules of chess? . . . Do these rules follow from the idea? No, the rules are not something contained in the idea and got by analyzing it. They constitute it. . . . The rules constitute the freedom of the pieces. (Wittgenstein 5, p. 86)Rules are not separable into something like an idea or a concept of the king (the king is the piece that is moved according to this or that rule): they are immanent to the movements of the king; they express the autoconstitution process of their game. In the autoconstitution of a form of life what is in question is its freedom."#,
+        r#"Giorgio Agamben, The Omnibus Homo Sacer"#,
+    ),
+    (
+        r#"I prefer to make my annotations 'hot on the heels', as it were, when the fortunes of battle, the worries, hopes and disappointments are still sufficiently fresh in my mind. Much as I would like to, I cannot say this about these few games which will be given below. In fact, if the annotator should begin to use phrases of the type: 'in reply to...I had worked out the following variation...', the reader will rightly say 'Grandmaster, you are showing off', since the 'oldest' of these games is now more than 25 years old, and even the 'newest' more than 20. Therefore, I would ask you not to regard the following 'stylised' annotations too severely. "#,
+        r#"Mikhail Tal, The Life and Games of Mikhail Tal"#,
+    ),
+    (
+        r#"You can’t change the system unless you know it well. You can’t play chess well unless you know all the moves."#,
+        r#"Abhaidev, The Influencer: Speed Must Have a Limit"#,
+    ),
+    (
+        r#"What I wanted to tell you about Philidor was that Diderot wrote him a letter. You know Diderot?""The French Revolution?""Yeah. Philidor was doing blindfold exhibitions and burning out his brain, or whatever it was they thought you did in the eighteenth century. Diderot wrote him: 'It is foolish to run the risk of going mad for vanity's sake.' I think of that sometimes when I'm analyzing my ass over a chessboard."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"That is the trick of it. You see, Time works differently in Chess. He pulled out his pocket watch and let it dangle like a pendulum overhis desk. Sometimes he moves forward and sometimes he moves backward,sometimes he goes fast or slow and sometimes he pauses altogether. But as longas I keep moving, as long as I am always moving in the opposite direction fromTime, he can never find me, and I can never meet my fate."#,
+        r#"Marissa Meyer, Heartless"#,
+    ),
+    (
+        r#"Don't you get bored sometimes?, she asked.What else is there?, Benny replied."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"Chess certainly isn't all there is, Mrs. Wheatley continued.It's what I know, replied Beth."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"Papi taught me every piecehas its own space.Papi taught me every piecemoves in its own way.Papi taught me every piecehas its own purpose.The squares do not overlap. & neither do the pieces.The only time two pieces stand in the same squareis the second before oneis being taken & replaced."#,
+        r#"Elizabeth Acevedo, Clap When You Land"#,
+    ),
+    (
+        r#"She had heard of the genetic code that could shape an eye or hand from passing proteins. Deoxyribonucleic acid. It contained the entire set of instructions for constructing a respiratory system and a digestive one, as well as the grip of an infant's hand. Chess was like that. The geometry of a position could be read and reread and not exhausted of possibility. You saw deeply into the layer of it, but there was another layer beyond that, and another, and another."#,
+        r#"Walter Tevis, The Queen's Gambit"#,
+    ),
+    (
+        r#"World-class chess players, in addition to being considered awesomely smart, are generally assumed to have superhuman memories, and with good reason. Champions routinely put on exhibitions in which they play lesser opponents while blindfolded; they hold the entire chessboard in their heads. Some of these exhibitions strike the rest of us as simply beyond belief. The Czech master Richard Reti once played twenty nine blindfolded games simultaneously. (Afterward he left his briefcase at the exhibition site and commented on what a poor memory he had.)"#,
+        r#"Geoff Colvin, Talent is Overrated: What Really Separates World-Class Performers from Everybody Else"#,
+    ),
+    (
+        r#"He was a sweet man who loved words, and played chess with ghosts."#,
+        r#"Eley Williams, The Liar's Dictionary"#,
+    ),
+    (
+        r#"We must assume, I think, thatthe forward projection of what imagination he had, stopped at the act, on the brink ofall its possible consequences; ghost consequences, comparable to the ghost toes of anamputee or to the fanning out of additional squares which a chess knight (that skips-pace piece), standing on a marginal file, "feels" in phantom extensions beyond theboard, but which have no effect whatever on his real moves, on the real play."#,
+        r#"Vladimir Nabokov, Pale Fire"#,
+    ),
+    (
+        r#"We must assume, I think, that the forward projection of what imagination he had, stopped at the act, on the brink of all its possible consequences; ghost consequences, comparable to the ghost toes of an amputee or to the fanning out of additional squares which a chess knight (that skipspace piece), standing on a marginal file, "feels" in phantom extensions beyond the board, but which have no effect whatever on his real moves, on the real play."#,
+        r#"Vladimir Nabokov, Pale Fire"#,
+    ),
+    (
+        r#"There is profound meaning in the game of chess. The board itself is life and death, painted as such in black and white. The pieces are those that make a life fundamentally healthy. The pawns are attributes we gather with nourishment and significance. The knight is our ability to be mobile and travel in whatever form it takes. The rook or castle is a place we can call home and protect ourselves from the elements. The bishop is that of our community and our belonging. The king is our mortal body; without it, we can no longer play the game. The queen is the spirit of the body - what drives our imagination, urges, a life force. A captured queen removes energy from the game, and the player may become complacent. A crowning reminder of the game is that the spirit can be possessed again through our attributes."#,
+        r#"Lorin Morgan-Richards"#,
+    ),
+    (
+        r#"Într-o dimineață, Igor Șansa se trezi metamorfozat într-un pion."#,
+        r#"Ionut Iamandi, Șahiștii. Povestiri"#,
+    ),
+    (
+        r#"Life is an exchange; you'd think a chess player would know that."#,
+        r#"Elizabeth Acevedo, Clap When You Land"#,
+    ),
+    (
+        r#"In life, as in chess, learning must be constant - both new things and fresh ways of learning them. The process will invariably involve a certain degree of unlearning, and possessing the readiness to that is utterly important. If your way of doing things isn't working, clinging to your conclusions is only going to hold you back. You have to get to the root of a snag in order to make a breakthrough, because it's possible that what you thought you knew isn't actually the way it is. Unlearning is perhaps the hardest thing to do, but it is a necessity if growth and success are your goals."#,
+        r#"Vishwanathan Anand"#,
+    ),
+    (
+        r#"At the beginning of a game, there are no variations. There is only one way to set up a board. There are nine million variations after the first six moves. And after eight moves there are two hundred and eighty-eight billion different positions. And those possibilities keep growing. [...] In chess, as in life, possibility is the basis of everything. Every hope, every dream, every regret, every moment of living. (p.195)"#,
+        r#"Matt Haig, The Midnight Library"#,
+    ),
+    (
+        r#"Coaching is more like chess; it’s about out-thinking and outsmarting the other team."#,
+        r#"C. Vivian Stringer, Standing Tall: Lessons in Turning Adversity into Victory"#,
+    ),
+    (
+        r#"Life is like a game where pawns can become queens, but not everyone knows how to play. Some people stay pawn their whole lives because they never learned to make the right moves."#,
+        r#"Alice Feeney, Rock Paper Scissors"#,
+    ),
+    (
+        r#"Can we go to chessy now?"#,
+        r#"Greyson Sweeny"#,
+    ),
+    (
+        r#"Truth derives its strength not so much from itself as from the brilliant contrast it makes with what is only apparently true. This applies especially to Chess, where it is often found that the profoundest moves do not much startle the imagination."#,
+        r#"Emanuel Lasker, Common Sense in Chess"#,
+    ),
+    (
+        r#"...you could never be completely sure of the other person, so never make a move until you were sure of yourself."#,
+        r#"Liz Braswell, Part of Your World"#,
+    ),
+    (
+        r#"You’re just a pawn on the chessboard, Leo Valdez. I was referring to the player who set this ridiculous quest in motion, bringing the Greeks and Romans together."#,
+        r#"Rick Riordan, The Mark of Athena"#,
+    ),
+    (
+        r#"Chess does not only teach us to analyse the present situation, but it also enables us to think about the possibilities and consequences. This is the art of forward-thinking."#,
+        r#"Shivanshu K. Srivastava"#,
+    ),
+    (
+        r#"When you don’t know what to do, wait for your opponent to get an idea — it’s sure to be wrong!"#,
+        r#"Siegbert Tarrasch"#,
+    ),
+    (
+        r#"On the chessboard lies and hypocrisy do not survive long. The creative combination lays bare the presumption of a lie; the merciless fact, culminating in a checkmate, contradicts the hypocrite."#,
+        r#"Emanuel Lasker"#,
+    ),
+    (
+        r#"Fighting was chess, anticipating the move of one's opponent and countering it before one got hit."#,
+        r#"Holly Black, The Wicked King"#,
+    ),
+    (
+        r#"The most helpful thing I learnt from chess is to make good decisions on incomplete data in a limited amount of time."#,
+        r#"Magnus Carlsen"#,
+    ),
+    (
+        r#"A man shined to her left. He was called Lorenzo and he drank a hot chocolate with whole milk. He sipped it with fleshy, pink lips and60k.f.gulped it down his large neck that seemed to be a kind of engine. The gulp went down his chest, where his muscles cooled after his calisthenics, and sunk somewhere behind the walls of his tight, tan stomach. He was a chess set of a man. He had burly knights as biceps, thick bishops as legs, healthy pawns as his troop of fingers, and the battlement of rooks as his fortified abs of stone."#,
+        r#"Karl Kristian Flores, A Happy Ghost"#,
+    ),
+    (
+        r#"He sacrificed the ROOOK"#,
+        r#"GothamChess"#,
+    ),
+    (
+        r#"Chess is all about maintaining coherent strategies. It’s about not giving up when the enemy destroys one plan but to immediately come up with the next. A game isn’t won and lost at the point when the king is finally cornered. The game's sealed when a player gives up having any strategy at all. When his soldiers are all scattered, they have no common cause, and they move one piece at a time, that’s when you’ve lost."#,
+        r#"Kazuo Ishiguro, A Pale View of Hills"#,
+    ),
+    (
+        r#"Vimes had never got on with any game much more complex than darts. Chess in particular had always annoyed him. It was the dumb way the pawns went off and slaughtered their fellow pawns while the kings lounged about doing nothing that always got to him; if only the pawns united, maybe talked the rooks round, the whole board could've been a republic in a dozen moves."#,
+        r#"Terry Pratchett, Thud!"#,
+    ),
+    (
+        r#"You need to realise something if you are ever to succeed at chess,’ she said, as if Nora had nothing bigger to think about. ‘And the thing you need to realise is this: the game is never over until it is over. It isn’t over if there is a single pawn still on the board. If one side is down to a pawn and a king, and the other side has every player, there is still a game. And even if you were a pawn – maybe we all are – then you should remember that a pawn is the most magical piece of all. It might look small and ordinary but it isn’t. Because a pawn is never just a pawn. A pawn is a queen-in-waiting. All you need to do is find a way to keep moving forward. One square after another. And you can get to the other side and unlock all kinds of power.'Mrs. Elm"#,
+        r#"Matt Haig, The Midnight Library"#,
+    ),
+    (
+        r#"The two board games that best approximate the strategies of war are chess and the Asian game of go. In chess, the board is small. In comparison to go, the attack comes relatively quickly, forcing a decisive battle.... Go is much less formal. It is played on a large grid, with 361 intersections — nearly six times as many positions as in chess.... [A game of go] can last up to three hundred moves. The strategy is more subtle and fluid than chess, developing slowly; the more complex the pattern your stones initially create on the board, the harder it is for your opponent to understand your strategy. Fighting to control a particular area is not worth the trouble: You have to think in larger terms, to be prepared to sacrifice an area in order eventually to dominate the board. What you are after is not an entrenched position but mobility. With mobility you can isolate your opponent in small areas and then encircle them... Chess is linear, position oriented, and aggressive; go is nonlinear and fluid. Aggression is indirect until the end of the game, when the winner can surround the opponents' stones at an accelerated pace."#,
+        r#"Robert Greene, The 48 Laws of Power"#,
+    ),
+    (
+        r#"Fancy what a game of chess would be if all the chessmen had passions and intellects, more or less small and cunning; if you were not only uncertain about your adversary's men, but a little uncertain also about your own; if your knight could shuffle himself on to a new square by the sly; if your bishop, at your castling, could wheedle your pawns out of their places; and if your pawns, hating you because they are pawns, could make away from their appointed posts that you might get checkmate on a sudden. You might be the longest-headed of deductive reasoners, and yet you might be beaten by your own pawns. You would be especially likely to be beaten, if you depended arrogantly on your mathematical imagination, and regarded your passionate pieces with contempt. Yet this imaginary chess is easy compared with the game a man has to play against his fellow-men with other fellow-men for his instruments."#,
+        r#"George Eliot, Felix Holt: The Radical"#,
+    ),
+    (
+        r#"Excelling at chess has long been considered a symbol of more general intelligence. That is an incorrect assumption in my view, as pleasant as it might be."#,
+        r#"Garry Kasparov"#,
+    ),
+    (
+        r#"Но человек существо легкомысленное и неблаговидное и, может быть, подобно шахматному игроку, любит только один процесс достижения цели, а не самую цель."#,
+        r#"Fyodor Dostoyevsky, Notes from Underground"#,
+    ),
+    (
+        r#"I am not the piece, I am not of the piece, I am not in the piece. I am the move"#,
+        r#"Niranjan Navalgund"#,
+    ),
+    (
+        r#"Chess enjoys a not wholly undeserved reputation for psychic derangement. It is an endeavor associated, when not with frank madness, with oddness and isolation. I remember a psychiatrist friend visiting me at a chess club in downtown Boston once. He walked in, sat down, looked around and said, ‘Jeez, I could run a group here."#,
+        r#"Charles Krauthammer, The Point of It All: A Lifetime of Great Loves and Endeavors"#,
+    ),
+    (
+        r#"Chess, like love, is infectious at any age - Salo Flohr"#,
+        r#"Irving Chernev, The Most Instructive Games of Chess Ever Played"#,
+    ),
+    (
+        r#"Celebrating the Queen!Chess tells you that the king can't do anything alone8 March International Women's Dayशतरंज बताती है राजा अकेला कुछ नहीं कर सकता है"#,
+        r#"Vineet Raj Kapoor"#,
+    ),
+    (
+        r#"I thought you wanted me to teach you how to play. (Chess)Each possible move represents a different game - a different universe in which you make a better move.By the second move there are 72,084 possible games. By the 3rd - 9 million. By the 4th….There are more possible games of chess than there are atoms in the universe. No one could possibly predict them all, even you. Which means that first move can be terrifying. It’s the furthest point from the end of the game. There’s a virtually infinite sea of possibilities between you and the other side but it also means that if you make a mistake, there’s a nearly infinite amount of ways to fix it so you should simply relax and play."#,
+        r#"Person of Interest s04e11"#,
+    ),
+    (
+        r#"Remember that in chess, it's only the square you land on that matters."#,
+        r#"Bill Robertie, Beginning Chess Play"#,
+    ),
+    (
+        r#"Our uniqueness implies unique responsibility that we as individuals have in the world. It also implies an unavoidable loneliness. Here Ghandi’s words come to mind: Even if you are a minority of one, the truth is still the truth. We are all minorities of one in the sense of our uniqueness and loneliness. But in searching for the truth and the meaning of our lives, we intercept with others who are doing the same and our loneliness at least will not have to be experienced as isolation. And in chess too, we intercept with others in this common interest that is much like life, where everything we do matters, where we have to participate responsibly, and the more responsible our participation is, the more we feel at home. As such it can have a highly affirmative effect on the person, a sense that the individual gets: Yes, I belong to this world, I am part of how things get decided, of how things get achieved. I share this with others."#,
+        r#"Roumen Bezergianov, Character Education with Chess"#,
+    ),
+    (
+        r#"The pieces are connected to each other and the King and they are in this dynamic rhythm amongst themselves and with the opponent’s pieces, wherein lies their purpose. Each move is an attempt to change that balance and to establish a new, more favorable balance and that is why in chess (and in life) we are most vulnerable when we are most aggressive—the aggressive move essentially causes us to lose balance."#,
+        r#"Roumen Bezergianov, Character Education with Chess"#,
+    ),
+    (
+        r#"Why settle for thinking like a human if you can be a god."#,
+        r#"Garry Kasparov, Deep Thinking: Where Machine Intelligence Ends and Human Creativity Begins"#,
+    ),
+    (
+        r#"They say that chess was born in bloodshed."#,
+        r#"Paolo Maurensig, La variante di Lüneburg"#,
+    ),
+    (
+        r#"Life is a lot like chess," he said.…"All a matter of choices. Every move you face choices, and every choice leads to different variations. It branches and then branches again, and sometimes the variation you pick isn't as good as it looked, isn't sound at all. But you don't know that until your game is over."(Unsound Variations)"#,
+        r#"George R.R. Martin, Dreamsongs, Volume II"#,
+    ),
+    (
+        r#"Checkers is for tramps."#,
+        r#"Paul Charles Morphy"#,
+    ),
+    (
+        r#"The Empire State Building is a lady. She’s like the queen in chess, the most powerful piece. She’s like America."#,
+        r#"A.D. Aliwat, In Limbo"#,
+    ),
+    (
+        r#"Conocía desde luego, por propia experiencia, el misterioso poder de atracción del «juego de reyes», de ese juego entre los juegos, el único entre los ideados por el hombre que escapa soberanamente a cualquier tiranía del azar, y otorga los laureles de la victoria exclusivamente al espíritu o, mejor aún, a una forma muy característica de agudeza mental."#,
+        r#"Stefan Zweig, Chess Story"#,
+    ),
+    (
+        r#"People are like chess pieces!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"I am not the piece, I am not of the piece, I am not in the piece. I am the move!"#,
+        r#"Niranjan Navalgund"#,
+    ),
+    (
+        r#"The King in chess is indeed a symbol of unity and wholeness and the other pieces are not separate entities but rather parts of the One Thing, as Campbell put it."#,
+        r#"Roumen Bezergianov, Character Education with Chess"#,
+    ),
+    (
+        r#"Chess is not a game, it's a war."#,
+        r#"Joshua the poetic penguin"#,
+    ),
+    (
+        r#"I always plan for longterm, life to me is a never ending chess match"#,
+        r#"James D. Wilson"#,
+    ),
+    (
+        r#"ख़ुद ही देखो तुमने शह किसकी पाई हैज़ाहिर है तुम्हें कि मात कहाँ से आई हैKHUDD HI DEKHO, TUMNEIN SHAH KISKI PAI HAIZAHIR HAI TUMHEIN KI MAT KAHAN SE AAYI HAI"#,
+        r#"Vineet Raj Kapoor"#,
+    ),
+    (
+        r#"There is no moral outcome of a chess match or a poker game as long as skill and stealth rather than cheating have been used."#,
+        r#"Francis P. Karam, The Truth Engine: Cross-Examination Outside the Box"#,
+    ),
+    (
+        r#"While it is thrilling to hear of such faith in me, he answered, repositioning a bishop at a threatening angle, I admit any potential witch has the capacity to frighten me. Any witch might be capable of bringing a second Mazriv and drowning the remains of the world in despair."#,
+        r#"Uri Gatt Gutman, Winds of Strife"#,
+    ),
+    (
+        r#"Truth is simple yet purposely complex."#,
+        r#"Wald Wassermann"#,
+    ),
+    (
+        r#"Remember the white knight."Though it seemed so long ago, he well remembered their conversation about the chess problem. The white knight had made a move, changed his mind, and started over."And do you believe this was a good move?" Mr. Benedict had asked."No, sir," Reynie had answered."Why, then, do you think he made it?"And Reynie had replied, "Perhaps because he doubted himself."#,
+        r#"Trenton Lee Stewart, The Mysterious Benedict Society"#,
+    ),
+    (
+        r#"As a rule, the more mistakes there are in a game, the more memorable it remains, because you have suffered and worried over each mistake at the board."#,
+        r#"Viktor Korchnoi, My Best Games"#,
+    ),
+    (
+        r#"I used to attack because it was the only thing I knew. Now I attack because I know it works."#,
+        r#"Garry Kasparov, How Life Imitates Chess: Making the Right Moves, from the Board to the Boardroom"#,
+    ),
+    (
+        r#"Don't fight over dead Kings and Queens. The Kings never fought for you."#,
+        r#"Vineet Raj Kapoor"#,
+    ),
+    (
+        r#"Once the game is over,’  he says,  ‘the king and the pawn go back in the same box.’ In life and death we are equal."#,
+        r#"Lisa Renee Jones, Demand"#,
+    ),
+    (
+        r#"Chess problems are the hymn-tunes of mathematics."#,
+        r#"G H Hardy, A Mathematician's Apology"#,
+    ),
+    (
+        r#"We are like chess players who are trying to predict the opponent’s future moves, but in this case, we are dealing with life itself. True masters do not play the game on a single chessboard, but on multiple chessboards at the same time. And what’s the difference between grandmasters and masters? Surprises. The moves that cannot be predicted by the opponent. Life can play a simultaneous game with seven billion people at the same time and it can take each and every one of us by surprise. And we still believe we are capable of winning, because we can predict three of four moves ahead. We are insignificant."#,
+        r#"Jaka Tomc, 720 Heartbeats"#,
+    ),
+    (
+        r#"Vladimir Vladimirovich Putin is the President of Russia and the United States of America."#,
+        r#"A.K. Kuykendall"#,
+    ),
+    (
+        r#"I learned about opening moves and why it's important to control the center early on; the shortest distance between two points is straight down the middle."#,
+        r#"Amy Tan, The Joy Luck Club"#,
+    ),
+    (
+        r#"Не знаешь, как ходить – ходи крайней пешкой. Позиция не изменится, но ты вроде что-то сделал."#,
+        r#"Paúliuk Bykoúski"#,
+    ),
+    (
+        r#"It's usually the father who teaches the child his first moves in the game. And the dream of any son who plays chess is to beat his father. To kill the king. Besides, it soon becomes evident in chess that the father, or the king, is the weakest piece on the board. He's under continual act, in constant need of protection, of such tactics as castling, and he can only move one square at a time. Paradoxically, the king is also indispensable. The king gives the game its name, since the word 'chess' derives from the Persian word shah meaning king, and is pretty much the same in most languages."#,
+        r#"Arturo Pérez-Reverte, The Flanders Panel"#,
+    ),
+    (
+        r#"Playing chess with my father is torture. I have to sit very upright on the edge of my chair and respect the rules of impassivity while I consider my next move. I can feel myself dissolving under his stare. When I move a pawn he asks sarcastically, 'Have you really thought about what you're doing?' I panic and want to move the pawn back. He doesn't allow it: 'You've touched the piece, now you have to follow through. Think before you act. Think."#,
+        r#"Maude Julien, The Only Girl in the World"#,
+    ),
+    (
+        r#"The Beauty of the Chess Set is of no import to the Player//Lessons in Aesthetics"#,
+        r#"Vineet Raj Kapoor"#,
+    ),
+    (
+        r#"We hardly said anything, we seemed to communicate through the chessmen, there was something very symbolic about my winning. That he wished me to feel. I don’t know what it was. I don’t know whether it was that he wanted me to see my virtue triumphed over his vice or something subtler, that sometimes losing is winning."#,
+        r#"John Fowles, The Collector"#,
+    ),
+    (
+        r#"Count Ambrosius was out of practice at chess. The usual game was dice, and he was not risking that against an infant soothsayer. Chess, being a matter of mathematics rather than magic, was less susceptible to the black arts.' --twelve-year-old Merlin, The Crystal Cave, p. 131 of 384"#,
+        r#"Mary Stewart, Merlin Trilogy Collection Vol (1-5) 5 Books Bundle By Mary Stewart (The Crystal Cave,The Wicked Day) Gift Wrapped Slipcase Specially For You"#,
+    ),
+    (
+        r#"Life is short, precious, and should not be wasted. Everyone has a chance at it. We’re equals after all. There are no pawns, no kings, and no queens. We’re all humans and we all have the same value."#,
+        r#"Cristelle Comby, Blind Chess"#,
+    ),
+    (
+        r#"...why did you stick with me? That’s easy, Alice, he said. His amber eyes melted into hers. It’s the first rule of chess: always protect your queen."#,
+        r#"J.M. Sullivan, Alice"#,
+    ),
+    (
+        r#"You have a friend named Bug? Sure. Why wouldn’t I? Chess asked. I have another friend who keeps telling me to call her Alice even though I give her way better names— which is even weirder if you ask me. He gave her a pointed look."#,
+        r#"J.M. Sullivan, Alice"#,
+    ),
+    (
+        r#"He knew once he stepped into that kind of environment, again, the options would be limited. He’d no longer have the freedom or control to make any important decisions. He’d be just another pawn to be used on the chessboard by the white shirt bosses, who would likely be making their decisions from a safe distant location and passing them along down the totem pole. It was just how his job worked."#,
+        r#"Jason Medina, The Manhattanville Incident: An Undead Novel"#,
+    ),
+    (
+        r#"Chess is a miniature version of life. To be successful, you need to be disciplined, assess resources, consider responsible choices and adjust when circumstances change."#,
+        r#"Susan Polgar"#,
+    ),
+    (
+        r#"I put my hand on a bishop, my would be assassin, and thought of my father's heights when he won, how he galloped around. The depths of his despair at losing, I expected, would be equal to the peaks. He'd mope about, his face fallen and miserable, his posture stooped as if his back ached. I took my hand from the piece and leaned back in deliberation."#,
+        r#"Rion Amilcar Scott, Insurrections: Stories"#,
+    ),
+    (
+        r#"The paradox of illuminating complexity is that it is inherently difficult to do so without erasing all of the nuance."#,
+        r#"David Shenk, The Immortal Game: A History of Chess, or How 32 Carved Pieces on a Board Illuminated Our Understanding of War, Art, Science and the Human Brain"#,
+    ),
+    (
+        r#"By the turn of the twentieth century, every state in the South had laws on the books that disenfranchised blacks and discriminated against them in virtually ever sphere of life, lending sanction to a racial ostracism that extended to schools, churches, housing, jobs, restrooms, hotels, restaurants, hospitals, orphanages, prisons, funeral homes, morgues, and cemeteries. Politicians competed with each other by proposing and passing every more stringent, oppressive, and downright ridiculous legislation (such as laws specifically prohibiting blacks and whites from playing chess together.)"#,
+        r#"Michelle Alexander, The New Jim Crow: Mass Incarceration in the Age of Colorblindness"#,
+    ),
+    (
+        r#"Chess competitions have a women’s and men’s division. The ego is a very powerful thing."#,
+        r#"Freequill"#,
+    ),
+    (
+        r#"Life is a deadly chess lie."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Fradique looked intensely at me. 'You are the proof that God exists,' he said, 'and that he is quite mad'. He leaned towards me and kissed me, and I kissed him. Later we went back to looking at the maps, and played a game of chess. I asked him what he had meant when he spoke about God's madness. Fradique laughed. 'Only a thoroughly insane God could conceive of an angel, and then place her in Hell."#,
+        r#"José Eduardo Agualusa, Nação Crioula"#,
+    ),
+    (
+        r#"Tablebases [logs of complete chess games played backwards from the end-state of checkmate] are the clearest case of human chess vs. alien chess. A decade of trying to teach computers how to play endgames was rendered obsolete in an instant thanks to a new tool. This is a pattern we see over and over again in everything related to intelligent machines. It's wonderful if we can teach machines to think like we do, but why settle for thinking like a human if you can be a god?(jm3: Frustratingly for the humans, it was not disclosed whether IBM's Deep Blue stored and consulted endgame tablebases during competition)."#,
+        r#"Garry Kasparov, Deep Thinking: Where Machine Intelligence Ends and Human Creativity Begins"#,
+    ),
+    (
+        r#"Do not expect Ordinary Gameplay on the upside of Life."#,
+        r#"Vineet Raj Kapoor, UNCHESS: Untie Your Shoes and Walk on the Chessboard of Life"#,
+    ),
+    (
+        r#"The final aim of all of us playing on the board of life is to somehow break out of this board and be free"#,
+        r#"Vineet Raj Kapoor, UNCHESS: Untie Your Shoes and Walk on the Chessboard of Life"#,
+    ),
+    (
+        r#"Gameplay is all our life. Either we guard, attack or develop pieces."#,
+        r#"Vineet Raj Kapoor, UNCHESS: Untie Your Shoes and Walk on the Chessboard of Life"#,
+    ),
+    (
+        r#"Our parting was like a stalemate….Neither of us won. Yet both of us lost.And worse still … that unshakable feeling that nothing was ever really finished."#,
+        r#"Ranata Suzuki"#,
+    ),
+    (
+        r#"The passion for playing chess is one of the most unaccountable in the world. It slaps the theory of natural selection in the face. It is the most absorbing of occupations. The least satisfying of desires. A nameless excrescence upon life. It annihilates a man. You have, let us say, a promising politician, a rising artist that you wish to destroy. Dagger or bomb are archaic and unreliable - but teach him, inoculate him with chess."#,
+        r#"H.G. Wells"#,
+    ),
+    (
+        r#"It was inevitable: the scent of bitter almonds always reminded him of the fate of unrequited love. Dr. Juvenal Urbino noticed is as soon as he entered the still darkened house where he has hurried on an urgent call to attend a case that for him had lost all urgency many years before. The Antillean refugee Jeremiah de Saint-Amour, disabled war veteran, photographer of children, and his most sympathetic opponent in chess, had escaped the torments of memory with the aromatic fumes of gold cyanide."#,
+        r#"Gabriel Garcí­a Márquez, Love in the Time of Cholera"#,
+    ),
+    (
+        r#"All that matters on the chessboard is good moves."#,
+        r#"Bobby Fischer"#,
+    ),
+    (
+        r#"It was going to be our job to annoy someone? I know—it’s a dream come true!"#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"If I had wanted to be a pawn in a game, I would have taken up chess..."#,
+        r#"Virginia Alison"#,
+    ),
+    (
+        r#"Rosa!" Sally says. "The police are here to help you, not to hear a lecture on comparative murder rates."#,
+        r#"Justine Larbalestier, My Sister Rosa"#,
+    ),
+    (
+        r#"After an hour the score was: Quancita—34 Radiz—51 Sally—froglegs Perla—9 and 21 Me— hoo-hoo-hooo"#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"In chess, without the king, the other pieces would all be "dead", so their existance is supported by the king, but they need to serve the king with their capacity for action in order to have a good game."#,
+        r#"Roumen Bezergianov"#,
+    ),
+    (
+        r#"You have good instincts,trust them. Thinking through every step is fine if you're playing chess, but this isn't chess."#,
+        r#"Rick Yancey, The 5th Wave"#,
+    ),
+    (
+        r#"Sometimes, all company forsaking,They settle to a game of chessAnd, leaning on a table, guessWhat move the other may be making,And Lensky with a dreamy look,Allows his pawn to take his rook."#,
+        r#"Alexander Pushkin, Eugene Onegin"#,
+    ),
+    (
+        r#"Uh, she said maybe your eyes matched the Fog like a synchronous magnetic field? I don’t even know what language that is."#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Better I won't answer on this question, I think it's useless so far the future is that it will go in conflict how I know this?It's a tactic taken from chess!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Did Cap’n Vidious leave that? He is such a cuddlebunny. Yeah, I said, that’s exactly how I’d describe him."#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"You know what to do? Wander around, I said. Until I spot a self-assembled whangdoodle from the Foggy depths."#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Did you just call me ‘sweetie’? I asked. She shoved my shoulder. No."#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Well, the bad news, Swedish said from the wheel, is that Chess still thinks he’s funny. What’s the good news? Loretta asked, leaning on our little copper-tubed harpoon. That Kodoc dropped a bomb on the city?"#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Now you’re listening to Swedish ? I asked her. He thinks I’m the Compass because every time I see ticktocks, I happen to be there!"#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"If Chess is the switch, Loretta said, how does he turn the Fog off? Bea bit her lower lip. I don’t know—ask Chess. How would I know? I said. You try being a switch."#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Why would they follow me? I asked Swedish. It doesn’t make sense. They’re made of trash and Fog, he said. You think they make sense?"#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"With a silent order, I urged Snout forward—but he veered away, charging toward Hazel instead. No, Snout! I thought. Toward the roof! He ignored me. That was the problem with a machine that obeyed your thoughts. Instead of doing what you said, it did what you wanted. The Predator ! Hazel shouted at me as I heaved toward the irrigation tower. Stop the Predator ! I’m trying! I yelled back. I can’t! Why not? ’Cause this stupid thing brought me to you instead.Why? Then she looked at my face again and said, Aw, that’s sweet. I flushed. Oh, shut up."#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Wait a second, I said. Did we just win?"#,
+        r#"Joel N. Ross, The Lost Compass"#,
+    ),
+    (
+        r#"Life is a Game of Chess Between Me and God; Let the Best Player Win"#,
+        r#"Ashu Gaur"#,
+    ),
+    (
+        r#"...That is my biography from the first day of my chess life to the present.JOURNALIST. And your plans.PLAYER. To play!"#,
+        r#"Mikhail Tal, The Life and Games of Mikhail Tal"#,
+    ),
+    (
+        r#"Here are few important things to know about chess, if somebody you have beat decline another fight... Let's see what's the feeling to lose, let's feel it, let's be angry, let's the anger full him... (So far this is enjoying to watch...)(Little Off the topic, but so far when I finished one quiz about chess it was said that I am a Mad Scientist)...- When you lose just go and see the enemy learn from him lessons about chess, ask him questions and many other useful stuff... then one day after few weeks or who knows when... suggest another battle You VS Him...To win and to think different you need tactics they are 90% of the game the other 10% are to know how something moves...So as my suggestion solve problems on the phone or on the computer on the tablet or where you want... solve them... they will help you in a battle... You will remember one problem and somehow you will be in it and you will know the answer.When you are tired listen to music and try something else..."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Tactics and Checkmate in 1 move, show me some interesting stuff about chess... so far I can say that I see the chessboard different."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Chess Tactics are important in the study.... I don't know about that but I know that this son of biatch beats me on chess games and on chess tactics puzzles he sucks!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Off.. offf leave the game in my hands if I am going to lose I wanna lose without special help, what you are saying is crap... castle, castle, castle in chess is important... fuck off that guy won without even castling."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Life is a mysterious and witty intermingling of fate and events"#,
+        r#"Alexandra Kosteniuk"#,
+    ),
+    (
+        r#"In life, as in chess, it is always better to analyze one's motives and intentions."#,
+        r#"Vladimir Nabokov, Pnin"#,
+    ),
+    (
+        r#"Of course, errors are not good for a chess game, but errors are unavoidable and in any case, a game without errors, or as they say 'flawless game' is colorless."#,
+        r#"Mikhail Tal"#,
+    ),
+    (
+        r#"Deep Blue didn't win by being smarter than a human; it won by being millions of times faster than a human. Deep Blue had no intuition. An expert human player looks at a board position and immediately sees what areas of play are most likely to be fruitful or dangerous, whereas a computer has no innate sense of what is important and must explore many more options. Deep Blue also had no sense of the history of the game, and didn't know anything about its opponent. It played chess yet didn't understand chess, in the same way a calculator performs arithmetic bud doesn't understand mathematics."#,
+        r#"Jeff Hawkins, On Intelligence"#,
+    ),
+    (
+        r#"The move is there, but you must see it."#,
+        r#"Savielly Tartakower"#,
+    ),
+    (
+        r#"A deep laugh stirred in his chest, and his thumb brushed over the backs of her fingers before he withdrew his hand. She felt the rasp of a callus on his thumb, the sensation not unlike the tingling scrape of a cat’s tongue. Bemused by her own response to him, Annabelle looked down at the chess piece in her hand. That is the queen—the most powerful piece on the board. She can move in any direction, and go as far as she wishes. There was nothing overtly suggestive in his manner of speaking …but when he spoke softly, as he was doing at that moment, there was a husky depth in his voice that made her toes curl inside her slippers. More powerful than the king? she asked. Yes. The king can only move one square at a time. But the king is the most important piece. Why is he more important than the queen if he’s not the most powerful? Because once he is captured, the game is over."#,
+        r#"Lisa Kleypas, Secrets of a Summer Night"#,
+    ),
+    (
+        r#"Where mermaids live looks a bit like your pool.' said Bernard. 'Except they build houses out of whale bones and the wreckage of sunken ships. They play chess with seahorses. They wear capes of fish scales and sleep on beds made from seaweed.'As we listened, I thought I heard a slight splashing from the far end of the pool.'At night,' Bernard continued, 'they turn on an electric eel for a night-light, and they light a fire, and the smoke goes up a chimney made from coral.''Wait a minute,' interupted Zoe, clearly immersed in Bernard's description. 'If they live underwater, how could they have a fire?''You should ask them,' said Bernard.Zoe and I open our eyes.Now, look, I know the light was just playing tricks on us. And I know we'd all probably inhaled too much sequin glue. But for the briefest moment, the blue of Zoe's pool gave way to deeper, darker aqua-colored water. The few plants and rocks were replaced with a lagoon and a waterfall where several mermaids lounged half in the water, half in the sun. They splashed and dove, their laughter making the same sound as the water."#,
+        r#"Michelle Cuevas, Confessions of an Imaginary Friend"#,
+    ),
+    (
+        r#"I will, therefore, take occasion to assert that the higher powers of the reflective intellect are more decidedly and more usefully tasked by the unostentatious game of draughts than by a the elaborate frivolity of chess."#,
+        r#"Edgar Allan Poe, The Murders in the Rue Morgue: The Dupin Tales"#,
+    ),
+    (
+        r#"She plays chess from the passions and I play it from logic and she usually wins. Once, I took her queen and she hit me.Though, he recalled, not sufficiently brutally to require that he tie her wrists together with his belt, force her to kneel and beat her until she toppled over sideways. She raised a strangely joyous face to him; the pallor of her skin and the almost miraculous lustre of her eyes startled and even awed him."#,
+        r#"Angela Carter, Love"#,
+    ),
+    (
+        r#"The cherished dream of every chessplayer is to play a match with the World Champion. But here is the paradox: the closer you come to the realization of this goal, the less you think about it."#,
+        r#"Mikhail Tal"#,
+    ),
+    (
+        r#"Divided - No tides of time or distance will wash away your step. It does not fleet as they do, those gladiators and their mighty spears or the beasts that howl into the dark for release. Our story carves deeper, pitilessly, infinitely. A wound that bleeds the ink that stained your palm and the tears of an impossible tomorrow."#,
+        r#"RJ Arkhipov"#,
+    ),
+    (
+        r#"Chess is a game with simple rules and pieces, a small sixty-four-space board, but there are more possible chess games than there are atoms in the universe."#,
+        r#"Austin Grossman, You"#,
+    ),
+    (
+        r#"The Offing - And if the sky itself, no matter its hue, were to fracture... What then? Would I then know freedom's name?In my wake lies the shore—a past where I had been happy—refusing to yield to the tide. Before me, upon the horizon, is the sun... hesitant... inert... A new day cannot rise if its ancestor does not fall. Am I but a pawn in this game? I cannot command the sun to set, nor will the moon to take its place and wash the shore away. That power belongs to kings.To drown in the offing. Such sovereign beauty. Such exquisite pain."#,
+        r#"RJ Arkhipov"#,
+    ),
+    (
+        r#"Zugzwang. It's when you have no good moves. But you still have to move."#,
+        r#"Michael Chabon"#,
+    ),
+    (
+        r#"У нас есть шахматы с собой,Шекспир и Пушкин, с нас довольно."#,
+        r#"Vladimir Nabokov, Стихотворения"#,
+    ),
+    (
+        r#"The art of chess is in knowing which is the most valuable piece in play, then having the courage to sacrifice it for the win."#,
+        r#"Thomm Quackenbush, Flies to Wanton Boys"#,
+    ),
+    (
+        r#"But I find something compelling in the game's choreography, the way one move implies the next. The kings are an apt metaphor for human beings: utterly constrained by the rules of the game, defenseless against bombardment from all sides, able only to temporarily dodge disaster by moving one step in any direction."#,
+        r#"Jennifer duBois, A Partial History of Lost Causes"#,
+    ),
+    (
+        r#"What Will Linger/Hollow of Him - They crept so quietly back. Mere hints of words, at first, then whispers in the loud echoing a winter past. In this place, hollow of Him, his poetry resounded. I could almost taste the fragments of the worlds he had discovered. I remember the ache in his words; you could see each syllable smoulder in his gaze."#,
+        r#"RJ Arkhipov"#,
+    ),
+    (
+        r#"Táctica es saber qué hacer cuando hay algo para hacer. Estrategia es saber qué hacer cuando no hay nada para hacer."#,
+        r#"Savielly Tartakower"#,
+    ),
+    (
+        r#"Today, some chess games can't go in 40 minutes. One game not every time can finish fast, sometimes it's difficult to win and the ways are odd."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Chess is an easy game!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Magic = Chess, Chess is with strategy, doing moves which people think that they are random, but they aren't random. They are part of the strategy. The same is in the magic. However, the magic, have the ability to distraction!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"I never have heard somebody talking about games which are educationable or with logic like chess for example. Nobody watch it from the people which watch football and are good at math. Why they don't do it??"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Screams and laughter simultaneously rent the air. Women were being physically harassed by the soldiers who had just killed their husbands, fathers and brothers. After the battle, men would win but the women always lost."#,
+        r#"Sandeep Sharma, Let The Game Begin"#,
+    ),
+    (
+        r#"Everyone have a game, everyone is playing in his own game and his own game he is the king the others are the other figures from the chess."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Le jeu dechec, sige de Franske, n'est pas assez jeu: Det er, Skakspill og andre af samme Betydelse, er ikke Spill, men et Studium. Saadant kand man presentere dem, som intet have at bestille, og som af Ørkesløshed kand frygte for Hiernens Forrustelse, men ikke arbeydsomme Folk, der udi Spill og Selskab søge Recreation."#,
+        r#"Ludvig Holberg, Epistler"#,
+    ),
+    (
+        r#"Check your moves well, because it can cost one pawn or losing a lot of just from three moves!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"You want a fact???...I'm bad at math but good at chess, I beat the best guy on chess... so you make your own conclusions!"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"It's hard to run from checkmate, checkmate is like the dead... but it's possible to block it. Unfortunately dead you can't block it, but checkmate can be blocked, in such way so the player can't make it."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"We move like the chess game, first the white... then the black... the moves are too fast so far it's difficult to see it. But it's logical, isn't it?"#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"In chess puzzles and tactics you see moves which in game is difficult to see mainly because of time and more often from the fast moves..."#,
+        r#"Deyth Banger"#,
+    ),
+    (
+        r#"Imagine God and Man set down together to play that game of chess that we call life. The one player is a master, the other a bungling amateur, so the outcome of the game cannot be in question. The amateur has free will, he does what he pleases, for it was he who chose to set up his will against that of the master in the first place; he throws the whole board into confusion time and again and by his foolishness delays the orderly ending of it all for countless generations, but every stupid move of his is dealt with by a masterly counterstroke, and slowly but inexorably the game sweeps on to the master's victory. But, mind you, the game could not move on at all without the full complement of pieces; Kings, Queens, Bishops, Knights, Pawns; the master does not lose sight of a single one of them."#,
+        r#"Elizabeth Goudge"#,
+    ),
+    (
+        r#"Even a pawn can take down a queen."#,
+        r#"Chanda Hahn, Fairest"#,
+    ),
+    (
+        r#"The beautiful wooden board on a stand in my father’s study. The gleaming ivory pieces. The stern king. The haughty queen. The noble knight. The pious bishop. And the game itself, the way each piece contributed its individual power to the whole. It was simple. It was complex. It was savage; it was elegant. It was a dance; it was a war. It was finite and eternal. It was life."#,
+        r#"Rick Yancey, The Infinite Sea"#,
+    ),
+    (
+        r#"The mother is the most essential piece on the board, the one you must protect. Only she has the range. Only she can move in multiple directions. Once she's gone, it's a whole different game."#,
+        r#"Kelly Corrigan, Glitter and Glue"#,
+    ),
+    (
+        r#"If I am a pawn in someone else's chess game, you better believe I am going to demand an explanation before being shoved at some rook. I'll play my part, damn it, but I want the courtesy of being asked for my consent!"#,
+        r#"Thomm Quackenbush, Danse Macabre (Night's Dream, #2)"#,
+    ),
+    (
+        r#"To play for a draw, at any rate with white, is to some degree a crime against chess."#,
+        r#"Mikhail Tal"#,
+    ),
+    (
+        r#"A relationship is a game of chess."#,
+        r#"Sophie Kinsella, Can You Keep a Secret?"#,
+    ),
+    (
+        r#"When the end comes, I will meet it raging."#,
+        r#"george r.r. martin, Dreamsongs, Volume II"#,
+    ),
+    (
+        r#"I’m not forcing you to do anything. You need to make your own damn decisions . And I'm not playing this game where we ignore reality and pretend to have a normal conversation for a few hours. You need to face reality and stop turning life into a movie. I'm not a puppet in your show. This is real life and you're always trying to ignore it for some cheap fantasy version where no problems exist. That's not noble of you, okay? You're not strong. You're a weak person like the rest of us. You've just learned to excel at avoiding issues. But there are issues . Life has so many freaking issues and if you can't force your own self to face life and make decisions without someone telling you what the hell to do, you're just going to end up another chess piece moved around by others."#,
+        r#"Marilyn Grey, When the City Sleeps"#,
+    ),
+    (
+        r#"You and I should play sometime. I think you would like it,' she said." It's a game of strategy, mostly. The strong pieces are in the back row, while the weak pieces - the pawns - are all in the front, ready to take the brunt of the attack. Because of their limited movement and vulnerability, most people underestimate them and only use them to protect the more powerful pieces. But when I play I protect my pawns.'... 'They may be weak when the game begins, but their potential is remarkable. Most of the time, they'll be taken by the other side and held captive until the end of the game. But if you're careful - if you keep your eyes open and pay attention to what your oppenent is doing, if you protect your pawns and they reach the other side of the board, do you know what happens then?' I shook my head, and she smiled. "Your pawn becomes a queen."... 'Because they kept moving forward and triumphed against impossible odds, they become the most powerful piece in the game."#,
+        r#"Aimee Carter, Pawn"#,
+    ),
+    (
+        r#"In chess you might find a good move. Then you might find a better move. But take your time. Find the best move."#,
+        r#"Josh Waitzkin"#,
+    ),
+    (
+        r#"Life is like playing the game of Chess against yourself, to win you must beat the blacks of you."#,
+        r#"Hassaan Ali"#,
+    ),
+    (
+        r#"Sometimes, as in a game of chess, we must strategically regress so that we might progress toward our ultimate objective."#,
+        r#"Crystal Woods, Write like no one is reading 2"#,
+    ),
+    (
+        r#"So if you think that when you are better, it means that you can smash ahead and mate the guy, you are wrong, that is not what better means. What better means is that your position has the potential, if played correctly, to turn out well. So do not think that when you are better and when you are attacking that you can just force mate. That is not what it is about. Often the way to play best, the way to play within the position, is to maintain it."#,
+        r#"Josh Waitzkin"#,
+    ),
+    (
+        r#"To many people chess is an extreme sport. It requires a lot of thinking."#,
+        r#"Ljupka Cvetanova, The New Land"#,
+    ),
+    (
+        r#"The art of chess is akin to the art of war itself; full of strategy and cunning, yet clever placements."#,
+        r#"Jennifer Megan Varnadore"#,
+    ),
+    (
+        r#"I do not know how old I was when I learned to play chess. I could not have been older than eight, because I still have a chessboard on whose side my father inscribed, with a soldering iron, Saša Hemon 1972. I loved the board more than chess—it was one of the first things I owned. Its materiality was enchanting to me: the smell of burnt wood that lingered long after my father had branded it; the rattle of the thickly varnished pieces inside, the smacking sound they made when I put them down, the board’s hollow wooden echo. I can even recall the taste—the queen’s tip was pleasantly suckable; the pawns’ round heads, not unlike nipples, were sweet. The board is still at our place in Sarajevo, and, even if I haven’t played a game on it in decades, it is still my most cherished possession, providing incontrovertible evidence that there once lived a boy who used to be me."#,
+        r#"Aleksandar Hemon, The Book of My Lives"#,
+    ),
+    (
+        r#"Life is like playing the game of chess against yourself, to win, you must beat the blacks of you."#,
+        r#"Hassaan Ali"#,
+    ),
+    (
+        r#"I much preferred winning to thinking and I didn't like losing at all."#,
+        r#"Aleksandar Hemon, The Book of My Lives"#,
+    ),
+    (
+        r#"I have just spent the better part of a week sorting out the miasma of lunatic alibis known as your correspondence in an effort to adjust matters, that our game may be finished simply once and for all."#,
+        r#"Woody Allen, Getting Even"#,
+    ),
+    (
+        r#"Everyone wants to be wanted and if all people wait for someone else to invest in them, the world will be stuck in an eternal stalemate: nobody moves and nobody wins."#,
+        r#"Laura L."#,
+    ),
+    (
+        r#"And perhaps it was precisely because she knew nothing at all about chess that chess for her was not simply a parlor game or a pleasant pastime, but a mysterious art equal to all the recognized arts. She had never been in close contact with such people — there was no one to compare him with except those inspired eccentrics, musicians and poets whose image one knows as clearly and as vaguely as that of a Roman Emperor, an inquisitor or a comedy miser. Her memory contained a modest dimly lit gallery with a sequence of all the people who had in any way caught her fancy."#,
+        r#"Vladimir Nabokov, The Luzhin Defense"#,
+    ),
+    (
+        r#"I wanted us to share the sense that the number of wrong moves far exceeds the number of good moves, to share the frightening instability of the correct decision, to bond in being confounded."#,
+        r#"Aleksandar Hemon, The Book of My Lives"#,
+    ),
+    (
+        r#"The chemists who uphold dualism are far from being agreed among themselves; nevertheless, all of them in maintaining their opinion, rely upon the phenomena of chemical reactions. For a long time the uncertainty of this method has been pointed out: it has been shown repeatedly, that the atoms put into movement during a reaction take at that time a new arrangement, and that it is impossible to deduce the old arrangement from the new one. It is as if, in the middle of a game of chess, after the disarrangement of all the pieces, one of the players should wish, from the inspection of the new place occupied by each piece, to determine that which it originally occupied."#,
+        r#"Auguste Laurent, Chemical Method, Notation, Classification, & Nomenclaturi"#,
+    ),
+    (
+        r#"She’d been feeling pleased with a couple of moves, had thought she was gaining the upper hand. But she’d been overconfident. She’d failed to notice his stealthy approach until he turned the tables on her with a move she hadn’t expected and now she was fighting for her life."#,
+        r#"Emily Arden, Lie to me"#,
+    ),
+    (
+        r#"If you want to build a high performance organization, you’ve got to play chess, not checkers."#,
+        r#"Mark Miller, Chess, Not Checkers: Elevate Your Leadership Game"#,
+    ),
+    (
+        r#"Love was full of secrets. Love masked so many evils. Love controlled people, it lied to them, it made them believe things that weren’t true and it hid the truth from them. People said love was blind, but what they meant was that love blinded them. It made them more vulnerable than anything else could.And it felt so fucking good."#,
+        r#"Stacia Kane"#,
+    ),
+    (
+        r#"I pull on her tether all the time but it won’t sink in. I have a feeling I’m using too much magic. I can’t hold so many under my control and pull them in deep. Dean is the only one I have fully immersed. I am the puppet master. I am the only player on the board.Pacey doesn’t even know that the game has begun."-Lilith"#,
+        r#"Ashley Jeffery, Released Lilith: Part 2"#,
+    ),
+    (
+        r#"To many people chess is an extreme sport. It requires thinking."#,
+        r#"Ljupka Cvetanova, The New Land"#,
+    ),
+    (
+        r#"You can win in business by playing checkers until someone sneaks in one night after you’ve closed for the day and flips the board."#,
+        r#"Mark Miller, Chess, Not Checkers: Elevate Your Leadership Game"#,
+    ),
+    (
+        r#"Bridget did not budge, and her face was without expression. She sat, quietly defeated like a chess player who lost a career match in less than four moves."#,
+        r#"Emmie White, Captive"#,
+    ),
+    (
+        r#"I ain't...Don't know how to say it up right. Never--Fuck, Chess. Thought you was dead once before, you recall? Never felt so bad in my life, not ever. Then on the other day, thought you was gone and just....I can't do it, bein without you."#,
+        r#"Stacia Kane, Chasing Magic"#,
+    ),
+    (
+        r#"Chess teaches foresight, by having to plan ahead; vigilance, by having to keep watch over the whole chess board; caution, by having to restrain ourselves from making hasty moves; and finally, we learn from chess the greatest maxim in life - that even when everything seems to be going badly for us we should not lose heart, but always hoping for a change for the better, steadfastly continue searching for the solutions to our problems."#,
+        r#"Benjamin Franklin"#,
+    ),
+    (
+        r#"Chess is everything: art, science, and sport."#,
+        r#"Anatoly Karpov"#,
+    ),
+    (
+        r#"There are two types of sacrifices: correct ones, and mine."#,
+        r#"Mikhail Tal"#,
+    ),
+    (
+        r#"Only Uncle Pascha ignored her. He was contemplating his chessboard. She doubted that he'd move his piece today. It had been his turn for only six months. Once, he had gone three years between moves. He preferred a leisurely game."#,
+        r#"Sarah Beth Durst, Drink, Slay, Love"#,
+    ),
+    (
+        r#"Go is to Western chess what philosophy is to double-entry accounting."#,
+        r#"Trevanian, Shibumi"#,
+    ),
+    (
+        r#"I’m not much of a chess player, but there is an aspect of the game that I find fascinating. After a while, you can almost see lines of force between the pieces. Areas of danger where it is physically impossible to move pieces into. Clouds of possibility, forbidden zones."#,
+        r#"Hannu Rajaniemi, The Fractal Prince"#,
+    ),
+    (
+        r#"I don't simply create probabilities, I guide them."#,
+        r#"Lionel Suggs"#,
+    ),
+    (
+        r#"She has gathered that the man in the grey suit whom her father called Alexander also has a student, and there will be some sort of game. "Like chess?" she asks once. "No," her father says. "Not like chess."#,
+        r#"Erin Morgenstern, The Night Circus"#,
+    ),
+    (
+        r#"Yeah, I lied and I shouldn’t have and it was lousy of me and I’m sorry. I never meant to hurt you, I never wanted that, and I wish so bad I could take it all back, okay? But we both know which one of us is lying now and it’s not me. So you call me when you want to actually talk to me and not just yell at me or tell me what a shitty person I am. I already…yeah, I already know that, okay?"#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"Thou mutters, Miss Putnam. Speak up.Like she couldn’t hear. She’d hear Chess if Chess ran to the other end of the room, covered her mouth with her hands, and whispered Fuck you, but she couldn’t hear Chess standing four feet away from her."#,
+        r#"Stacia Kane, Sacrificial Magic"#,
+    ),
+    (
+        r#"The reason I like the game chess is because each move has countless repercussions, but you're in charge of them. And it's your ability to see into the future and the effects of the decisions you've made that males you either a good or not a good chess player. It's not luck."#,
+        r#"Bono, Bono: In Conversation with Michka Assayas"#,
+    ),
+    (
+        r#"I'm playing chess while everyone else is playing checkers, that's why I always lose"#,
+        r#"Josh Stern"#,
+    ),
+    (
+        r#"Chess is the most intimate game in the world. It's like making love. By the time we finish our first slow game, I will know all his thoughts."#,
+        r#"Eloisa James, Desperate Duchesses"#,
+    ),
+    (
+        r#"Do not permit yourself to fall in love with the end-game play to the exclusion of entire games. It is well to have the whole story of how it happened; the complete play, not the denouement only. Do not embrace the rag-time and vaudeville of chess."#,
+        r#"Emanuel Lasker"#,
+    ),
+    (
+        r#"Some guys live in worlds where pawns stay pawns. I'm one move from king."#,
+        r#"Darnell Lamont Walker"#,
+    ),
+    (
+        r#"I want to be an aggressive player;One who always find joy in every move."#,
+        r#"Kenneth de Guzman"#,
+    ),
+    (
+        r#"Sure. Focused. Let's totally ignore any possible other avenues and just tunnel-vision our way along. Maybe we'll get lucky and blunder into a Lamaru hangout, right?"#,
+        r#"Stacia Kane, City of Ghosts"#,
+    ),
+    (
+        r#"How gorgeous this chess set is.' Each piece was a delicate marble fantasy of medieval warfare. The paint had long ago worn off, except for faint touches of red, in the fury of the king's eyes, on the queen's lower lip, in the bishop's robe."#,
+        r#"Eloisa James, Desperate Duchesses"#,
+    ),
+    (
+        r#"Ecco, sai giocare a scacchi. Adesso devi diventare un giocatore. Ci vorrà un po' di più."#,
+        r#"Guenassia Jean-Michel, Le Club des incorrigibles optimistes"#,
     ),
 ];
