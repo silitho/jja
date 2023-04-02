@@ -695,7 +695,7 @@ mod tests {
 
         let game_tags = build_game_tags();
 
-        assert!(game_passes_filter(&parsed_expr, &game_tags));
+        assert!(game_passes_filter(&parsed_expr, &game_tags, false));
     }
 
     #[test]
@@ -705,7 +705,7 @@ mod tests {
 
         let game_tags = build_game_tags();
 
-        assert!(!game_passes_filter(&parsed_expr, &game_tags));
+        assert!(!game_passes_filter(&parsed_expr, &game_tags, false));
     }
 
     #[test]
