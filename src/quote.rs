@@ -3917,10 +3917,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"She’d fucked him over hardcore. She’d betrayed him and she’d lied to him, and she knew that as far as he was concerned she’d led him on and used him as well, had consorted with people who wanted to see him dead and given them information to help them make him so. Most of all, she’d hurt him. And if the pain in her chest was anything close to what he’d felt, she was more than willing to admit he deserved to get his own back. Was willing to do more than admit it; was willing to take it, in the hopes he’d eventually decide she’d been punished enough and they could maybe move on."#,
         r#"Stacia Kane, City of Ghosts"#,
     ),
-    (
-        r#"The Pin is mightier than the sword"#,
-        r#"Fred Reinfeld"#,
-    ),
+    (r#"The Pin is mightier than the sword"#, r#"Fred Reinfeld"#),
     (
         r#"Beer bottles, whiskey bottles, brown glass, green. They fell to the lawn and I'd feel serene. Adam was king to my stilted queen."#,
         r#"Kate Bernheimer, The Complete Tales of Ketzia Gold"#,
@@ -4053,10 +4050,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Life is like a game where pawns can become queens, but not everyone knows how to play. Some people stay pawn their whole lives because they never learned to make the right moves."#,
         r#"Alice Feeney, Rock Paper Scissors"#,
     ),
-    (
-        r#"Can we go to chessy now?"#,
-        r#"Greyson Sweeny"#,
-    ),
+    (r#"Can we go to chessy now?"#, r#"Greyson Sweeny"#),
     (
         r#"Truth derives its strength not so much from itself as from the brilliant contrast it makes with what is only apparently true. This applies especially to Chess, where it is often found that the profoundest moves do not much startle the imagination."#,
         r#"Emanuel Lasker, Common Sense in Chess"#,
@@ -4093,10 +4087,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"A man shined to her left. He was called Lorenzo and he drank a hot chocolate with whole milk. He sipped it with fleshy, pink lips and60k.f.gulped it down his large neck that seemed to be a kind of engine. The gulp went down his chest, where his muscles cooled after his calisthenics, and sunk somewhere behind the walls of his tight, tan stomach. He was a chess set of a man. He had burly knights as biceps, thick bishops as legs, healthy pawns as his troop of fingers, and the battlement of rooks as his fortified abs of stone."#,
         r#"Karl Kristian Flores, A Happy Ghost"#,
     ),
-    (
-        r#"He sacrificed the ROOOK"#,
-        r#"GothamChess"#,
-    ),
+    (r#"He sacrificed the ROOOK"#, r#"GothamChess"#),
     (
         r#"Chess is all about maintaining coherent strategies. It’s about not giving up when the enemy destroys one plan but to immediately come up with the next. A game isn’t won and lost at the point when the king is finally cornered. The game's sealed when a player gives up having any strategy at all. When his soldiers are all scattered, they have no common cause, and they move one piece at a time, that’s when you’ve lost."#,
         r#"Kazuo Ishiguro, A Pale View of Hills"#,
@@ -4169,10 +4160,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Life is a lot like chess," he said.…"All a matter of choices. Every move you face choices, and every choice leads to different variations. It branches and then branches again, and sometimes the variation you pick isn't as good as it looked, isn't sound at all. But you don't know that until your game is over."(Unsound Variations)"#,
         r#"George R.R. Martin, Dreamsongs, Volume II"#,
     ),
-    (
-        r#"Checkers is for tramps."#,
-        r#"Paul Charles Morphy"#,
-    ),
+    (r#"Checkers is for tramps."#, r#"Paul Charles Morphy"#),
     (
         r#"The Empire State Building is a lady. She’s like the queen in chess, the most powerful piece. She’s like America."#,
         r#"A.D. Aliwat, In Limbo"#,
@@ -4181,10 +4169,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Conocía desde luego, por propia experiencia, el misterioso poder de atracción del «juego de reyes», de ese juego entre los juegos, el único entre los ideados por el hombre que escapa soberanamente a cualquier tiranía del azar, y otorga los laureles de la victoria exclusivamente al espíritu o, mejor aún, a una forma muy característica de agudeza mental."#,
         r#"Stefan Zweig, Chess Story"#,
     ),
-    (
-        r#"People are like chess pieces!"#,
-        r#"Deyth Banger"#,
-    ),
+    (r#"People are like chess pieces!"#, r#"Deyth Banger"#),
     (
         r#"I am not the piece, I am not of the piece, I am not in the piece. I am the move!"#,
         r#"Niranjan Navalgund"#,
@@ -4313,10 +4298,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Chess competitions have a women’s and men’s division. The ego is a very powerful thing."#,
         r#"Freequill"#,
     ),
-    (
-        r#"Life is a deadly chess lie."#,
-        r#"Deyth Banger"#,
-    ),
+    (r#"Life is a deadly chess lie."#, r#"Deyth Banger"#),
     (
         r#"Fradique looked intensely at me. 'You are the proof that God exists,' he said, 'and that he is quite mad'. He leaned towards me and kissed me, and I kissed him. Later we went back to looking at the maps, and played a game of chess. I asked him what he had meant when he spoke about God's madness. Fradique laughed. 'Only a thoroughly insane God could conceive of an angel, and then place her in Hell."#,
         r#"José Eduardo Agualusa, Nação Crioula"#,
@@ -4347,7 +4329,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"It was inevitable: the scent of bitter almonds always reminded him of the fate of unrequited love. Dr. Juvenal Urbino noticed is as soon as he entered the still darkened house where he has hurried on an urgent call to attend a case that for him had lost all urgency many years before. The Antillean refugee Jeremiah de Saint-Amour, disabled war veteran, photographer of children, and his most sympathetic opponent in chess, had escaped the torments of memory with the aromatic fumes of gold cyanide."#,
-        r#"Gabriel Garcí­a Márquez, Love in the Time of Cholera"#,
+        r#"Gabriel García Márquez, Love in the Time of Cholera"#,
     ),
     (
         r#"All that matters on the chessboard is good moves."#,
@@ -4529,10 +4511,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Today, some chess games can't go in 40 minutes. One game not every time can finish fast, sometimes it's difficult to win and the ways are odd."#,
         r#"Deyth Banger"#,
     ),
-    (
-        r#"Chess is an easy game!"#,
-        r#"Deyth Banger"#,
-    ),
+    (r#"Chess is an easy game!"#, r#"Deyth Banger"#),
     (
         r#"Magic = Chess, Chess is with strategy, doing moves which people think that they are random, but they aren't random. They are part of the strategy. The same is in the magic. However, the magic, have the ability to distraction!"#,
         r#"Deyth Banger"#,
