@@ -366,6 +366,7 @@ a tag name, a comparison operator, and a value. The following operators are supp
 - '='  (equal to)
 - '!=' (not equal to)
 - '=~' (regex match, case insensitive)
+- '!~' (negated regex match, case insensitive)
 
 Filter conditions can be combined using the following logical operators:
 - 'AND' (logical AND)

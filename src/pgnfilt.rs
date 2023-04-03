@@ -88,13 +88,14 @@ pub enum Field {
 /// - Re: Regex. The field value matches the specified regular expression pattern.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Operator {
-    Eq, // equals
-    Ne, // not equals
-    Lt, // less than
-    Le, // less or equal
-    Gt, // greater than
-    Ge, // greater or equal
-    Re, // regex
+    Eq,    // equals
+    Ne,    // not equals
+    Lt,    // less than
+    Le,    // less or equal
+    Gt,    // greater than
+    Ge,    // greater or equal
+    Re,    // regex
+    ReNeg, // negated regex
 }
 
 /// Represents a filter expression used to select games based on specific field values.
@@ -211,6 +212,7 @@ impl FromStr for Operator {
             ">" => Ok(Operator::Gt),
             ">=" => Ok(Operator::Ge),
             "=~" => Ok(Operator::Re),
+            "!~" => Ok(Operator::ReNeg),
             _ => Err(()),
         }
     }
@@ -226,6 +228,7 @@ impl fmt::Display for Operator {
             Operator::Gt => ">",
             Operator::Ge => ">=",
             Operator::Re => "=~",
+            Operator::ReNeg => "!~",
         };
         write!(f, "{}", operator_str)
     }
@@ -371,6 +374,7 @@ impl From<()> for FilterExpressionParseError {
 /// - '='  (equal to)
 /// - '!=' (not equal to)
 /// - '=~' (regex match)
+/// - '!~' (negated regex match)
 ///
 /// Filter conditions can be combined using the following logical operators:
 /// - 'AND' (logical AND)
@@ -450,7 +454,7 @@ pub fn parse_filter_expression(
                         }
                     };
 
-                    let regex = if let Operator::Re = operator {
+                    let regex = if operator == Operator::Re || operator == Operator::ReNeg {
                         match RegexBuilder::new(value).case_insensitive(true).build() {
                             Ok(re) => Some(re),
                             Err(err) => {
@@ -621,6 +625,17 @@ fn compare_tag_value(
         Operator::Re => {
             if let Some(re) = regex {
                 re.is_match(tag_value)
+            } else {
+                eprintln!(
+                    "Error: regex is missing in filter expression for `{}'",
+                    tag_value
+                );
+                false
+            }
+        }
+        Operator::ReNeg => {
+            if let Some(re) = regex {
+                !re.is_match(tag_value)
             } else {
                 eprintln!(
                     "Error: regex is missing in filter expression for `{}'",
