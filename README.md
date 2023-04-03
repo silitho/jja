@@ -1,4 +1,4 @@
-[![](https://git.sr.ht/~alip/jja/tree/main/item/misc/jja-logo.png)](https://git.sr.ht/~alip/jja)
+[![](https://git.sr.ht/~alip/jja/blob/main/misc/jja-logo.png)](https://git.sr.ht/~alip/jja)
 
 Swiss army knife for chess file formats
 =======================================
