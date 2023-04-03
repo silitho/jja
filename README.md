@@ -243,7 +243,7 @@ More on Wikipedia,
 - make learned to avoid scaling weights using `--no-scale`
 - make learned to configure compression for the rocksdb database using
   `--compression={none,bzip2,lz4,lz4hc,snappy,zlib,zstd}`,`--compression-level=<level>`,
-  defaults to zstd, level 4
+  defaults to `lz4`, level 4
 - use a temporary [rocksdb](https://crates.io/crates/rocksdb) database during pgn book
   make so as to better make use of memory, this reduces the performance a little,
   however in return makes importing huge PGN files possible.
