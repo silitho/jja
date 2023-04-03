@@ -15,8 +15,8 @@ exec hyperfine \
     --export-json jja-make-hyperfine.json \
     --warmup 1 \
     --prepare "sync; echo 3 | sudo tee /proc/sys/vm/drop_caches; rm -f ${tmp_book}" \
-    -L threads 1,2,$(nproc),$(expr $(nproc) '*' 2),$(expr $(nproc) '*' 3)  \
+    -L threads 1,$(nproc),$(expr $(nproc) '*' 2)  \
     -L compalg none,bzip2,lz4,lz4hc,snappy,zlib,zstd \
-    -L compfac 1,4,7,9,16,20,22 \
-    -L maxopen 1024,4096,10240,40960 \
+    -L compfac 1,7,14,22 \
+    -L maxopen 1024,4096 \
     "${jja} make ${pgn_book} -o ${tmp_book} -T{threads} --compression={compalg} --compression-level={compfac} --max-open-files={maxopen}"
