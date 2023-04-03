@@ -22,6 +22,6 @@ tasks:
 - test: |
     cd jja
     cargo test --release -vv
-- bench: |
-    cd jja
-    ./misc/bench-make.sh
+#- bench: |
+#    cd jja
+#    ./misc/bench-make.sh
