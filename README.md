@@ -11,7 +11,7 @@ Swiss army knife for chess file formats
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 
 This is ___jja___, a command line utility to interact with various chess file
-formats. It is still in its very early stages of development. The initial intention
+formats. It is still in its early stages of development. The initial intention
 of the author was to convert their opening books which were saved with ChessBase's
 proprietary [CTG](https://www.chessprogramming.org/CTG) format to the free and open
 [PolyGlot](http://hgm.nubati.net/book_format.html) format. Overtime they intend to
