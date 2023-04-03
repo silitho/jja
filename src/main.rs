@@ -499,8 +499,9 @@ Use a regex match if/when you can.
                         .short('C')
                         .long("compression")
                         .value_parser(["none", "bzip2", "lz4", "lz4hc", "snappy", "zlib", "zstd"])
-                        .default_value("zstd")
+                        .default_value("lz4")
                         .value_name("type")
+                        .env("JJA_COMPRESSION_TYPE")
                         .help("Choose compression type for the rocksdb database"),
                 )
                 .arg(
@@ -510,6 +511,7 @@ Use a regex match if/when you can.
                         .default_value("4")
                         .value_name("level")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
+                        .env("JJA_COMPRESSION_LEVEL")
                         .help("The compression factor to use with compression")
                 )
                 .arg(
