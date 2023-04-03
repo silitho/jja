@@ -22,7 +22,7 @@ tasks:
     rustc --version
     rustc --print cfg
     rustup toolchain install nightly
-    rustup target add --toolchain nightly x86_64-unknown-linux-musl
+    rustup target --toolchain nightly add x86_64-unknown-linux-musl
     cargo install hyperfine
 - build: |
     source ~/.cargo/env
