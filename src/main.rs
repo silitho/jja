@@ -978,6 +978,7 @@ Use a regex match if/when you can.
                 "bzip2" => rocksdb::DBCompressionType::Bz2,
                 "lz4" => rocksdb::DBCompressionType::Lz4,
                 "lz4hc" => rocksdb::DBCompressionType::Lz4hc,
+                "snappy" => rocksdb::DBCompressionType::Snappy,
                 "zlib" => rocksdb::DBCompressionType::Zlib,
                 "zstd" => rocksdb::DBCompressionType::Zstd,
                 _ => panic!("unexpected value for compression type"),
