@@ -3481,10 +3481,12 @@ pub fn polyglot_make(
     let db_path = Path::new(&input_files[0]).with_extension("jja-rdb");
     if db_path.exists() {
         eprintln!(
-            "Warning: Deleting an existing jja rocksdb database at `{}'",
+            "Found existing jja rocksdb database located at `{}'.",
             db_path.display()
         );
-        std::fs::remove_dir_all(&db_path)?;
+        eprintln!("Is there another instance of jja running?");
+        eprintln!("Cowardly refusing to continue.");
+        std::process::exit(1);
     }
 
     let base = create_opening_book(
