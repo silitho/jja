@@ -407,7 +407,7 @@ Q - Queenside play
 U - User-defined
 1..6 - Custom flags
 
-It is ill-advised to rely on the order of the characters.
+It is ill-advised to rely on the order of the characters flags.
 Use a regex match if/when you can.
 ")
                 .arg(
