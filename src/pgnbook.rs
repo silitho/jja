@@ -173,26 +173,12 @@ fn game_entry_partial_merge(
     Some(merged_entry_bytes)
 }
 
-pub fn merge_game_entries(data: &[u8]) -> Vec<GameEntry> {
+pub fn deserialize_game_entries(data: &[u8]) -> Vec<GameEntry> {
     let mut cursor = Cursor::new(data);
     let mut game_entries: Vec<GameEntry> = vec![];
 
     while let Ok(entry) = GameEntry::deserialize(&mut cursor) {
-        let mut found = false;
-
-        for existing_entry in &mut game_entries {
-            if existing_entry.mov == entry.mov {
-                existing_entry.ngames += entry.ngames;
-                existing_entry.nwon += entry.nwon;
-                existing_entry.nlost += entry.nlost;
-                found = true;
-                break;
-            }
-        }
-
-        if !found {
-            game_entries.push(entry);
-        }
+        game_entries.push(entry);
     }
 
     game_entries
