@@ -1,6 +1,6 @@
 image: alpine/edge
 arch: x86_64
-artifacts: [ "jja/target/release/jja", "jja/jja-make-hyperfine.json"]
+artifacts: [ "jja/target/release/jja" ]
 packages:
 - clang
 - clang-dev
@@ -10,7 +10,6 @@ packages:
 - openssl-dev
 - ncurses-dev
 - cargo
-- hyperfine
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
@@ -25,6 +24,3 @@ tasks:
 - test: |
     cd jja
     cargo test --release -vv
-#- bench: |
-#    cd jja
-#    ./misc/bench-make.sh
