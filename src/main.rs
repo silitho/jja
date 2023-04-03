@@ -376,7 +376,7 @@ Example:
 
 Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
-ECO, Opening, TimeControl, Termination, and ScidFlags
+ECO, Opening, TimeControl, Termination, and ScidFlags.
 
 In addition to these are four special variables, namely, Player, Elo, Title, and
 RatingDiff. These variables may be used to match the relevant header from either
