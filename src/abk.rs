@@ -263,7 +263,12 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
         let nlost = entry.nlost;
         ret.push_str(&format!(
             "{},{},{},{},{},{}\n",
-            i + 1, uci, entry.priority, ngames, nwon, nlost,
+            i + 1,
+            uci,
+            entry.priority,
+            ngames,
+            nwon,
+            nlost,
         ));
     }
 
