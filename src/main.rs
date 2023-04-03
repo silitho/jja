@@ -95,13 +95,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .default_missing_value("csv"),
         )
         .arg(
-            Arg::new("debug")
-                .short('d')
-                .long("debug")
+            Arg::new("verbose")
+                .short('v')
+                .long("verbose")
                 .global(true)
-                .env("JJA_DEBUG")
-                .action(ArgAction::SetTrue)
-                .help("Annotate program executionn")
+                .env("JJA_VERBOSITY")
+                .action(clap::ArgAction::Count)
+                .help("Run verbosely, may be specified multiple times")
         )
         .arg(
             Arg::new("threads")
@@ -737,8 +737,8 @@ Use a regex match if/when you can.
         )
         .get_matches();
 
-    /* Debug */
-    let debug = matches.get_flag("debug");
+    /* Verbosity */
+    let verbose = matches.get_count("verbose");
 
     /* Threads */
     let nthreads = matches.get_one::<u64>("threads").expect("threads");
@@ -1016,7 +1016,7 @@ Use a regex match if/when you can.
 
             command_make(
                 porcelain,
-                debug,
+                verbose,
                 *nthreads as usize,
                 compression_which,
                 *compression_level as i32,
@@ -1565,7 +1565,7 @@ fn command_edit(
 #[allow(clippy::too_many_arguments)]
 pub fn command_make(
     porcelain: bool,
-    debug: bool,
+    verbose: u8,
     nthreads: usize,
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
@@ -1597,7 +1597,7 @@ pub fn command_make(
     if output_ext == "bin" {
         return polyglot_make(
             porcelain,
-            debug,
+            verbose,
             nthreads,
             compression_which,
             compression_level,
@@ -3426,7 +3426,7 @@ fn bin2bin(
 #[allow(clippy::too_many_arguments)]
 pub fn polyglot_make(
     _porcelain: bool,
-    debug: bool,
+    verbose: u8,
     nthreads: usize,
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
@@ -3490,7 +3490,7 @@ pub fn polyglot_make(
     let base = create_opening_book(
         input_files,
         &db_path,
-        debug,
+        verbose,
         max_ply,
         filter_side,
         nthreads,

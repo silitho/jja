@@ -187,7 +187,7 @@ pub fn deserialize_game_entries(data: &[u8]) -> Vec<GameEntry> {
 }
 
 pub struct OpeningBookMaker {
-    debug: bool,
+    verbose: u8,
     games: usize,
     nfilt: usize,
     game: Game,
@@ -197,12 +197,12 @@ pub struct OpeningBookMaker {
 
 impl OpeningBookMaker {
     fn new(
-        debug: bool,
+        verbose: u8,
         max_ply: u64,
         parsed_filter_expr: Option<Vec<FilterComponent>>,
     ) -> OpeningBookMaker {
         OpeningBookMaker {
-            debug,
+            verbose,
             games: 0,
             nfilt: 0,
             game: Game {
@@ -320,10 +320,10 @@ impl Visitor for OpeningBookMaker {
 
     fn end_headers(&mut self) -> Skip {
         if let Some(parsed_filter_expr) = &self.parsed_filter_expr {
-            if !game_passes_filter(parsed_filter_expr, &self.game.headers, self.debug) {
+            if !game_passes_filter(parsed_filter_expr, &self.game.headers, self.verbose) {
                 self.game.valid = false; // skip game.
                 self.nfilt += 1;
-            } else if self.debug {
+            } else if self.verbose > 0 {
                 let msg = format!("matching header filter for game {}", self.games);
                 if *IS_TTY {
                     print_progress_bar_info_if_tty!(
@@ -381,7 +381,7 @@ impl Visitor for OpeningBookMaker {
 pub fn create_opening_book(
     pgn_files: &[String],
     db_path: &Path,
-    debug: bool,
+    verbose: u8,
     max_ply: u64,
     filter_side: Option<Color>,
     threads: usize,
@@ -456,7 +456,7 @@ pub fn create_opening_book(
         };
 
         let mut opening_book_maker =
-            OpeningBookMaker::new(debug, max_ply, parsed_filter_expr.clone());
+            OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr.clone());
         let (send, recv) = crossbeam::channel::bounded(1024 * threads);
 
         let games_clone = Arc::clone(&games);

@@ -508,13 +508,13 @@ pub fn parse_filter_expression(
 pub fn game_passes_filter(
     filter_expr: &[FilterComponent],
     game_tags: &HashMap<Field, String>,
-    debug: bool,
+    verbose: u8,
 ) -> bool {
     fn evaluate_expression(
         filter_expr: &[FilterComponent],
         game_tags: &HashMap<Field, String>,
         index: &mut usize,
-        debug: bool,
+        verbose: u8,
     ) -> bool {
         let mut result = true;
         let mut current_operator = None;
@@ -523,7 +523,7 @@ pub fn game_passes_filter(
             match &filter_expr[*index] {
                 FilterComponent::OpenParenthesis => {
                     *index += 1;
-                    let inner_result = evaluate_expression(filter_expr, game_tags, index, debug);
+                    let inner_result = evaluate_expression(filter_expr, game_tags, index, verbose);
 
                     result = match current_operator {
                         Some(LogicalOperator::And) => result && inner_result,
@@ -554,7 +554,7 @@ pub fn game_passes_filter(
                         None => comparison_result,
                     };
 
-                    if debug && result {
+                    if verbose > 1 && result {
                         // Conditionally print debug information
                         let msg = format!(
                             "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
@@ -596,7 +596,7 @@ pub fn game_passes_filter(
     }
 
     let mut index = 0;
-    evaluate_expression(filter_expr, game_tags, &mut index, debug)
+    evaluate_expression(filter_expr, game_tags, &mut index, verbose)
 }
 
 fn build_player_dependent_expression(
