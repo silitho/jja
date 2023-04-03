@@ -4,7 +4,7 @@
 
 root=$(git rev-parse --show-toplevel)
 jja="${root}/target/release/jja"
-pgn_book="${root}/samples/sample-2.pgn"
+pgn_book="${root}/samples/caissa-ai.pgn"
 tmp_book="/tmp/tmp.bin"
 
 mkdir -p "$root"/target/tmp
