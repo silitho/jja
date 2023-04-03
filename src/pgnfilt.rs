@@ -606,19 +606,19 @@ fn compare_tag_value(
     match operator {
         Operator::Eq => tag_value == value,
         Operator::Ne => tag_value != value,
-        Operator::Lt => match (tag_value.parse::<f64>(), value.parse::<f64>()) {
+        Operator::Lt => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
             (Ok(tag_val_num), Ok(value_num)) => tag_val_num < value_num,
             _ => false,
         },
-        Operator::Le => match (tag_value.parse::<f64>(), value.parse::<f64>()) {
+        Operator::Le => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
             (Ok(tag_val_num), Ok(value_num)) => tag_val_num <= value_num,
             _ => false,
         },
-        Operator::Gt => match (tag_value.parse::<f64>(), value.parse::<f64>()) {
+        Operator::Gt => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
             (Ok(tag_val_num), Ok(value_num)) => tag_val_num > value_num,
             _ => false,
         },
-        Operator::Ge => match (tag_value.parse::<f64>(), value.parse::<f64>()) {
+        Operator::Ge => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
             (Ok(tag_val_num), Ok(value_num)) => tag_val_num >= value_num,
             _ => false,
         },
