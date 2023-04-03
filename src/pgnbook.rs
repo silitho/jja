@@ -9,13 +9,10 @@
 use std::{
     collections::HashMap,
     fs::File,
-    io::{self, Cursor, Read, Write},
+    io::{Cursor, Read, Write},
     mem,
     path::Path,
-    sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc,
-    },
+    sync::Arc,
 };
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
@@ -28,9 +25,7 @@ use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_uci;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-use crate::{
-    finalize_progress_bar_if_tty, inc_progress_bar_if_tty, print_progress_bar_info_if_tty,
-};
+use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 pub struct GameEntry {
@@ -42,7 +37,7 @@ pub struct GameEntry {
 
 pub struct GameBase {
     pub path: Box<Path>,
-    pub book: Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>,
+    pub book: Arc<rocksdb::DBWithThreadMode<rocksdb::SingleThreaded>>,
 }
 
 impl Drop for GameBase {
@@ -405,7 +400,7 @@ pub fn create_opening_book(
     db_options.set_compression_type(compression_which);
     db_options.set_compression_options(-14, compression_level, 0, 32 * 1024);
     db_options.set_zstd_max_train_bytes(128 * 32 * 1024);
-    let opening_book = rocksdb::DB::open(&db_options, db_path)?;
+    let mut opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();
         db_options.set_merge_operator(
@@ -416,22 +411,15 @@ pub fn create_opening_book(
         opening_book.create_cf("opening_book", &db_options)?;
     }
     let opening_book = Arc::new(opening_book);
+    let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
     let opening_base = GameBase {
         path: db_path.into(),
-        book: opening_book,
+        book: Arc::clone(&opening_book),
     };
 
-    // Create an Arc<AtomicBool> to share between the main thread and the Ctrl+C handler
-    let interrupted = Arc::new(AtomicBool::new(false));
-    let interrupted_clone = interrupted.clone();
+    let mut opening_book_maker =
+        OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr);
 
-    // Set the Ctrl+C handler
-    ctrlc::set_handler(move || {
-        interrupted_clone.store(true, Ordering::SeqCst);
-    })?;
-
-    let games = Arc::new(AtomicUsize::new(0));
-    let nfilt = Arc::new(AtomicUsize::new(0));
     for arg in pgn_files {
         let file = File::open(arg)?;
         print_progress_bar_info_if_tty!(
@@ -455,157 +443,97 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        let mut opening_book_maker =
-            OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr.clone());
-        let (send, recv) = crossbeam::channel::bounded(1024 * threads);
+        for (idx, game) in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker).enumerate() {
+            match game {
+                Ok(game) => {
+                    let mut pos = game.position;
+                    let mut hash = zobrist_hash(&pos);
 
-        let games_clone = Arc::clone(&games);
-        let nfilt_clone = Arc::clone(&nfilt);
+                    let mut batch = rocksdb::WriteBatch::default();
 
-        let interrupted_clone = interrupted.clone();
-        let pgn_file_name = arg.clone();
-        let parser_thread = std::thread::Builder::new()
-            .name("jja-parser".to_string())
-            .spawn(move || {
-                for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
-                    inc_progress_bar_if_tty!();
-                    if interrupted_clone.load(Ordering::SeqCst) {
-                        break;
-                    }
-                    match game {
-                        Ok(game) => {
-                            send.send(game).unwrap();
-                        }
-                        Err(err) => {
-                            let msg = format!(
-                                "to parse PGN input file `{}' at game {} due to error: {}",
-                                pgn_file_name, opening_book_maker.games, err
-                            );
-                            if *IS_TTY {
-                                print_progress_bar_info_if_tty!(
-                                    "Stopping",
-                                    &msg,
-                                    progress_bar::Color::Red,
-                                    progress_bar::Style::Bold
+                    for san in game.sans.into_iter() {
+                        let mov = match san.to_move(&pos) {
+                            Ok(mov) => mov,
+                            Err(err) => {
+                                let epd =
+                                    format!("{}", Epd::from_position(pos, EnPassantMode::Legal));
+                                let msg = format!(
+                                    "illegal SAN move `{}' in position `{}': {}",
+                                    san, epd, err
                                 );
+                                if *IS_TTY {
+                                    print_progress_bar_info_if_tty!(
+                                        "Skipping",
+                                        &msg,
+                                        progress_bar::Color::Red,
+                                        progress_bar::Style::Bold
+                                    );
+                                } else {
+                                    eprintln!("{}", msg);
+                                }
+                                break;
+                            }
+                        };
+                        let uci = Uci::from_move(&mov, CastlingMode::Standard);
+                        let wtm = pos.turn().is_white();
+                        let entry_key = hash;
+
+                        pos.play_unchecked(&mov);
+                        hash = zobrist_hash(&pos);
+
+                        // Filter based on side to move.
+                        if let Some(filter_side) = filter_side {
+                            if (wtm && filter_side != Color::White)
+                                || (!wtm && filter_side != Color::Black)
+                            {
+                                continue;
+                            }
+                        }
+
+                        let new_entry = GameEntry {
+                            mov: from_uci(uci),
+                            ngames: 1,
+                            nwon: if game.result == 1 && wtm || game.result == -1 && !wtm {
+                                1
                             } else {
-                                eprintln!("{}", msg);
-                            }
-                            break;
-                        }
-                    };
-                }
-                games_clone.fetch_add(opening_book_maker.games, Ordering::SeqCst);
-                nfilt_clone.fetch_add(opening_book_maker.nfilt, Ordering::SeqCst);
-            })
-            .unwrap();
+                                0
+                            },
+                            nlost: if game.result == 1 && !wtm || game.result == -1 && wtm {
+                                1
+                            } else {
+                                0
+                            },
+                        };
 
-        let mut book_threads = Vec::new();
-        for _ in 0..threads {
-            let recv = recv.clone();
-            let opening_book = opening_base.book.clone();
-            let interrupted_clone = interrupted.clone();
-            let book_thread = std::thread::Builder::new()
-                .name("jja-book".to_string())
-                .spawn(move || {
-                    let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
-                    for game in recv {
-                        if interrupted_clone.load(Ordering::SeqCst) {
-                            break;
-                        }
-
-                        let mut pos = game.position;
-                        let mut hash = zobrist_hash(&pos);
-
-                        let mut batch = rocksdb::WriteBatch::default();
-
-                        for san in game.sans.into_iter() {
-                            let mov = match san.to_move(&pos) {
-                                Ok(mov) => mov,
-                                Err(err) => {
-                                    let epd = format!(
-                                        "{}",
-                                        Epd::from_position(pos, EnPassantMode::Legal)
-                                    );
-                                    let msg = format!(
-                                        "illegal SAN move `{}' in position `{}': {}",
-                                        san, epd, err
-                                    );
-                                    if *IS_TTY {
-                                        print_progress_bar_info_if_tty!(
-                                            "Skipping",
-                                            &msg,
-                                            progress_bar::Color::Red,
-                                            progress_bar::Style::Bold
-                                        );
-                                    } else {
-                                        eprintln!("{}", msg);
-                                    }
-                                    break;
-                                }
-                            };
-                            let uci = Uci::from_move(&mov, CastlingMode::Standard);
-                            let wtm = pos.turn().is_white();
-                            let entry_key = hash;
-
-                            pos.play_unchecked(&mov);
-                            hash = zobrist_hash(&pos);
-
-                            // Filter based on side to move.
-                            if let Some(filter_side) = filter_side {
-                                if (wtm && filter_side != Color::White)
-                                    || (!wtm && filter_side != Color::Black)
-                                {
-                                    continue;
-                                }
-                            }
-
-                            let new_entry = GameEntry {
-                                mov: from_uci(uci),
-                                ngames: 1,
-                                nwon: if game.result == 1 && wtm || game.result == -1 && !wtm {
-                                    1
-                                } else {
-                                    0
-                                },
-                                nlost: if game.result == 1 && !wtm || game.result == -1 && wtm {
-                                    1
-                                } else {
-                                    0
-                                },
-                            };
-
-                            let key = entry_key.to_le_bytes();
-                            let mut new_entry_bytes = Vec::new();
-                            new_entry.serialize(&mut new_entry_bytes).unwrap();
-                            batch.merge_cf(&opening_book_cf, key, &new_entry_bytes);
-                        }
-                        opening_book
-                            .write(batch)
-                            .expect("Failed to write batch merge operation");
+                        let key = entry_key.to_le_bytes();
+                        let mut new_entry_bytes = Vec::new();
+                        new_entry.serialize(&mut new_entry_bytes).unwrap();
+                        batch.merge_cf(&opening_book_cf, key, &new_entry_bytes);
                     }
-                })
-                .unwrap();
-            book_threads.push(book_thread);
-        }
-
-        parser_thread.join().unwrap();
-        for book_thread in book_threads {
-            book_thread.join().unwrap();
-        }
-
-        if interrupted.load(Ordering::SeqCst) {
-            print_progress_bar_info_if_tty!(
-                "Failed",
-                "to read all games, process interrupted.",
-                progress_bar::Color::Red,
-                progress_bar::Style::Bold
-            );
-            finalize_progress_bar_if_tty!();
-            return Err(Box::new(io::Error::new(
-                io::ErrorKind::Interrupted,
-                "operation was interrupted",
-            )));
+                    opening_base
+                        .book
+                        .write(batch)
+                        .expect("Failed to write batch merge operation");
+                    inc_progress_bar_if_tty!();
+                }
+                Err(err) => {
+                    let msg = format!(
+                        "to parse PGN input file `{}' at game {} due to error: {}",
+                        arg, idx + 1, err
+                    );
+                    if *IS_TTY {
+                        print_progress_bar_info_if_tty!(
+                            "Stopping",
+                            &msg,
+                            progress_bar::Color::Red,
+                            progress_bar::Style::Bold
+                        );
+                    } else {
+                        eprintln!("{}", msg);
+                    }
+                    break;
+                }
+            };
         }
     }
 
@@ -613,8 +541,8 @@ pub fn create_opening_book(
         "Success",
         &format!(
             "reading {} games, with {} filtered out, in {} input PGN files.",
-            games.load(Ordering::SeqCst),
-            nfilt.load(Ordering::SeqCst),
+            opening_book_maker.games,
+            opening_book_maker.nfilt,
             pgn_files.len(),
         ),
         progress_bar::Color::Green,

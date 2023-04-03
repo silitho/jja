@@ -3502,7 +3502,7 @@ pub fn polyglot_make(
         parsed_filter_expr,
     )?;
 
-    let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
+    let book_cf = base.book.cf_handle("opening_book").unwrap();
     let book_len = (*base.book)
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
         .count();
