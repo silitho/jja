@@ -18,4 +18,5 @@ exec hyperfine \
     -L threads 1,2,$(nproc),$(expr $(nproc) '*' 2),$(expr $(nproc) '*' 3)  \
     -L compalg none,bzip2,lz4,lz4hc,snappy,zlib,zstd \
     -L compfac 1,4,7,9,16,20,22 \
-    "${jja} make ${pgn_book} -o ${tmp_book} -T{threads} --compression={compalg} --compression-level={compfac}"
+    -L maxopen 1024,4096,10240,40960 \
+    "${jja} make ${pgn_book} -o ${tmp_book} -T{threads} --compression={compalg} --compression-level={compfac} --max-open-files={maxopen}"
