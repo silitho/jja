@@ -418,7 +418,6 @@ pub fn create_opening_book(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    let mut i = 0;
     let games = Arc::new(AtomicUsize::new(0));
     let nfilt = Arc::new(AtomicUsize::new(0));
     for arg in pgn_files {
@@ -596,8 +595,6 @@ pub fn create_opening_book(
                 "operation was interrupted",
             )));
         }
-
-        i += 1;
     }
 
     print_progress_bar_info_if_tty!(
@@ -606,7 +603,7 @@ pub fn create_opening_book(
             "reading {} games, with {} filtered out, in {} input PGN files.",
             games.load(Ordering::SeqCst),
             nfilt.load(Ordering::SeqCst),
-            i
+            pgn_files.len(),
         ),
         progress_bar::Color::Green,
         progress_bar::Style::Bold
