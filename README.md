@@ -1,5 +1,7 @@
-# jja
+[![](https://git.sr.ht/~alip/jja/tree/main/item/misc/jja-logo.png)](https://git.sr.ht/~alip/jja)
 
+Swiss army knife for chess file formats
+=======================================
 [![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
