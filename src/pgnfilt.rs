@@ -530,9 +530,11 @@ pub fn game_passes_filter(
                         Some(LogicalOperator::Or) => result || inner_result,
                         None => inner_result,
                     };
+                    current_operator = None;
                 }
                 FilterComponent::CloseParenthesis => {
-                    return result;
+                    *index += 1;
+                    break;
                 }
                 FilterComponent::Expression(FilterExpression {
                     field,
@@ -558,9 +560,15 @@ pub fn game_passes_filter(
                             "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
                             field.to_string().magenta(),
                             operator.to_string().bold().cyan(),
-                            current_operator.map_or("None".to_string(), |v| v.to_string()).bold().yellow(),
+                            current_operator
+                                .map_or("None".to_string(), |v| v.to_string())
+                                .bold()
+                                .yellow(),
                             value.green(),
-                            tag_value.map_or("?".bold().red().to_string(), |v| v.bold().green().to_string())
+                            tag_value.map_or("?".bold().red().to_string(), |v| v
+                                .bold()
+                                .green()
+                                .to_string())
                         );
                         if *IS_TTY {
                             print_progress_bar_info_if_tty!(
@@ -575,9 +583,10 @@ pub fn game_passes_filter(
                     }
 
                     *index += 1;
+                    current_operator = None;
                 }
                 FilterComponent::LogicalOperator(operator) => {
-                    current_operator = Some(operator.clone());
+                    current_operator = Some(*operator);
                     *index += 1;
                 }
             }

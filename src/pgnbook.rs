@@ -323,6 +323,18 @@ impl Visitor for OpeningBookMaker {
             if !game_passes_filter(parsed_filter_expr, &self.game.headers, self.debug) {
                 self.game.valid = false; // skip game.
                 self.nfilt += 1;
+            } else if self.debug {
+                let msg = format!("matching header filter for game {}", self.games);
+                if *IS_TTY {
+                    print_progress_bar_info_if_tty!(
+                        "Success",
+                        &msg,
+                        progress_bar::Color::Green,
+                        progress_bar::Style::Bold
+                    );
+                } else {
+                    eprintln!("{}", msg);
+                }
             }
         }
         Skip(!self.game.valid)
