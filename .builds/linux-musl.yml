@@ -41,5 +41,5 @@ tasks:
     source ~/.cargo/env
     cd jja
     mkdir -p target/release
-    cp -p target/x86_64-unknown-linux-musl/release/jja target/release/jja
+    cp -ax target/x86_64-unknown-linux-musl/release/jja target/release/jja
     ./misc/bench-make.sh
