@@ -395,7 +395,7 @@ pub fn create_opening_book(
     db_options.set_error_if_exists(true);
     db_options.create_missing_column_families(true);
     db_options.increase_parallelism(threads as i32);
-    db_options.set_max_background_jobs(threads as i32);
+    db_options.set_max_background_jobs((threads as i32 + 1) / 2);
     db_options.set_max_open_files(if max_open_files < 0 {
         max_open_files
     } else {
