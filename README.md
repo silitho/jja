@@ -183,6 +183,17 @@ more details.
 You should have received a copy of the GNU General Public License along with
 this program.  If not, see <http://www.gnu.org/licenses/>.
 
+# Bugs
+
+```
+Hey you, out there beyond the wall,
+Breaking bottles in the hall,
+Can you help me?
+```
+
+Report bugs to ___jja___'s bug tracker at <https://todo.sr.ht/~alip/jja/>.
+Attaching poems with the bug report encourages consideration tremendously.
+
 # Jin, Jîyan, Azadî
 
 I've started hacking this on International Women's Day 2023, a day to honor the
