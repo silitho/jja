@@ -213,6 +213,7 @@ More on Wikipedia,
 
 ## ?
 
+- Linux builds require [liburing](https://github.com/axboe/liburing) to be installed
 - make learned about `ScidFlags`, a set of character flags used by the
   [Scid](https://scidvspc.sourceforge.net/) software, which may be used in filter
   expressions

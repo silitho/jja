@@ -6,6 +6,7 @@ packages:
 - clang-dev
 - clang-static
 - llvm-dev
+- liburing
 - openssl
 - openssl-dev
 - ncurses-dev

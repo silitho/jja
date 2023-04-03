@@ -48,6 +48,16 @@ username = "0.2.0"
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.26.2", default-features = false, features = ["user"] }
 
+# Use jemalloc on UNIX for RocksDB for better performance
+[target.'cfg(unix)'.dependencies.rocksdb]
+version = "0.20.1"
+features = ["jemalloc"]
+
+# Use io-uring on Linux for RocksDB for better performance
+[target.'cfg(target_os = "linux")'.dependencies.rocksdb]
+version = "0.20.1"
+features = ["io-uring"]
+
 [dev-dependencies]
 test_bin = "0.4.0"
 

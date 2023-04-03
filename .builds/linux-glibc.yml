@@ -5,6 +5,7 @@ packages:
 - clang
 - llvm
 - libunwind
+- liburing
 - openssl
 - cargo
 sources:
