@@ -175,7 +175,8 @@ fn game_entry_partial_merge(
 
 pub fn deserialize_game_entries(data: &[u8]) -> Vec<GameEntry> {
     let mut cursor = Cursor::new(data);
-    let mut game_entries: Vec<GameEntry> = Vec::with_capacity(data.len() / GameEntry::SERIALIZED_SIZE);
+    let mut game_entries: Vec<GameEntry> =
+        Vec::with_capacity(data.len() / GameEntry::SERIALIZED_SIZE);
 
     while let Ok(entry) = GameEntry::deserialize(&mut cursor) {
         game_entries.push(entry);
