@@ -404,7 +404,8 @@ pub fn create_opening_book(
     });
     db_options.prepare_for_bulk_load();
     db_options.set_compression_type(compression_which);
-    db_options.set_compression_options(-1, compression_level, 0, 0);
+    db_options.set_compression_options(-14, compression_level, 0, 32 * 1024);
+    db_options.set_zstd_max_train_bytes(128 * 32 * 1024);
     let opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();
