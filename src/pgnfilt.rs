@@ -47,7 +47,7 @@ use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 /// - TimeControl: The time control used for the game.
 /// - Termination: The manner in which the game was terminated (e.g., checkmate, draw by agreement).
 /// - ScidFlags: Game flags added by the SCID software (DWBMENPTKQ!?U123456)
-#[derive(Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 pub enum Field {
     Event,
     Site,
@@ -86,7 +86,7 @@ pub enum Field {
 /// - Gt: Greater Than. The field value is greater than the specified value.
 /// - Ge: Greater or Equal. The field value is greater than or equal to the specified value.
 /// - Re: Regex. The field value matches the specified regular expression pattern.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Operator {
     Eq,    // equals
     Ne,    // not equals
@@ -136,7 +136,7 @@ pub struct FilterExpression {
 /// both expressions must be true for a game to match the filter.
 /// - Or: Represents the logical OR operator. When used between two filter expressions,
 /// at least one of the expressions must be true for a game to match the filter.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub enum LogicalOperator {
     And,
     Or,
@@ -229,6 +229,16 @@ impl fmt::Display for Operator {
             Operator::Ge => ">=",
             Operator::Re => "=~",
             Operator::ReNeg => "!~",
+        };
+        write!(f, "{}", operator_str)
+    }
+}
+
+impl fmt::Display for LogicalOperator {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let operator_str = match self {
+            LogicalOperator::And => "AND",
+            LogicalOperator::Or => "OR",
         };
         write!(f, "{}", operator_str)
     }
@@ -545,11 +555,12 @@ pub fn game_passes_filter(
                     if debug && result {
                         // Conditionally print debug information
                         let msg = format!(
-                            "Field: {}, Operator: {}, Value: {}, Tag Value: {}",
+                            "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
                             field.to_string().magenta(),
-                            operator.to_string().cyan(),
+                            operator.to_string().bold().cyan(),
+                            current_operator.map_or("None".to_string(), |v| v.to_string()).bold().yellow(),
                             value.green(),
-                            tag_value.unwrap().green(),
+                            tag_value.map_or("?".bold().red().to_string(), |v| v.bold().green().to_string())
                         );
                         if *IS_TTY {
                             print_progress_bar_info_if_tty!(
