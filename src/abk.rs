@@ -256,17 +256,15 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
     let mut ret = String::new();
 
     ret.push_str("*,uci,priority,ngames,nwon,nlost\n");
-    let mut i = 1;
-    for entry in &entries {
+    for (i, entry) in entries.iter().enumerate() {
         let uci = Uci::from(*entry);
         let ngames = entry.ngames;
         let nwon = entry.nwon;
         let nlost = entry.nlost;
         ret.push_str(&format!(
             "{},{},{},{},{},{}\n",
-            i, uci, entry.priority, ngames, nwon, nlost,
+            i + 1, uci, entry.priority, ngames, nwon, nlost,
         ));
-        i += 1;
     }
 
     ret
