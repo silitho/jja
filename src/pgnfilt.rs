@@ -47,7 +47,7 @@ use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 /// - TimeControl: The time control used for the game.
 /// - Termination: The manner in which the game was terminated (e.g., checkmate, draw by agreement).
 /// - ScidFlags: Game flags added by the SCID software (DWBMENPTKQ!?U123456)
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub enum Field {
     Event,
     Site,
@@ -497,12 +497,12 @@ pub fn parse_filter_expression(
 /// If the game passes all filter conditions, the function returns `true`; otherwise, it returns `false`.
 pub fn game_passes_filter(
     filter_expr: &[FilterComponent],
-    game_tags: &HashMap<String, String>,
+    game_tags: &HashMap<Field, String>,
     debug: bool,
 ) -> bool {
     fn evaluate_expression(
         filter_expr: &[FilterComponent],
-        game_tags: &HashMap<String, String>,
+        game_tags: &HashMap<Field, String>,
         index: &mut usize,
         debug: bool,
     ) -> bool {
@@ -530,13 +530,19 @@ pub fn game_passes_filter(
                     value,
                     regex,
                 }) => {
-                    let tag_value = game_tags.get(&field.to_string());
+                    let tag_value = game_tags.get(field);
                     let comparison_result = match tag_value {
                         Some(tag_value) => compare_tag_value(tag_value, operator, value, regex),
                         None => false,
                     };
 
-                    if debug && comparison_result {
+                    result = match current_operator {
+                        Some(LogicalOperator::And) => result && comparison_result,
+                        Some(LogicalOperator::Or) => result || comparison_result,
+                        None => comparison_result,
+                    };
+
+                    if debug && result {
                         // Conditionally print debug information
                         let msg = format!(
                             "Field: {}, Operator: {}, Value: {}, Tag Value: {}",
@@ -556,12 +562,6 @@ pub fn game_passes_filter(
                             eprintln!("{}", msg);
                         }
                     }
-
-                    result = match current_operator {
-                        Some(LogicalOperator::And) => result && comparison_result,
-                        Some(LogicalOperator::Or) => result || comparison_result,
-                        None => comparison_result,
-                    };
 
                     *index += 1;
                 }
@@ -653,13 +653,13 @@ mod tests {
     use regex::Regex;
     use std::collections::HashMap;
 
-    fn build_game_tags() -> HashMap<String, String> {
+    fn build_game_tags() -> HashMap<Field, String> {
         let mut game_tags = HashMap::new();
-        game_tags.insert("Event".to_string(), "World Championship".to_string());
-        game_tags.insert("White".to_string(), "Magnus Carlsen".to_string());
-        game_tags.insert("Black".to_string(), "Fabiano Caruana".to_string());
-        game_tags.insert("Result".to_string(), "1-0".to_string());
-        game_tags.insert("ECO".to_string(), "C65".to_string());
+        game_tags.insert(Field::Event, "World Championship".to_string());
+        game_tags.insert(Field::White, "Magnus Carlsen".to_string());
+        game_tags.insert(Field::Black, "Fabiano Caruana".to_string());
+        game_tags.insert(Field::Result, "1-0".to_string());
+        game_tags.insert(Field::ECO, "C65".to_string());
         game_tags
     }
 

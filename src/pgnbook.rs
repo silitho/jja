@@ -92,10 +92,11 @@ impl GameEntry {
 }
 
 pub struct Game {
-    pos: Chess,
-    sans: Vec<San>,
     result: i8,
     valid: bool,
+    sans: Vec<San>,
+    position: Chess,
+    headers: HashMap<Field, String>,
 }
 
 fn game_entry_merge(
@@ -191,7 +192,6 @@ pub struct OpeningBookMaker {
     nfilt: usize,
     game: Game,
     max_ply: u64,
-    headers: HashMap<String, String>,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 }
 
@@ -206,14 +206,14 @@ impl OpeningBookMaker {
             games: 0,
             nfilt: 0,
             game: Game {
-                pos: Chess::default(),
-                sans: Vec::new(),
                 result: 0,
                 valid: true,
+                sans: Vec::new(),
+                headers: HashMap::with_capacity(18),
+                position: Chess::default(),
             },
             max_ply,
             parsed_filter_expr,
-            headers: HashMap::new(),
         }
     }
 }
@@ -226,13 +226,13 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn header(&mut self, key: &[u8], value: RawHeader<'_>) {
-        if self.parsed_filter_expr.is_some() && Field::from_utf8(key).is_some() {
-            // Collect headers in a HashMap for filtering in end_headers.
-            // SAFETY: Field::from_utf8 guarantees valid utf-8
-            // in this branch of the if conditional.
-            let key = unsafe { std::str::from_utf8_unchecked(key) }.to_string();
-            self.headers
-                .insert(key, value.decode_utf8_lossy().to_string());
+        // Collect headers in a HashMap for filtering in end_headers.
+        if self.parsed_filter_expr.is_some() {
+            if let Some(field) = Field::from_utf8(key) {
+                self.game
+                    .headers
+                    .insert(field, value.decode_utf8_lossy().to_string());
+            }
         }
 
         // Support games from a non-standard starting position.
@@ -259,7 +259,7 @@ impl Visitor for OpeningBookMaker {
                 }
             };
 
-            self.game.pos = match fen.into_position(CastlingMode::Chess960) {
+            self.game.position = match fen.into_position(CastlingMode::Chess960) {
                 Ok(pos) => pos,
                 Err(err) => {
                     let msg = format!(
@@ -320,11 +320,10 @@ impl Visitor for OpeningBookMaker {
 
     fn end_headers(&mut self) -> Skip {
         if let Some(parsed_filter_expr) = &self.parsed_filter_expr {
-            if !game_passes_filter(parsed_filter_expr, &self.headers, self.debug) {
+            if !game_passes_filter(parsed_filter_expr, &self.game.headers, self.debug) {
                 self.game.valid = false; // skip game.
                 self.nfilt += 1;
             }
-            self.headers.clear();
         }
         Skip(!self.game.valid)
     }
@@ -343,10 +342,11 @@ impl Visitor for OpeningBookMaker {
         mem::replace(
             &mut self.game,
             Game {
-                pos: Chess::default(),
-                sans: Vec::with_capacity(self.max_ply as usize),
                 result: 0,
                 valid: true,
+                sans: Vec::with_capacity(self.max_ply as usize),
+                headers: HashMap::with_capacity(18),
+                position: Chess::default(),
             },
         )
     }
@@ -502,7 +502,7 @@ pub fn create_opening_book(
                             break;
                         }
 
-                        let mut pos = game.pos;
+                        let mut pos = game.position;
                         let mut hash = zobrist_hash(&pos);
 
                         let mut batch = rocksdb::WriteBatch::default();
