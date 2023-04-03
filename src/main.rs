@@ -495,6 +495,15 @@ Use a regex match if/when you can.
                         .help("Path to the output chess opening book file (.bin)"),
                 )
                 .arg(
+                    Arg::new("make-batch-size")
+                        .short('B')
+                        .long("batch-size")
+                        .default_value("32000")
+                        .value_name("games")
+                        .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
+                        .help("Write batch size in number of games")
+                )
+                .arg(
                     Arg::new("make-compression")
                         .short('C')
                         .long("compression")
@@ -502,7 +511,7 @@ Use a regex match if/when you can.
                         .default_value("lz4")
                         .value_name("type")
                         .env("JJA_COMPRESSION_TYPE")
-                        .help("Choose compression type for the rocksdb database"),
+                        .help("Choose compression type for the temporary database"),
                 )
                 .arg(
                     Arg::new("make-compression-level")
@@ -992,6 +1001,9 @@ Use a regex match if/when you can.
             let max_open_files = matches
                 .get_one::<i32>("make-max-open-files")
                 .expect("max open files");
+            let batch_size = matches
+                .get_one::<u64>("make-batch-size")
+                .expect("batch size");
 
             // Filter side to move
             let filter_side = if only_white {
@@ -1018,6 +1030,7 @@ Use a regex match if/when you can.
                 porcelain,
                 verbose,
                 *nthreads as usize,
+                *batch_size,
                 compression_which,
                 *compression_level as i32,
                 *max_open_files,
@@ -1567,6 +1580,7 @@ pub fn command_make(
     porcelain: bool,
     verbose: u8,
     nthreads: usize,
+    batch_size: u64,
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
@@ -1599,6 +1613,7 @@ pub fn command_make(
             porcelain,
             verbose,
             nthreads,
+            batch_size,
             compression_which,
             compression_level,
             max_open_files,
@@ -3428,6 +3443,7 @@ pub fn polyglot_make(
     _porcelain: bool,
     verbose: u8,
     nthreads: usize,
+    batch_size: u64,
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
@@ -3496,6 +3512,7 @@ pub fn polyglot_make(
         max_ply,
         filter_side,
         nthreads,
+        batch_size,
         compression_which,
         compression_level,
         max_open_files,

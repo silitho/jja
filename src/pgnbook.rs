@@ -380,6 +380,7 @@ pub fn create_opening_book(
     max_ply: u64,
     filter_side: Option<Color>,
     threads: usize,
+    batch_size: u64,
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
@@ -417,8 +418,7 @@ pub fn create_opening_book(
         book: Arc::clone(&opening_book),
     };
 
-    let mut opening_book_maker =
-        OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr);
+    let mut opening_book_maker = OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr);
 
     for arg in pgn_files {
         let file = File::open(arg)?;
@@ -443,13 +443,17 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        for (idx, game) in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker).enumerate() {
+        let mut batch = rocksdb::WriteBatch::default();
+        let mut batch_counter = 0;
+
+        for (idx, game) in BufferedReader::new(uncompressed)
+            .into_iter(&mut opening_book_maker)
+            .enumerate()
+        {
             match game {
                 Ok(game) => {
                     let mut pos = game.position;
                     let mut hash = zobrist_hash(&pos);
-
-                    let mut batch = rocksdb::WriteBatch::default();
 
                     for san in game.sans.into_iter() {
                         let mov = match san.to_move(&pos) {
@@ -510,16 +514,25 @@ pub fn create_opening_book(
                         new_entry.serialize(&mut new_entry_bytes).unwrap();
                         batch.merge_cf(&opening_book_cf, key, &new_entry_bytes);
                     }
-                    opening_base
-                        .book
-                        .write(batch)
-                        .expect("Failed to write batch merge operation");
+
+                    batch_counter += 1;
                     inc_progress_bar_if_tty!();
+
+                    if batch_counter >= batch_size {
+                        opening_base
+                            .book
+                            .write(batch)
+                            .expect("Failed to write batch merge operation");
+                        batch = rocksdb::WriteBatch::default();
+                        batch_counter = 0;
+                    }
                 }
                 Err(err) => {
                     let msg = format!(
                         "to parse PGN input file `{}' at game {} due to error: {}",
-                        arg, idx + 1, err
+                        arg,
+                        idx + 1,
+                        err
                     );
                     if *IS_TTY {
                         print_progress_bar_info_if_tty!(
@@ -534,6 +547,14 @@ pub fn create_opening_book(
                     break;
                 }
             };
+        }
+
+        // Write any remaining entries in the batch
+        if batch_counter > 0 {
+            opening_base
+                .book
+                .write(batch)
+                .expect("Failed to write batch merge operation");
         }
     }
 
