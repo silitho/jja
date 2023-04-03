@@ -33,10 +33,10 @@ tasks:
     echo 'rustflags = "-Ctarget-feature=+crt-static"' >> ~/.cargo/config
     env RUSTFLAGS="-Ctarget-cpu=native" cargo +nightly build --target=x86_64-unknown-linux-musl --release -j$(nproc) -Zhost-config -Ztarget-applies-to-host -vv
     strip target/x86_64-unknown-linux-musl/release/jja
-#- test: |
-#    source ~/.cargo/env
-#    cd jja
-#    cargo +nightly test --target=x86_64-unknown-linux-musl --release -vv
+- test: |
+    source ~/.cargo/env
+    cd jja
+    cargo +nightly test --target=x86_64-unknown-linux-musl --release -vv
 - bench: |
     source ~/.cargo/env
     cd jja
