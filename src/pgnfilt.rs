@@ -730,7 +730,7 @@ mod tests {
 
         let game_tags = build_game_tags();
 
-        assert!(game_passes_filter(&parsed_expr, &game_tags, false));
+        assert!(game_passes_filter(&parsed_expr, &game_tags, 0));
     }
 
     #[test]
@@ -740,7 +740,7 @@ mod tests {
 
         let game_tags = build_game_tags();
 
-        assert!(!game_passes_filter(&parsed_expr, &game_tags, false));
+        assert!(!game_passes_filter(&parsed_expr, &game_tags, 0));
     }
 
     #[test]
