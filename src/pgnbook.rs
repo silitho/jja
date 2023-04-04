@@ -9,10 +9,13 @@
 use std::{
     collections::HashMap,
     fs::File,
-    io::{Cursor, Read, Write},
+    io::{self, Cursor, Read, Write},
     mem,
     path::Path,
-    sync::Arc,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
 };
 
 use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
@@ -25,7 +28,9 @@ use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_uci;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
+use crate::{
+    finalize_progress_bar_if_tty, inc_progress_bar_if_tty, print_progress_bar_info_if_tty,
+};
 
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 pub struct GameEntry {
@@ -425,6 +430,14 @@ pub fn create_opening_book(
 
     let mut opening_book_maker = OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr);
 
+    /* Handle interruptions */
+    let interrupted = Arc::new(AtomicBool::new(false));
+
+    let interrupted_clone = interrupted.clone();
+    ctrlc::set_handler(move || {
+        interrupted_clone.store(true, Ordering::SeqCst);
+    })?;
+
     for arg in pgn_files {
         let file = File::open(arg)?;
         print_progress_bar_info_if_tty!(
@@ -552,6 +565,20 @@ pub fn create_opening_book(
                     break;
                 }
             };
+
+            if interrupted.load(Ordering::SeqCst) {
+                print_progress_bar_info_if_tty!(
+                    "Failed",
+                    "to read all games, process interrupted.",
+                    progress_bar::Color::Red,
+                    progress_bar::Style::Bold
+                );
+                finalize_progress_bar_if_tty!();
+                return Err(Box::new(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    "operation was interrupted",
+                )));
+            }
         }
 
         // Write any remaining entries in the batch
