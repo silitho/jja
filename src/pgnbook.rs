@@ -363,11 +363,16 @@ impl Visitor for OpeningBookMaker {
 ///
 /// # Arguments
 /// * pgn_files: A list of PGN file paths.
+/// * db_path: Path to the output PolyGlot opening book.
+/// * verbose: Level of verbosity
 /// * max_ply: Maximum number of plies to include in the opening book.
 /// * filter_side: Given a colour, only includes only moves with that colour to move.
 /// * threads: Number of threads to use for parallel processing.
+/// * batch_size: Write batch size in number of games.
 /// * compression_which: Compression type to use for the rocksdb database.
 /// * compression_level: The compression level to use for the rocksdb database.
+/// * max_open_files: Maximum number of open files for the rocksdb database.
+/// * parsed_filter_expr: Optional filter expression to filter headers.
 ///
 /// # Returns
 /// A Result containing a GameBase representing the opening book, or an error if there was a
