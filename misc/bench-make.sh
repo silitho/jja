@@ -7,10 +7,6 @@ jja="${root}/target/release/jja"
 pgn_book="${root}/samples/caissa-ai.pgn"
 tmp_book="/tmp/tmp.bin"
 
-mkdir -p "$root"/target/tmp
-tmp="$root"/target/tmp
-tmp=$(readlink -f "$tmp")
-
 exec hyperfine \
     --export-json jja-make-hyperfine.json \
     --warmup 1 \
