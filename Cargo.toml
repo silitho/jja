@@ -10,6 +10,11 @@ categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 repository = "https://git.sr.ht/~alip/jja"
 
+[features]
+default = ["jemalloc", "io-uring"]
+jemalloc = ["rocksdb/jemalloc"]
+io-uring = ["rocksdb/io-uring"]
+
 [dependencies]
 atty = "0.2.14"
 byteorder = "1.4.3"
