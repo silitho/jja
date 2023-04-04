@@ -22,7 +22,7 @@ use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
 
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Position};
+use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position};
 
 use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
@@ -92,10 +92,10 @@ impl GameEntry {
 }
 
 pub struct Game {
-    result: i8,
     valid: bool,
     sans: Vec<San>,
     position: Chess,
+    result: Outcome,
     headers: HashMap<Field, String>,
 }
 
@@ -206,11 +206,11 @@ impl OpeningBookMaker {
             games: 0,
             nfilt: 0,
             game: Game {
-                result: 0,
                 valid: true,
                 sans: Vec::new(),
-                headers: HashMap::with_capacity(18),
                 position: Chess::default(),
+                result: Outcome::Draw,
+                headers: HashMap::with_capacity(18),
             },
             max_ply,
             parsed_filter_expr,
@@ -281,10 +281,18 @@ impl Visitor for OpeningBookMaker {
                 }
             };
         } else if key == b"Result" {
-            let result_str = match std::str::from_utf8(value.as_bytes()) {
-                Ok(s) => s,
-                Err(_) => {
-                    let msg = format!("invalid Result header in game {}: {:?}", self.games, value);
+            let value = value.as_bytes();
+            self.game.result = match Outcome::from_ascii(value) {
+                Ok(outcome) => outcome,
+                Err(ParseOutcomeError::Unknown) => {
+                    self.game.valid = false;
+                    return;
+                }
+                Err(err) => {
+                    let msg = format!(
+                        "invalid Result header `{:?}' in game {}: {}",
+                        value, self.games, err
+                    );
                     if *IS_TTY {
                         print_progress_bar_info_if_tty!(
                             "Skipping",
@@ -298,22 +306,6 @@ impl Visitor for OpeningBookMaker {
                     self.game.valid = false;
                     return;
                 }
-            };
-
-            let result_str = result_str.trim();
-            self.game.result = if result_str.starts_with("1-") {
-                1
-            } else if result_str.starts_with('0') {
-                -1
-            } else if result_str.starts_with("1/") {
-                0
-            } else if result_str.starts_with('*') || result_str.starts_with('?') {
-                self.game.valid = false;
-                return;
-            } else {
-                eprintln!("invalid Result header in game {}: {:?}", self.games, value);
-                self.game.valid = false;
-                return;
             };
         }
     }
@@ -354,11 +346,11 @@ impl Visitor for OpeningBookMaker {
         mem::replace(
             &mut self.game,
             Game {
-                result: 0,
                 valid: true,
                 sans: Vec::with_capacity(self.max_ply as usize),
-                headers: HashMap::with_capacity(18),
                 position: Chess::default(),
+                result: Outcome::Draw,
+                headers: HashMap::with_capacity(18),
             },
         )
     }
@@ -515,12 +507,32 @@ pub fn create_opening_book(
                         let new_entry = GameEntry {
                             mov: from_uci(uci),
                             ngames: 1,
-                            nwon: if game.result == 1 && wtm || game.result == -1 && !wtm {
+                            nwon: if (game.result
+                                == Outcome::Decisive {
+                                    winner: Color::White,
+                                }
+                                && wtm)
+                                || (game.result
+                                    == Outcome::Decisive {
+                                        winner: Color::Black,
+                                    }
+                                    && !wtm)
+                            {
                                 1
                             } else {
                                 0
                             },
-                            nlost: if game.result == 1 && !wtm || game.result == -1 && wtm {
+                            nlost: if (game.result
+                                == Outcome::Decisive {
+                                    winner: Color::White,
+                                }
+                                && !wtm)
+                                || (game.result
+                                    == Outcome::Decisive {
+                                        winner: Color::Black,
+                                    }
+                                    && wtm)
+                            {
                                 1
                             } else {
                                 0
