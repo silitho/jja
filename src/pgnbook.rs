@@ -13,7 +13,7 @@ use std::{
     mem,
     path::Path,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, Ordering},
         Arc,
     },
 };
@@ -382,7 +382,7 @@ pub fn create_opening_book(
     max_ply: u64,
     filter_side: Option<Color>,
     threads: usize,
-    batch_size: u64,
+    batch_size: usize,
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
@@ -394,11 +394,7 @@ pub fn create_opening_book(
     db_options.create_missing_column_families(true);
     db_options.increase_parallelism(threads as i32);
     db_options.set_max_background_jobs((threads as i32 + 1) / 2);
-    db_options.set_max_open_files(if max_open_files < 0 {
-        max_open_files
-    } else {
-        max_open_files.saturating_mul(threads as i32)
-    });
+    db_options.set_max_open_files(max_open_files);
     db_options.prepare_for_bulk_load();
     db_options.set_compression_type(compression_which);
     db_options.set_compression_options(-14, compression_level, 0, 32 * 1024);
@@ -427,8 +423,10 @@ pub fn create_opening_book(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    let games = Arc::new(AtomicUsize::new(0));
-    let nfilt = Arc::new(AtomicUsize::new(0));
+    let mut games = 0;
+    let mut nfilt = 0;
+    let mut opening_book_maker = OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr);
+
     for arg in pgn_files {
         let file = File::open(arg)?;
         print_progress_bar_info_if_tty!(
@@ -452,54 +450,7 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        let mut opening_book_maker =
-            OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr.clone());
-        let (send, recv) = crossbeam::channel::bounded(1024 * threads);
-
-        let games_clone = Arc::clone(&games);
-        let nfilt_clone = Arc::clone(&nfilt);
-
-        let interrupted_clone = interrupted.clone();
-        let pgn_file_name = arg.clone();
-        let parser_thread = std::thread::Builder::new()
-            .name("jja-parser".to_string())
-            .spawn(move || {
-                for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
-                    inc_progress_bar_if_tty!();
-                    if interrupted_clone.load(Ordering::SeqCst) {
-                        break;
-                    }
-                    match game {
-                        Ok(game) => {
-                            send.send(game).unwrap();
-                        }
-                        Err(err) => {
-                            let msg = format!(
-                                "to parse PGN input file `{}' at game {} due to error: {}",
-                                pgn_file_name, opening_book_maker.games, err
-                            );
-                            if *IS_TTY {
-                                print_progress_bar_info_if_tty!(
-                                    "Stopping",
-                                    &msg,
-                                    progress_bar::Color::Red,
-                                    progress_bar::Style::Bold
-                                );
-                            } else {
-                                eprintln!("{}", msg);
-                            }
-                            break;
-                        }
-                    };
-                }
-                games_clone.fetch_add(opening_book_maker.games, Ordering::SeqCst);
-                nfilt_clone.fetch_add(opening_book_maker.nfilt, Ordering::SeqCst);
-                opening_book_maker.games = 0;
-                opening_book_maker.nfilt = 0;
-                inc_progress_bar_if_tty!();
-            })
-            .unwrap();
-
+        let (send, recv) = crossbeam::channel::bounded::<Game>(batch_size.saturating_mul(threads));
         let mut book_threads = Vec::new();
         for _ in 0..threads {
             let recv = recv.clone();
@@ -508,9 +459,9 @@ pub fn create_opening_book(
             let book_thread = std::thread::Builder::new()
                 .name("jja-book".to_string())
                 .spawn(move || {
-                    let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
                     let mut batch = rocksdb::WriteBatch::default();
                     let mut batch_counter = 0;
+                    let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
 
                     for game in recv {
                         if interrupted_clone.load(Ordering::SeqCst) {
@@ -599,21 +550,21 @@ pub fn create_opening_book(
                             let key = entry_key.to_le_bytes();
                             let mut new_entry_bytes = Vec::new();
                             new_entry.serialize(&mut new_entry_bytes).unwrap();
-                            batch.merge_cf(&opening_book_cf, key, &new_entry_bytes);
 
+                            batch.merge_cf(&opening_book_cf, key, &new_entry_bytes);
                             batch_counter += 1;
 
                             if batch_counter >= batch_size {
                                 opening_book
                                     .write(batch)
                                     .expect("Failed to write batch merge operation");
-                                batch_counter = 0;
                                 batch = rocksdb::WriteBatch::default();
+                                batch_counter = 0;
                             }
                         }
                     }
 
-                    if batch_counter >= batch_size {
+                    if batch_counter > 0 {
                         opening_book
                             .write(batch)
                             .expect("Failed to write batch merge operation");
@@ -622,7 +573,40 @@ pub fn create_opening_book(
             book_threads.push(book_thread);
         }
 
-        parser_thread.join().unwrap();
+        for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
+            if interrupted.load(Ordering::SeqCst) {
+                break;
+            }
+            match game {
+                Ok(game) => {
+                    send.send(game).unwrap();
+                    inc_progress_bar_if_tty!();
+                }
+                Err(err) => {
+                    let msg = format!(
+                        "to parse PGN input file `{}' at game {} due to error: {}",
+                        arg, opening_book_maker.games, err
+                    );
+                    if *IS_TTY {
+                        print_progress_bar_info_if_tty!(
+                            "Stopping",
+                            &msg,
+                            progress_bar::Color::Red,
+                            progress_bar::Style::Bold
+                        );
+                    } else {
+                        eprintln!("{}", msg);
+                    }
+                    break;
+                }
+            };
+        }
+        games += opening_book_maker.games;
+        nfilt += opening_book_maker.nfilt;
+        opening_book_maker.games = 0;
+        opening_book_maker.nfilt = 0;
+
+        drop(send); // Close the sender so receivers can exit gracefully.
         for book_thread in book_threads {
             book_thread.join().unwrap();
         }
@@ -646,8 +630,8 @@ pub fn create_opening_book(
         "Success",
         &format!(
             "reading {} games, with {} filtered out, in {} input PGN files.",
-            games.load(Ordering::SeqCst),
-            nfilt.load(Ordering::SeqCst),
+            games,
+            nfilt,
             pgn_files.len(),
         ),
         progress_bar::Color::Green,
