@@ -498,7 +498,7 @@ Use a regex match if/when you can.
                     Arg::new("make-batch-size")
                         .short('B')
                         .long("batch-size")
-                        .default_value("32000")
+                        .default_value("1000000")
                         .value_name("games")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
                         .help("Write batch size in number of games")
