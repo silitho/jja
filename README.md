@@ -63,6 +63,30 @@ also possible using `-i, --in-place=SUFFIX` command line option. Conversion from
 to [Arena](https://www.chessprogramming.org/ABK), aka `abk` opening book files is
 planned for a future release.
 
+# PGN Book Making
+
+Since version X, ___jja___ can make PolyGlot books out of PGN files.
+This feature is similar to `polyglot make-book` with the following differences:
+
+1. ___jja___ may directly read compressed PGN files .pgn.{bz2,gz,lz4,zst}
+2. ___jja___ can process PGN files bigger than your computer's memory.
+3. ___jja___ scales move weights by default to prevet potential overflows with huge
+   PGN files, use `--no-scale` to disable.
+
+## Tips and Tricks about PGN Book Making
+
+0. The defaults run best on my laptop and in my personal benchmarks on the
+   SourceHut build server,  they're not universal truth.
+1. Increasing batch size is good as long as you have constant memory usage. When
+   threads can't keep up, you'll get increased memory usage so that's the point you
+   really know your limit.
+2. Try increasing max open files to the point you don't get too many open files from
+   your operating system. You may specify `-1` to keep files always open.
+3. Try different compression algorithms for the intermediary rocksdb database, or
+   try disabling compression completely if you have enough space. ___jja___ writes
+   the temporary rocksdb database in the same directory as the first pgn file
+   argument.
+
 # Install
 
 To compile from source, use `cargo install jja`. This requires the [Rust

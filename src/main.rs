@@ -415,7 +415,7 @@ Use a regex match if/when you can.
                         .num_args(1..)
                         .required(true)
                         .value_name("input-pgn")
-                        .help("Input PGN file, .pgn or compressed .pgn.{zst,bz2,gz,lz4}"),
+                        .help("Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}"),
                 )
                 .arg(
                     Arg::new("make-max-ply")
