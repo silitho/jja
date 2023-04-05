@@ -498,10 +498,10 @@ Use a regex match if/when you can.
                     Arg::new("make-batch-size")
                         .short('B')
                         .long("batch-size")
-                        .default_value("1000000")
+                        .default_value("1024")
                         .value_name("games")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
-                        .help("Write batch size in number of games")
+                        .help("Write batch size per thread in number of games")
                 )
                 .arg(
                     Arg::new("make-compression")
@@ -525,12 +525,13 @@ Use a regex match if/when you can.
                 )
                 .arg(
                     Arg::new("make-max-open-files")
+                        .short('O')
                         .long("max-open-files")
                         .allow_hyphen_values(true)
                         .default_value("1024")
                         .value_name("level")
                         .value_parser(clap::value_parser!(i32).range(-1i64..=i32::MAX as i64))
-                        .help(concat!("Sets the number of open files per thread that can be used by the temporary DB.",
+                        .help(concat!("Sets the number of open files that can be used by the temporary database.",
                                 " Value -1 means files opened are always kept open",
                                 " (may result in too many files errors)."))
                 )
