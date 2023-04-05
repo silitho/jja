@@ -10,11 +10,9 @@ categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 repository = "https://git.sr.ht/~alip/jja"
 
-# Feature gates for various rocksdb options.
-# Note, rocksdb ignores io-uring feature on non-Linux, and so on.
+# io-uring is enabled by default on Linux and requires liburing.
 [features]
-default = ["jemalloc", "io-uring"]
-jemalloc = ["rocksdb/jemalloc"]
+default = ["io-uring"]
 io-uring = ["rocksdb/io-uring"]
 
 [dependencies]
@@ -54,6 +52,16 @@ zstd = { version = "0.12.3", default-features = false }
 username = "0.2.0"
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.26.2", default-features = false, features = ["user"] }
+
+# Use jemalloc on UNIX for RocksDB for better performance
+# It does not build on Windows for us at the time of writing:
+#  https://builds.sr.ht/~alip/job/968628#task-build-146
+# However upstream seems to think it does:
+#  https://github.com/rust-rocksdb/rust-rocksdb/blob/44dc84171adefbbe75a25b72c35f773a643655a0/librocksdb-sys/build.rs#L214
+# For the moment, we just keep it default to on for UNIX, as it's the most convenient.
+[target.'cfg(unix)'.dependencies.rocksdb]
+version = "0.20.1"
+features = ["jemalloc"]
 
 [dev-dependencies]
 test_bin = "0.4.0"
