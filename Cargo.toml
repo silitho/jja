@@ -41,6 +41,7 @@ rocksdb = { version = "0.20.1", features = ["bzip2", "lz4", "snappy", "zlib", "z
 sha2 = "0.10.6"
 shakmaty = "0.23.1"
 shell-escape = "0.1.5"
+smallvec = "1.10.0"
 tempfile = "3.4.0"
 termtree = "0.4.1"
 textwrap = { version = "0.16.0", default-features = false }

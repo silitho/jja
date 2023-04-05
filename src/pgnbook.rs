@@ -104,12 +104,16 @@ pub struct Game {
     headers: HashMap<Field, String>,
 }
 
+// Number of candidates moves on average.
+// Used by the vectors in merge operators.
+pub const MERGE_INLINE_CAPACITY: usize = 16;
+
 fn game_entry_merge(
     _key: &[u8],
     existing_val: Option<&[u8]>,
     operands: &rocksdb::MergeOperands,
 ) -> Option<Vec<u8>> {
-    let mut merged_entries = Vec::new();
+    let mut merged_entries: smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> = smallvec::smallvec![];
 
     if let Some(existing_entry_bytes) = existing_val {
         let existing_entry = GameEntry::deserialize(&mut Cursor::new(existing_entry_bytes)).ok()?;
@@ -137,7 +141,7 @@ fn game_entry_merge(
         }
     }
 
-    let mut merged_entry_bytes = Vec::new();
+    let mut merged_entry_bytes = Vec::with_capacity(merged_entries.len());
     for entry in &merged_entries {
         entry.serialize(&mut merged_entry_bytes).unwrap();
     }
@@ -149,7 +153,7 @@ fn game_entry_partial_merge(
     left: Option<&[u8]>,
     right: &rocksdb::MergeOperands,
 ) -> Option<Vec<u8>> {
-    let mut merged_entries = Vec::new();
+    let mut merged_entries = Vec::with_capacity(MERGE_INLINE_CAPACITY);
 
     if let Some(left_entry_bytes) = left {
         let left_entry = GameEntry::deserialize(&mut Cursor::new(left_entry_bytes)).ok()?;
@@ -172,17 +176,16 @@ fn game_entry_partial_merge(
         }
     }
 
-    let mut merged_entry_bytes = Vec::new();
+    let mut merged_entry_bytes = Vec::with_capacity(merged_entries.len());
     for entry in &merged_entries {
         entry.serialize(&mut merged_entry_bytes).unwrap();
     }
     Some(merged_entry_bytes)
 }
 
-pub fn deserialize_game_entries(data: &[u8]) -> Vec<GameEntry> {
+pub fn deserialize_game_entries(data: &[u8]) -> smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> {
     let mut cursor = Cursor::new(data);
-    let mut game_entries: Vec<GameEntry> =
-        Vec::with_capacity(data.len() / GameEntry::SERIALIZED_SIZE);
+    let mut game_entries = smallvec::smallvec![];
 
     while let Ok(entry) = GameEntry::deserialize(&mut cursor) {
         game_entries.push(entry);
@@ -406,6 +409,7 @@ pub fn create_opening_book(
     db_options.create_missing_column_families(true);
     db_options.increase_parallelism(threads as i32);
     db_options.set_max_background_jobs((threads as i32 + 1) / 2);
+    db_options.set_write_buffer_size(0x4000000 * threads);
     db_options.set_max_open_files(max_open_files);
     db_options.prepare_for_bulk_load();
     db_options.set_compression_type(compression_which);

@@ -57,7 +57,7 @@ use jja::{
     set_progress_bar_progression_if_tty,
 };
 
-use jja::pgnbook::{create_opening_book, deserialize_game_entries, GameEntry};
+use jja::pgnbook::{create_opening_book, deserialize_game_entries, GameEntry, MERGE_INLINE_CAPACITY};
 
 const PKG_NAME: &str = "jja";
 const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
@@ -3555,12 +3555,12 @@ pub fn polyglot_make(
     );
 
     let iter = (*base.book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
-    let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
+    let mut book: BTreeMap<u64, smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]>> = BTreeMap::new();
 
     for (key, entry_vec_bytes) in iter.filter_map(Result::ok) {
         let entry_vec = deserialize_game_entries(&entry_vec_bytes);
         let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
-        let filtered_entry_vec: Vec<GameEntry> = entry_vec
+        let filtered_entry_vec: smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> = entry_vec
             .into_iter()
             .filter(|entry| {
                 let white_won = entry.nwon;
