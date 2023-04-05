@@ -10,6 +10,8 @@ categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 repository = "https://git.sr.ht/~alip/jja"
 
+# Feature gates for various rocksdb options.
+# Note, rocksdb ignores io-uring feature on non-Linux, and so on.
 [features]
 default = ["jemalloc", "io-uring"]
 jemalloc = ["rocksdb/jemalloc"]
@@ -52,16 +54,6 @@ zstd = { version = "0.12.3", default-features = false }
 username = "0.2.0"
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.26.2", default-features = false, features = ["user"] }
-
-# Use jemalloc on UNIX for RocksDB for better performance
-[target.'cfg(unix)'.dependencies.rocksdb]
-version = "0.20.1"
-features = ["jemalloc"]
-
-# Use io-uring on Linux for RocksDB for better performance
-[target.'cfg(target_os = "linux")'.dependencies.rocksdb]
-version = "0.20.1"
-features = ["io-uring"]
 
 [dev-dependencies]
 test_bin = "0.4.0"
