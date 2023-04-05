@@ -91,11 +91,16 @@ impl GameEntry {
     }
 }
 
-pub struct Game {
-    valid: bool,
-    sans: Vec<San>,
-    position: Chess,
+// Keep this struct small & packed, we send it between threads.
+pub struct GameData {
     result: Outcome,
+    position: Chess,
+    sans: Vec<San>,
+}
+
+pub struct Game {
+    data: GameData,
+    valid: bool,
     headers: HashMap<Field, String>,
 }
 
@@ -206,10 +211,12 @@ impl OpeningBookMaker {
             games: 0,
             nfilt: 0,
             game: Game {
+                data: GameData {
+                    result: Outcome::Draw,
+                    position: Chess::default(),
+                    sans: Vec::new(),
+                },
                 valid: true,
-                sans: Vec::new(),
-                position: Chess::default(),
-                result: Outcome::Draw,
                 headers: HashMap::with_capacity(18),
             },
             max_ply,
@@ -259,7 +266,7 @@ impl Visitor for OpeningBookMaker {
                 }
             };
 
-            self.game.position = match fen.into_position(CastlingMode::Chess960) {
+            self.game.data.position = match fen.into_position(CastlingMode::Chess960) {
                 Ok(pos) => pos,
                 Err(err) => {
                     let msg = format!(
@@ -282,7 +289,7 @@ impl Visitor for OpeningBookMaker {
             };
         } else if key == b"Result" {
             let value = value.as_bytes();
-            self.game.result = match Outcome::from_ascii(value) {
+            self.game.data.result = match Outcome::from_ascii(value) {
                 Ok(outcome) => outcome,
                 Err(ParseOutcomeError::Unknown) => {
                     self.game.valid = false;
@@ -337,19 +344,24 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn san(&mut self, san_plus: SanPlus) {
-        if self.game.valid && self.max_ply as usize > self.game.sans.len() {
-            self.game.sans.push(san_plus.san);
+        if self.game.valid && self.max_ply as usize > self.game.data.sans.len() {
+            self.game.data.sans.push(san_plus.san);
         }
     }
 
     fn end_game(&mut self) -> Self::Result {
+        // Let's spare some capacity as we'll send this to another thread.
+        self.game.data.sans.shrink_to_fit();
+
         mem::replace(
             &mut self.game,
             Game {
+                data: GameData {
+                    sans: Vec::with_capacity(self.max_ply as usize),
+                    position: Chess::default(),
+                    result: Outcome::Draw,
+                },
                 valid: true,
-                sans: Vec::with_capacity(self.max_ply as usize),
-                position: Chess::default(),
-                result: Outcome::Draw,
                 headers: HashMap::with_capacity(18),
             },
         )
@@ -450,7 +462,7 @@ pub fn create_opening_book(
             Box::new(file)
         };
 
-        let (send, recv) = crossbeam::channel::bounded::<Game>(batch_size.saturating_mul(threads));
+        let (send, recv) = crossbeam::channel::bounded::<GameData>(batch_size.saturating_mul(threads));
         let mut book_threads = Vec::new();
         for _ in 0..threads {
             let recv = recv.clone();
@@ -463,15 +475,15 @@ pub fn create_opening_book(
                     let mut batch_counter = 0;
                     let opening_book_cf = opening_book.cf_handle("opening_book").unwrap();
 
-                    for game in recv {
+                    for game_data in recv {
                         if interrupted_clone.load(Ordering::SeqCst) {
                             break;
                         }
 
-                        let mut pos = game.position;
+                        let mut pos = game_data.position;
                         let mut hash = zobrist_hash(&pos);
 
-                        for san in game.sans.into_iter() {
+                        for san in game_data.sans.into_iter() {
                             let mov = match san.to_move(&pos) {
                                 Ok(mov) => mov,
                                 Err(err) => {
@@ -515,12 +527,12 @@ pub fn create_opening_book(
                             let new_entry = GameEntry {
                                 mov: from_uci(uci),
                                 ngames: 1,
-                                nwon: if (game.result
+                                nwon: if (game_data.result
                                     == Outcome::Decisive {
                                         winner: Color::White,
                                     }
                                     && wtm)
-                                    || (game.result
+                                    || (game_data.result
                                         == Outcome::Decisive {
                                             winner: Color::Black,
                                         }
@@ -530,12 +542,12 @@ pub fn create_opening_book(
                                 } else {
                                     0
                                 },
-                                nlost: if (game.result
+                                nlost: if (game_data.result
                                     == Outcome::Decisive {
                                         winner: Color::White,
                                     }
                                     && !wtm)
-                                    || (game.result
+                                    || (game_data.result
                                         == Outcome::Decisive {
                                             winner: Color::Black,
                                         }
@@ -579,7 +591,7 @@ pub fn create_opening_book(
             }
             match game {
                 Ok(game) => {
-                    send.send(game).unwrap();
+                    send.send(game.data).unwrap();
                     inc_progress_bar_if_tty!();
                 }
                 Err(err) => {
