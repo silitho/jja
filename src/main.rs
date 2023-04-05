@@ -3502,6 +3502,7 @@ pub fn polyglot_make(
             db_path.display()
         );
         eprintln!("Is there another instance of jja running?");
+        eprintln!("If not, please remove the temporary directory and try again.");
         eprintln!("Cowardly refusing to continue.");
         std::process::exit(1);
     }
