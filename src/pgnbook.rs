@@ -407,14 +407,27 @@ pub fn create_opening_book(
     db_options.create_if_missing(true);
     db_options.set_error_if_exists(true);
     db_options.create_missing_column_families(true);
+
     db_options.increase_parallelism(threads as i32);
     db_options.set_max_background_jobs((threads as i32 + 1) / 2);
+
+    // Memtable, 64MB * threads
     db_options.set_write_buffer_size(0x4000000 * threads);
+
+    // Prevents too many open files
     db_options.set_max_open_files(max_open_files);
+
+    // Prepare for bulk load.
+    // 1. uses a vector as memtable,
+    // 2. set max background jobs to at least 4
+    // 3. disables autocompaction, should issue a manual compaction afterwards.
     db_options.prepare_for_bulk_load();
+
+    // Compression
     db_options.set_compression_type(compression_which);
     db_options.set_compression_options(-14, compression_level, 0, 32 * 1024);
     db_options.set_zstd_max_train_bytes(128 * 32 * 1024);
+
     let opening_book = rocksdb::DB::open(&db_options, db_path)?;
     {
         let mut db_options = rocksdb::Options::default();
