@@ -635,6 +635,13 @@ Use a regex match if/when you can.
                         .default_value("weighted_random")
                         .value_parser(["best_move", "uniform_random", "weighted_random"])
                         .help("Specify book move selection algoritm"),
+                )
+                .arg(
+                    Arg::new("match-irreversible")
+                        .short('i')
+                        .long("irreversible")
+                        .action(ArgAction::SetTrue)
+                        .help("Prefer irreversible moves during random move selection")
                 ),
         )
         .subcommand(
@@ -1072,6 +1079,7 @@ Use a regex match if/when you can.
             let epd = epd.unwrap();
             let count = matches.get_one::<u64>("match-count").expect("match count");
             let chess960 = matches.get_flag("match-chess960");
+            let prefer_irreversible = matches.get_flag("match-irreversible");
             let move_selection = match matches
                 .get_one::<String>("match-move-selection")
                 .expect("move selection")
@@ -1137,6 +1145,7 @@ Use a regex match if/when you can.
                 *count as usize,
                 chess960,
                 move_selection,
+                prefer_irreversible,
                 &mut book1,
                 &mut book2,
                 &epd,
@@ -3598,6 +3607,8 @@ fn command_play(
 /// * `porcelain` - A boolean indicating whether the output should be in a machine-readable format.
 /// * `count` - A u64 representing the number of games to play.
 /// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
+/// * `move_selection` - Move selection method: best move, weighted random, uniform random.
+/// * `prefer_irreversible` - Prefer irreversible moves during random move selection.
 /// * `book1` - A reference to the first PolyGlotBook.
 /// * `book2` - A reference to the second PolyGlotBook.
 /// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
@@ -3612,6 +3623,7 @@ fn command_play_book_match(
     count: usize,
     chess960: bool,
     move_selection: MoveSelection,
+    prefer_irreversible: bool,
     book1: &mut PolyGlotBook,
     book2: &mut PolyGlotBook,
     epd: &str,
@@ -3699,11 +3711,23 @@ fn command_play_book_match(
                     }
 
                     let outcome = if book1_starts_game {
-                        play_random_book_game(&position, &mut book1, &mut book2, &move_selection)
-                            .unwrap()
+                        play_random_book_game(
+                            &position,
+                            &mut book1,
+                            &mut book2,
+                            &move_selection,
+                            prefer_irreversible,
+                        )
+                        .unwrap()
                     } else {
-                        play_random_book_game(&position, &mut book2, &mut book1, &move_selection)
-                            .unwrap()
+                        play_random_book_game(
+                            &position,
+                            &mut book2,
+                            &mut book1,
+                            &move_selection,
+                            prefer_irreversible,
+                        )
+                        .unwrap()
                     };
 
                     let mut wdl = wdl.lock().unwrap();

@@ -245,6 +245,9 @@ More on Wikipedia,
 
 ## ?
 
+- match learned `-i`, `--irreversible` to prefer irreversible moves during random
+  playouts. Pawn moves, captures, moves that destroy castling rights, and moves that
+  cede en-passant are irreversible.
 - replace the [progress_bar](https://crates-io/crates/progress_bar)
   crate with the more portable and advanced
   [indicatif](https://crates.io/creates/indicatif) crate.

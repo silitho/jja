@@ -55,6 +55,7 @@ pub fn play_random_book_game(
     book1: &mut PolyGlotBook,
     book2: &mut PolyGlotBook,
     move_selection: &MoveSelection,
+    prefer_irreversible: bool,
 ) -> Result<Outcome, Box<dyn std::error::Error>> {
     let mut pos = position.clone();
     let mut is_book1_turn = true;
@@ -100,7 +101,34 @@ pub fn play_random_book_game(
                         book2_miss = true;
                     }
                     let legal_moves = pos.legal_moves().as_slice().to_vec();
-                    legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+
+                    // Filter irreversible moves if prefer_irreversible is true
+                    let irreversible_moves: Option<Vec<_>> = if prefer_irreversible {
+                        Some(
+                            legal_moves
+                                .iter()
+                                .filter(|mov| pos.is_irreversible(mov))
+                                .cloned()
+                                .collect(),
+                        )
+                    } else {
+                        None
+                    };
+
+                    // Choose from irreversible_moves if it exists and
+                    // is not empty, otherwise choose from legal_moves
+                    if let Some(irreversible_moves) = &irreversible_moves {
+                        if !irreversible_moves.is_empty() {
+                            irreversible_moves
+                                .choose(&mut rand::thread_rng())
+                                .unwrap()
+                                .clone()
+                        } else {
+                            legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+                        }
+                    } else {
+                        legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+                    }
                 }
             }
         } else {
