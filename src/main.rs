@@ -2525,14 +2525,14 @@ fn ctg2abk(
         "Found {} chess positions in the CTG input file.",
         tree.len().to_string().bold().cyan()
     ));
+    pb.finish_and_clear();
+
+    let pb = get_progress_bar(tree.len() as u64)?;
     pb.println(format!(
         "Converting {} CTG book entries to ABK book entries.",
         tree.len().to_string().bold().cyan()
     ));
     pb.set_message("Converting:");
-
-    pb.set_position(0);
-    pb.set_length(tree.len() as u64);
 
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
