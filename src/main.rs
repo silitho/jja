@@ -3485,7 +3485,7 @@ pub fn polyglot_make(
     print_progress_bar_info_if_tty!(
         "Traversing",
         &format!(
-            "the input PGN files with max ply {} using {} threads with filter_side:{:?}. This may take a while.",
+            "the input PGN files using {} threads with max ply {}, filter_side:{:?}. This may take a while.",
             max_ply, nthreads, filter_side,
         ),
         progress_bar::Color::Yellow,
