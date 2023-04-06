@@ -475,11 +475,16 @@ pub fn create_opening_book(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    // Distrubute the thread count evenly between book and parser threads.
-    let (thread_count_book, thread_count_ppgn) = if threads >= 2 {
-        (threads / 2, threads / 2 + threads % 2)
-    } else {
-        (1, 1)
+    // Distrubute the thread count between book and parser threads, such that
+    // Parsers get 1/3 of thread count, and
+    // Writers get 2/3 of thread count.
+    // Writers must have more threads or they can't keep up with pgn parsing,
+    // and the memory usage of the program grows indefinitely.
+    let mut thread_count_ppgn = (threads + 2) / 3; // Add 2 to the numerator to ensure rounding up
+    let mut thread_count_book = threads.saturating_sub(thread_count_ppgn);
+    if thread_count_ppgn == 0 || thread_count_book == 0 {
+        thread_count_ppgn = 1;
+        thread_count_book = 1;
     };
 
     let mut games = 0; // Total number of games.
