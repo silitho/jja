@@ -1772,14 +1772,7 @@ fn abk_find(
         return Ok(());
     }
 
-    let pb = get_progress_bar(db.book_moves as u64)?;
-    pb.println(format!("Searching position `{}' in the opening book.", epd));
-    pb.set_message("Searching:");
-    db.progress_bar = Some(pb.clone());
-
     let moves = db.lookup_moves(&pos);
-
-    pb.finish_and_clear();
 
     if let Some(mut moves) = moves {
         // highest priority, highest wins, highest number of games first.
@@ -1853,19 +1846,7 @@ fn obk_find(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(filename)?;
 
-    let pb = get_progress_bar(db.move_count as u64)?;
-    pb.println("Traversing the input opening book. This may take a while.");
-    pb.set_message("Traversing:");
-    db.progress_bar = Some(pb.clone());
-
     db.read_moves()?;
-
-    pb.println(format!(
-        "Found {} moves in the input opening book.",
-        db.moves.len().to_string().bold().cyan()
-    ));
-
-    pb.finish_and_clear();
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
@@ -1997,12 +1978,7 @@ fn ctg_find(
         return Ok(());
     }
 
-    let pb = get_progress_spinner()?;
-    db.progress_bar = Some(pb.clone());
-
     let moves = db.lookup_moves(epd)?;
-
-    pb.finish_and_clear();
 
     if let Some(mut moves) = moves {
         if moves.is_empty() {
