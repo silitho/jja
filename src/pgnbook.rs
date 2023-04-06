@@ -21,15 +21,14 @@ use std::{
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use rayon::ThreadPoolBuilder;
 
-use pgn_reader::{BufferedReader, RawHeader, San, SanPlus, Skip, Visitor};
+use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 
 use shakmaty::fen::{Epd, Fen};
-use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position};
 
 use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
-use crate::polyglot::from_uci;
+use crate::polyglot::from_move;
 use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 use crate::{
     finalize_progress_bar_if_tty, inc_progress_bar_if_tty, print_progress_bar_info_if_tty,
@@ -96,14 +95,14 @@ impl GameEntry {
 
 // Keep this struct small & packed, we send it between threads.
 pub struct GameData {
-    result: Outcome,
-    position: Chess,
-    sans: Vec<San>,
+    moves: Vec<(u64, u16, bool)>, // (Zobrist Hash, Polyglot 16-bit move repr, Color)
+    result: Outcome,              // Game outcome
 }
 
 pub struct Game {
     data: GameData,
     valid: bool,
+    position: Chess,
     headers: HashMap<Field, String>,
 }
 
@@ -206,6 +205,7 @@ pub struct OpeningBookMaker {
     nfilt: usize,
     game: Game,
     max_ply: u64,
+    filter_side: Option<Color>,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 }
 
@@ -213,6 +213,7 @@ impl OpeningBookMaker {
     fn new(
         verbose: u8,
         max_ply: u64,
+        filter_side: Option<Color>,
         parsed_filter_expr: Option<Vec<FilterComponent>>,
     ) -> OpeningBookMaker {
         OpeningBookMaker {
@@ -221,14 +222,15 @@ impl OpeningBookMaker {
             nfilt: 0,
             game: Game {
                 data: GameData {
+                    moves: Vec::new(),
                     result: Outcome::Draw,
-                    position: Chess::default(),
-                    sans: Vec::new(),
                 },
                 valid: true,
+                position: Chess::default(),
                 headers: HashMap::with_capacity(18),
             },
             max_ply,
+            filter_side,
             parsed_filter_expr,
         }
     }
@@ -275,7 +277,7 @@ impl Visitor for OpeningBookMaker {
                 }
             };
 
-            self.game.data.position = match fen.into_position(CastlingMode::Chess960) {
+            self.game.position = match fen.into_position(CastlingMode::Chess960) {
                 Ok(pos) => pos,
                 Err(err) => {
                     let msg = format!(
@@ -353,24 +355,61 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn san(&mut self, san_plus: SanPlus) {
-        if self.game.valid && self.max_ply as usize > self.game.data.sans.len() {
-            self.game.data.sans.push(san_plus.san);
+        if self.game.valid && self.max_ply as usize > self.game.data.moves.len() {
+            let mov = match san_plus.san.to_move(&self.game.position) {
+                Ok(mov) => mov,
+                Err(err) => {
+                    let epd = format!(
+                        "{}",
+                        Epd::from_position(self.game.position.clone(), EnPassantMode::Legal)
+                    );
+                    let msg = format!(
+                        "illegal SAN move `{}' in position `{}': {}",
+                        san_plus.san, epd, err
+                    );
+                    if *IS_TTY {
+                        print_progress_bar_info_if_tty!(
+                            "Skipping",
+                            &msg,
+                            progress_bar::Color::Red,
+                            progress_bar::Style::Bold
+                        );
+                    } else {
+                        eprintln!("{}", msg);
+                    }
+                    self.game.valid = false;
+                    return;
+                }
+            };
+
+            // Filter based on side to move.
+            let wtm = self.game.position.turn().is_white();
+            if let Some(filter_side) = self.filter_side {
+                if (wtm && filter_side != Color::White) || (!wtm && filter_side != Color::Black) {
+                    self.game.position.play_unchecked(&mov);
+                    return;
+                }
+            }
+
+            let hash = zobrist_hash(&self.game.position);
+            self.game.position.play_unchecked(&mov);
+            self.game.data.moves.push((hash, from_move(mov), wtm));
         }
     }
 
     fn end_game(&mut self) -> Self::Result {
         // Let's spare some capacity as we'll send this to another thread.
-        self.game.data.sans.shrink_to_fit();
+        self.game.data.moves.shrink_to_fit();
 
         mem::replace(
             &mut self.game,
             Game {
                 data: GameData {
-                    sans: Vec::with_capacity(self.max_ply as usize),
-                    position: Chess::default(),
                     result: Outcome::Draw,
+                    moves: Vec::with_capacity(self.max_ply as usize),
                 },
                 valid: true,
+                position: Chess::default(),
                 headers: HashMap::with_capacity(18),
             },
         )
@@ -475,12 +514,8 @@ pub fn create_opening_book(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    // Distrubute the thread count between book and parser threads, such that
-    // Parsers get 1/4 of thread count, and
-    // Writers get 3/4 of thread count.
-    // Writers must have more threads or they can't keep up with pgn parsing,
-    // and the memory usage of the program grows indefinitely.
-    let mut thread_count_ppgn = (threads + 3) / 4; // Add 3 to the numerator to ensure rounding up
+    // Distribute the thread count evenly between book and parser threads.
+    let mut thread_count_ppgn = (threads + 1) / 2; // Add 1 to the numerator to ensure rounding up
     let mut thread_count_book = threads.saturating_sub(thread_count_ppgn);
     if thread_count_ppgn == 0 || thread_count_book == 0 {
         thread_count_ppgn = 1;
@@ -509,50 +544,9 @@ pub fn create_opening_book(
                         break;
                     }
 
-                    let mut pos = game_data.position;
-                    let mut hash = zobrist_hash(&pos);
-
-                    for san in game_data.sans.into_iter() {
-                        let mov = match san.to_move(&pos) {
-                            Ok(mov) => mov,
-                            Err(err) => {
-                                let epd =
-                                    format!("{}", Epd::from_position(pos, EnPassantMode::Legal));
-                                let msg = format!(
-                                    "illegal SAN move `{}' in position `{}': {}",
-                                    san, epd, err
-                                );
-                                if *IS_TTY {
-                                    print_progress_bar_info_if_tty!(
-                                        "Skipping",
-                                        &msg,
-                                        progress_bar::Color::Red,
-                                        progress_bar::Style::Bold
-                                    );
-                                } else {
-                                    eprintln!("{}", msg);
-                                }
-                                break;
-                            }
-                        };
-                        let uci = Uci::from_move(&mov, CastlingMode::Standard);
-                        let wtm = pos.turn().is_white();
-                        let entry_key = hash;
-
-                        pos.play_unchecked(&mov);
-                        hash = zobrist_hash(&pos);
-
-                        // Filter based on side to move.
-                        if let Some(filter_side) = filter_side {
-                            if (wtm && filter_side != Color::White)
-                                || (!wtm && filter_side != Color::Black)
-                            {
-                                continue;
-                            }
-                        }
-
+                    for (hash, mov, wtm) in game_data.moves.into_iter() {
                         let new_entry = GameEntry {
-                            mov: from_uci(uci),
+                            mov,
                             ngames: 1,
                             nwon: if (game_data.result
                                 == Outcome::Decisive {
@@ -586,7 +580,7 @@ pub fn create_opening_book(
                             },
                         };
 
-                        let key = entry_key.to_le_bytes();
+                        let key = hash.to_le_bytes();
                         let mut new_entry_bytes = Vec::new();
                         new_entry.serialize(&mut new_entry_bytes).unwrap();
 
@@ -623,8 +617,12 @@ pub fn create_opening_book(
         pgn_files
             .par_iter()
             .map(|arg| -> Result<(usize, usize), String> {
-                let mut opening_book_maker =
-                    OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr.clone());
+                let mut opening_book_maker = OpeningBookMaker::new(
+                    verbose,
+                    max_ply,
+                    filter_side,
+                    parsed_filter_expr.clone(),
+                );
 
                 print_progress_bar_info_if_tty!(
                     "Opening",
@@ -672,7 +670,7 @@ pub fn create_opening_book(
                     }
                     match game {
                         Ok(game) => {
-                            if !game.data.sans.is_empty() {
+                            if !game.data.moves.is_empty() {
                                 send.send(game.data).unwrap();
                             }
                             inc_progress_bar_if_tty!();

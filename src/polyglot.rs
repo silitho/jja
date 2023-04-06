@@ -216,6 +216,85 @@ pub fn from_uci(uci: Uci) -> u16 {
     }
 }
 
+/// Converts a shakmaty::Move to a compact 16-bit representation.
+///
+/// This function takes a `shakmaty::Move` object and converts it to a 16-bit integer representation.
+/// It supports normal moves, en passant, and castling moves. The `Move::Put` variant is not supported
+/// and should not be used with this function.
+///
+/// # Arguments
+///
+/// * `mov` - The shakmaty::Move to be converted.
+///
+/// # Returns
+///
+/// A `u16` representing the compact form of the shakmaty::Move.
+pub fn from_move(mov: Move) -> u16 {
+    // Match the shakmaty::Move variant
+    match mov {
+        // Normal move (including promotions)
+        Move::Normal {
+            from,
+            to,
+            promotion,
+            ..
+        } => {
+            // Get the file and rank of the from and to squares as u16
+            let ff = from.file() as u16;
+            let fr = from.rank() as u16;
+            let tf = to.file() as u16;
+            let tr = to.rank() as u16;
+
+            // Convert the promotion piece to its corresponding value
+            let p = match promotion {
+                Some(Role::Knight) => 1,
+                Some(Role::Bishop) => 2,
+                Some(Role::Rook) => 3,
+                Some(Role::Queen) => 4,
+                _ => 0,
+            };
+
+            // Combine the promotion value and the file/rank values to create the compact representation
+            (p << 12) + (fr << 9) + (ff << 6) + (tr << 3) + tf
+        }
+        // En passant move
+        Move::EnPassant { from, to } => {
+            // Get the file and rank of the from and to squares as u16
+            let ff = from.file() as u16;
+            let fr = from.rank() as u16;
+            let tf = to.file() as u16;
+            let tr = to.rank() as u16;
+
+            // Combine the file/rank values to create the compact representation
+            (fr << 9) + (ff << 6) + (tr << 3) + tf
+        }
+        // Castling move
+        Move::Castle { king, rook } => {
+            // Calculate the destination square for the king after castling
+            // SAFETY: As the move parsed correctly to a Move::Castle,
+            // it is guaranteed that we can not overflow below.
+            let to = unsafe {
+                if king < rook {
+                    king.offset_unchecked(2)
+                } else {
+                    king.offset_unchecked(-2)
+                }
+            };
+
+            // Get the file and rank of the king's origin and destination squares as u16
+            let kf = king.file() as u16;
+            let kr = king.rank() as u16;
+            let tf = to.file() as u16;
+            let tr = to.rank() as u16;
+
+            // Combine the file/rank values to create the compact representation
+            (kr << 9) + (kf << 6) + (tr << 3) + tf
+        }
+        // Move::Put is not supported and should not be used with this function
+        Move::Put { .. } => unreachable!(),
+    }
+}
+
 /// Finds the corresponding `Move` object for a given compact book move.
 ///
 /// This function takes a reference to a `Position` and a 16-bit integer representing a compact
