@@ -121,9 +121,13 @@ pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
 }
 
 pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Error>> {
+    if !DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
+        return Ok(ProgressBar::hidden());
+    }
+
     let st = ProgressStyle::default_bar()
         .template(concat!(
-            "{msg:<20.bold.magenta}",
+            "{msg:<15.bold.magenta}",
             " [{pos:.bold.yellow}/{len:.bold.green}]",
             " {per_sec:.bold.green}",
             " [{wide_bar:.cyan/blue}]",
@@ -139,9 +143,13 @@ pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Er
 }
 
 pub fn get_progress_spinner() -> Result<ProgressBar, Box<dyn std::error::Error>> {
+    if !DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
+        return Ok(ProgressBar::hidden());
+    }
+
     let st = ProgressStyle::default_spinner()
         .template(concat!(
-            "{msg:<20.bold.magenta}",
+            "{msg:<15.bold.magenta}",
             " [{pos:.bold.yellow}/?]",
             " {per_sec:.bold.green}",
             " [{elapsed_precise:.yellow}]"

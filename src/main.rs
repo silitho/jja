@@ -25,8 +25,6 @@ use prettytable::{Attr, Cell, Row, Table};
 
 use quick_csv::Csv;
 
-use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
-
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
@@ -3178,18 +3176,7 @@ pub fn polyglot_make(
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* Progress Bar */
-    let st = ProgressStyle::default_spinner()
-        .template(concat!(
-            "{spinner:.cyan/blue}",
-            " {msg:<15.bold.magenta}",
-            " {human_len:.bold.cyan} games in {elapsed:.bold.yellow}",
-            " with {per_sec:.bold.green}."
-        ))
-        .expect("no template")
-        .tick_chars("-\\|/x");
-    let pb = ProgressBar::new_spinner();
-    pb.set_style(st);
-    pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
+    let pb = get_progress_spinner()?;
 
     /* Output */
     pb.println("Creating output PolyGlot opening book...");
@@ -3658,17 +3645,8 @@ fn command_play_book_match(
     let report = std::thread::Builder::new()
         .name("jja-report".to_string())
         .spawn(move || {
-            let st = ProgressStyle::default_spinner()
-                .template(concat!(
-                    "{spinner:.cyan/blue}",
-                    " {msg:<20.green}",
-                    " {human_len:.cyan} games in {elapsed:.yellow}",
-                    " with {per_sec:.magenta}."
-                ))
-                .expect("no template")
-                .tick_chars("-\\|/x");
-            let pb = ProgressBar::new_spinner();
-            pb.set_style(st);
+            /* Progress Bar */
+            let pb = get_progress_spinner().expect("spinner");
             pb.set_message("Playing book match:");
 
             let mut ngames = 0;
