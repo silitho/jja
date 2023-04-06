@@ -475,7 +475,6 @@ pub fn create_opening_book(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-
     // Distrubute the thread count evenly between book and parser threads.
     let (thread_count_book, thread_count_ppgn) = if threads >= 2 {
         (threads / 2, threads / 2 + threads % 2)
@@ -485,7 +484,8 @@ pub fn create_opening_book(
 
     let mut games = 0; // Total number of games.
     let mut nfilt = 0; // Total number of games filtered out.
-    let (send, recv) = crossbeam::channel::bounded::<GameData>(batch_size.saturating_mul(thread_count_book));
+    let (send, recv) =
+        crossbeam::channel::bounded::<GameData>(batch_size.saturating_mul(thread_count_book));
 
     let mut book_threads = Vec::new();
     for i in 0..thread_count_book {
@@ -613,10 +613,11 @@ pub fn create_opening_book(
         .thread_name(|i| format!("jja-parser-{}", i))
         .build()?;
 
+    let interrupted_clone = interrupted.clone();
     let pgn_files_par_iter = parser_pool.install(|| {
         pgn_files
             .par_iter()
-            .map(|arg| {
+            .map(|arg| -> Result<(usize, usize), String> {
                 let mut opening_book_maker =
                     OpeningBookMaker::new(verbose, max_ply, parsed_filter_expr.clone());
 
@@ -626,10 +627,22 @@ pub fn create_opening_book(
                     progress_bar::Color::Yellow,
                     progress_bar::Style::Bold
                 );
-                let file = File::open(arg).expect("file");
+                let file = match File::open(arg) {
+                    Ok(file) => file,
+                    Err(err) => {
+                        interrupted_clone.store(true, Ordering::SeqCst);
+                        return Err(format!("Failed to open PGN file `{}': {}", arg, err));
+                    }
+                };
 
                 let uncompressed: Box<dyn Read + Send> = if arg.ends_with(".zst") {
-                    Box::new(zstd::Decoder::new(file).expect("zst"))
+                    Box::new(match zstd::Decoder::new(file) {
+                        Ok(decoder) => decoder,
+                        Err(err) => {
+                            interrupted_clone.store(true, Ordering::SeqCst);
+                            return Err(format!("Failed to open PGN file `{}': {}", arg, err));
+                        }
+                    })
                 } else if arg.ends_with(".bz2") {
                     Box::new(bzip2::read::MultiBzDecoder::new(file))
                 } else if arg.ends_with(".xz") {
@@ -637,7 +650,13 @@ pub fn create_opening_book(
                 } else if arg.ends_with(".gz") {
                     Box::new(flate2::read::GzDecoder::new(file))
                 } else if arg.ends_with(".lz4") {
-                    Box::new(lz4::Decoder::new(file).expect("lz4"))
+                    Box::new(match lz4::Decoder::new(file) {
+                        Ok(decoder) => decoder,
+                        Err(err) => {
+                            interrupted_clone.store(true, Ordering::SeqCst);
+                            return Err(format!("Failed to open PGN file `{}': {}", arg, err));
+                        }
+                    })
                 } else {
                     Box::new(file)
                 };
@@ -672,15 +691,28 @@ pub fn create_opening_book(
                         }
                     };
                 }
-                (opening_book_maker.games, opening_book_maker.nfilt)
+                Ok((opening_book_maker.games, opening_book_maker.nfilt))
             })
-            .collect::<Vec<(usize, usize)>>()
+            .collect::<Result<Vec<(usize, usize)>, String>>()
     });
 
     // Update the total games and nfilt counters
-    for (local_games, local_nfilt) in pgn_files_par_iter {
-        games += local_games;
-        nfilt += local_nfilt;
+    match pgn_files_par_iter {
+        Ok(results) => {
+            for (local_games, local_nfilt) in results {
+                games += local_games;
+                nfilt += local_nfilt;
+            }
+        }
+        Err(err) => {
+            print_progress_bar_info_if_tty!(
+                "Failed",
+                &format!("to parse PGN: {}", err),
+                progress_bar::Color::Red,
+                progress_bar::Style::Bold
+            );
+            /* interrupted is already true here, nothing else to do. */
+        }
     }
 
     drop(send); // Close the sender so receivers can exit gracefully.
