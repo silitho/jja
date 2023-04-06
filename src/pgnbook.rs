@@ -113,7 +113,8 @@ fn game_entry_merge(
     existing_val: Option<&[u8]>,
     operands: &rocksdb::MergeOperands,
 ) -> Option<Vec<u8>> {
-    let mut merged_entries: smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> = smallvec::smallvec![];
+    let mut merged_entries: smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> =
+        smallvec::smallvec![];
 
     if let Some(existing_entry_bytes) = existing_val {
         let existing_entry = GameEntry::deserialize(&mut Cursor::new(existing_entry_bytes)).ok()?;
@@ -183,7 +184,9 @@ fn game_entry_partial_merge(
     Some(merged_entry_bytes)
 }
 
-pub fn deserialize_game_entries(data: &[u8]) -> smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> {
+pub fn deserialize_game_entries(
+    data: &[u8],
+) -> smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> {
     let mut cursor = Cursor::new(data);
     let mut game_entries = smallvec::smallvec![];
 
