@@ -16,14 +16,13 @@ use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, EnPassantMode, Position, Square};
 
+use indicatif::ProgressBar;
+
 use termtree::Tree;
 
 use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashMap, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
 use crate::polyglot::{from_uci, BookEntry};
-
-use crate::inc_progress_bar_if_tty;
-use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 
 pub struct ObkBook {
     /// The version of the OBK file.
@@ -38,6 +37,8 @@ pub struct ObkBook {
     pub moves: Vec<ObkMoveEntry>,
     /// A list of notes associated with moves in the book.
     pub notes: Vec<ObkNoteEntry>,
+    /// Progress bar to update
+    pub progress_bar: Option<ProgressBar>,
 }
 
 impl ObkBook {
@@ -103,6 +104,7 @@ impl ObkBook {
             version,
             move_count,
             text_notes_count,
+            progress_bar: None,
         })
     }
 
@@ -170,7 +172,9 @@ impl ObkBook {
             }
 
             book_index += 2;
-            inc_progress_bar_if_tty!();
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.inc(1);
+            }
         }
 
         /*
@@ -258,10 +262,9 @@ impl ObkBook {
 
             let len = book_entries.len();
             book.insert(key, book_entries);
-            if *IS_TTY {
-                for _ in 0..len {
-                    progress_bar::inc_progress_bar();
-                }
+
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.inc(len as u64);
             }
         }
 

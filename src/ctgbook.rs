@@ -20,12 +20,12 @@ use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position};
 
 use colored::*;
+use indicatif::ProgressBar;
+
 use termtree::Tree;
 
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashMap, ZobristHasherBuilder};
-use crate::inc_progress_bar_if_tty;
-use crate::system::{DISPLAY_PROGRESS, IS_TTY};
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
 #[derive(Debug)]
@@ -56,6 +56,8 @@ pub struct CtgBook {
     pos_len: u8,
     bits_left: u8,
     tree: BTreeMap<u64, String>,
+    /* progress bar to upate */
+    pub progress_bar: Option<ProgressBar>,
 }
 
 impl CtgEntry {
@@ -184,6 +186,7 @@ impl CtgBook {
             pos_len: 0,
             bits_left: 0,
             tree: BTreeMap::new(),
+            progress_bar: None,
         };
 
         db.open_file(true)?;
@@ -337,23 +340,22 @@ impl CtgBook {
                 Ok(Some(moves)) => {
                     let hash = zobrist_hash(&pos);
                     self.tree.insert(hash, epd.clone());
-                    inc_progress_bar_if_tty!();
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.inc(1);
+                    }
 
                     for entry in moves.iter() {
                         let mut child_pos = pos.clone();
                         let uci = match Uci::from_ascii(entry.uci.as_bytes()) {
                             Ok(uci) => uci,
                             Err(err) => {
-                                if *IS_TTY {
-                                    progress_bar::print_progress_bar_info(
-                                        "Skipping",
-                                        &format!(
-                                            "invalid move with fen:{} uci:{} err:{:?}",
-                                            epd, entry.uci, err
-                                        ),
-                                        progress_bar::Color::Red,
-                                        progress_bar::Style::Bold,
-                                    );
+                                if let Some(progress_bar) = &self.progress_bar {
+                                    progress_bar.println(format!(
+                                        "Skipping invalid move with fen:{} uci:{} err:{}",
+                                        epd.to_string().bold().green(),
+                                        entry.uci.to_string().bold().magenta(),
+                                        err.to_string().bold().red(),
+                                    ));
                                 } else {
                                     eprintln!(
                                         "Skipping invalid move with fen:{} uci:{} err:{:?}",
@@ -366,16 +368,13 @@ impl CtgBook {
                         let mov = match uci.to_move(&child_pos) {
                             Ok(mov) => mov,
                             Err(err) => {
-                                if *IS_TTY {
-                                    progress_bar::print_progress_bar_info(
-                                        "Skipping",
-                                        &format!(
-                                            "illegal move with fen:{} uci:{} err:{:?}",
-                                            epd, entry.uci, err
-                                        ),
-                                        progress_bar::Color::Red,
-                                        progress_bar::Style::Bold,
-                                    );
+                                if let Some(progress_bar) = &self.progress_bar {
+                                    progress_bar.println(format!(
+                                        "Skipping illegal move with fen:{} uci:{} err:{}",
+                                        epd.to_string().bold().green(),
+                                        entry.uci.to_string().bold().magenta(),
+                                        err.to_string().bold().red()
+                                    ));
                                 } else {
                                     eprintln!(
                                         "Skipping illegal move with fen:{} uci:{} err:{:?}",

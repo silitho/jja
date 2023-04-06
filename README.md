@@ -245,6 +245,9 @@ More on Wikipedia,
 
 ## ?
 
+- replace the [progress_bar](https://crates-io/crates/progress_bar)
+  crate with the more portable and advanced
+  [indicatif](https://crates.io/creates/indicatif) crate.
 - make learned `-B <games>`, `--batch-size=<games>` to determine write batch size in
   number of games
 - Linux builds require [liburing](https://github.com/axboe/liburing) to be installed

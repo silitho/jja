@@ -15,9 +15,6 @@ use colored::*;
 
 use regex::RegexBuilder;
 
-use crate::print_progress_bar_info_if_tty;
-use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-
 /// Represents the various fields of a chess game that can be used for filtering.
 ///
 /// This enumeration lists the different game fields that can be involved in filtering
@@ -556,7 +553,7 @@ pub fn game_passes_filter(
 
                     if verbose > 1 && result {
                         // Conditionally print debug information
-                        let msg = format!(
+                        eprintln!(
                             "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
                             field.to_string().magenta(),
                             operator.to_string().bold().cyan(),
@@ -570,16 +567,6 @@ pub fn game_passes_filter(
                                 .green()
                                 .to_string())
                         );
-                        if *IS_TTY {
-                            print_progress_bar_info_if_tty!(
-                                "Matching",
-                                &msg,
-                                progress_bar::Color::Green,
-                                progress_bar::Style::Bold
-                            );
-                        } else {
-                            eprintln!("{}", msg);
-                        }
                     }
 
                     *index += 1;

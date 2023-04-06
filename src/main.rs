@@ -17,11 +17,15 @@ use std::sync::{
     Arc, Mutex,
 };
 
+use colored::Colorize;
+
 #[macro_use]
 extern crate prettytable;
 use prettytable::{Attr, Cell, Row, Table};
 
 use quick_csv::Csv;
+
+use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
 
 use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
@@ -50,11 +54,9 @@ use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
 use jja::random::{play_random_book_game, play_random_game, MoveSelection};
 use jja::reexec::jja_call;
-use jja::system::{edit_tempfile, get_username, DISPLAY_PROGRESS, IS_TTY, NPROC, NPROC_STR};
-use jja::{
-    finalize_progress_bar_if_tty, inc_progress_bar_if_tty, init_progress_bar_if_tty,
-    print_progress_bar_info_if_tty, set_progress_bar_action_if_tty, set_progress_bar_max_if_tty,
-    set_progress_bar_progression_if_tty,
+use jja::system::{
+    edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS, IS_TTY,
+    NPROC, NPROC_STR,
 };
 
 use jja::pgnbook::{
@@ -765,7 +767,7 @@ Use a regex match if/when you can.
         true
     };
 
-    /* Display progress bar if porcelain has been specified. */
+    /* Display no progress bar if porcelain has been specified. */
     if porcelain {
         DISPLAY_PROGRESS.store(false, Ordering::SeqCst);
     }
@@ -1766,27 +1768,18 @@ fn abk_find(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if tree_ply > 0 {
-        db.print_progress = false;
         print!("{}", db.tree(&pos, tree_ply)?);
         return Ok(());
     }
 
-    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
-    print_progress_bar_info_if_tty!(
-        "Searching",
-        &format!("position `{}' in the opening book.", epd),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Searching",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    let pb = get_progress_bar(db.book_moves as u64)?;
+    pb.println(format!("Searching position `{}' in the opening book.", epd));
+    pb.set_message("Searching:");
+    db.progress_bar = Some(pb.clone());
 
     let moves = db.lookup_moves(&pos);
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     if let Some(mut moves) = moves {
         // highest priority, highest wins, highest number of games first.
@@ -1860,31 +1853,19 @@ fn obk_find(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(filename)?;
 
-    init_progress_bar_if_tty!(db.move_count.try_into().unwrap_or(usize::MAX));
-
-    /* Traverse the input file */
-    print_progress_bar_info_if_tty!(
-        "Traversing",
-        "the input opening book. This may take a while.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Traversing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    let pb = get_progress_bar(db.move_count as u64)?;
+    pb.println("Traversing the input opening book. This may take a while.");
+    pb.set_message("Traversing:");
+    db.progress_bar = Some(pb.clone());
 
     db.read_moves()?;
 
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} moves in the input opening book.", db.moves.len()),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Found {} moves in the input opening book.",
+        db.moves.len().to_string().bold().cyan()
+    ));
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
@@ -2016,7 +1997,14 @@ fn ctg_find(
         return Ok(());
     }
 
-    if let Some(mut moves) = db.lookup_moves(epd)? {
+    let pb = get_progress_spinner()?;
+    db.progress_bar = Some(pb.clone());
+
+    let moves = db.lookup_moves(epd)?;
+
+    pb.finish_and_clear();
+
+    if let Some(mut moves) = moves {
         if moves.is_empty() {
             eprintln!("Position `{}' is a leaf node in file `{}'.", epd, filename);
             return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
@@ -2192,45 +2180,29 @@ fn abk2bin(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: AbkBook = AbkBook::open(input_filename)?;
 
-    /* Output */
-    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+    /* Progress bar */
+    let pb = get_progress_bar(db.book_moves as u64)?;
 
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output PolyGlot opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    /* Output */
+    pb.println("Creating output PolyGlot opening book...");
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output PolyGlot opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println("Success creating output PolyGlot opening book.");
 
     /* Traverse the input file */
-    print_progress_bar_info_if_tty!(
-        "Traversing",
-        "the input opening book. This may take a while.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Traversing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println("Traversing the input opening book. This may take a while.");
+    pb.set_message("Traversing:");
+
+    db.progress_bar = Some(pb.clone());
+
     let tree = db.traverse_book();
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} positions in the input opening book.", tree.len()),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+
+    pb.println(format!(
+        "Found {} positions in the input opening book.",
+        tree.len().to_string().bold().cyan()
+    ));
 
     /* Write all entries starting from root to the output book. */
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -2248,27 +2220,18 @@ fn abk2bin(
         .filter_map(|key| book.remove(&key).map(|value| (key, value)))
         .collect();
 
-    progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(book.len());
+    pb.finish_and_clear();
+    let pb = get_progress_bar(book.len() as u64)?;
 
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} chess positions in the ABK input file.", book.len()),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    print_progress_bar_info_if_tty!(
-        "Saving",
-        &format!("entries starting from root `{}' to the output book.", epd),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Saving",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Found {} chess positions in the ABK input file.",
+        book.len().to_string().bold().cyan()
+    ));
+    pb.println(format!(
+        "Saving entries starting from root `{}' to the output book.",
+        epd.to_string().bold().green()
+    ));
+    pb.set_message("Saving:");
 
     for (_, moves) in book.iter_mut() {
         if moves.is_empty() {
@@ -2295,10 +2258,10 @@ fn abk2bin(
             }
             entry_to_file(&output_file, entry)?;
         }
-        inc_progress_bar_if_tty!();
+        pb.inc(1);
     }
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     Ok(())
 }
@@ -2324,14 +2287,9 @@ fn abk2abk(
     }
 
     let mut db: AbkBook = AbkBook::open(input_filename)?;
-    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
 
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output Arena opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    let pb = get_progress_bar(db.book_moves as u64)?;
+    pb.println("Creating output Arena opening book...");
 
     /* Output */
     let mut output_opts = fs::OpenOptions::new();
@@ -2344,12 +2302,7 @@ fn abk2abk(
     }
     let mut output_file = output_file.open(output_filename)?;
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output Arena opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println("Success creating output Arena opening book.");
 
     /* Edit metadata as necessary */
     if let Some(author) = author {
@@ -2368,17 +2321,11 @@ fn abk2abk(
         db.probability_win_percent = *p;
     }
 
-    print_progress_bar_info_if_tty!(
-        "Searching",
-        &format!("position `{}' in the opening book.", epd),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Searching",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Searching position `{}' in the opening book.",
+        epd.to_string().bold().green()
+    ));
+    pb.set_message("Searching:");
 
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -2412,8 +2359,6 @@ fn abk2abk(
     ));
     let contents = edit_tempfile(Some(contents))?;
 
-    init_progress_bar_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
-
     // Remove empty lines and lines starting with '#' (comment lines)
     let contents = contents.as_bytes();
     let contents: Vec<u8> = contents
@@ -2435,12 +2380,7 @@ fn abk2abk(
         .delimiter(b',')
         .has_header(true);
 
-    print_progress_bar_info_if_tty!(
-        "Parsing",
-        "user submitted CSV file.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.println("Parsing user submitted CSV file...");
 
     let mut entries_edit = Vec::new();
     for record_result in reader {
@@ -2457,7 +2397,7 @@ fn abk2abk(
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
-                progress_bar::finalize_progress_bar();
+                pb.finish_and_clear();
                 eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
                 return Err(Box::new(err));
             }
@@ -2512,29 +2452,16 @@ fn abk2abk(
         });
     }
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        &format!(
-            "parsing user submitted CSV file with {} entries.",
-            entries_edit.len(),
-        ),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Success parsing user submitted CSV file with {} entries.",
+        entries_edit.len().to_string().bold().cyan()
+    ));
+    pb.println("Traversing the input opening book. This may take a while.");
+    pb.set_message("Traversing:");
 
-    print_progress_bar_info_if_tty!(
-        "Traversing",
-        "the input opening book. This may take a while.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Traversing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
+    pb.set_length(db.book_moves as u64);
+    pb.set_position(0);
+
     let mut book = db.traverse_book();
 
     let hash = zobrist_hash(&pos);
@@ -2542,19 +2469,13 @@ fn abk2abk(
 
     let len = book.values().map(|vec| vec.len()).sum::<usize>();
 
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(len);
-    set_progress_bar_action_if_tty!(
-        "Sorting",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    print_progress_bar_info_if_tty!(
-        "Sorting",
-        &format!("and indexing {} moves in the memory.", len,),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.set_position(0);
+    pb.set_length(len as u64);
+    pb.set_message("Sorting:");
+    pb.println(format!(
+        "Sorting and indexing {} moves in the memory.",
+        len.to_string().bold().cyan()
+    ));
 
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
@@ -2564,26 +2485,18 @@ fn abk2abk(
 
     db.traverse_book_and_merge(&pos, &mut book)?;
 
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(db.book_moves.try_into().unwrap_or(usize::MAX));
-    set_progress_bar_action_if_tty!(
-        "Copying",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    print_progress_bar_info_if_tty!(
-        "Copying",
-        &format!(
-            "{} entries from input book to the output book with maximum depth {}.",
-            db.book_moves, db.book_depth
-        ),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.set_position(0);
+    pb.set_length(db.book_moves as u64);
+    pb.set_message("Copying:");
+    pb.println(format!(
+        "Copying {} entries from input book to the output book with maximum depth {}.",
+        db.book_moves.to_string().bold().cyan(),
+        db.book_depth.to_string().bold().cyan()
+    ));
 
     db.write_file(&mut output_file)?;
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     /* Make sure the output file is closed. */
     drop(output_file);
@@ -2617,60 +2530,35 @@ fn ctg2abk(
      * let num = db.num_entries()?;
      */
 
-    /* Output */
-    init_progress_bar_if_tty!(0 /* num */);
+    /* Progress bar */
+    let pb = get_progress_spinner()?;
 
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output Arena opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    /* Output */
+    pb.println("Creating output Arena opening book...");
     let mut output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output Arena opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println("Success creating output Arena opening book.");
 
-    print_progress_bar_info_if_tty!(
-        "Searching",
-        "for positions in the CTG input file. This may take a while.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Searching",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println("Searching for positions in the CTG input file. This may take a while.");
+    pb.set_message("Searching:");
 
+    db.progress_bar = Some(pb.clone());
     let tree = db.extract_all(epd)?;
 
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} chess positions in the CTG input file.", tree.len()),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Found {} chess positions in the CTG input file.",
+        tree.len().to_string().bold().cyan()
+    ));
+    pb.println(format!(
+        "Converting {} CTG book entries to ABK book entries.",
+        tree.len().to_string().bold().cyan()
+    ));
+    pb.set_message("Converting:");
 
-    print_progress_bar_info_if_tty!(
-        "Converting",
-        &format!("{} CTG book entries to ABK book entries.", tree.len()),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Converting",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(tree.len());
+    pb.set_position(0);
+    pb.set_length(tree.len() as u64);
 
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
@@ -2682,9 +2570,7 @@ fn ctg2abk(
 
     let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
     for (hash, epd_str) in tree.clone() {
-        if *IS_TTY {
-            progress_bar::inc_progress_bar();
-        }
+        pb.inc(1);
 
         if let Some(entries) = db.lookup_moves(&epd_str)? {
             if entries.is_empty() {
@@ -2748,30 +2634,16 @@ fn ctg2abk(
         }
     }
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        &format!(
-            "converting {} CTG book entries to ABK book entries.",
-            book.len()
-        ),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Success converting {} CTG book entries to ABK book entries.",
+        book.len().to_string().bold().cyan()
+    ));
+    pb.println("Sorting and indexing ABK book entries in the memory...");
+    pb.set_message("Sorting:");
 
-    print_progress_bar_info_if_tty!(
-        "Sorting",
-        "and indexing ABK book entries in the memory.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
-    set_progress_bar_action_if_tty!(
-        "Sorting",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(book.len());
+    pb.set_position(0);
+    pb.set_length(book.len() as u64);
+    outbook.progress_bar = Some(pb.clone());
 
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
@@ -2783,34 +2655,19 @@ fn ctg2abk(
     // TODO: Do we want to make this customizable?
     outbook.use_book_half_move = outbook.book_depth + 1;
 
-    print_progress_bar_info_if_tty!(
-        "Writing",
-        &format!(
-            "{} ABK book entries to the output book.",
-            outbook.book_moves
-        ),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Writing {} ABK book entries to the output book...",
+        outbook.book_moves.to_string().bold().cyan()
+    ));
+    pb.set_message("Writing:");
 
-    set_progress_bar_action_if_tty!(
-        "Writing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(outbook.book_moves.try_into().unwrap_or(usize::MAX));
+    pb.set_position(0);
+    pb.set_length(outbook.book_moves as u64);
 
     outbook.write_file(&mut output_file)?;
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "writing entries to the output book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    finalize_progress_bar_if_tty!();
+    pb.println("Success writing entries to the output book.");
+    pb.finish_and_clear();
 
     command_info(!*IS_TTY, Path::new(output_filename))?;
     Ok(())
@@ -2843,64 +2700,42 @@ fn obk2bin(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(input_filename)?;
 
-    /* Output */
-    init_progress_bar_if_tty!(db.move_count.try_into().unwrap_or(usize::MAX));
+    /* Progress bar */
+    let pb = get_progress_bar(db.move_count as u64)?;
 
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output PolyGlot opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    /* Output */
+
+    pb.println("Creating output PolyGlot opening book...");
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output PolyGlot opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println("Success creating output PolyGlot opening book.");
 
     /* Traverse the input file */
-    print_progress_bar_info_if_tty!(
-        "Traversing",
-        "the input opening book. This may take a while.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Traversing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println("Traversing the input opening book. This may take a while.");
+    pb.set_message("Traversing:");
 
+    db.progress_bar = Some(pb.clone());
     db.read_moves()?;
 
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} moves in the input opening book.", db.moves.len()),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Found {} moves in the input opening book.",
+        db.moves.len().to_string().bold().cyan()
+    ));
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    print_progress_bar_info_if_tty!(
-        "Searching",
-        &format!("entries starting from root `{}'.", epd),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Searching",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(db.moves.len());
+    pb.println(format!(
+        "Searching entries starting from root `{}'...",
+        epd.to_string().bold().green()
+    ));
+    pb.set_message("Searching:");
+
+    pb.set_position(0);
+    pb.set_length(db.moves.len() as u64);
+
     /* This returns a BookEntryHashMap, the keys are unsorted.
      * Unfortunately we have to deal with this because we cannot
      * use a custom hasher with a BTreeMap.
@@ -2913,27 +2748,19 @@ fn obk2bin(
         .filter_map(|key| book.remove(&key).map(|value| (key, value)))
         .collect();
 
-    set_progress_bar_progression_if_tty!(0);
-    set_progress_bar_max_if_tty!(book.len());
+    pb.set_position(0);
+    pb.set_length(book.len() as u64);
 
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} chess positions in the OBK input file.", book.len()),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Found {} chess positions in the OBK input file.",
+        book.len().to_string().bold().cyan()
+    ));
 
-    print_progress_bar_info_if_tty!(
-        "Saving",
-        &format!("entries starting from root `{}' to the output book.", epd),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Saving",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Saving entries starting from root `{}' to the output book...",
+        epd.to_string().bold().green()
+    ));
+    pb.set_message("Saving:");
 
     for (_, moves) in book.iter_mut() {
         if moves.is_empty() {
@@ -2960,10 +2787,10 @@ fn obk2bin(
             }
             entry_to_file(&output_file, entry)?;
         }
-        inc_progress_bar_if_tty!();
+        pb.inc(1);
     }
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     Ok(())
 }
@@ -3001,65 +2828,39 @@ fn ctg2bin(
      * let num = db.num_entries()?;
      */
 
-    /* Output */
-    init_progress_bar_if_tty!(0 /* num */);
+    /* Progress spinner */
+    let pb = get_progress_spinner()?;
 
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output PolyGlot opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    /* Output */
+    pb.println("Creating output PolyGlot opening book...");
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output PolyGlot opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println("Success creating output PolyGlot opening book.");
 
-    print_progress_bar_info_if_tty!(
-        "Searching",
-        "for positions in the CTG input file. This may take a while.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Searching",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println("Searching for positions in the CTG input file. This may take a while.");
+    pb.set_message("Searching:");
 
+    db.progress_bar = Some(pb.clone());
     let tree = db.extract_all(epd)?;
 
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} chess positions in the CTG input file.", tree.len()),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Found {} chess positions in the CTG input file.",
+        tree.len().to_string().bold().cyan()
+    ));
 
-    set_progress_bar_progression_if_tty!(0);
-    print_progress_bar_info_if_tty!(
-        "Saving",
-        &format!("{} entries from input book to the output book.", tree.len()),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_max_if_tty!(tree.len());
-    set_progress_bar_action_if_tty!(
-        "Saving",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.set_position(0);
+    pb.set_length(tree.len() as u64);
+
+    pb.println(format!(
+        "Saving {} entries from input book to the output book...",
+        tree.len().to_string().bold().cyan()
+    ));
+    pb.set_message("Saving:");
 
     for (hash, epd) in tree.clone() {
-        if *IS_TTY {
-            progress_bar::inc_progress_bar();
-        }
+        pb.inc(1);
         if let Some(entries) = db.lookup_moves(&epd)? {
             if entries.is_empty() {
                 continue;
@@ -3145,14 +2946,8 @@ fn ctg2bin(
         }
     }
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "copying entries from the input book to the output book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    finalize_progress_bar_if_tty!();
+    pb.println("Success copying entries from the input book to the output book.");
+    pb.finish_and_clear();
 
     Ok(())
 }
@@ -3226,7 +3021,7 @@ fn bin2bin(
     ));
     let contents = edit_tempfile(Some(contents))?;
 
-    init_progress_bar_if_tty!(db.num_entries);
+    let pb = get_progress_bar(db.num_entries as u64)?;
 
     // Remove empty lines and lines starting with '#' (comment lines)
     let contents = contents.as_bytes();
@@ -3249,13 +3044,7 @@ fn bin2bin(
         .delimiter(b',')
         .has_header(true);
 
-    print_progress_bar_info_if_tty!(
-        "Parsing",
-        "user submitted CSV file.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
+    pb.println("Parsing user submitted CSV file...");
     let mut entries_edit = Vec::new();
     for record_result in reader {
         let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
@@ -3271,7 +3060,7 @@ fn bin2bin(
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
-                progress_bar::finalize_progress_bar();
+                pb.finish_and_clear();
                 eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
                 return Err(Box::new(err));
             }
@@ -3292,25 +3081,13 @@ fn bin2bin(
             )?,
         });
     }
-
-    print_progress_bar_info_if_tty!(
-        "Success",
-        &format!(
-            "parsing user submitted CSV file with {} entries.",
-            entries_edit.len()
-        ),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output PolyGlot opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Success parsing user submitted CSV file with {} entries.",
+        entries_edit.len().to_string().bold().cyan()
+    ));
 
     /* Output */
+    pb.println("Creating output PolyGlot opening book...");
     let mut output_opts = fs::OpenOptions::new();
     let mut output_file = output_opts.write(true);
     if suffix.is_none() {
@@ -3320,28 +3097,13 @@ fn bin2bin(
         output_file = output_file.create_new(true);
     }
     let output_file = output_file.open(output_filename)?;
+    pb.println("Success creating output PolyGlot opening book.");
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output PolyGlot opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    print_progress_bar_info_if_tty!(
-        "Copying",
-        &format!(
-            "{} entries from input book to the output book.",
-            db.num_entries
-        ),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Copying",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Copying {} entries from input book to the output book.",
+        db.num_entries.to_string().bold().cyan()
+    ));
+    pb.set_message("Copying:");
 
     let mut entry: BookEntry;
     let mut edit_saved = false;
@@ -3362,21 +3124,10 @@ fn bin2bin(
         }
 
         if !edit_saved && ((new && entry.key > key) || key == entry.key) {
-            print_progress_bar_info_if_tty!(
-                "Saving",
-                "user submitted edits to the output file.",
-                progress_bar::Color::Yellow,
-                progress_bar::Style::Bold
-            );
-
-            print_progress_bar_info_if_tty!(
-                "Rescaling",
-                "user submitted move weights.",
-                progress_bar::Color::Yellow,
-                progress_bar::Style::Bold
-            );
+            pb.println("Saving user submitted edits to the output file.");
 
             // rescaling
+            pb.println("Rescaling user submitted move weights.");
             let mut max_weight = 0;
             for entry in entries_edit.iter() {
                 if entry.weight > max_weight {
@@ -3395,36 +3146,25 @@ fn bin2bin(
                     entry.weight = (scale * entry.weight as f64) as u16;
                 }
                 entry_to_file(&output_file, entry)?;
-                inc_progress_bar_if_tty!();
+                pb.inc(1);
             }
             edit_saved = true;
-            print_progress_bar_info_if_tty!(
-                "Success",
-                &format!(
-                    "saving {} moves submitted by the user to the output file.",
-                    entries_edit.len()
-                ),
-                progress_bar::Color::Green,
-                progress_bar::Style::Bold
-            );
+            pb.println(format!(
+                "Success saving {} moves submitted by the user to the output file.",
+                entries_edit.len().to_string().bold().cyan()
+            ));
         }
 
         if key == entry.key {
             continue;
         }
 
-        inc_progress_bar_if_tty!();
         entry_to_file(&output_file, &entry)?;
+        pb.inc(1);
     }
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "copying entries from the input book to the output book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    finalize_progress_bar_if_tty!();
+    pb.println("Success copying entries from the input book to the output book.");
+    pb.finish_and_clear();
 
     /* Make sure the output file is closed. */
     drop(output_file);
@@ -3461,44 +3201,40 @@ pub fn polyglot_make(
     scale_weights: bool,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    /* Output */
-    init_progress_bar_if_tty!(0);
+    /* Progress Bar */
+    let st = ProgressStyle::default_spinner()
+        .template(concat!(
+            "{spinner:.cyan/blue}",
+            " {msg:<15.bold.magenta}",
+            " {human_len:.bold.cyan} games in {elapsed:.bold.yellow}",
+            " with {per_sec:.bold.green}."
+        ))
+        .expect("no template")
+        .tick_chars("-\\|/x");
+    let pb = ProgressBar::new_spinner();
+    pb.set_style(st);
+    pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
 
-    print_progress_bar_info_if_tty!(
-        "Creating",
-        "output PolyGlot opening book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    /* Output */
+    pb.println("Creating output PolyGlot opening book...");
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    print_progress_bar_info_if_tty!(
-        "Success",
-        "creating output PolyGlot opening book.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    pb.println("Success creating output PolyGlot opening book.");
 
     /* Traverse the input file */
-    print_progress_bar_info_if_tty!(
-        "Traversing",
-        &format!(
-            "the input PGN files using {} threads with max ply {}, filter_side:{:?}. This may take a while.",
-            max_ply, nthreads, filter_side,
-        ),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Traversing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Traversing the input PGN files using {} threads with max ply {}, filter_side:{}...",
+        nthreads.to_string().bold().cyan(),
+        max_ply.to_string().bold().cyan(),
+        format!("{:?}", filter_side).bold().yellow()
+    ));
+    pb.set_message("Traversing:");
 
     let db_path = Path::new(&input_files[0]).with_extension("jja-rdb");
     if db_path.exists() {
+        pb.finish_and_clear();
         eprintln!(
             "Found existing jja rocksdb database located at `{}'.",
             db_path.display()
@@ -3521,40 +3257,31 @@ pub fn polyglot_make(
         compression_level,
         max_open_files,
         parsed_filter_expr,
+        Some(pb.clone()),
     )?;
+    pb.finish_and_clear();
 
     let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
     let book_len = (*base.book)
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
         .count();
 
-    progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(book_len);
-
-    print_progress_bar_info_if_tty!(
-        "Found",
-        &format!("{} unique positions in the input PGN files.", book_len),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    let pb = get_progress_bar(book_len as u64)?;
+    pb.println(format!(
+        "Found {} unique positions in the input PGN files.",
+        book_len.to_string().bold().cyan()
+    ));
 
     /*
      * Filter based on min-score, min-games, and preserve_null.
      */
-    print_progress_bar_info_if_tty!(
-        "Filtering",
-        &format!(
-            "the positions based on min_games:{} min_score:{} preserve_null:{}",
-            min_games, min_score, preserve_null,
-        ),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Filtering",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}",
+        min_games.to_string().bold().cyan(),
+        min_score.to_string().bold().cyan(),
+        preserve_null.to_string().bold().yellow()
+    ));
+    pb.set_message("Filtering:");
 
     let iter = (*base.book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
     let mut book: BTreeMap<u64, smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]>> =
@@ -3572,7 +3299,7 @@ pub fn polyglot_make(
                 let draws = total_games - (this_won + that_won);
                 let score = (2 * this_won + draws) as f64 / total_games as f64 * 100.0;
 
-                inc_progress_bar_if_tty!();
+                pb.inc(1);
 
                 (preserve_null || this_won + draws > 0)
                     && total_games >= min_games
@@ -3586,20 +3313,14 @@ pub fn polyglot_make(
     }
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
-    progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(book_len);
+    pb.set_position(0);
+    pb.set_length(book_len as u64);
 
-    print_progress_bar_info_if_tty!(
-        "Saving",
-        &format!("{} filtered entries to the output book.", book_len),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-    set_progress_bar_action_if_tty!(
-        "Saving",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.println(format!(
+        "Saving {} filtered entries to the output book.",
+        book_len.to_string().bold().cyan()
+    ));
+    pb.set_message("Saving:");
 
     for (key, moves) in book.iter_mut() {
         if moves.is_empty() {
@@ -3636,11 +3357,11 @@ pub fn polyglot_make(
                 learn: 0,
             };
             entry_to_file(&output_file, &entry)?;
-            inc_progress_bar_if_tty!();
+            pb.inc(1);
         }
     }
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     Ok(())
 }
@@ -3677,20 +3398,9 @@ fn polyglot_merge(
     let mut map1: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
     let mut map2: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
 
-    init_progress_bar_if_tty!(input1.num_entries);
-
-    print_progress_bar_info_if_tty!(
-        "Reading",
-        "entries from the first input book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
-    set_progress_bar_action_if_tty!(
-        "Reading",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    let pb = get_progress_bar(input1.num_entries as u64)?;
+    pb.set_message("Reading:");
+    pb.println("Reading entries from the first input book.");
 
     /* Read the first input file */
     loop {
@@ -3705,18 +3415,12 @@ fn polyglot_merge(
         };
 
         map1.entry(entry.key).or_insert_with(Vec::new).push(entry);
-        inc_progress_bar_if_tty!();
+        pb.inc(1);
     }
 
-    progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(input2.num_entries);
-
-    print_progress_bar_info_if_tty!(
-        "Reading",
-        "entries from the second input book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
+    pb.set_position(0);
+    pb.set_length(input2.num_entries as u64);
+    pb.println("Reading entries from the second input book.");
 
     /* Read the second input file */
     loop {
@@ -3731,24 +3435,13 @@ fn polyglot_merge(
         };
 
         map2.entry(entry.key).or_insert_with(Vec::new).push(entry);
-        inc_progress_bar_if_tty!();
+        pb.inc(1);
     }
 
-    progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(input2.num_entries);
-
-    print_progress_bar_info_if_tty!(
-        "Merging",
-        "entries from both books.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
-    set_progress_bar_action_if_tty!(
-        "Merging",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    pb.set_position(0);
+    pb.set_length(input2.num_entries as u64);
+    pb.println("Merging entries from both books.");
+    pb.set_message("Merging:");
 
     /* Merge map1 and map2 */
     for (key, entries2) in map2 {
@@ -3769,35 +3462,25 @@ fn polyglot_merge(
         } else {
             map1.insert(key, entries2);
         }
-        inc_progress_bar_if_tty!();
+        pb.inc(1);
     }
 
-    print_progress_bar_info_if_tty!(
-        "Writing",
-        "entries to the output book.",
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
-    set_progress_bar_action_if_tty!(
-        "Writing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-
-    progress_bar::set_progress_bar_progression(0);
-    progress_bar::set_progress_bar_max(0);
+    let num_entries: usize = map1.values().map(|vec| vec.len()).sum();
+    pb.set_position(0);
+    pb.set_length(num_entries as u64);
+    pb.println("Writing entries to the output book.");
+    pb.set_message("Writing:");
 
     // Write the merged entries to the output file.
     for entries in map1.values_mut() {
         entries.sort_unstable_by_key(|entry| entry.weight);
         for entry in entries.iter().rev() {
             entry_to_file(&output_file, entry)?;
-            inc_progress_bar_if_tty!();
+            pb.inc(1);
         }
     }
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     Ok(())
 }
@@ -3856,20 +3539,12 @@ fn command_play(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    init_progress_bar_if_tty!(count.try_into().unwrap_or(usize::MAX));
-
-    print_progress_bar_info_if_tty!(
-        "Starting",
-        &format!("playout with {} candidate moves", candidate_moves.len()),
-        progress_bar::Color::Yellow,
-        progress_bar::Style::Bold
-    );
-
-    set_progress_bar_action_if_tty!(
-        "Playing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
+    let pb = get_progress_bar(count)?;
+    pb.println(format!(
+        "Starting playout with {} candidate moves.",
+        candidate_moves.len()
+    ));
+    pb.set_message("Performing random playout:");
 
     let mut n: u64 = 0;
     let mut wdl = HashMap::new();
@@ -3890,7 +3565,7 @@ fn command_play(
             Outcome::Decisive { .. } => entry.2 += 1,
         };
 
-        inc_progress_bar_if_tty!();
+        pb.inc(1);
         if count != 0 {
             n = n.saturating_add(1);
             if n >= count {
@@ -3899,7 +3574,7 @@ fn command_play(
         }
     }
 
-    finalize_progress_bar_if_tty!();
+    pb.finish_and_clear();
 
     // Sort the wdl hashmap by total points and print the sorted results
     let mut sorted_wdl: Vec<(&Uci, &(u64, u64, u64))> = wdl.iter().collect();
@@ -3994,13 +3669,6 @@ fn command_play_book_match(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    init_progress_bar_if_tty!(count);
-    set_progress_bar_action_if_tty!(
-        "Playing",
-        progress_bar::Color::Blue,
-        progress_bar::Style::Bold
-    );
-
     let n = Arc::new(AtomicUsize::new(0));
     let wdl = Arc::new(Mutex::new((0, 0, 0))); // (wins, draws, losses) for book1
 
@@ -4014,34 +3682,42 @@ fn command_play_book_match(
     let report = std::thread::Builder::new()
         .name("jja-report".to_string())
         .spawn(move || {
+            let st = ProgressStyle::default_spinner()
+                .template(concat!(
+                    "{spinner:.cyan/blue}",
+                    " {msg:<20.green}",
+                    " {human_len:.cyan} games in {elapsed:.yellow}",
+                    " with {per_sec:.magenta}."
+                ))
+                .expect("no template")
+                .tick_chars("-\\|/x");
+            let pb = ProgressBar::new_spinner();
+            pb.set_style(st);
+            pb.set_message("Playing book match:");
+
             let mut ngames = 0;
             while !interrupted_report.load(Ordering::SeqCst) {
                 std::thread::sleep(std::time::Duration::from_secs(1));
 
                 let my_n = n_report.load(Ordering::SeqCst);
-                for _ in 0..my_n - ngames {
-                    inc_progress_bar_if_tty!();
-                }
+                pb.inc((my_n - ngames) as u64);
                 ngames = my_n;
 
                 let wdl = wdl_report.lock().unwrap();
-                print_progress_bar_info_if_tty!(
-                    "Score:",
-                    &format!(
-                        "Book1 +{} ={} -{} Book2 => {}",
-                        wdl.0,
-                        wdl.1,
-                        wdl.2,
-                        wdl.0 - wdl.2
-                    ),
-                    progress_bar::Color::Yellow,
-                    progress_bar::Style::Bold
-                );
+                pb.println(format!(
+                    "Score: Book1 +{} ={} -{} Book2 => {}",
+                    wdl.0,
+                    wdl.1,
+                    wdl.2,
+                    wdl.0 - wdl.2
+                ));
 
                 if ngames >= total_games {
                     break;
                 }
             }
+
+            pb.finish_and_clear();
         })?;
 
     for i in 0..nthreads {
@@ -4102,7 +3778,6 @@ fn command_play_book_match(
         thread.join().unwrap();
     }
     report.join().unwrap();
-    finalize_progress_bar_if_tty!();
 
     let wdl = Arc::try_unwrap(wdl).unwrap().into_inner().unwrap();
 

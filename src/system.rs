@@ -15,6 +15,8 @@ use std::{io::Read, process::Command};
 
 use atty::Stream;
 
+use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
+
 use once_cell::sync::Lazy;
 
 use tempfile::NamedTempFile;
@@ -39,120 +41,6 @@ pub static NPROC: Lazy<AtomicUsize> = Lazy::new(|| AtomicUsize::new(num_cpus::ge
 
 lazy_static! {
     pub static ref NPROC_STR: String = NPROC.load(std::sync::atomic::Ordering::SeqCst).to_string();
-}
-
-/// The `inc_progress_bar_if_tty` macro increments the progress bar if the `IS_TTY` value is true,
-/// meaning the program is running in a TTY (interactive terminal) environment.
-///
-/// This macro is useful when you want to update the progress bar only when the program is running
-/// in a TTY, and avoid doing so in non-interactive environments like output redirection or pipes.
-#[macro_export]
-macro_rules! inc_progress_bar_if_tty {
-    () => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::inc_progress_bar();
-        }
-    };
-}
-
-/// The `finalize_progress_bar_if_tty` macro increments the progress bar if the `IS_TTY` value is
-/// true, meaning the program is running in a TTY (interactive terminal) environment.
-///
-/// This macro is useful when you want to finalize the progress bar only when the program is running
-/// in a TTY, and avoid doing so in non-interactive environments like output redirection or pipes.
-#[macro_export]
-macro_rules! finalize_progress_bar_if_tty {
-    () => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::finalize_progress_bar();
-        }
-    };
-}
-
-/// Initialize a progress bar if the global `IS_TTY` variable is true.
-///
-/// # Arguments
-///
-/// * `$arg` - The maximum value of the progress bar, typically determined by the total number of
-/// steps.
-///
-#[macro_export]
-macro_rules! init_progress_bar_if_tty {
-    ($arg:expr) => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::init_progress_bar($arg);
-        }
-    };
-}
-
-/// Set the progress bar action and appearance if the global `IS_TTY` variable is true.
-///
-/// # Arguments
-///
-/// * `$arg1` - The title or action being performed.
-/// * `$arg2` - The color of the text being printed.
-/// * `$arg3` - The text style (e.g., bold, italic).
-///
-#[macro_export]
-macro_rules! print_progress_bar_info_if_tty {
-    ($arg1:expr, $arg2:expr, $arg3:expr, $arg4:expr) => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::print_progress_bar_info($arg1, $arg2, $arg3, $arg4);
-        }
-    };
-}
-
-/// Set the progress bar action and appearance if the global `IS_TTY` variable is true.
-///
-/// # Arguments
-///
-/// * `$arg1` - The title or action being performed.
-/// * `$arg2` - The color of the text being printed.
-/// * `$arg3` - The text style (e.g., bold, italic).
-///
-#[macro_export]
-macro_rules! set_progress_bar_action_if_tty {
-    ($arg1:expr, $arg2:expr, $arg3:expr) => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::set_progress_bar_action($arg1, $arg2, $arg3);
-        }
-    };
-}
-
-/// Set the progress bar's maximum value if the global `IS_TTY` variable is true.
-///
-/// This macro will update the progress bar's maximum value, given as an argument.
-/// If `IS_TTY` is false, the macro will do nothing.
-///
-/// # Arguments
-///
-/// * `$max` - A usize representing the maximum value for the progress bar.
-///
-#[macro_export]
-macro_rules! set_progress_bar_max_if_tty {
-    ($max:expr) => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::set_progress_bar_max($max);
-        }
-    };
-}
-
-/// Set the progress bar's progression if the global `IS_TTY` variable is true.
-///
-/// This macro will update the progress bar to display the current progression value, given as an argument.
-/// If `IS_TTY` is false, the macro will do nothing.
-///
-/// # Arguments
-///
-/// * `$progression` - A usize representing the current progression value.
-///
-#[macro_export]
-macro_rules! set_progress_bar_progression_if_tty {
-    ($progression:expr) => {
-        if *IS_TTY && DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-            progress_bar::set_progress_bar_progression($progression);
-        }
-    };
 }
 
 /// `edit_tempfile` allows the user to edit a temporary file using their system's default text editor.
@@ -230,4 +118,39 @@ pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
 pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
     use username::get_user_name;
     get_user_name().map_err(|e| e.into())
+}
+
+pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Error>> {
+    let st = ProgressStyle::default_bar()
+        .template(concat!(
+            "{msg:<20.bold.magenta}",
+            " [{pos:.bold.yellow}/{len:.bold.green}]",
+            " {per_sec:.bold.green}",
+            " [{wide_bar:.cyan/blue}]",
+            " [{elapsed_precise:.yellow}] ETA {eta_precise}"
+        ))?
+        .progress_chars("=>-");
+
+    let pb = ProgressBar::new(size);
+    pb.set_style(st);
+    pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
+
+    Ok(pb)
+}
+
+pub fn get_progress_spinner() -> Result<ProgressBar, Box<dyn std::error::Error>> {
+    let st = ProgressStyle::default_spinner()
+        .template(concat!(
+            "{msg:<20.bold.magenta}",
+            " [{pos:.bold.yellow}/?]",
+            " {per_sec:.bold.green}",
+            " [{elapsed_precise:.yellow}]"
+        ))?
+        .tick_chars("-\\|/x");
+
+    let pb = ProgressBar::new_spinner();
+    pb.set_style(st);
+    pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
+
+    Ok(pb)
 }

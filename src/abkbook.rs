@@ -19,12 +19,13 @@ use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, EnPassantMode, Position};
 
+use colored::Colorize;
+use indicatif::ProgressBar;
+
 use termtree::Tree;
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
-use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-use crate::{inc_progress_bar_if_tty, print_progress_bar_info_if_tty};
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
 ///
@@ -60,8 +61,8 @@ pub struct AbkBook {
     pub probability_win_percent: u32,
     /// The maximum half move depth the book can be used for.
     pub use_book_half_move: u32,
-    /// Whether we should update progress bar during book traversal
-    pub print_progress: bool,
+    /// Progress bar to update
+    pub progress_bar: Option<ProgressBar>,
 }
 
 impl Default for AbkBook {
@@ -87,7 +88,7 @@ impl AbkBook {
             probability_games: 0,
             probability_win_percent: 0,
             use_book_half_move: 0,
-            print_progress: true,
+            progress_bar: None,
         }
     }
 
@@ -133,8 +134,6 @@ impl AbkBook {
         let probability_win_percent = u32::from_le_bytes(header[246..250].try_into().unwrap());
         let use_book_half_move = u32::from_le_bytes(header[250..254].try_into().unwrap());
 
-        let print_progress = true;
-
         let moves = Vec::new();
 
         Ok(Self {
@@ -152,7 +151,7 @@ impl AbkBook {
             probability_games,
             probability_win_percent,
             use_book_half_move,
-            print_progress,
+            progress_bar: None,
         })
     }
 
@@ -185,8 +184,8 @@ impl AbkBook {
             file.write_u32::<LittleEndian>(entry.flags)?;
             file.write_u32::<LittleEndian>(entry.next_move)?;
             file.write_u32::<LittleEndian>(entry.next_sibling)?;
-            if self.print_progress {
-                inc_progress_bar_if_tty!();
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.inc(1);
             }
         }
 
@@ -469,8 +468,8 @@ impl AbkBook {
                     }
 
                     self.moves.push(entry);
-                    if self.print_progress {
-                        inc_progress_bar_if_tty!();
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.inc(1);
                     }
 
                     // Update move statistics.
@@ -512,15 +511,12 @@ impl AbkBook {
         };
 
         if !moves.is_empty() {
-            print_progress_bar_info_if_tty!(
-                "Failed",
-                &format!(
-                    "to traverse some positions, {} positions unreachable!",
-                    moves.len()
-                ),
-                progress_bar::Color::Red,
-                progress_bar::Style::Bold
-            );
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.println(format!(
+                    "Failed to traverse some positions, {} positions unreachable!",
+                    moves.len().to_string().bold().cyan()
+                ));
+            }
         }
     }
 
@@ -626,8 +622,8 @@ impl AbkBook {
             current_pointer = book_move.next_sibling.try_into().unwrap_or(usize::MAX);
 
             moves.push(book_move);
-            if self.print_progress {
-                inc_progress_bar_if_tty!();
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.inc(1);
             }
         }
 

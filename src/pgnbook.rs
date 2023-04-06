@@ -18,6 +18,10 @@ use std::{
     },
 };
 
+use colored::Colorize;
+
+use indicatif::ProgressBar;
+
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use rayon::ThreadPoolBuilder;
 
@@ -29,10 +33,6 @@ use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeE
 use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_move;
-use crate::system::{DISPLAY_PROGRESS, IS_TTY};
-use crate::{
-    finalize_progress_bar_if_tty, inc_progress_bar_if_tty, print_progress_bar_info_if_tty,
-};
 
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 pub struct GameEntry {
@@ -207,6 +207,7 @@ pub struct OpeningBookMaker {
     max_ply: u64,
     filter_side: Option<Color>,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
+    progress_bar: Option<ProgressBar>,
 }
 
 impl OpeningBookMaker {
@@ -215,6 +216,7 @@ impl OpeningBookMaker {
         max_ply: u64,
         filter_side: Option<Color>,
         parsed_filter_expr: Option<Vec<FilterComponent>>,
+        progress_bar: Option<ProgressBar>,
     ) -> OpeningBookMaker {
         OpeningBookMaker {
             verbose,
@@ -232,6 +234,7 @@ impl OpeningBookMaker {
             max_ply,
             filter_side,
             parsed_filter_expr,
+            progress_bar,
         }
     }
 }
@@ -259,18 +262,13 @@ impl Visitor for OpeningBookMaker {
                 Ok(fen) => fen,
                 Err(err) => {
                     let msg = format!(
-                        "invalid FEN header in game {}: {} ({:?})",
+                        "Skipping invalid FEN header in game {}: {} ({:?}).",
                         self.games, err, value
                     );
-                    if *IS_TTY {
-                        print_progress_bar_info_if_tty!(
-                            "Skipping",
-                            &msg,
-                            progress_bar::Color::Red,
-                            progress_bar::Style::Bold
-                        );
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.println(&msg);
                     } else {
-                        eprintln!("{}", msg);
+                        eprintln!("Skipping {}", msg);
                     }
                     self.game.valid = false;
                     return;
@@ -281,16 +279,11 @@ impl Visitor for OpeningBookMaker {
                 Ok(pos) => pos,
                 Err(err) => {
                     let msg = format!(
-                        "illegal FEN header in game {}: {} ({:?})",
+                        "Skipping illegal FEN header in game {}: {} ({:?}).",
                         self.games, err, value
                     );
-                    if *IS_TTY {
-                        print_progress_bar_info_if_tty!(
-                            "Skipping",
-                            &msg,
-                            progress_bar::Color::Red,
-                            progress_bar::Style::Bold
-                        );
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.println(&msg);
                     } else {
                         eprintln!("{}", msg);
                     }
@@ -308,16 +301,11 @@ impl Visitor for OpeningBookMaker {
                 }
                 Err(err) => {
                     let msg = format!(
-                        "invalid Result header `{:?}' in game {}: {}",
+                        "Skipping invalid Result header `{:?}' in game {}: {}.",
                         value, self.games, err
                     );
-                    if *IS_TTY {
-                        print_progress_bar_info_if_tty!(
-                            "Skipping",
-                            &msg,
-                            progress_bar::Color::Red,
-                            progress_bar::Style::Bold
-                        );
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.println(&msg);
                     } else {
                         eprintln!("{}", msg);
                     }
@@ -334,14 +322,9 @@ impl Visitor for OpeningBookMaker {
                 self.game.valid = false; // skip game.
                 self.nfilt += 1;
             } else if self.verbose > 0 {
-                let msg = format!("matching header filter for game {}", self.games);
-                if *IS_TTY {
-                    print_progress_bar_info_if_tty!(
-                        "Success",
-                        &msg,
-                        progress_bar::Color::Green,
-                        progress_bar::Style::Bold
-                    );
+                let msg = format!("Success matching header filter for game {}.", self.games);
+                if let Some(progress_bar) = &self.progress_bar {
+                    progress_bar.println(&msg);
                 } else {
                     eprintln!("{}", msg);
                 }
@@ -367,13 +350,8 @@ impl Visitor for OpeningBookMaker {
                         "illegal SAN move `{}' in position `{}': {}",
                         san_plus.san, epd, err
                     );
-                    if *IS_TTY {
-                        print_progress_bar_info_if_tty!(
-                            "Skipping",
-                            &msg,
-                            progress_bar::Color::Red,
-                            progress_bar::Style::Bold
-                        );
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.println(&msg);
                     } else {
                         eprintln!("{}", msg);
                     }
@@ -447,6 +425,7 @@ pub fn create_opening_book(
     compression_level: i32,
     max_open_files: i32,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
+    progress_bar: Option<ProgressBar>,
 ) -> Result<GameBase, Box<dyn std::error::Error>> {
     let mut db_options = rocksdb::Options::default();
     db_options.create_if_missing(true);
@@ -622,14 +601,12 @@ pub fn create_opening_book(
                     max_ply,
                     filter_side,
                     parsed_filter_expr.clone(),
+                    progress_bar.clone(),
                 );
 
-                print_progress_bar_info_if_tty!(
-                    "Opening",
-                    &format!("input PGN file `{}'", arg),
-                    progress_bar::Color::Yellow,
-                    progress_bar::Style::Bold
-                );
+                if let Some(ref progress_bar) = progress_bar {
+                    progress_bar.println(format!("Opening input PGN file `{}'...", arg.bold().green()));
+                }
                 let file = match File::open(arg) {
                     Ok(file) => file,
                     Err(err) => {
@@ -673,20 +650,19 @@ pub fn create_opening_book(
                             if !game.data.moves.is_empty() {
                                 send.send(game.data).unwrap();
                             }
-                            inc_progress_bar_if_tty!();
+                            if let Some(ref progress_bar) = progress_bar {
+                                progress_bar.inc(1);
+                            }
                         }
                         Err(err) => {
                             let msg = format!(
-                                "to parse PGN input file `{}' at game {} due to error: {}",
-                                arg, opening_book_maker.games, err
+                                "Stopping to parse PGN input file `{}' at game {} due to error: {}.",
+                                arg.bold().green(),
+                                opening_book_maker.games.to_string().bold().cyan(),
+                                err.to_string().bold().red(),
                             );
-                            if *IS_TTY {
-                                print_progress_bar_info_if_tty!(
-                                    "Stopping",
-                                    &msg,
-                                    progress_bar::Color::Red,
-                                    progress_bar::Style::Bold
-                                );
+                            if let Some(progress_bar) = &progress_bar {
+                                progress_bar.println(&msg);
                             } else {
                                 eprintln!("{}", msg);
                             }
@@ -708,12 +684,12 @@ pub fn create_opening_book(
             }
         }
         Err(err) => {
-            print_progress_bar_info_if_tty!(
-                "Failed",
-                &format!("to parse PGN: {}", err),
-                progress_bar::Color::Red,
-                progress_bar::Style::Bold
-            );
+            if let Some(ref progress_bar) = progress_bar {
+                progress_bar.println(format!(
+                    "Failed to parse PGN: {}.",
+                    err.bold().red()
+                ));
+            }
             /* interrupted is already true here, nothing else to do. */
         }
     }
@@ -724,43 +700,26 @@ pub fn create_opening_book(
     }
 
     if interrupted.load(Ordering::SeqCst) {
-        print_progress_bar_info_if_tty!(
-            "Failed",
-            "to read all games, process interrupted.",
-            progress_bar::Color::Red,
-            progress_bar::Style::Bold
-        );
-        print_progress_bar_info_if_tty!(
-            "Cleaning",
-            "up the temporary database, this may take a while.",
-            progress_bar::Color::Red,
-            progress_bar::Style::Bold
-        );
-        finalize_progress_bar_if_tty!();
+        if let Some(progress_bar) = progress_bar {
+            progress_bar.finish_and_clear();
+        }
+        eprintln!("Failed to read all games, process interrupted.");
+        eprintln!("Cleaning up the temporary database. This may take a while.");
         return Err(Box::new(io::Error::new(
             io::ErrorKind::Interrupted,
             "operation was interrupted",
         )));
     }
 
-    print_progress_bar_info_if_tty!(
-        "Success",
-        &format!(
-            "reading {} games, with {} filtered out, in {} input PGN files.",
-            games,
-            nfilt,
-            pgn_files.len(),
-        ),
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
-
-    print_progress_bar_info_if_tty!(
-        "Compacting",
-        "the temporary rocksdb database. This may take a while.",
-        progress_bar::Color::Green,
-        progress_bar::Style::Bold
-    );
+    if let Some(progress_bar) = progress_bar {
+        progress_bar.println(format!(
+            "Success reading {} games, with {} filtered out, in {} input PGN files.",
+            games.to_string().bold().cyan(),
+            nfilt.to_string().red(),
+            pgn_files.len().to_string().bold().cyan(),
+        ));
+        progress_bar.println("Compacting the temporary rocksdb database. This may take a while.");
+    }
 
     // Note about prepare_for_bulk_load();
     // It's recommended to manually call CompactRange(NULL, NULL) before reading from the database,
