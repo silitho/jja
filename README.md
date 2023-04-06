@@ -76,7 +76,9 @@ This feature is similar to `polyglot make-book` with the following differences:
 ## Tips and Tricks about PGN Book Making
 
 0. The defaults run best on my laptop and in my personal benchmarks on the
-   SourceHut build server,  they're not universal truth.
+   [SourceHut build
+   server](https://builds.sr.ht/~alip/jja/commits/main/benchmark.yml),
+   they're not universal truth.
 1. Increasing batch size is good as long as you have constant memory usage. When
    threads can't keep up, you'll get increased memory usage so that's the point you
    really know your limit.
