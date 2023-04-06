@@ -88,6 +88,12 @@ This feature is similar to `polyglot make-book` with the following differences:
    try disabling compression completely if you have enough space. ___jja___ writes
    the temporary rocksdb database in the same directory as the first pgn file
    argument.
+4. Use filters which are processed during PGN traversal when possible. Due to the
+   fact that these filters are matched before writing the game data to the temporary
+   database, when use wisely, they may have a vast on impact space and memory costs
+   and therefore improve overall performance. These filters are `--filter=<expr>`,
+   `--max-ply=<ply>`, `--only-white`, and `--only-black`. See `jja make --help` for
+   an introduction on *filter expressions*.
 
 # Install
 
