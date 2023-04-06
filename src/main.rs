@@ -3485,8 +3485,8 @@ pub fn polyglot_make(
     print_progress_bar_info_if_tty!(
         "Traversing",
         &format!(
-            "the input PGN files with max ply {} using {} threads. This may take a while.",
-            max_ply, nthreads,
+            "the input PGN files with max ply {} using {} threads with filter_side:{:?}. This may take a while.",
+            max_ply, nthreads, filter_side,
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3544,8 +3544,8 @@ pub fn polyglot_make(
     print_progress_bar_info_if_tty!(
         "Filtering",
         &format!(
-            "the positions based on min_games:{} min_score:{} preserve_null:{} filter_side:{:?}",
-            min_games, min_score, preserve_null, filter_side,
+            "the positions based on min_games:{} min_score:{} preserve_null:{}",
+            min_games, min_score, preserve_null,
         ),
         progress_bar::Color::Yellow,
         progress_bar::Style::Bold
@@ -3566,15 +3566,15 @@ pub fn polyglot_make(
         let filtered_entry_vec: smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> = entry_vec
             .into_iter()
             .filter(|entry| {
-                let white_won = entry.nwon;
-                let black_won = entry.nlost;
+                let this_won = entry.nwon;
+                let that_won = entry.nlost;
                 let total_games = entry.ngames;
-                let draws = total_games - (white_won + black_won);
-                let score = (2 * white_won + draws) as f64 / total_games as f64 * 100.0;
+                let draws = total_games - (this_won + that_won);
+                let score = (2 * this_won + draws) as f64 / total_games as f64 * 100.0;
 
                 inc_progress_bar_if_tty!();
 
-                (preserve_null || white_won + draws > 0)
+                (preserve_null || this_won + draws > 0)
                     && total_games >= min_games
                     && score >= min_score as f64
             })
