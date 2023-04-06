@@ -414,7 +414,7 @@ pub fn create_opening_book(
     db_options.set_write_buffer_size(0x4000000 * threads);
 
     // Prevents too many open files
-    db_options.set_max_open_files(max_open_files);
+    db_options.set_max_open_files(max_open_files.saturating_mul(threads as i32));
 
     // Prepare for bulk load.
     // 1. set max background jobs to at least 4
