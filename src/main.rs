@@ -2235,7 +2235,7 @@ fn abk2bin(
         pb.inc(1);
     }
 
-    pb.finish_and_clear();
+    pb.finish_with_message("Saving done.");
 
     Ok(())
 }
@@ -2371,7 +2371,7 @@ fn abk2abk(
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
-                pb.finish_and_clear();
+                pb.finish_with_message(format!("Illegal move: `{}'", uci));
                 eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
                 return Err(Box::new(err));
             }
@@ -2470,7 +2470,7 @@ fn abk2abk(
 
     db.write_file(&mut output_file)?;
 
-    pb.finish_and_clear();
+    pb.finish_with_message("Copying done.");
 
     /* Make sure the output file is closed. */
     drop(output_file);
@@ -2641,7 +2641,7 @@ fn ctg2abk(
     outbook.write_file(&mut output_file)?;
 
     pb.println("Success writing entries to the output book.");
-    pb.finish_and_clear();
+    pb.finish_with_message("Writing done.");
 
     command_info(!*IS_TTY, Path::new(output_filename))?;
     Ok(())
@@ -2764,7 +2764,7 @@ fn obk2bin(
         pb.inc(1);
     }
 
-    pb.finish_and_clear();
+    pb.finish_with_message("Saving done.");
 
     Ok(())
 }
@@ -2921,7 +2921,7 @@ fn ctg2bin(
     }
 
     pb.println("Success copying entries from the input book to the output book.");
-    pb.finish_and_clear();
+    pb.finish_with_message("Saving done.");
 
     Ok(())
 }
@@ -3034,7 +3034,7 @@ fn bin2bin(
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
-                pb.finish_and_clear();
+                pb.finish_with_message(format!("Illegal move: `{}'", uci));
                 eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
                 return Err(Box::new(err));
             }
@@ -3138,7 +3138,7 @@ fn bin2bin(
     }
 
     pb.println("Success copying entries from the input book to the output book.");
-    pb.finish_and_clear();
+    pb.finish_with_message("Copying done.");
 
     /* Make sure the output file is closed. */
     drop(output_file);
@@ -3186,14 +3186,14 @@ pub fn polyglot_make(
         .open(output_filename)?;
     pb.println("Success creating output PolyGlot opening book.");
 
-    /* Traverse the input file */
+    /* Parse the input files */
     pb.println(format!(
-        "Traversing the input PGN files using {} threads with max ply {}, filter_side:{}...",
+        "Parsing the input PGN files using {} threads with max ply {}, filter_side:{}...",
         nthreads.to_string().bold().cyan(),
         max_ply.to_string().bold().cyan(),
         format!("{:?}", filter_side).bold().yellow()
     ));
-    pb.set_message("Traversing:");
+    pb.set_message("Parsing:");
 
     let db_path = Path::new(&input_files[0]).with_extension("jja-rdb");
     if db_path.exists() {
@@ -3222,7 +3222,7 @@ pub fn polyglot_make(
         parsed_filter_expr,
         Some(pb.clone()),
     )?;
-    pb.finish_and_clear();
+    pb.finish_with_message("Parsing done.");
 
     let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
     let book_len = (*base.book)
@@ -3324,7 +3324,7 @@ pub fn polyglot_make(
         }
     }
 
-    pb.finish_and_clear();
+    pb.finish_with_message("Saving done.");
 
     Ok(())
 }
@@ -3443,7 +3443,7 @@ fn polyglot_merge(
         }
     }
 
-    pb.finish_and_clear();
+    pb.finish_with_message("Writing done.");
 
     Ok(())
 }
@@ -3537,7 +3537,7 @@ fn command_play(
         }
     }
 
-    pb.finish_and_clear();
+    pb.finish_with_message("Random playout done.");
 
     // Sort the wdl hashmap by total points and print the sorted results
     let mut sorted_wdl: Vec<(&Uci, &(u64, u64, u64))> = wdl.iter().collect();
@@ -3646,7 +3646,8 @@ fn command_play_book_match(
         .name("jja-report".to_string())
         .spawn(move || {
             /* Progress Bar */
-            let pb = get_progress_bar(if count == 0 { usize::MAX } else { count } as u64).expect("progress bar");
+            let pb = get_progress_bar(if count == 0 { usize::MAX } else { count } as u64)
+                .expect("progress bar");
             pb.set_message("Playing book match:");
 
             let mut ngames = 0;
@@ -3671,7 +3672,7 @@ fn command_play_book_match(
                 }
             }
 
-            pb.finish_and_clear();
+            pb.finish_with_message("Book match done.");
         })?;
 
     for i in 0..nthreads {

@@ -685,10 +685,7 @@ pub fn create_opening_book(
         }
         Err(err) => {
             if let Some(ref progress_bar) = progress_bar {
-                progress_bar.println(format!(
-                    "Failed to parse PGN: {}.",
-                    err.bold().red()
-                ));
+                progress_bar.println(format!("Failed to parse PGN: {}.", err.bold().red()));
             }
             /* interrupted is already true here, nothing else to do. */
         }
