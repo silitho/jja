@@ -476,11 +476,11 @@ pub fn create_opening_book(
     })?;
 
     // Distrubute the thread count between book and parser threads, such that
-    // Parsers get 1/3 of thread count, and
-    // Writers get 2/3 of thread count.
+    // Parsers get 1/4 of thread count, and
+    // Writers get 3/4 of thread count.
     // Writers must have more threads or they can't keep up with pgn parsing,
     // and the memory usage of the program grows indefinitely.
-    let mut thread_count_ppgn = (threads + 2) / 3; // Add 2 to the numerator to ensure rounding up
+    let mut thread_count_ppgn = (threads + 3) / 4; // Add 3 to the numerator to ensure rounding up
     let mut thread_count_book = threads.saturating_sub(thread_count_ppgn);
     if thread_count_ppgn == 0 || thread_count_book == 0 {
         thread_count_ppgn = 1;
