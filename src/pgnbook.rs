@@ -406,7 +406,6 @@ pub fn create_opening_book(
     let mut db_options = rocksdb::Options::default();
     db_options.create_if_missing(true);
     db_options.set_error_if_exists(true);
-    db_options.create_missing_column_families(true);
 
     db_options.increase_parallelism(threads as i32);
     db_options.set_max_background_jobs((threads as i32 + 1) / 2);
@@ -418,26 +417,44 @@ pub fn create_opening_book(
     db_options.set_max_open_files(max_open_files);
 
     // Prepare for bulk load.
-    // 1. uses a vector as memtable,
-    // 2. set max background jobs to at least 4
-    // 3. disables autocompaction, should issue a manual compaction afterwards.
+    // 1. set max background jobs to at least 4
+    // 2. disables autocompaction, should issue a manual compaction afterwards.
+    // 3. Set memtable to Vector (does not support concurrent writes).
     db_options.prepare_for_bulk_load();
+
+    db_options.set_memtable_factory(rocksdb::MemtableFactory::Vector);
+    db_options.set_allow_concurrent_memtable_write(false);
 
     // Compression
     db_options.set_compression_type(compression_which);
-    db_options.set_compression_options(-14, compression_level, 0, 32 * 1024);
-    db_options.set_zstd_max_train_bytes(128 * 32 * 1024);
+    db_options.set_compression_per_level(&[
+        compression_which,
+        compression_which,
+        compression_which,
+        compression_which,
+        compression_which,
+    ]);
+    db_options.set_compression_options(-14, compression_level, 0, 0);
+    db_options.set_bottommost_compression_options(-14, compression_level, 0, 0, true);
+
+    // Merge operators
+    db_options.set_merge_operator(
+        "game_entry_merge",
+        game_entry_merge,
+        game_entry_partial_merge,
+    );
+
+    /*
+    if verbose > 1 {
+        db_options.set_log_level(rocksdb::LogLevel::Debug);
+    } else if verbose > 0 {
+        db_options.set_log_level(rocksdb::LogLevel::Info);
+    }
+    */
 
     let opening_book = rocksdb::DB::open(&db_options, db_path)?;
-    {
-        let mut db_options = rocksdb::Options::default();
-        db_options.set_merge_operator(
-            "game_entry_merge",
-            game_entry_merge,
-            game_entry_partial_merge,
-        );
-        opening_book.create_cf("opening_book", &db_options)?;
-    }
+    opening_book.create_cf("opening_book", &db_options)?;
+
     let opening_book = Arc::new(opening_book);
     let opening_base = GameBase {
         path: db_path.into(),
