@@ -608,7 +608,9 @@ pub fn create_opening_book(
             }
             match game {
                 Ok(game) => {
-                    send.send(game.data).unwrap();
+                    if !game.data.sans.is_empty() {
+                        send.send(game.data).unwrap();
+                    }
                     inc_progress_bar_if_tty!();
                 }
                 Err(err) => {
