@@ -245,6 +245,8 @@ More on Wikipedia,
 
 ## ?
 
+- replace [atty](https://crates.io/crates/atty) with the better maintained
+  [is-terminal](https://crates.io/crates/is-terminal) crate.
 - replace [default-editor](https://crates.io/crates/default-editor] with the more
   advanced [dialoguer](https://crates.io/crates/dialoguer) crate.
 - replace [colored](https://crates.io/crates/colored) with the more portable

@@ -6,15 +6,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-extern crate atty;
-
 use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 
-use atty::Stream;
-
 use dialoguer::Editor;
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
+use is_terminal::IsTerminal;
 
 use once_cell::sync::Lazy;
 
@@ -46,7 +43,7 @@ lazy_static! {
     /// A global boolean variable indicating whether stdout is a TTY.
     /// Initialized lazily with `atty::is(atty::Stream::Stdout)`.
     /// The system call will be executed only once, when `IS_TTY` is accessed for the first time.
-    pub static ref IS_TTY: bool = atty::is(Stream::Stdout);
+    pub static ref IS_TTY: bool = std::io::stdout().is_terminal();
 }
 
 /* Progress bar handling */
