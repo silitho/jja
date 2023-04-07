@@ -12,7 +12,7 @@ exec hyperfine \
     --warmup 1 \
     --prepare "sync; echo 3 | sudo tee /proc/sys/vm/drop_caches; rm -f ${tmp_book}" \
     -L threads 1,$(nproc),$(expr $(nproc) '*' 2)  \
-    -L compalg lz4,lz4hc \
+    -L compalg bzip2,lz4,lz4hc,snappy,zlib,zstd \
     -L compfac 1,4,7,14,22 \
     -L batchsz 500,5000,10000 \
     "${jja} make ${pgn_book} -o ${tmp_book} -T{threads} --compression={compalg} --compression-level={compfac} --batch-size={batchsz}"
