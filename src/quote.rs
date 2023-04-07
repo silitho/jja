@@ -40,9 +40,9 @@ pub fn print_quote(idx: Option<usize>) {
 
     print!("{}: ", style(idx).bold());
     for line in wrap_text(quote, 72).into_iter() {
-        println!("{}", style(line).cyan());
+        println!("{}", style(line).bold().cyan());
     }
-    println!("\t-- {}", style(author).magenta());
+    println!("\t-- {}", style(author).bold().magenta());
 }
 
 /// Wraps the given text to fit within the specified line width.

@@ -7,23 +7,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 extern crate atty;
-extern crate default_editor;
 
-use std::io::{Seek, Write};
+use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
-use std::{io::Read, process::Command};
 
 use atty::Stream;
 
+use dialoguer::Editor;
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
 
 use once_cell::sync::Lazy;
 
-use tempfile::NamedTempFile;
-
 use sha2::{Digest, Sha256};
 
 use crate::quote::print_quote;
+
+#[derive(Debug)]
+pub enum EditTempfileError {
+    EmptyBuffer,
+    IdenticalContents,
+}
+
+impl fmt::Display for EditTempfileError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            EditTempfileError::EmptyBuffer => write!(f, "Empty buffer after editing"),
+            EditTempfileError::IdenticalContents => {
+                write!(f, "Contents are identical after editing")
+            }
+        }
+    }
+}
+
+impl std::error::Error for EditTempfileError {}
 
 /* TTY handling */
 lazy_static! {
@@ -49,6 +65,8 @@ lazy_static! {
 ///
 /// * `contents: Option<String>` - The initial content of the temporary file. Pass `Some(contents)`
 /// to set the initial content, or `None` for an empty file.
+/// * `extension: Option<String` - The file extension of the temporary file. Pass `Some(extension)`
+/// to set the file extension, or `None` for the default extension, `.jja-tmp`.
 ///
 /// # Returns
 ///
@@ -59,35 +77,39 @@ lazy_static! {
 ///
 /// This function will return an error if there is an issue creating the temporary file, invoking
 /// the editor, or reading the edited content.
-pub fn edit_tempfile(contents: Option<String>) -> Result<String, Box<dyn std::error::Error>> {
-    let editor = default_editor::get()?;
+pub fn edit_tempfile(
+    contents: Option<String>,
+    extension: Option<String>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let mut editor = Editor::new();
+    let editor = editor
+        .require_save(true)
+        .trim_newlines(false)
+        .extension(&extension.unwrap_or(".jja-tmp".to_string()));
+    let contents = contents.unwrap_or("".to_string());
 
-    let mut tmpfile = NamedTempFile::new()?;
-    let contents = contents.unwrap();
-    tmpfile.write_all(contents.as_bytes())?;
+    let buf = if let Some(buf) = editor.edit(&contents)? {
+        buf
+    } else {
+        if *IS_TTY {
+            print_quote(None);
+        }
+        return Err(EditTempfileError::EmptyBuffer.into());
+    };
 
     let mut hasher = Sha256::new();
     hasher.update(contents.as_bytes());
     let hash_orig = hasher.finalize();
 
-    if *IS_TTY {
-        Command::new(editor).arg(tmpfile.path()).status()?;
-    }
-
-    // Seek to start
-    tmpfile.rewind()?;
-
-    // Read
-    let mut buf = String::new();
-    tmpfile.read_to_string(&mut buf)?;
-
     let mut hasher = Sha256::new();
     hasher.update(buf.as_bytes());
     let hash_data = hasher.finalize();
 
-    if !*IS_TTY && hash_orig == hash_data {
-        print_quote(None);
-        std::process::exit(1);
+    if hash_orig == hash_data {
+        if *IS_TTY {
+            print_quote(None);
+        }
+        return Err(EditTempfileError::IdenticalContents.into());
     }
 
     Ok(buf)

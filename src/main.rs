@@ -2339,7 +2339,7 @@ fn abk2abk(
         format_abk_entries(entries),
         *ABK_EDIT_COMMENT
     ));
-    let contents = edit_tempfile(Some(contents))?;
+    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))?;
 
     // Remove empty lines and lines starting with '#' (comment lines)
     let contents = contents.as_bytes();
@@ -3001,7 +3001,7 @@ fn bin2bin(
         format_bin_entries(&pos, entries),
         *POLYGLOT_EDIT_COMMENT
     ));
-    let contents = edit_tempfile(Some(contents))?;
+    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))?;
 
     let pb = get_progress_bar(db.num_entries as u64)?;
 
