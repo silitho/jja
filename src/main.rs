@@ -67,10 +67,6 @@ const PKG_DESCRIPTION: &str = "jja: swiss army knife for chess file formats";
 
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Enabled ANSI colors on Windows 10
-    #[cfg(windows)]
-    let _ = colored::control::set_virtual_terminal(true);
-
     let matches = Command::new(PKG_NAME)
         .version(PKG_VERSION)
         .author(PKG_AUTHOR)
