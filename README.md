@@ -152,7 +152,12 @@ Use a regex match if/when you can.
    [RocksDB](https://rocksdb.org/) database, or try disabling compression completely
    if you have enough space. ___jja___ writes the temporary
    [RocksDB](https://rocksdb.org/) database in the same directory as the first
-   pgn file argument.
+   pgn file argument. The default compression algorithm,
+   [Lz4](https://lz4.github.io/lz4/), and the default compression level, `4`, are
+   aimed at speedy conversion with relatively moderate space usage. If you run out
+   of space during conversion, try to use an algorithm like
+   [Zstd](https://github.com/facebook/zstd) with an "ultra" level, ie. a level
+   greater or equal to `20`.
 4. Use filters which are processed during PGN traversal when possible. Due to the
    fact that these filters are matched before writing the game data to the temporary
    database, when use wisely, they may have a vast on impact space and memory costs
