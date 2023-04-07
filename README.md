@@ -90,7 +90,7 @@ tag name, a comparison operator, and a value. The following operators are suppor
 - `!~` (negated regex match, case insensitive)
 
 Filter conditions can be combined using the following logical operators:
-- `AND' (logical AND)
+- `AND` (logical AND)
 - `OR`  (logical OR)
 
 Example:
