@@ -142,13 +142,16 @@ Use a regex match if/when you can.
    [SourceHut build
    server](https://builds.sr.ht/~alip/jja/commits/main/benchmark.yml),
    they're not universal truth.
-1. Increasing batch size is good as long as you have constant memory usage. When
+1. ___jja___ processes input PGN files in parallel. You can use this to your
+   advantage by giving many split PGNs as input to increase parallelism and
+   performance.
+2. Increasing batch size is good as long as you have constant memory usage. When
    threads can't keep up, you'll get increased memory usage so that's the point you
    really know your limit.
-2. Try increasing max open files to the point you don't get too many open files from
+3. Try increasing max open files to the point you don't get too many open files from
    your operating system. You may specify `--max-open-files=-1` to keep files always
    open.
-3. Try different compression algorithms for the temporary
+4. Try different compression algorithms for the temporary
    [RocksDB](https://rocksdb.org/) database, or try disabling compression completely
    if you have enough space. ___jja___ writes the temporary
    [RocksDB](https://rocksdb.org/) database in the same directory as the first
@@ -158,7 +161,7 @@ Use a regex match if/when you can.
    of space during conversion, try to use an algorithm like
    [Zstd](https://github.com/facebook/zstd) with an "ultra" level, ie. a level
    greater or equal to `20`.
-4. Use filters which are processed during PGN traversal when possible. Due to the
+5. Use filters which are processed during PGN traversal when possible. Due to the
    fact that these filters are matched before writing the game data to the temporary
    database, when use wisely, they may have a vast on impact space and memory costs
    and therefore improve overall performance. These filters are `--filter=<expr>`,
