@@ -2058,10 +2058,10 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"I claim that nothing else is so effective in encouraging the growth of chess strength as such independent analysis, both of the games of the great players and your own."#,
         r#"Mikhail Botvinnik"#,
     ),
-    (r#"Watch out for the tricky knights."#, r#"ChessNetwork"#),
+    (r#"Watch out for the tricky knights."#, r#"Chess Network"#),
     (
         r#"I think crazyhouse improves your standard chess."#,
-        r#"ChessNetwork"#,
+        r#"Chess Network"#,
     ),
     (
         r#"The biggest tool for chess improvement would be playing against stronger opposition"#,
@@ -4088,7 +4088,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"A man shined to her left. He was called Lorenzo and he drank a hot chocolate with whole milk. He sipped it with fleshy, pink lips and60k.f.gulped it down his large neck that seemed to be a kind of engine. The gulp went down his chest, where his muscles cooled after his calisthenics, and sunk somewhere behind the walls of his tight, tan stomach. He was a chess set of a man. He had burly knights as biceps, thick bishops as legs, healthy pawns as his troop of fingers, and the battlement of rooks as his fortified abs of stone."#,
         r#"Karl Kristian Flores, A Happy Ghost"#,
     ),
-    (r#"He sacrificed the ROOOK"#, r#"GothamChess"#),
+    (r#"He sacrificed the ROOOK"#, r#"Gotham Chess"#),
     (
         r#"Chess is all about maintaining coherent strategies. It’s about not giving up when the enemy destroys one plan but to immediately come up with the next. A game isn’t won and lost at the point when the king is finally cornered. The game's sealed when a player gives up having any strategy at all. When his soldiers are all scattered, they have no common cause, and they move one piece at a time, that’s when you’ve lost."#,
         r#"Kazuo Ishiguro, A Pale View of Hills"#,
@@ -4759,7 +4759,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"... chess made my life more pleasuring and more rich."#,
-        r#"LeonidZorin"#,
+        r#"Leonid Zorin"#,
     ),
     (
         r#"A chess player never has a heart attack in a good position."#,
@@ -4767,7 +4767,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"A chess tournament disguised as a circus."#,
-        r#"JohnConnally"#,
+        r#"John Connally"#,
     ),
     (
         r#"A computer beat me in chess, but it was no match when it came to kickboxing."#,
@@ -4775,7 +4775,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"A defeatist spirit must inevitably lead to disaster."#,
-        r#"ZnoskoBorovski"#,
+        r#"Znosko Borovski"#,
     ),
     (
         r#"A draw can be obtained not only by repeating moves, but also by one weak move."#,
@@ -4815,7 +4815,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"All that matters on the chessboard is good moves."#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"An impatient person plays differently than a more patient person."#,
@@ -4832,7 +4832,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"Baseball is a kind of collective chess with arms and legs in full play under sunlight."#,
-        r#"JacquesBarzun"#,
+        r#"Jacques Barzun"#,
     ),
     (
         r#"Becoming successful at chess allows you to discover your own personality. That's what I want for the kids I teach."#,
@@ -4853,7 +4853,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"Chess demands total concentration and a love for the game."#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"Chess first of all teaches you to be objective."#,
@@ -4876,7 +4876,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (r#"Chess is a natural cerebral high."#, r#"Browne"#),
     (
         r#"Chess is a sea in which a gnat may drink and an elephant may bathe."#,
-        r#"IndianProverb"#,
+        r#"Indian Proverb"#,
     ),
     (r#"Chess is a test of wills."#, r#"Keres"#),
     (r#"Chess is as much a mystery as women."#, r#"Purdy"#),
@@ -4890,7 +4890,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"Chess is in its essence a game, in its form an art, and in its execution a science."#,
-        r#"BaronvonderLasa"#,
+        r#"Baronvonder Lasa"#,
     ),
     (r#"Chess is life in miniature."#, r#"Kasparov"#),
     (r#"Chess is not for timid souls."#, r#"Steinitz"#),
@@ -4910,7 +4910,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"Chess is war over the board. The object is to crush the opponent's mind."#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"Chess isn’t a game of speed, it is a game of speech through actions."#,
@@ -4923,7 +4923,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (r#"Chess opens and enriches your mind."#, r#"Robovic"#),
     (
         r#"Chess players look calm and collected, but in their mind they are out to castrate their opponent"#,
-        r#"RobertLittell"#,
+        r#"Robert Littell"#,
     ),
     (
         r#"Chess programs are our enemies, they destroy the romance of chess. They take away the beauty of the game. [...]"#,
@@ -5032,7 +5032,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"I believe that the best style is a universal one: tactical and positional at the same time."#,
-        r#"SusanPolgar"#,
+        r#"Susan Polgar"#,
     ),
     (
         r#"I detest the endgame. A well-played game should be practically decided in the middlegame."#,
@@ -5040,7 +5040,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"I don't know how to play chess, but to me, life is like a game of chess."#,
-        r#"MrBrainwash"#,
+        r#"Mr Brainwash"#,
     ),
     (
         r#"I get more upset at losing at other things than chess. I always get upset when I lose at Monopoly."#,
@@ -5048,7 +5048,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"I give 98 percent of my mental energy to chess. Others give only 2 percent."#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"I have added these principles to the law: get the Knights into action before both bishops are developed."#,
@@ -5072,11 +5072,11 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"I play honestly and I play to win. If I lose, I take my medicine."#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"I prepare myself well. I know what I can do before I go in. I'm always confident."#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"I think a player constantly improves his understanding of chess with experience."#,
@@ -5109,7 +5109,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"If playing chess were made illegal by law, I would become an outlaw."#,
-        r#"MikhailTal"#,
+        r#"Mikhail Tal"#,
     ),
     (
         r#"If we talk about pure abilities and skills, I believe there should be no reason why women cannot play as well as men."#,
@@ -5133,7 +5133,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"In life, unlike chess, the game continues after checkmate."#,
-        r#"IsaacAsimov"#,
+        r#"Isaac Asimov"#,
     ),
     (
         r#"In my opinion, the style of a player should not be formed under the influence of any single great master."#,
@@ -5280,7 +5280,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (r#"Style? I have no style."#, r#"Karpov"#),
     (
         r#"The Soviet game is chess. Ours is poker. We will have to play a creative mixture of both games."#,
-        r#"GeorgeShultz"#,
+        r#"George Shultz"#,
     ),
     (
         r#"The ability to work hard for days on end without losing focus is a talent."#,
@@ -5350,7 +5350,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"There are more adventures on a chessboard than on all the seas of the world."#,
-        r#"PierreOrlan"#,
+        r#"Pierre Orlan"#,
     ),
     (
         r#"There is no better place for learning to work independently and to extend your horizon than in higher school."#,
@@ -5366,7 +5366,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"These young guys are playing checkers. I'm out there playing chess."#,
-        r#"KobeBryant"#,
+        r#"Kobe Bryant"#,
     ),
     (
         r#"They compare me with Lasker, which is an exaggerated honour. Lasker made mistakes in every game and I only in every second one!"#,
@@ -5412,7 +5412,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"We cannot resist the fascination of sacrifice, since a passion for sacrifices is part of a chessplayer's nature."#,
         r#"Spielmann"#,
     ),
-    (r#"We like to think."#, r#"GarryKasparov"#),
+    (r#"We like to think."#, r#"Garry Kasparov"#),
     (
         r#"We need strong personalities and only one world champion to attract sponsors."#,
         r#"Karpov"#,
@@ -5423,7 +5423,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"When I asked Fischer why he had not played a certain move in our game, he replied: 'Well, you laughed when I wrote it down!'"#,
-        r#"MikhailTal"#,
+        r#"Mikhail Tal"#,
     ),
     (
         r#"When I looked out of the window during the game it was raining for a while. I love the weather to be cool and it did change my mood."#,
@@ -5431,7 +5431,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"When the chess game is over, the pawn and the king go back to the same box."#,
-        r#"IrishProverb"#,
+        r#"Irish Proverb"#,
     ),
     (
         r#"When you absolutely don't know what to do anymore, it is time to panic."#,
@@ -5455,7 +5455,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"You cannot play at chess if you are kind-hearted."#,
-        r#"FrenchProverb"#,
+        r#"French Proverb"#,
     ),
     (
         r#"You could say that both Fischer and Carlsen had or have the ability to let chess look simple."#,
@@ -5519,7 +5519,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"[...] we learn by chess the habit of not being discouraged by present appearances in the state of our affairs. [...]"#,
-        r#"BenjaminFranklin"#,
+        r#"Benjamin Franklin"#,
     ),
     (
         r#"[...] when you feel yourself an alien in the world, play chess. This will raise your spirits and be your counselor in war."#,
@@ -5535,12 +5535,12 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"Chess constitutes an effective means in order to education and training of the intellect of man."#,
-        r#"CheGuevara"#,
+        r#"Che Guevara"#,
     ),
     (r#"Chess is so deep, I simply feel lost."#, r#"Kramnik"#),
     (
         r#"Chess is the only game greater than its players."#,
-        r#"TimRice"#,
+        r#"Tim Rice"#,
     ),
     (
         r#"Discovered check is the dive-bomber of the chessboard."#,
@@ -5552,7 +5552,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"A chess problem is an exercise in pure mathematics."#,
-        r#"GodfreyHardy"#,
+        r#"Godfrey Hardy"#,
     ),
     (r#"A good player is always lucky."#, r#"Capablanca"#),
     (r#"A player surprised is half beaten."#, r#"Proverb"#),
@@ -5568,7 +5568,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"Chess is ruthless: you've got to be prepared to kill people."#,
-        r#"NigelShort"#,
+        r#"Nigel Short"#,
     ),
     (
         r#"Chess is thirty to forty percent psychology. You don't have this when you play a computer. I can't confuse it."#,
@@ -5602,7 +5602,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (r#"I'd rather have a Pawn than a finger."#, r#"Fine"#),
     (
         r#"If your opponent offers you a draw, try to work out why he thinks he's worse off"#,
-        r#"NigelShort"#,
+        r#"Nigel Short"#,
     ),
     (
         r#"In chess, as it is played by masters, chance is practically eliminated."#,
@@ -5614,7 +5614,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"It’s just you and your opponent at the board and you are trying to prove something"#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#"Of chess it has been said that life is not long enough for it, but that is the fault of life, not chess"#,
@@ -5657,7 +5657,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"We must make sure that chess will not be like a dead language, very interesting, but for a very small group."#,
-        r#"SytzeFaber"#,
+        r#"Sytze Faber"#,
     ),
     (
         r#"What would chess be without silly mistakes?"#,
@@ -5669,11 +5669,11 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     ),
     (
         r#"You know, comrade Pachman, I don't enjoy being a minister. I would rather play chess like you"#,
-        r#"CheGuevara"#,
+        r#"Che Guevara"#,
     ),
     (
         r#"Your body has to be in top condition. Your chess deteriorates as your body does. You can't separate body from mind"#,
-        r#"BobbyFischer"#,
+        r#"Bobby Fischer"#,
     ),
     (
         r#""Chess beauty" is in the geometry of the game, and the struggle of plans."#,
