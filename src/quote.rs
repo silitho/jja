@@ -11,10 +11,9 @@
 
 use std::borrow::Cow;
 
-use colored::*;
-
 use rand::Rng;
 
+use console::style;
 use textwrap::wrap;
 
 /// The `quote` module provides a function to print a random quote related to chess.
@@ -39,11 +38,11 @@ pub fn print_quote(idx: Option<usize>) {
 
     let (quote, author) = QUOTE[idx];
 
-    print!("{}: ", idx.to_string().bold());
+    print!("{}: ", style(idx).bold());
     for line in wrap_text(quote, 72).into_iter() {
-        println!("{}", line.cyan());
+        println!("{}", style(line).cyan());
     }
-    println!("\t-- {}", author.magenta());
+    println!("\t-- {}", style(author).magenta());
 }
 
 /// Wraps the given text to fit within the specified line width.

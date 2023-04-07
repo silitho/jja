@@ -19,7 +19,7 @@ use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, EnPassantMode, Position};
 
-use colored::Colorize;
+use console::style;
 use indicatif::ProgressBar;
 
 use termtree::Tree;
@@ -514,7 +514,7 @@ impl AbkBook {
             if let Some(progress_bar) = &self.progress_bar {
                 progress_bar.println(format!(
                     "Failed to traverse some positions, {} positions unreachable!",
-                    moves.len().to_string().bold().cyan()
+                    style(moves.len().to_string()).bold().cyan()
                 ));
             }
         }

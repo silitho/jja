@@ -13,14 +13,14 @@
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 
-use colored::*;
-
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{
     Board, CastlingMode, Chess, Color, EnPassantMode, File, Move, Piece, Position, Role, Square,
 };
+
+use console::style;
 
 use crate::hash::zobrist_hash;
 
@@ -190,16 +190,16 @@ pub fn get_board_lines(position: &Chess, color: bool) -> Vec<String> {
                     let mut ch = piece_ascii(&p);
                     if color {
                         ch = if p.color == Color::White {
-                            ch.blue().to_string()
+                            style(ch).blue().to_string()
                         } else {
-                            ch.red().to_string()
+                            style(ch).red().to_string()
                         };
                     }
                     ch
                 })
                 .unwrap_or("·".to_string());
             if color {
-                piece_char = piece_char.truecolor(c, c, c).to_string();
+                piece_char = style(piece_char).on_color256(c).to_string();
             }
 
             let formatted_piece_char = format!("{} ", piece_char);

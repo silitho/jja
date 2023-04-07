@@ -18,8 +18,7 @@ use std::{
     },
 };
 
-use colored::Colorize;
-
+use console::style;
 use indicatif::ProgressBar;
 
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
@@ -605,7 +604,7 @@ pub fn create_opening_book(
                 );
 
                 if let Some(ref progress_bar) = progress_bar {
-                    progress_bar.println(format!("Opening input PGN file `{}'...", arg.bold().green()));
+                    progress_bar.println(format!("Opening input PGN file `{}'...", style(arg).bold().green()));
                 }
                 let file = match File::open(arg) {
                     Ok(file) => file,
@@ -657,9 +656,9 @@ pub fn create_opening_book(
                         Err(err) => {
                             let msg = format!(
                                 "Stopping to parse PGN input file `{}' at game {} due to error: {}.",
-                                arg.bold().green(),
-                                opening_book_maker.games.to_string().bold().cyan(),
-                                err.to_string().bold().red(),
+                                style(arg).bold().green(),
+                                style(opening_book_maker.games).bold().cyan(),
+                                style(err).bold().red(),
                             );
                             if let Some(progress_bar) = &progress_bar {
                                 progress_bar.println(&msg);
@@ -685,7 +684,7 @@ pub fn create_opening_book(
         }
         Err(err) => {
             if let Some(ref progress_bar) = progress_bar {
-                progress_bar.println(format!("Failed to parse PGN: {}.", err.bold().red()));
+                progress_bar.println(format!("Failed to parse PGN: {}.", style(err).bold().red()));
             }
             /* interrupted is already true here, nothing else to do. */
         }
@@ -711,9 +710,9 @@ pub fn create_opening_book(
     if let Some(progress_bar) = progress_bar {
         progress_bar.println(format!(
             "Success reading {} games, with {} filtered out, in {} input PGN files.",
-            games.to_string().bold().cyan(),
-            nfilt.to_string().red(),
-            pgn_files.len().to_string().bold().cyan(),
+            style(games).bold().cyan(),
+            style(nfilt).red(),
+            style(pgn_files.len()).bold().cyan(),
         ));
         progress_bar.println("Compacting the temporary rocksdb database. This may take a while.");
     }

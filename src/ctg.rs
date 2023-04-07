@@ -11,8 +11,7 @@
 
 use std::io::{Error, ErrorKind};
 
-use colored::*;
-
+use console::style;
 use shakmaty::{File, Position, Rank, Square};
 
 /// A structure representing page boundaries.
@@ -328,15 +327,15 @@ pub fn colored_uci(recommendation: u8, nags: &Option<String>, uci: &str) -> Stri
     let is_question_mark = nags.as_ref().map_or(false, |s| s.contains('?'));
 
     match recommendation {
-        0xa4 => uci.green().to_string(),
+        0xa4 => style(uci).green().to_string(),
         0x80 => {
             if is_question_mark {
-                uci.blue().to_string()
+                style(uci).blue().to_string()
             } else {
-                uci.green().to_string()
+                style(uci).green().to_string()
             }
         }
-        0x40 => uci.red().to_string(),
+        0x40 => style(uci).red().to_string(),
         _ => uci.to_string(),
     }
 }

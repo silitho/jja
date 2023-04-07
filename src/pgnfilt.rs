@@ -11,7 +11,7 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter, Result as FmtResult};
 use std::str::FromStr;
 
-use colored::*;
+use console::style;
 
 use regex::RegexBuilder;
 
@@ -555,14 +555,13 @@ pub fn game_passes_filter(
                         // Conditionally print debug information
                         eprintln!(
                             "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
-                            field.to_string().magenta(),
-                            operator.to_string().bold().cyan(),
-                            current_operator
-                                .map_or("None".to_string(), |v| v.to_string())
+                            style(field).magenta(),
+                            style(operator).bold().cyan(),
+                            style(current_operator.map_or("None".to_string(), |v| v.to_string()))
                                 .bold()
                                 .yellow(),
-                            value.green(),
-                            tag_value.map_or("?".bold().red().to_string(), |v| v
+                            style(value).green(),
+                            tag_value.map_or(style("?").bold().red().to_string(), |v| style(v)
                                 .bold()
                                 .green()
                                 .to_string())

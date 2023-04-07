@@ -19,7 +19,7 @@ use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position};
 
-use colored::*;
+use console::style;
 use indicatif::ProgressBar;
 
 use termtree::Tree;
@@ -85,15 +85,15 @@ pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String 
 
     let is_question_mark = entry.nags.as_ref().map_or(false, |s| s.contains('?'));
     match entry.recommendation {
-        0xa4 => san.green().to_string(),
+        0xa4 => style(san).green().to_string(),
         0x80 => {
             if is_question_mark {
-                san.blue().to_string()
+                style(san).blue().to_string()
             } else {
-                san.green().to_string()
+                style(san).green().to_string()
             }
         }
-        0x40 => san.red().to_string(),
+        0x40 => style(san).red().to_string(),
         _ => san,
     }
 }
@@ -352,9 +352,9 @@ impl CtgBook {
                                 if let Some(progress_bar) = &self.progress_bar {
                                     progress_bar.println(format!(
                                         "Skipping invalid move with fen:{} uci:{} err:{}",
-                                        epd.to_string().bold().green(),
-                                        entry.uci.to_string().bold().magenta(),
-                                        err.to_string().bold().red(),
+                                        style(epd.to_string()).bold().green(),
+                                        style(entry.uci.to_string()).bold().magenta(),
+                                        style(err).bold().red(),
                                     ));
                                 } else {
                                     eprintln!(
@@ -371,9 +371,9 @@ impl CtgBook {
                                 if let Some(progress_bar) = &self.progress_bar {
                                     progress_bar.println(format!(
                                         "Skipping illegal move with fen:{} uci:{} err:{}",
-                                        epd.to_string().bold().green(),
-                                        entry.uci.to_string().bold().magenta(),
-                                        err.to_string().bold().red()
+                                        style(epd.to_string()).bold().green(),
+                                        style(entry.uci.to_string()).bold().magenta(),
+                                        style(err).bold().red()
                                     ));
                                 } else {
                                     eprintln!(

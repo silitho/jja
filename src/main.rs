@@ -17,8 +17,6 @@ use std::sync::{
     Arc, Mutex,
 };
 
-use colored::Colorize;
-
 #[macro_use]
 extern crate prettytable;
 use prettytable::{Attr, Cell, Row, Table};
@@ -31,6 +29,7 @@ use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, Z
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
 
 use clap::{Arg, ArgAction, Command};
+use console::style;
 use humansize::{format_size, DECIMAL};
 
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
@@ -2184,7 +2183,7 @@ fn abk2bin(
 
     pb.println(format!(
         "Found {} positions in the input opening book.",
-        tree.len().to_string().bold().cyan()
+        style(tree.len()).bold().cyan()
     ));
 
     /* Write all entries starting from root to the output book. */
@@ -2208,11 +2207,11 @@ fn abk2bin(
 
     pb.println(format!(
         "Found {} chess positions in the ABK input file.",
-        book.len().to_string().bold().cyan()
+        style(book.len()).bold().cyan()
     ));
     pb.println(format!(
         "Saving entries starting from root `{}' to the output book.",
-        epd.to_string().bold().green()
+        style(epd).bold().green()
     ));
     pb.set_message("Saving:");
 
@@ -2306,7 +2305,7 @@ fn abk2abk(
 
     pb.println(format!(
         "Searching position `{}' in the opening book.",
-        epd.to_string().bold().green()
+        style(epd).bold().green()
     ));
     pb.set_message("Searching:");
 
@@ -2437,7 +2436,7 @@ fn abk2abk(
 
     pb.println(format!(
         "Success parsing user submitted CSV file with {} entries.",
-        entries_edit.len().to_string().bold().cyan()
+        style(entries_edit.len()).bold().cyan()
     ));
     pb.println("Traversing the input opening book. This may take a while.");
     pb.set_message("Traversing:");
@@ -2457,7 +2456,7 @@ fn abk2abk(
     pb.set_message("Sorting:");
     pb.println(format!(
         "Sorting and indexing {} moves in the memory.",
-        len.to_string().bold().cyan()
+        style(len).bold().cyan()
     ));
 
     /* Note, due to the nature of Arena books, we must traverse from the
@@ -2473,8 +2472,8 @@ fn abk2abk(
     pb.set_message("Copying:");
     pb.println(format!(
         "Copying {} entries from input book to the output book with maximum depth {}.",
-        db.book_moves.to_string().bold().cyan(),
-        db.book_depth.to_string().bold().cyan()
+        style(db.book_moves).bold().cyan(),
+        style(db.book_depth).bold().cyan()
     ));
 
     db.write_file(&mut output_file)?;
@@ -2532,14 +2531,14 @@ fn ctg2abk(
 
     pb.println(format!(
         "Found {} chess positions in the CTG input file.",
-        tree.len().to_string().bold().cyan()
+        style(tree.len()).bold().cyan()
     ));
     pb.finish_and_clear();
 
     let pb = get_progress_bar(tree.len() as u64)?;
     pb.println(format!(
         "Converting {} CTG book entries to ABK book entries.",
-        tree.len().to_string().bold().cyan()
+        style(tree.len()).bold().cyan()
     ));
     pb.set_message("Converting:");
 
@@ -2619,7 +2618,7 @@ fn ctg2abk(
 
     pb.println(format!(
         "Success converting {} CTG book entries to ABK book entries.",
-        book.len().to_string().bold().cyan()
+        style(book.len()).bold().cyan()
     ));
     pb.println("Sorting and indexing ABK book entries in the memory...");
     pb.set_message("Sorting:");
@@ -2640,7 +2639,7 @@ fn ctg2abk(
 
     pb.println(format!(
         "Writing {} ABK book entries to the output book...",
-        outbook.book_moves.to_string().bold().cyan()
+        style(outbook.book_moves).bold().cyan()
     ));
     pb.set_message("Writing:");
 
@@ -2704,7 +2703,7 @@ fn obk2bin(
 
     pb.println(format!(
         "Found {} moves in the input opening book.",
-        db.moves.len().to_string().bold().cyan()
+        style(db.moves.len()).bold().cyan()
     ));
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -2712,7 +2711,7 @@ fn obk2bin(
 
     pb.println(format!(
         "Searching entries starting from root `{}'...",
-        epd.to_string().bold().green()
+        style(epd.to_string()).bold().green()
     ));
     pb.set_message("Searching:");
 
@@ -2736,12 +2735,12 @@ fn obk2bin(
 
     pb.println(format!(
         "Found {} chess positions in the OBK input file.",
-        book.len().to_string().bold().cyan()
+        style(book.len()).bold().cyan()
     ));
 
     pb.println(format!(
         "Saving entries starting from root `{}' to the output book...",
-        epd.to_string().bold().green()
+        style(epd.to_string()).bold().green()
     ));
     pb.set_message("Saving:");
 
@@ -2830,7 +2829,7 @@ fn ctg2bin(
 
     pb.println(format!(
         "Found {} chess positions in the CTG input file.",
-        tree.len().to_string().bold().cyan()
+        style(tree.len()).bold().cyan()
     ));
 
     pb.set_position(0);
@@ -2838,7 +2837,7 @@ fn ctg2bin(
 
     pb.println(format!(
         "Saving {} entries from input book to the output book...",
-        tree.len().to_string().bold().cyan()
+        style(tree.len()).bold().cyan()
     ));
     pb.set_message("Saving:");
 
@@ -3066,7 +3065,7 @@ fn bin2bin(
     }
     pb.println(format!(
         "Success parsing user submitted CSV file with {} entries.",
-        entries_edit.len().to_string().bold().cyan()
+        style(entries_edit.len()).bold().cyan()
     ));
 
     /* Output */
@@ -3084,7 +3083,7 @@ fn bin2bin(
 
     pb.println(format!(
         "Copying {} entries from input book to the output book.",
-        db.num_entries.to_string().bold().cyan()
+        style(db.num_entries).bold().cyan()
     ));
     pb.set_message("Copying:");
 
@@ -3134,7 +3133,7 @@ fn bin2bin(
             edit_saved = true;
             pb.println(format!(
                 "Success saving {} moves submitted by the user to the output file.",
-                entries_edit.len().to_string().bold().cyan()
+                style(entries_edit.len()).bold().cyan()
             ));
         }
 
@@ -3198,9 +3197,9 @@ pub fn polyglot_make(
     /* Parse the input files */
     pb.println(format!(
         "Parsing the input PGN files using {} threads with max ply {}, filter_side:{}...",
-        nthreads.to_string().bold().cyan(),
-        max_ply.to_string().bold().cyan(),
-        format!("{:?}", filter_side).bold().yellow()
+        style(nthreads).bold().cyan(),
+        style(max_ply).bold().cyan(),
+        style(format!("{:?}", filter_side)).bold().yellow()
     ));
     pb.set_message("Parsing:");
 
@@ -3241,7 +3240,7 @@ pub fn polyglot_make(
     let pb = get_progress_bar(book_len as u64)?;
     pb.println(format!(
         "Found {} unique positions in the input PGN files.",
-        book_len.to_string().bold().cyan()
+        style(book_len).bold().cyan()
     ));
 
     /*
@@ -3249,9 +3248,9 @@ pub fn polyglot_make(
      */
     pb.println(format!(
         "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}",
-        min_games.to_string().bold().cyan(),
-        min_score.to_string().bold().cyan(),
-        preserve_null.to_string().bold().yellow()
+        style(min_games).bold().cyan(),
+        style(min_score).bold().cyan(),
+        style(preserve_null).bold().yellow()
     ));
     pb.set_message("Filtering:");
 
@@ -3290,7 +3289,7 @@ pub fn polyglot_make(
 
     pb.println(format!(
         "Saving {} filtered entries to the output book.",
-        book_len.to_string().bold().cyan()
+        style(book_len).bold().cyan()
     ));
     pb.set_message("Saving:");
 
