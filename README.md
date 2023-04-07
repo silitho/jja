@@ -112,7 +112,7 @@ is functionally equivalent to
 `--filter="( White =~ Carlsen OR Black =~ Carlsen )"`
 
 Note: The filtering is designed to be simple and fast. The tokens, including
-parantheses are split by whitespace. Quoting variables is not allowed. For more
+parantheses are split by whitespace. Quoting values is not allowed. For more
 sophisticated filtering needs, use pgn-extract.
 
 ### Scid Flags
