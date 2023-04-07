@@ -3278,10 +3278,10 @@ pub fn polyglot_make(
             book.insert(key_value, filtered_entry_vec);
         }
     }
+    pb.finish_with_message("Filtering done.");
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
-    pb.set_position(0);
-    pb.set_length(book_len as u64);
+    let pb = get_progress_bar(book_len as u64)?;
 
     pb.println(format!(
         "Saving {} filtered entries to the output book.",
