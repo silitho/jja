@@ -69,9 +69,72 @@ Since version X, ___jja___ can make PolyGlot books out of PGN files.
 This feature is similar to `polyglot make-book` with the following differences:
 
 1. ___jja___ may directly read compressed PGN files .pgn.{bz2,gz,lz4,zst}
-2. ___jja___ can process PGN files bigger than your computer's memory.
-3. ___jja___ scales move weights by default to prevet potential overflows with huge
+2. ___jja___ can process PGN files bigger than your system's available memory, by
+   persisting statistics in a temporary [RocksDB](https://rocksdb.org/) database.
+3. ___jja___ scales move weights by default to prevent potential overflows with huge
    PGN files, use `--no-scale` to disable.
+4. ___jja___ can filter moves using *Filter Expressions*, allowing the user to
+   filter-out unwanted games and create specialised opening books.
+
+## Filter Expressions
+
+The filter expression string should contain filter conditions, which consist of a
+tag name, a comparison operator, and a value. The following operators are supported:
+- `>`  (greater than)
+- `>=` (greater than or equal to)
+- `<`  (less than)
+- `<=` (less than or equal to)
+- `=`  (equal to)
+- `!=` (not equal to)
+- `=~` (regex match, case insensitive)
+- `!~` (negated regex match, case insensitive)
+
+Filter conditions can be combined using the following logical operators:
+- `AND' (logical AND)
+- `OR`  (logical OR)
+
+Example:
+
+`--filter="Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )"`
+
+Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
+BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle, ECO,
+Opening, TimeControl, Termination, and ScidFlags.
+
+In addition to these are four special variables, namely, Player, Elo, Title, and
+RatingDiff. These variables may be used to match the relevant header from either
+one of the sides. E.g the filter:
+
+`--filter="Player =~ Carlsen"`
+
+is functionally equivalent to
+
+`--filter="( White =~ Carlsen OR Black =~ Carlsen )"`
+
+Note: The filtering is designed to be simple and fast. The tokens, including
+parantheses are split by whitespace. Quoting variables is not allowed. For more
+sophisticated filtering needs, use pgn-extract.
+
+### Scid Flags
+Scid uses one character flags, `DWBMENPTKQ!?U123456`, for each field where:
+- `D` - Deleted
+- `W` - White opening
+- `B` - Black opening
+- `M` - Middlegame
+- `E` - Endgame
+- `N` - Novelty
+- `P` - Pawn structure
+- `T` - Tactics
+- `K` - Kingside play
+- `Q` - Queenside play
+- `!` - Brilliancy
+- `?` - Blunder
+- `U` - User-defined
+- `1..6` - Custom flags
+
+It is ill-advised to rely on the order of the characters flags.
+
+Use a regex match if/when you can.
 
 ## Tips and Tricks about PGN Book Making
 
@@ -83,22 +146,30 @@ This feature is similar to `polyglot make-book` with the following differences:
    threads can't keep up, you'll get increased memory usage so that's the point you
    really know your limit.
 2. Try increasing max open files to the point you don't get too many open files from
-   your operating system. You may specify `-1` to keep files always open.
-3. Try different compression algorithms for the intermediary rocksdb database, or
-   try disabling compression completely if you have enough space. ___jja___ writes
-   the temporary rocksdb database in the same directory as the first pgn file
-   argument.
+   your operating system. You may specify `--max-open-files=-1` to keep files always
+   open.
+3. Try different compression algorithms for the temporary
+   [RocksDB](https://rocksdb.org/) database, or try disabling compression completely
+   if you have enough space. ___jja___ writes the temporary
+   [RocksDB](https://rocksdb.org/) database in the same directory as the first
+   pgn file argument.
 4. Use filters which are processed during PGN traversal when possible. Due to the
    fact that these filters are matched before writing the game data to the temporary
    database, when use wisely, they may have a vast on impact space and memory costs
    and therefore improve overall performance. These filters are `--filter=<expr>`,
-   `--max-ply=<ply>`, `--only-white`, and `--only-black`. See `jja make --help` for
-   an introduction on *filter expressions*.
+   `--max-ply=<ply>`, `--only-white`, and `--only-black`.
 
 # Install
 
 To compile from source, use `cargo install jja`. This requires the [Rust
-Toolchain](https://rustup.rs/) to be installed.
+Toolchain](https://rustup.rs/) to be installed. In addition you are going to need
+[OpenSSL](https://www.openssl.org/) libraries on
+[UNIX](https://en.wikipedia.org/wiki/Unix) systems. Moreover you need
+[liburing](https://github.com/axboe/liburing) on [Linux](https://kernel.org). If
+you're on a [Linux](https://kernel.org) system older than
+[5.1](https://en.wikipedia.org/wiki/Io_uring#History) or you are unable to install 
+[liburing](https://github.com/axboe/liburing) for another reason, you may disable
+the feature by building ___jja___ with `cargo install jja --no-default-features`.
 
 As an alternative, [static builds](https://en.wikipedia.org/wiki/Static_library) of
 ___jja___ are hosted on [chesswob.org](https://chesswob.org/jja) for
@@ -133,10 +204,13 @@ $> sudo install -m755 jja-${JJA_VERSION}.bin /usr/local/bin
 
 # Usage
 
-Use `jja info` to get brief information about the chess file.
-Use `jja find` to search for a position in a chess file.
-Use `jja edit` to edit opening book files and convert to
+- Use `jja info` to get brief information about the chess file.
+- Use `jja find` to search for a position in a chess file.
+- Use `jja edit` to edit opening book files and convert to
 [PolyGlot](http://hgm.nubati.net/book_format.html) files.
+- Use `jja make` to compile
+  [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) files into
+  [PolyGlot](http://hgm.nubati.net/book_format.html) opening books.
 
 ___jja___ determines the type of the file using its file extension. Files with the
 extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
@@ -247,7 +321,7 @@ More on Wikipedia,
 
 - replace [atty](https://crates.io/crates/atty) with the better maintained
   [is-terminal](https://crates.io/crates/is-terminal) crate.
-- replace [default-editor](https://crates.io/crates/default-editor] with the more
+- replace [default-editor](https://crates.io/crates/default-editor) with the more
   advanced [dialoguer](https://crates.io/crates/dialoguer) crate.
 - replace [colored](https://crates.io/crates/colored) with the more portable
   [console](https://crates.io/crates/console) crate.
@@ -260,13 +334,14 @@ More on Wikipedia,
 - make learned `-B <games>`, `--batch-size=<games>` to determine write batch size in
   number of games
 - Linux builds require [liburing](https://github.com/axboe/liburing) to be installed
+  by default. This may be disabled using `--no-default-features` on installation.
 - make learned about `ScidFlags`, a set of character flags used by the
   [Scid](https://scidvspc.sourceforge.net/) software, which may be used in filter
   expressions
 - make learned `--debug` flag to print information on matching filter expressions
 - quote learned many more chess quotes which were imported from goodreads.com
 - make learned `--max-open-files=<int>` to specify the maximum number of open files
-  per thread opened by the temporary rocksdb
+  per thread opened by the temporary [RocksDB](https://rocksdb.org) database.
 - match command is now multithreaded and uses as many threads as there're cpus on
   the machine by default. Use `-T=<threads>`, `--threads=<threads>` or the
   `JJA_NPROC` environment variable to override
@@ -302,7 +377,7 @@ More on Wikipedia,
 - make learned to configure compression for the rocksdb database using
   `--compression={none,bzip2,lz4,lz4hc,snappy,zlib,zstd}`,`--compression-level=<level>`,
   defaults to `lz4`, level 4
-- use a temporary [rocksdb](https://crates.io/crates/rocksdb) database during pgn book
+- use a temporary [RocksDB](https://crates.io/crates/rocksdb) database during pgn book
   make so as to better make use of memory, this reduces the performance a little,
   however in return makes importing huge PGN files possible.
 - new make command to make polyglot books out of pgn files, runs multithreaded
