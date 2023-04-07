@@ -62,7 +62,7 @@ use jja::pgnbook::{
 
 const PKG_NAME: &str = "jja";
 const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
-const PKG_VERSION: &str = "0.3.2";
+const PKG_VERSION: &str = "0.4.0";
 const PKG_DESCRIPTION: &str = "jja: swiss army knife for chess file formats";
 
 // The main function for the application.

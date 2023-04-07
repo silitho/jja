@@ -65,7 +65,7 @@ planned for a future release.
 
 # PGN Book Making
 
-Since version X, ___jja___ can make PolyGlot books out of PGN files.
+Since version 0.4.0, ___jja___ can make PolyGlot books out of PGN files.
 This feature is similar to `polyglot make-book` with the following differences:
 
 1. ___jja___ may directly read compressed PGN files .pgn.{bz2,gz,lz4,zst}
@@ -332,7 +332,7 @@ More on Wikipedia,
 
 # ChangeLog
 
-## ?
+## 0.4.0
 
 - replace [atty](https://crates.io/crates/atty) with the better maintained
   [is-terminal](https://crates.io/crates/is-terminal) crate.
