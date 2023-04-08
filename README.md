@@ -179,20 +179,21 @@ you're on a [Linux](https://kernel.org) system older than
 [liburing](https://github.com/axboe/liburing) for another reason, you may disable
 the feature by building ___jja___ with `cargo install jja --no-default-features`.
 
-As an alternative, [static builds](https://en.wikipedia.org/wiki/Static_library) of
-___jja___ are hosted on [chesswob.org](https://chesswob.org/jja) for
+As an alternative, release builds of ___jja___ are hosted on
+[chesswob.org](https://chesswob.org/jja) for
 [64-bit](https://en.wikipedia.org/wiki/64-bit_computing)
 [Linux](https://en.wikipedia.org/wiki/Linux) and
 [Windows](https://en.wikipedia.org/wiki/Microsoft_Windows). These versions are
 signed by [GnuPG](https://gnupg.org/), using key
 [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire the
 latest version from [chesswob.org](https://chesswob.org/jja), verify the
-[checksum](https://en.wikipedia.org/wiki/Checksum)
-and the [GnuPG](https://gnupg.org/)
+[checksum](https://en.wikipedia.org/wiki/Checksum) and the
+[GnuPG](https://gnupg.org/)
 [signature](https://en.wikipedia.org/wiki/Digital_signature):
 
 ```
-$> export JJA_VERSION=0.3.2
+$> export JJA_VERSION=0.4.0
+$> export JJA_FLAVOUR=glibc
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
@@ -200,15 +201,21 @@ $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
 gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
 gpg: Total number processed: 1
 gpg:               imported: 1
-$> for f in jja-${JJA_VERSION}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
+$> for f in jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
 $> gpg --verify jja-${JJA_VERSION}.bin.sha512sum.asc jja-${JJA_VERSION}.bin.sha512sum
 gpg: Signature made Sun Mar 19 20:52:41 2023 CET
 gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
 gpg: Good signature from "Ali Polatel (Caissa AI) ...
 $> sha512sum -c jja-${JJA_VERSION}.bin.sha512sum
 jja: OK
-$> sudo install -m755 jja-${JJA_VERSION}.bin /usr/local/bin
+$> sudo install -m755 jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin /usr/local/bin
 ```
+
+Finally you may download the builds of the latest git version via the
+[SourceHut build server](https://builds.sr.ht/~alip/jja?). There're three flavours,
+`windows`, `linux-glibc`, and `linux-musl`. Simply browse to the latest build and
+download the artifact listed on the left. Note: these artifacts are kept for 90
+days.
 
 # Usage
 
