@@ -3653,8 +3653,7 @@ fn command_play_book_match(
         .name("jja-report".to_string())
         .spawn(move || {
             /* Progress Bar */
-            let pb = get_progress_bar(if count == 0 { usize::MAX } else { count } as u64)
-                .expect("progress bar");
+            let pb = get_progress_bar(count as u64).expect("progress bar");
             pb.set_message("Playing book match:");
 
             let mut ngames = 0;
