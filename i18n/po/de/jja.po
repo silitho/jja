@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jja 0.4.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-04-08 12:01+0000\n"
+"POT-Creation-Date: 2023-04-08 13:10+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -528,7 +528,8 @@ msgstr "Ungültiger Zugauswahlalgorithmus"
 
 #: src/main.rs:1236
 msgid "Exhausted list of subcommands and subcommand_required prevents `None`"
-msgstr "Erschöpfte Liste der Unterbefehle und subcommand_required verhindert `None`"
+msgstr ""
+"Erschöpfte Liste der Unterbefehle und subcommand_required verhindert `None`"
 
 #: src/main.rs:1282
 msgid "invalid Zobrist hash bits `{}'"
@@ -648,7 +649,8 @@ msgstr "In-place-Bearbeitung wird für {} Bücher nicht unterstützt."
 
 #: src/main.rs:1625
 msgid "Unsupported chess file conversion `{}' => `{}' for edit."
-msgstr "Nicht unterstützte Schachdatei-Konvertierung `{}' => `{}' zur Bearbeitung."
+msgstr ""
+"Nicht unterstützte Schachdatei-Konvertierung `{}' => `{}' zur Bearbeitung."
 
 #: src/main.rs:1699
 msgid "Unsupported make action `{}' => `{}'."
@@ -659,8 +661,8 @@ msgid "Unsupported merge action `{}' + `{}' => `{}'."
 msgstr "Nicht unterstützte Zusammenführungsaktion `{}' + `{}' => `{}'."
 
 #: src/main.rs:1849
-msgid ",uci,games,win,loss,priority"
-msgstr ",uci,Spiele,Sieg,Verlust,Priorität"
+msgid "*,uci,games,win,loss,priority"
+msgstr "*,uci,Spiele,Sieg,Verlust,Priorität"
 
 #: src/main.rs:1868 src/main.rs:1983 src/main.rs:2091 src/main.rs:2174
 #: src/main.rs:3683
@@ -803,7 +805,9 @@ msgstr "Unzulässiger Zug `{}' in Position `{}': {}"
 
 #: src/main.rs:2523 src/main.rs:3167
 msgid "Success parsing user submitted CSV file with {} entries."
-msgstr "Erfolgreiche Analyse der vom Benutzer eingereichten CSV-Datei mit {} Einträgen."
+msgstr ""
+"Erfolgreiche Analyse der vom Benutzer eingereichten CSV-Datei mit {} "
+"Einträgen."
 
 #: src/main.rs:2543 src/main.rs:2715
 msgid "Sorting:"
@@ -829,7 +833,8 @@ msgstr "Kopieren abgeschlossen."
 
 #: src/main.rs:2614 src/main.rs:2918
 msgid "Searching for positions in the CTG input file. This may take a while."
-msgstr "Suche nach Positionen in der CTG-Eingabedatei. Dies kann eine Weile dauern."
+msgstr ""
+"Suche nach Positionen in der CTG-Eingabedatei. Dies kann eine Weile dauern."
 
 #: src/main.rs:2622 src/main.rs:2926
 msgid "Found {} chess positions in the CTG input file."
@@ -849,7 +854,8 @@ msgstr "Unerwartetes UCI `{}' im CTG-Eintrag"
 
 #: src/main.rs:2709
 msgid "Success converting {} CTG book entries to ABK book entries."
-msgstr "Erfolg beim Konvertieren von {} CTG-Bucheinträgen zu ABK-Bucheinträgen."
+msgstr ""
+"Erfolg beim Konvertieren von {} CTG-Bucheinträgen zu ABK-Bucheinträgen."
 
 #: src/main.rs:2713
 msgid "Sorting and indexing ABK book entries in the memory..."
@@ -893,11 +899,12 @@ msgstr "Speichern von {} Einträgen aus dem Eingabebuch in das Ausgabebuch..."
 
 #: src/main.rs:3027 src/main.rs:3249
 msgid "Success copying entries from the input book to the output book."
-msgstr "Erfolg beim Kopieren von Einträgen aus dem Eingabebuch in das Ausgabebuch."
+msgstr ""
+"Erfolg beim Kopieren von Einträgen aus dem Eingabebuch in das Ausgabebuch."
 
 #: src/main.rs:3091
 msgid "# jja: polyglot edit screen\n"
-msgstr "# jja: Polyglot-Bearbeitungsbildschirm"
+msgstr "# jja: Polyglot-Bearbeitungsbildschirm\n"
 
 #: src/main.rs:3185
 msgid "Copying {} entries from input book to the output book."
@@ -905,7 +912,8 @@ msgstr "{} Einträge aus dem Eingabebuch in das Ausgabebuch kopieren."
 
 #: src/main.rs:3209
 msgid "Saving user submitted edits to the output file."
-msgstr "Speichern der vom Benutzer eingereichten Änderungen in der Ausgabedatei."
+msgstr ""
+"Speichern der vom Benutzer eingereichten Änderungen in der Ausgabedatei."
 
 #. rescaling
 #: src/main.rs:3212
@@ -914,14 +922,17 @@ msgstr "Neuskalierung der vom Benutzer eingereichten Zuggewichte."
 
 #: src/main.rs:3235
 msgid "Success saving {} moves submitted by the user to the output file."
-msgstr "Erfolg beim Speichern von {} vom Benutzer eingereichten Zügen in der Ausgabedatei."
+msgstr ""
+"Erfolg beim Speichern von {} vom Benutzer eingereichten Zügen in der "
+"Ausgabedatei."
 
 #: src/main.rs:3301
 msgid ""
 "Parsing the input PGN files using {} threads with max ply {}, filter_side:"
 "{}..."
 msgstr ""
-"Analysieren der Eingabe-PGN-Dateien mit {} Threads, maximale Halbzüge {}, Filterseite: {}..."
+"Analysieren der Eingabe-PGN-Dateien mit {} Threads, maximale Halbzüge {}, "
+"Filterseite: {}..."
 
 #: src/main.rs:3306
 msgid "Parsing:"
@@ -937,7 +948,9 @@ msgstr "Läuft eine andere Instanz von jja?"
 
 #: src/main.rs:3321
 msgid "If not, please remove the temporary directory and try again."
-msgstr "Wenn nicht, entfernen Sie bitte das temporäre Verzeichnis und versuchen Sie es erneut."
+msgstr ""
+"Wenn nicht, entfernen Sie bitte das temporäre Verzeichnis und versuchen Sie "
+"es erneut."
 
 #: src/main.rs:3323
 msgid "Cowardly refusing to continue."
@@ -955,7 +968,8 @@ msgstr "{} einzigartige Positionen in den Eingabe-PGN-Dateien gefunden."
 msgid ""
 "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}"
 msgstr ""
-"Filtern der Positionen basierend auf min_games:{} min_score:{} preserve_null:{}"
+"Filtern der Positionen basierend auf min_games:{} min_score:{} preserve_null:"
+"{}"
 
 #: src/main.rs:3363
 msgid "Filtering:"
@@ -1074,7 +1088,8 @@ msgid ""
 "# If you delete all the moves the position will be removed from the book.\n"
 "# Exit without saving to abort the action.\n"
 msgstr ""
-"#\n" "# Die Datei ist im CSV-Format (Comma-separated-values).\n"
+"#\n"
+"# Die Datei ist im CSV-Format (Comma-separated-values).\n"
 "# Zeilen, die mit `#' beginnen, sind Kommentare und werden ignoriert.\n"
 "#\n"
 "# Züge werden im UCI-Format (Universal Chess Interface) angegeben,\n"
@@ -1087,7 +1102,8 @@ msgstr ""
 "# Priorität ist ein Maß für die Qualität des Zuges.\n"
 "# Ngames, Nwon und Nlost sind Spielstatistiken zum Zug.\n"
 "#\n"
-"# Alle Werte von Priorität, ngames, nwon und nlost sind positive Ganzzahlen.\n"
+"# Alle Werte von Priorität, ngames, nwon und nlost sind positive "
+"Ganzzahlen.\n"
 "# Die Priorität hat ein Maximum von {}.\n"
 "# Ngames, Nwon und Nlost haben ein Maximum von {}.\n"
 "#\n"
@@ -1105,16 +1121,19 @@ msgid ""
 "Invalid magic number `{}' in ABK header in file `{}', expected `[0x03, 0x41, "
 "0x42, 0x4B]'."
 msgstr ""
-"Ungültige magische Zahl `{}' im ABK-Kopf in der Datei `{}', erwartet `[0x03, 0x41, "
-"0x42, 0x4B]'."
+"Ungültige magische Zahl `{}' im ABK-Kopf in der Datei `{}', erwartet `[0x03, "
+"0x41, 0x42, 0x4B]'."
 
 #: src/abkbook.rs:553
 msgid "Failed to traverse some positions, {} positions unreachable!"
-msgstr "Fehler beim Durchlaufen einiger Positionen, {} Positionen unerreichbar!"
+msgstr ""
+"Fehler beim Durchlaufen einiger Positionen, {} Positionen unerreichbar!"
 
 #: src/abkbook.rs:601
 msgid "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}"
-msgstr "Fehler beim Erstellen des Zugschlüssels:{:#x} uci:{} mit Eintrag:{} in epd:{}: {}"
+msgstr ""
+"Fehler beim Erstellen des Zugschlüssels:{:#x} uci:{} mit Eintrag:{} in epd:"
+"{}: {}"
 
 #: src/ctgbook.rs:356
 msgid "Skipping invalid move with fen:{} uci:{} err:{}"
@@ -1165,7 +1184,8 @@ msgid ""
 "# If you delete all the moves the position will be removed from the book.\n"
 "# Exit without saving to abort the action.\n"
 msgstr ""
-"#\n" "# Die Datei ist im CSV (comma-separated-values) Format.\n"
+"#\n"
+"# Die Datei ist im CSV (comma-separated-values) Format.\n"
 "# Zeilen, die mit `#' beginnen, sind Kommentare und werden ignoriert.\n"
 "#\n"
 "# Züge werden im UCI (universal chess interface) Format angegeben\n"
@@ -1176,17 +1196,19 @@ msgstr ""
 "# e2e4, e7e5, e1g1 (weißes kurzes Rochade), e7e8q (für Umwandlung)\n"
 "#\n"
 "# Gewicht ist ein Maß für die Qualität des Zuges.\n"
-"# Learn wird von einigen Programmen verwendet, um Lerninformationen zu speichern,\n"
+"# Learn wird von einigen Programmen verwendet, um Lerninformationen zu "
+"speichern,\n"
 "# jedoch wird dieses Feld häufig nicht verwendet.\n"
 "#\n"
 "# Sowohl Gewicht als auch Learn sind positive Ganzzahlen.\n"
 "# Gewicht hat ein Maximum von {} während Learn ein Maximum von {} hat.\n"
 "#\n"
-"# Bearbeiten Sie die Datei nach Belieben, die von Ihnen gelöschten Züge werden aus dem "
-"Buch entfernt.\n"
+"# Bearbeiten Sie die Datei nach Belieben, die von Ihnen gelöschten Züge "
+"werden aus dem Buch entfernt.\n"
 "# Wenn Sie alle Züge löschen, wird die Position aus dem Buch entfernt.\n"
 "# Beenden Sie ohne zu speichern, um die Aktion abzubrechen.\n"
 
 #: src/polyglot.rs:89
 msgid "BookEntry {{ key: {:X}, mov: {:X}, weight: {:X}, learn: {:X} }}"
-msgstr "Bucheintrag {{ Schlüssel: {:X}, Zug: {:X}, Gewicht: {:X}, Lernen: {:X} }}"
+msgstr ""
+"Bucheintrag {{ Schlüssel: {:X}, Zug: {:X}, Gewicht: {:X}, Lernen: {:X} }}"
