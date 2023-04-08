@@ -74,7 +74,7 @@ msgstr "{} numaralı oyundaki geçersiz FEN başlığı atlanıyor: {} ({})."
 
 #: src/pgnbook.rs:611
 msgid "Opening input PGN file `{}'..."
-msgstr "Giriş PGN dosyası `{}' açılıyor..."
+msgstr "Girdi PGN dosyası `{}' açılıyor..."
 
 #: src/pgnbook.rs:617 src/pgnbook.rs:626 src/pgnbook.rs:640
 msgid "Failed to open PGN file `{}': {}"
@@ -105,7 +105,7 @@ msgstr "işlem kesildi"
 #: src/pgnbook.rs:719
 msgid "Success reading {} games, with {} filtered out, in {} input PGN files."
 msgstr ""
-"{} oyun, ki {} tanesi filtrelendi, {} giriş PGN dosyasından başarıyla okundu."
+"{} oyun, {} tanesi filtrelenmiş, {} giriş PGN dosyasından başarıyla okundu."
 
 #: src/pgnbook.rs:725
 msgid "Compacting the temporary rocksdb database. This may take a while."
@@ -153,7 +153,7 @@ msgstr "Verilen satranç dosyasını düzenle"
 
 #: src/main.rs:151
 msgid "Path to the input chess file"
-msgstr "Giriş satranç dosyasının yolu"
+msgstr "Girdi satranç dosyasının yolu"
 
 #: src/main.rs:159 src/main.rs:590
 msgid "Path to the output chess file"
@@ -410,7 +410,7 @@ msgstr ""
 
 #: src/main.rs:434
 msgid "Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}"
-msgstr "Giriş PGN dosyası, .pgn veya sıkıştırılmış .pgn.{bz2,gz,lz4,zst}"
+msgstr "Girdi PGN dosyası, .pgn veya sıkıştırılmış .pgn.{bz2,gz,lz4,zst}"
 
 #: src/main.rs:444
 msgid "Specify the maximum ply-depth of lines included in the book"
@@ -693,7 +693,7 @@ msgstr "## jja PolyGlot Dosya Bilgileri"
 
 #: src/main.rs:1424
 msgid "Number of entries: {}"
-msgstr "Giriş sayısı: {}"
+msgstr "Girdi sayısı: {}"
 
 #: src/main.rs:1520
 msgid "In place editing is not supported for {} books."
@@ -796,7 +796,7 @@ msgstr "Çıktı olarak PolyGlot açılış kitabı başarıyla oluşturuldu."
 
 #: src/main.rs:2258 src/main.rs:2527 src/main.rs:2790
 msgid "Traversing the input opening book. This may take a while."
-msgstr "Giriş açılış kitabı taranıyor. Bu biraz zaman alabilir."
+msgstr "Girdi açılış kitabı taranıyor. Bu biraz zaman alabilir."
 
 #: src/main.rs:2260 src/main.rs:2529 src/main.rs:2792
 msgid "Traversing:"
@@ -804,7 +804,7 @@ msgstr "Taranıyor:"
 
 #: src/main.rs:2267
 msgid "Found {} positions in the input opening book."
-msgstr "Giriş açılış kitabında {} pozisyon bulundu."
+msgstr "Girdi açılış kitabında {} pozisyon bulundu."
 
 #: src/main.rs:2291
 msgid "Found {} chess positions in the ABK input file."
@@ -812,7 +812,7 @@ msgstr "ABK giriş dosyasında {} satranç pozisyonu bulundu."
 
 #: src/main.rs:2295
 msgid "Saving entries starting from root `{}' to the output book."
-msgstr "Girişler kök `{}'den başlayarak çıktı kitabına kaydediliyor."
+msgstr "Girdiler kök `{}'den başlayarak çıktı kitabına kaydediliyor."
 
 #: src/main.rs:2298 src/main.rs:2838 src/main.rs:2937 src/main.rs:3402
 msgid "Saving:"
@@ -874,7 +874,7 @@ msgstr "Kopyalanıyor:"
 msgid ""
 "Copying {} entries from input book to the output book with maximum depth {}."
 msgstr ""
-"Giriş kitabından çıktı kitabına {} giriş maksimum derinlik {} ile "
+"Girdi kitabından çıktı kitabına {} girdi, maksimum derinlik {} ile "
 "kopyalanıyor."
 
 #: src/main.rs:2568 src/main.rs:3251
@@ -883,11 +883,11 @@ msgstr "Kopyalama tamamlandı."
 
 #: src/main.rs:2614 src/main.rs:2918
 msgid "Searching for positions in the CTG input file. This may take a while."
-msgstr "CTG giriş dosyasındaki pozisyonlar aranıyor. Bu biraz zaman alabilir."
+msgstr "CTG girdi dosyasındaki pozisyonlar aranıyor. Bu biraz zaman alabilir."
 
 #: src/main.rs:2622 src/main.rs:2926
 msgid "Found {} chess positions in the CTG input file."
-msgstr "CTG giriş dosyasında {} satranç pozisyonu bulundu."
+msgstr "CTG girdi dosyasında {} satranç pozisyonu bulundu."
 
 #: src/main.rs:2629
 msgid "Converting {} CTG book entries to ABK book entries."
@@ -927,7 +927,7 @@ msgstr "Yazma tamamlandı."
 
 #: src/main.rs:2798
 msgid "Found {} moves in the input opening book."
-msgstr "Giriş açılış kitabında {} hamle bulundu."
+msgstr "Girdi açılış kitabında {} hamle bulundu."
 
 #: src/main.rs:2806
 msgid "Searching entries starting from root `{}'..."
@@ -939,15 +939,15 @@ msgstr "OBK giriş dosyasında {} satranç pozisyonu bulundu."
 
 #: src/main.rs:2835
 msgid "Saving entries starting from root `{}' to the output book..."
-msgstr "Girişleri `{}' kökünden başlayarak çıktı kitabına kaydediliyor..."
+msgstr "Girdiler `{}' kökünden başlayarak çıktı kitabına kaydediliyor..."
 
 #: src/main.rs:2934
 msgid "Saving {} entries from input book to the output book..."
-msgstr "Giriş kitabından {} girdi çıktı kitabına kaydediliyor..."
+msgstr "Girdi kitabından {} girdi çıktı kitabına kaydediliyor..."
 
 #: src/main.rs:3027 src/main.rs:3249
 msgid "Success copying entries from the input book to the output book."
-msgstr "Giriş kitabından çıktı kitabına girişler başarıyla kopyalandı."
+msgstr "Girdi kitabından çıktı kitabına girdiler başarıyla kopyalandı."
 
 #: src/main.rs:3091
 msgid "# jja: polyglot edit screen\n"
@@ -955,7 +955,7 @@ msgstr "# jja: polyglot düzenleme ekranı\n"
 
 #: src/main.rs:3185
 msgid "Copying {} entries from input book to the output book."
-msgstr "Giriş kitabından {} girdi çıktı kitabına kopyalanıyor."
+msgstr "Girdi kitabından {} girdi çıktı kitabına kopyalanıyor."
 
 #: src/main.rs:3209
 msgid "Saving user submitted edits to the output file."
@@ -978,7 +978,7 @@ msgid ""
 "Parsing the input PGN files using {} threads with max ply {}, filter_side:"
 "{}..."
 msgstr ""
-"Giriş PGN dosyaları {} iş parçacığı kullanılarak, maksimum yarım hamle {} ve "
+"Girdi PGN dosyaları {} iş parçacığı kullanılarak, maksimum yarım hamle {} ve "
 "filtre tarafı:{} seçenekleriyle ayrıştırılıyor..."
 
 #: src/main.rs:3306
