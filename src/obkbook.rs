@@ -155,10 +155,35 @@ impl ObkBook {
             let prev_pos = pos.clone();
             pos.play_unchecked(&mov);
 
-            /* Avoid duplicate UCI moves */
+            /* Avoid duplicate UCI moves.
+             * Keep `self.moves` sorted so we can binary search.
+             */
             let key_uci_pair = (key, uci.clone());
             if unique_key_uci_pairs.insert(key_uci_pair) {
-                self.moves.push(obk_move);
+                match self
+                    .moves
+                    .binary_search_by_key(&obk_move.key, |entry| entry.key)
+                {
+                    Ok(index) => {
+                        // If the key is already present, we need to check if the current move is different.
+                        // If it is, we can insert it right after the last entry with the same key.
+                        let mut insertion_index = index;
+                        while insertion_index < self.moves.len()
+                            && self.moves[insertion_index].key == obk_move.key
+                        {
+                            if self.moves[insertion_index] == obk_move {
+                                // The move is already present, so we can skip the insertion.
+                                return Ok(());
+                            }
+                            insertion_index += 1;
+                        }
+                        self.moves.insert(insertion_index, obk_move);
+                    }
+                    Err(index) => {
+                        // If the key is not present, we can insert the move at the returned index.
+                        self.moves.insert(index, obk_move);
+                    }
+                }
             }
 
             if !obk_move.is_last_at_level {
@@ -223,8 +248,15 @@ impl ObkBook {
                 continue;
             }
 
-            let entries: Vec<&ObkMoveEntry> =
-                self.moves.iter().filter(|entry| entry.key == key).collect();
+            let mut entries: Vec<&ObkMoveEntry> = Vec::new();
+            if let Ok(index) = self.moves.binary_search_by_key(&key, |entry| entry.key) {
+                let mut current_index = index;
+                while current_index < self.moves.len() && self.moves[current_index].key == key {
+                    entries.push(&self.moves[current_index]);
+                    current_index += 1;
+                }
+            }
+
             if entries.is_empty() {
                 continue;
             }
