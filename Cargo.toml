@@ -10,6 +10,9 @@ categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 repository = "https://git.sr.ht/~alip/jja"
 
+[badges]
+maintenance = { status = "actively-developed" }
+
 # io-uring is enabled by default on Linux and requires liburing.
 [features]
 default = ["io-uring"]
