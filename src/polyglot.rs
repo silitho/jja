@@ -50,7 +50,7 @@ lazy_static! {
 # Weight has a maximum of {} whereas Learn has a maximum of {}.
 #
 # Edit the file as you like, the moves you deleted will be removed from the book.
-# If you delete all the movest the position will be removed from the book.
+# If you delete all the moves the position will be removed from the book.
 # Exit without saving to abort the action.
 ",
             u16::MAX,

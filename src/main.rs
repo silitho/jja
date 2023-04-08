@@ -690,7 +690,7 @@ Use a regex match if/when you can.
                         .short('9')
                         .long("chess960")
                         .action(ArgAction::SetTrue)
-                        .help(tr!("Activate Chess960 (aka \")Fischer Random\") mode")),
+                        .help(tr!("Activate Chess960 (aka \"Fischer Random\") mode")),
                 )
                 .arg(
                     Arg::new("play-book")
