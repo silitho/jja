@@ -338,6 +338,7 @@ More on Wikipedia,
 
 ## ?
 
+- add initial translation to Turkish language
 - add initial translation to German language
 - use gettext for i18n
 

@@ -90,7 +90,7 @@ pub fn play_random_book_game(
                         std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
                             tr!(
-                                "Failed to convert the chosen entry `{:?} in position `{}'.",
+                                "Failed to convert the chosen entry `{:?}' in position `{}'.",
                                 chosen,
                                 epd
                             ),

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jja 0.4.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-04-08 14:30+0000\n"
+"POT-Creation-Date: 2023-04-08 17:20+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -122,7 +122,7 @@ msgstr "Datei `{}' hat keine Züge"
 
 #: src/obkbook.rs:145 src/main.rs:1974 src/main.rs:2013
 msgid "Unexpected null move or put move in book?"
-msgstr "Unerwarteter Nullzug oder Zug ins Buch setzen?"
+msgstr "Unerwarteter Nullzug in Buch?"
 
 #: src/obkbook.rs:153
 msgid "Error making move uci:{} in epd:{}: {}"
@@ -1310,5 +1310,6 @@ msgstr ""
 "Bucheintrag {{ Schlüssel: {:X}, Zug: {:X}, Gewicht: {:X}, Lernen: {:X} }}"
 
 #: src/random.rs:93
-msgid "Failed to convert the chosen entry `{:?} in position `{}'."
-msgstr "Fehler beim Umwandeln des ausgewählten Eintrags `{:?}' in Position `{}'."
+msgid "Failed to convert the chosen entry `{:?}' in position `{}'."
+msgstr ""
+"Fehler beim Umwandeln des ausgewählten Eintrags `{:?}' in Position `{}'."
