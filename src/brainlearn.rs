@@ -130,7 +130,9 @@ impl LearningData {
 
                 // Check if this move already exists for this position
                 let mut best_new_move_candidate: Option<&mut LearningMove> = None;
-                let pos = range.iter_mut().position(|lm| lm.best_move == plm.learning_move.best_move);
+                let pos = range
+                    .iter_mut()
+                    .position(|lm| lm.best_move == plm.learning_move.best_move);
 
                 match pos {
                     Some(index) => {
