@@ -17,6 +17,8 @@ use once_cell::sync::Lazy;
 
 use sha2::{Digest, Sha256};
 
+use tr::tr;
+
 use crate::quote::print_quote;
 
 #[derive(Debug)]
@@ -28,9 +30,9 @@ pub enum EditTempfileError {
 impl fmt::Display for EditTempfileError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            EditTempfileError::EmptyBuffer => write!(f, "Empty buffer after editing"),
+            EditTempfileError::EmptyBuffer => write!(f, "{}", tr!("Empty buffer after editing")),
             EditTempfileError::IdenticalContents => {
-                write!(f, "Contents are identical after editing")
+                write!(f, "{}", tr!("Contents are identical after editing"))
             }
         }
     }
@@ -127,7 +129,7 @@ pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
                 name.to_owned()
             }
         }
-        None => return Err("Failed to get user information".into()),
+        None => return Err(tr!("Failed to get user information").into()),
     };
 
     Ok(username)

@@ -6,11 +6,23 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jja 0.4.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-04-08 13:10+0000\n"
+"POT-Creation-Date: 2023-04-08 14:30+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: src/system.rs:33
+msgid "Empty buffer after editing"
+msgstr "Leerer Puffer nach dem Bearbeiten"
+
+#: src/system.rs:35
+msgid "Contents are identical after editing"
+msgstr "Inhalte sind nach dem Bearbeiten identisch"
+
+#: src/system.rs:132
+msgid "Failed to get user information"
+msgstr "Benutzerinformationen konnten nicht abgerufen werden"
 
 #: src/brainlearn.rs:75
 msgid "File not found: {:?}"
@@ -20,11 +32,11 @@ msgstr "Datei nicht gefunden: {:?}"
 msgid "File not found"
 msgstr "Datei nicht gefunden"
 
-#: src/brainlearn.rs:91
+#: src/brainlearn.rs:93
 msgid "The file {:?} with size {} is not a valid experience file"
 msgstr "Die Datei {:?} mit Größe {} ist keine gültige Erfahrungsdatei"
 
-#: src/brainlearn.rs:95
+#: src/brainlearn.rs:100
 msgid "Invalid experience file"
 msgstr "Ungültige Erfahrungsdatei"
 
@@ -32,11 +44,11 @@ msgstr "Ungültige Erfahrungsdatei"
 msgid "Unable to parse UCI move"
 msgstr "UCI-Zug kann nicht analysiert werden"
 
-#: src/chess.rs:79
+#: src/chess.rs:81
 msgid "Invalid UCI move"
 msgstr "Ungültiger UCI-Zug"
 
-#: src/chess.rs:110
+#: src/chess.rs:113
 msgid ""
 "# key: {:#x}\n"
 "# epd: {}"
@@ -44,11 +56,11 @@ msgstr ""
 "# Schlüssel: {:#x}\n"
 "# epd: {}"
 
-#: src/chess.rs:111
+#: src/chess.rs:114
 msgid "# san: "
 msgstr "# san: "
 
-#: src/chess.rs:112
+#: src/chess.rs:115
 msgid "# uci: "
 msgstr "# uci: "
 
@@ -59,6 +71,46 @@ msgstr "Fehler beim Entfernen des Datenbankverzeichnisses: {}"
 #: src/pgnbook.rs:266
 msgid "Skipping invalid FEN header in game {}: {} ({})."
 msgstr "Ungültiger FEN-Header im Spiel {} übersprungen: {} ({})."
+
+#: src/pgnbook.rs:611
+msgid "Opening input PGN file `{}'..."
+msgstr "Eingabe-PGN-Datei `{}' wird geöffnet..."
+
+#: src/pgnbook.rs:617 src/pgnbook.rs:626 src/pgnbook.rs:640
+msgid "Failed to open PGN file `{}': {}"
+msgstr "Fehler beim Öffnen der PGN-Datei `{}': {}"
+
+#: src/pgnbook.rs:662
+msgid "Stopping to parse PGN input file `{}' at game {} due to error: {}."
+msgstr ""
+"Beende das Parsen der PGN-Eingabedatei `{}' bei Spiel {} aufgrund des "
+"Fehlers: {}."
+
+#: src/pgnbook.rs:691
+msgid "Failed to parse PGN: {}."
+msgstr "Fehler beim Parsen der PGN: {}."
+
+#: src/pgnbook.rs:706
+msgid "Failed to read all games, process interrupted."
+msgstr "Fehler beim Lesen aller Spiele, Prozess unterbrochen."
+
+#: src/pgnbook.rs:709
+msgid "Cleaning up the temporary database. This may take a while."
+msgstr "Bereinigung der temporären Datenbank. Dies kann eine Weile dauern."
+
+#: src/pgnbook.rs:713
+msgid "operation was interrupted"
+msgstr "Operation wurde unterbrochen"
+
+#: src/pgnbook.rs:719
+msgid "Success reading {} games, with {} filtered out, in {} input PGN files."
+msgstr ""
+"Erfolgreich {} Spiele gelesen, {} herausgefiltert, in {} Eingabe-PGN-Dateien."
+
+#: src/pgnbook.rs:725
+msgid "Compacting the temporary rocksdb database. This may take a while."
+msgstr ""
+"Verdichtung der temporären RocksDB-Datenbank. Dies kann eine Weile dauern."
 
 #: src/obkbook.rs:78
 msgid "File `{}' is not a Chessmaster book, invalid header `{}'"
@@ -72,7 +124,7 @@ msgstr "Datei `{}' hat keine Züge"
 msgid "Unexpected null move or put move in book?"
 msgstr "Unerwarteter Nullzug oder Zug ins Buch setzen?"
 
-#: src/obkbook.rs:151
+#: src/obkbook.rs:153
 msgid "Error making move uci:{} in epd:{}: {}"
 msgstr "Fehler beim Ausführen des Zugs uci:{} in epd:{}: {}"
 
@@ -1063,6 +1115,50 @@ msgstr "Buch 1"
 msgid "Book 2"
 msgstr "Buch 2"
 
+#: src/pgnfilt.rs:338
+msgid "Unsupported operator: `{}'"
+msgstr "Nicht unterstützter Operator: `{}'"
+
+#: src/pgnfilt.rs:344
+msgid "Invalid syntax in filter expression: `{}'"
+msgstr "Ungültige Syntax im Filterausdruck: `{}'"
+
+#: src/pgnfilt.rs:348
+msgid "Filter expression cannot be empty"
+msgstr "Filterausdruck darf nicht leer sein"
+
+#: src/pgnfilt.rs:354
+msgid "Invalid field in filter expression: `{}'"
+msgstr "Ungültiges Feld im Filterausdruck: `{}'"
+
+#: src/pgnfilt.rs:358
+msgid "Missing operator"
+msgstr "Fehlender Operator"
+
+#: src/pgnfilt.rs:364
+msgid "Invalid operator in field expression: `{}'"
+msgstr "Ungültiger Operator im Feldausdruck: `{}'"
+
+#: src/pgnfilt.rs:368
+msgid "Missing value"
+msgstr "Fehlender Wert"
+
+#: src/pgnfilt.rs:374
+msgid "Invalid regex in field expression: `{}'"
+msgstr "Ungültiger Regex im Feldausdruck: `{}'"
+
+#: src/pgnfilt.rs:385
+msgid "Player, Elo, Title or RatingDiff expected"
+msgstr "Player, Elo, Title oder RatingDiff erwartet"
+
+#: src/pgnfilt.rs:575
+msgid "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}"
+msgstr "Feld: {}, Operator: {}, LogischerOperator: {} Wert: {}, Tag-Wert: {}"
+
+#: src/pgnfilt.rs:656 src/pgnfilt.rs:670
+msgid "Error: regex is missing in filter expression for `{}'"
+msgstr "Fehler: Regex fehlt im Filterausdruck für `{}'"
+
 #: src/abk.rs:48
 msgid ""
 "#\n"
@@ -1129,7 +1225,7 @@ msgid "Failed to traverse some positions, {} positions unreachable!"
 msgstr ""
 "Fehler beim Durchlaufen einiger Positionen, {} Positionen unerreichbar!"
 
-#: src/abkbook.rs:601
+#: src/abkbook.rs:603
 msgid "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}"
 msgstr ""
 "Fehler beim Erstellen des Zugschlüssels:{:#x} uci:{} mit Eintrag:{} in epd:"
@@ -1139,15 +1235,15 @@ msgstr ""
 msgid "Skipping invalid move with fen:{} uci:{} err:{}"
 msgstr "Ungültiger Zug übersprungen mit fen:{} uci:{} err:{}"
 
-#: src/ctgbook.rs:363
+#: src/ctgbook.rs:365
 msgid "Skipping invalid move with fen:{} uci:{} err:{:?}"
 msgstr "Ungültiger Zug übersprungen mit fen:{} uci:{} err:{:?}"
 
-#: src/ctgbook.rs:374
+#: src/ctgbook.rs:380
 msgid "Skipping illegal move with fen:{} uci:{} err:{}"
 msgstr "Illegale Zug übersprungen mit fen:{} uci:{} err:{}"
 
-#: src/ctgbook.rs:381
+#: src/ctgbook.rs:389
 msgid "Skipping illegal move with fen:{} uci:{} err:{:?}"
 msgstr "Illegale Zug übersprungen mit fen:{} uci:{} err:{:?}"
 
@@ -1155,7 +1251,7 @@ msgstr "Illegale Zug übersprungen mit fen:{} uci:{} err:{:?}"
 msgid "ZobristHasher should only be used for u64 keys"
 msgstr "ZobristHasher sollte nur für u64-Schlüssel verwendet werden"
 
-#: src/pgn.rs:68
+#: src/pgn.rs:70
 msgid "illegal SAN move `{}' in position `{}': {}"
 msgstr "illegaler SAN-Zug `{}' in Position `{}': {}"
 
@@ -1212,3 +1308,7 @@ msgstr ""
 msgid "BookEntry {{ key: {:X}, mov: {:X}, weight: {:X}, learn: {:X} }}"
 msgstr ""
 "Bucheintrag {{ Schlüssel: {:X}, Zug: {:X}, Gewicht: {:X}, Lernen: {:X} }}"
+
+#: src/random.rs:93
+msgid "Failed to convert the chosen entry `{:?} in position `{}'."
+msgstr "Fehler beim Umwandeln des ausgewählten Eintrags `{:?}' in Position `{}'."

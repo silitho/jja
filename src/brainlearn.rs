@@ -87,9 +87,14 @@ impl LearningData {
 
         // File size should be a multiple of 'PersistedLearningMove'
         if file_size % std::mem::size_of::<PersistedLearningMove>() != 0 {
-            eprintln!("{}",
-                tr!("The file {:?} with size {} is not a valid experience file",
-                    filename, file_size));
+            eprintln!(
+                "{}",
+                tr!(
+                    "The file {:?} with size {} is not a valid experience file",
+                    filename,
+                    file_size
+                )
+            );
             return Err(Box::new(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 tr!("Invalid experience file"),

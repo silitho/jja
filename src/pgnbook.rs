@@ -264,7 +264,9 @@ impl Visitor for OpeningBookMaker {
                 Err(err) => {
                     let msg = tr!(
                         "Skipping invalid FEN header in game {}: {} ({}).",
-                        self.games, err, format!("{:?}", value)
+                        self.games,
+                        err,
+                        format!("{:?}", value)
                     );
                     if let Some(progress_bar) = &self.progress_bar {
                         progress_bar.println(&msg);
@@ -606,13 +608,13 @@ pub fn create_opening_book(
                 );
 
                 if let Some(ref progress_bar) = progress_bar {
-                    progress_bar.println(format!("Opening input PGN file `{}'...", style(arg).bold().green()));
+                    progress_bar.println(tr!("Opening input PGN file `{}'...", style(arg).bold().green()));
                 }
                 let file = match File::open(arg) {
                     Ok(file) => file,
                     Err(err) => {
                         interrupted_clone.store(true, Ordering::SeqCst);
-                        return Err(format!("Failed to open PGN file `{}': {}", arg, err));
+                        return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                     }
                 };
 
@@ -621,7 +623,7 @@ pub fn create_opening_book(
                         Ok(decoder) => decoder,
                         Err(err) => {
                             interrupted_clone.store(true, Ordering::SeqCst);
-                            return Err(format!("Failed to open PGN file `{}': {}", arg, err));
+                            return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                         }
                     })
                 } else if arg.ends_with(".bz2") {
@@ -635,7 +637,7 @@ pub fn create_opening_book(
                         Ok(decoder) => decoder,
                         Err(err) => {
                             interrupted_clone.store(true, Ordering::SeqCst);
-                            return Err(format!("Failed to open PGN file `{}': {}", arg, err));
+                            return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                         }
                     })
                 } else {
@@ -656,7 +658,7 @@ pub fn create_opening_book(
                             }
                         }
                         Err(err) => {
-                            let msg = format!(
+                            let msg = tr!(
                                 "Stopping to parse PGN input file `{}' at game {} due to error: {}.",
                                 style(arg).bold().green(),
                                 style(opening_book_maker.games).bold().cyan(),
@@ -686,7 +688,7 @@ pub fn create_opening_book(
         }
         Err(err) => {
             if let Some(ref progress_bar) = progress_bar {
-                progress_bar.println(format!("Failed to parse PGN: {}.", style(err).bold().red()));
+                progress_bar.println(tr!("Failed to parse PGN: {}.", style(err).bold().red()));
             }
             /* interrupted is already true here, nothing else to do. */
         }
@@ -701,22 +703,27 @@ pub fn create_opening_book(
         if let Some(progress_bar) = progress_bar {
             progress_bar.finish_and_clear();
         }
-        eprintln!("Failed to read all games, process interrupted.");
-        eprintln!("Cleaning up the temporary database. This may take a while.");
+        eprintln!("{}", tr!("Failed to read all games, process interrupted."));
+        eprintln!(
+            "{}",
+            tr!("Cleaning up the temporary database. This may take a while.")
+        );
         return Err(Box::new(io::Error::new(
             io::ErrorKind::Interrupted,
-            "operation was interrupted",
+            tr!("operation was interrupted"),
         )));
     }
 
     if let Some(progress_bar) = progress_bar {
-        progress_bar.println(format!(
+        progress_bar.println(tr!(
             "Success reading {} games, with {} filtered out, in {} input PGN files.",
             style(games).bold().cyan(),
             style(nfilt).red(),
             style(pgn_files.len()).bold().cyan(),
         ));
-        progress_bar.println("Compacting the temporary rocksdb database. This may take a while.");
+        progress_bar.println(tr!(
+            "Compacting the temporary rocksdb database. This may take a while."
+        ));
     }
 
     // Note about prepare_for_bulk_load();

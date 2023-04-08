@@ -65,7 +65,10 @@ impl Visitor for PositionTracker {
                     "{}",
                     Epd::from_position(self.position.clone(), EnPassantMode::Legal)
                 );
-                eprintln!("{}", tr!("illegal SAN move `{}' in position `{}': {}", san, epd, err));
+                eprintln!(
+                    "{}",
+                    tr!("illegal SAN move `{}' in position `{}': {}", san, epd, err)
+                );
                 self.valid = false;
                 return;
             }

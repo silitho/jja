@@ -10,6 +10,8 @@ use rand::seq::SliceRandom;
 use shakmaty::fen::Epd;
 use shakmaty::{Chess, EnPassantMode, Move, Outcome, Position};
 
+use tr::tr;
+
 use crate::polyglot::to_move;
 use crate::polyglotbook::PolyGlotBook;
 
@@ -87,9 +89,10 @@ pub fn play_random_book_game(
                             format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
                         std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
-                            format!(
+                            tr!(
                                 "Failed to convert the chosen entry `{:?} in position `{}'.",
-                                chosen, epd
+                                chosen,
+                                epd
                             ),
                         )
                     })?

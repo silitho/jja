@@ -148,7 +148,10 @@ impl ObkBook {
                 Ok(mov) => mov,
                 Err(err) => {
                     let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
-                    eprintln!("{}", tr!("Error making move uci:{} in epd:{}: {}", uci, epd, err));
+                    eprintln!(
+                        "{}",
+                        tr!("Error making move uci:{} in epd:{}: {}", uci, epd, err)
+                    );
                     book_index += 2;
                     continue;
                 }

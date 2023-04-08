@@ -76,7 +76,10 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 
         let uci = Uci::from_ascii(value_str.as_bytes()).map_err(|_| {
             let mut cmd = cmd.clone();
-            cmd.error(clap::error::ErrorKind::InvalidValue, tr!("Invalid UCI move"))
+            cmd.error(
+                clap::error::ErrorKind::InvalidValue,
+                tr!("Invalid UCI move"),
+            )
         })?;
 
         Ok(ChessMove(uci))

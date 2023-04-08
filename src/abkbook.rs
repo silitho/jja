@@ -597,9 +597,17 @@ impl AbkBook {
                                 shakmaty::EnPassantMode::Legal
                             )
                         );
-                        eprintln!("{}", tr!(
-                            "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}",
-                            key, uci, format!("{:?}", book_move), epd, err));
+                        eprintln!(
+                            "{}",
+                            tr!(
+                                "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}",
+                                key,
+                                uci,
+                                format!("{:?}", book_move),
+                                epd,
+                                err
+                            )
+                        );
                         continue;
                     }
                 };

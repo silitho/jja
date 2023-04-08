@@ -359,9 +359,15 @@ impl CtgBook {
                                         style(err).bold().red(),
                                     ));
                                 } else {
-                                    eprintln!("{}",
-                                        tr!("Skipping invalid move with fen:{} uci:{} err:{:?}",
-                                            epd, entry.uci, err));
+                                    eprintln!(
+                                        "{}",
+                                        tr!(
+                                            "Skipping invalid move with fen:{} uci:{} err:{:?}",
+                                            epd,
+                                            entry.uci,
+                                            err
+                                        )
+                                    );
                                 }
                                 continue;
                             }
@@ -377,9 +383,14 @@ impl CtgBook {
                                         style(err).bold().red()
                                     ));
                                 } else {
-                                    eprintln!("{}",
-                                        tr!("Skipping illegal move with fen:{} uci:{} err:{:?}",
-                                            epd, entry.uci, err)
+                                    eprintln!(
+                                        "{}",
+                                        tr!(
+                                            "Skipping illegal move with fen:{} uci:{} err:{:?}",
+                                            epd,
+                                            entry.uci,
+                                            err
+                                        )
                                     );
                                 }
                                 continue;

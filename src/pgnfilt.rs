@@ -15,6 +15,8 @@ use console::style;
 
 use regex::RegexBuilder;
 
+use tr::tr;
+
 /// Represents the various fields of a chess game that can be used for filtering.
 ///
 /// This enumeration lists the different game fields that can be involved in filtering
@@ -333,28 +335,44 @@ impl Display for FilterExpressionParseError {
     fn fmt(&self, f: &mut Formatter) -> FmtResult {
         match self {
             FilterExpressionParseError::UnsupportedOperator(op) => {
-                write!(f, "Unsupported operator: `{}'", op)
+                write!(f, "{}", tr!("Unsupported operator: `{}'", op))
             }
             FilterExpressionParseError::InvalidSyntax(expr) => {
-                write!(f, "Invalid syntax in filter expression: `{}'", expr)
+                write!(
+                    f,
+                    "{}",
+                    tr!("Invalid syntax in filter expression: `{}'", expr)
+                )
             }
             FilterExpressionParseError::EmptyExpression => {
-                write!(f, "Filter expression cannot be empty")
+                write!(f, "{}", tr!("Filter expression cannot be empty"))
             }
             FilterExpressionParseError::InvalidField(field) => {
-                write!(f, "Invalid field in filter expression: `{}'", field)
+                write!(
+                    f,
+                    "{}",
+                    tr!("Invalid field in filter expression: `{}'", field)
+                )
             }
             FilterExpressionParseError::MissingOperator => {
-                write!(f, "Missing operator")
+                write!(f, "{}", tr!("Missing operator"))
             }
             FilterExpressionParseError::InvalidOperator(op) => {
-                write!(f, "Invalid operator in field expression: `{}'", op)
+                write!(
+                    f,
+                    "{}",
+                    tr!("Invalid operator in field expression: `{}'", op)
+                )
             }
             FilterExpressionParseError::MissingValue => {
-                write!(f, "Missing value")
+                write!(f, "{}", tr!("Missing value"))
             }
             FilterExpressionParseError::InvalidRegex(regex) => {
-                write!(f, "Invalid regex in field expression: `{}'", regex)
+                write!(
+                    f,
+                    "{}",
+                    tr!("Invalid regex in field expression: `{}'", regex)
+                )
             }
         }
     }
@@ -364,9 +382,7 @@ impl Error for FilterExpressionParseError {}
 
 impl From<()> for FilterExpressionParseError {
     fn from(_: ()) -> Self {
-        FilterExpressionParseError::InvalidField(
-            "Player, Elo, Title or RatingDiff expected".to_string(),
-        )
+        FilterExpressionParseError::InvalidField(tr!("Player, Elo, Title or RatingDiff expected"))
     }
 }
 
@@ -554,6 +570,8 @@ pub fn game_passes_filter(
                     if verbose > 1 && result {
                         // Conditionally print debug information
                         eprintln!(
+                            "{}",
+                            tr!(
                             "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
                             style(field).magenta(),
                             style(operator).bold().cyan(),
@@ -564,7 +582,7 @@ pub fn game_passes_filter(
                             tag_value.map_or(style("?").bold().red().to_string(), |v| style(v)
                                 .bold()
                                 .green()
-                                .to_string())
+                                .to_string()))
                         );
                     }
 
@@ -633,8 +651,11 @@ fn compare_tag_value(
                 re.is_match(tag_value)
             } else {
                 eprintln!(
-                    "Error: regex is missing in filter expression for `{}'",
-                    tag_value
+                    "{}",
+                    tr!(
+                        "Error: regex is missing in filter expression for `{}'",
+                        tag_value
+                    )
                 );
                 false
             }
@@ -644,8 +665,11 @@ fn compare_tag_value(
                 !re.is_match(tag_value)
             } else {
                 eprintln!(
-                    "Error: regex is missing in filter expression for `{}'",
-                    tag_value
+                    "{}",
+                    tr!(
+                        "Error: regex is missing in filter expression for `{}'",
+                        tag_value
+                    )
                 );
                 false
             }
