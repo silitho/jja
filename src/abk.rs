@@ -22,9 +22,12 @@ use crate::hash::{
 };
 use crate::polyglot::{from_uci, BookEntry};
 
+/// Offset of Arena Book move entries in Arena opening books
 pub const ABK_INDEX_OFFSET: usize = 900;
+/// Size of a single Arena Book move entry
 pub const ABK_ENTRY_LENGTH: usize = std::mem::size_of::<SBookMoveEntry>();
 
+/// Chess squares
 pub const FIELDS: [&str; 64] = [
     "a1", "b1", "c1", "d1", "e1", "f1", "g1", "h1", "a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2",
     "a3", "b3", "c3", "d3", "e3", "f3", "g3", "h3", "a4", "b4", "c4", "d4", "e4", "f4", "g4", "h4",
@@ -70,24 +73,21 @@ lazy_static! {
 
 /// NagPriority is a structure to store priorities associated with
 /// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).
-///
-/// The structure contains the following fields:
-/// * good - Represents a good move, also denoted by "!".
-/// * mistake - Represents a mistake in the move, also denoted by "?".
-/// * hard - Represents a hard-to-find good move, also denoted by "!!".
-/// * blunder - Represents a significantly bad move, a major mistake or howler, also denoted by "??".
-/// * interesting - Represents a speculative or interesting move, traditionally denoted by "!?", Nunn Convention.
-/// * dubious - Represents a questionable or dubious move, traditionally denoted by "?!", Nunn Convention.
-/// * forced - Represents a forced move, a move that is the only reasonable option in a given position.
-///
 /// Each field is a u8 representing the priority associated with the corresponding move type.
 pub struct NagPriority {
+    /// Represents a good move, also denoted by "!".
     pub good: u8,
+    /// Represents a mistake in the move, also denoted by "?".
     pub mistake: u8,
+    /// Represents a hard-to-find good move, also denoted by "!!".
     pub hard: u8,
+    /// Represents a significantly bad move, a major mistake or howler, also denoted by "??".
     pub blunder: u8,
+    /// Represents a speculative or interesting move, traditionally denoted by "!?", Nunn Convention.
     pub interesting: u8,
+    /// Represents a questionable or dubious move, traditionally denoted by "?!", Nunn Convention.
     pub dubious: u8,
+    /// Represents a forced move, a move that is the only reasonable option in a given position.
     pub forced: u8,
 }
 
@@ -163,6 +163,21 @@ impl Default for SBookMoveEntry {
 }
 
 impl SBookMoveEntry {
+    /// Creates a new SBookMoveEntry with default values.
+    ///
+    /// # Returns
+    ///
+    /// * SBookMoveEntry - A new SBookMoveEntry instance with the following default values:
+    /// - from: 255
+    /// - to: 255
+    /// - promotion: 0
+    /// - priority: 0
+    /// - ngames: 0
+    /// - nwon: 0
+    /// - nlost: 0
+    /// - flags: 0
+    /// - next_move: u32::MAX
+    /// - next_sibling: u32::MAX
     pub fn new() -> Self {
         SBookMoveEntry {
             from: 255,
@@ -195,6 +210,15 @@ impl SBookMoveEntry {
         }
     }
 
+    /// Merges two SBookMoveEntry instances.
+    ///
+    /// The other instance is merged into self. If the other instance has a higher
+    /// number of games or priority, the corresponding fields in self will be updated.
+    /// If either self or other is a deleted entry, the function will handle it accordingly.
+    ///
+    /// # Arguments
+    ///
+    /// * other: SBookMoveEntry - The other SBookMoveEntry instance to be merged with self.
     pub fn merge(&mut self, other: SBookMoveEntry) {
         if self.flags == 0x01000000 && other.flags != 0x01000000 {
             /* self is a deleted entry */
@@ -214,10 +238,31 @@ impl SBookMoveEntry {
         }
     }
 
+    /// Checks if the SBookMoveEntry is marked as deleted.
+    ///
+    /// # Returns
+    ///
+    /// * bool - Returns true if the entry is marked as deleted, otherwise false.
     pub fn is_deleted(&self) -> bool {
         self.flags == 1 || self.flags == 0x01000000
     }
 
+    /// Checks if the SBookMoveEntry is selected based on the given
+    /// AbkBook instance.
+    ///
+    /// The function considers the probability_games and
+    /// probability_win_percent fields of the AbkBook to determine if
+    /// the SBookMoveEntry should be selected.
+    ///
+    /// # Arguments
+    ///
+    /// * book: &AbkBook - A reference to an AbkBook instance used for
+    /// the selection criteria.
+    ///
+    /// # Returns
+    ///
+    /// * bool - Returns true if the entry meets the selection criteria
+    /// based on the AbkBook, otherwise false.
     pub fn is_selected(&self, book: &AbkBook) -> bool {
         if book.probability_games > 0 && self.ngames < book.probability_games {
             return false;

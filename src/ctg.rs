@@ -17,13 +17,18 @@ use shakmaty::{File, Position, Rank, Square};
 /// A structure representing page boundaries.
 #[derive(Debug)]
 pub struct PageBounds {
+    /// Padding
     pub pad: i32,
+    /// Low page bound
     pub low: i32,
+    /// High page bound
     pub high: i32,
 }
 
+/// A structure representing a chess board.
 #[derive(Debug, Clone)]
 pub struct ByteBoard {
+    /// Chess board represented as a set of bytes.
     pub bytes: [u8; 64],
 }
 
@@ -41,6 +46,20 @@ impl ByteBoard {
         Self { bytes }
     }
 
+    /// Creates a new ByteBoard from the given byte slice.
+    ///
+    /// This method creates a new ByteBoard object using the given byte
+    /// slice. The slice should have exactly 64 elements representing
+    /// the pieces on the chessboard.
+    ///
+    /// # Arguments
+    ///
+    /// * slice: &[u8; 64] - A byte slice containing the board
+    /// representation.
+    ///
+    /// # Returns
+    ///
+    /// * ByteBoard - A new ByteBoard
     pub fn from_bytes(slice: &[u8; 64]) -> Self {
         let mut bytes: [u8; 64] = [0; 64];
         bytes.copy_from_slice(slice);
@@ -589,19 +608,16 @@ pub fn flip_board(board: &str, eps: &str) -> (String, String) {
 /// This struct is used to store information about a chess move, including the
 /// move encoding, the piece involved, the number of moves, and the directions
 /// of the move (forward and right).
-///
-/// # Fields
-///
-/// * `encoding` - A `char` representing the move encoding.
-/// * `piece` - A `char` representing the chess piece involved in the move.
-/// * `num` - An `i32` representing the number of moves.
-/// * `forward` - An `i32` representing the forward direction of the move.
-/// * `right` - An `i32` representing the right direction of the move.
 pub struct MoveEnc {
+    /// A `char` representing the move encoding.
     pub encoding: char,
+    /// A `char` representing the chess piece involved in the move.
     pub piece: char,
+    /// An `i32` representing the number of moves.
     pub num: i32,
+    /// An `i32` representing the forward direction of the move.
     pub forward: i32,
+    /// An `i32` representing the right direction of the move.
     pub right: i32,
 }
 

@@ -173,6 +173,12 @@ pub fn has_en_passant(position: &dyn Position) -> bool {
     false
 }
 
+/// Returns a vector of strings representing the board lines of the given chess position.
+///
+/// # Arguments
+///
+/// * position: &Chess - The chess position to generate the board lines for.
+/// * color: bool - A boolean flag that indicates whether to use color for the board pieces.
 pub fn get_board_lines(position: &Chess, color: bool) -> Vec<String> {
     let board: &Board = position.board();
     let mut board_lines = Vec::new();
