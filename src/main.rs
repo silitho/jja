@@ -63,14 +63,33 @@ use jja::pgnbook::{
 const PKG_NAME: &str = "jja";
 const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
 const PKG_VERSION: &str = "0.4.0";
-const PKG_DESCRIPTION: &str = "jja: swiss army knife for chess file formats";
+
+// I18n
+use i18n_embed::{gettext::gettext_language_loader, DesktopLanguageRequester};
+use rust_embed::RustEmbed;
+use tr::tr;
+
+#[derive(RustEmbed)]
+#[folder = "i18n/mo"]
+struct Translations;
 
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // I18n
+    let translations = Translations {};
+    let language_loader = gettext_language_loader!();
+
+    // Use the language requester for the desktop platform (linux, windows, mac).
+    // There is also a requester available for the web-sys WASM platform called
+    // WebLanguageRequester, or you can implement your own.
+    let requested_languages = DesktopLanguageRequester::requested_languages();
+    let _ = i18n_embed::select(&language_loader, &translations, &requested_languages);
+
+    // Command line parsing
     let matches = Command::new(PKG_NAME)
         .version(PKG_VERSION)
         .author(PKG_AUTHOR)
-        .about(PKG_DESCRIPTION)
+        .about(tr!("jja: swiss army knife for chess file formats"))
         .arg_required_else_help(true)
         .help_expected(true)
         .next_line_help(false)
@@ -82,7 +101,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .arg(
             Arg::new("porcelain")
                 .long("porcelain")
-                .help("Give the output in an easy-to-parse format for scripts")
+                .help(tr!("Give the output in an easy-to-parse format for scripts"))
                 .global(true)
                 .num_args(0..=1)
                 .require_equals(true)
@@ -98,21 +117,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .global(true)
                 .env("JJA_VERBOSITY")
                 .action(clap::ArgAction::Count)
-                .help("Run verbosely, may be specified multiple times")
+                .help(tr!("Run verbosely, may be specified multiple times"))
         )
         .arg(
             Arg::new("threads")
                 .short('T')
                 .long("threads")
                 .env("JJA_NPROC")
-                .help("Specify maximum number of threads")
+                .help(tr!("Specify maximum number of threads"))
                 .global(true)
                 .default_value(NPROC_STR.as_str())
                 .value_parser(clap::value_parser!(u64).range(0..=512))
         )
         .subcommand(
             Command::new("info")
-                .about("Show brief information about the given file")
+                .about(tr!("Show brief information about the given file"))
                 .arg(
                     Arg::new("input")
                         .required(true)
@@ -123,13 +142,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .subcommand(
             Command::new("edit")
-                .about("Edit the given chess file")
+                .about(tr!("Edit the given chess file"))
                 .arg(
                     Arg::new("edit-input")
                         .required(true)
                         .num_args(1)
                         .value_name("input-file")
-                        .help("Path to the input chess file"),
+                        .help(tr!("Path to the input chess file")),
                 )
                 .arg(
                     Arg::new("edit-output")
@@ -137,7 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("output")
                         .required(true)
                         .value_name("output-file")
-                        .help("Path to the output chess file"),
+                        .help(tr!("Path to the output chess file")),
                 )
                 .arg(
                     Arg::new("edit-fen")
@@ -145,7 +164,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("fen")
                         .num_args(1)
                         .value_name("EPD")
-                        .help("Query the given position in EPD format"),
+                        .help(tr!("Query the given position in EPD format")),
                 )
                 .arg(
                     Arg::new("edit-pgn")
@@ -153,7 +172,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("pgn")
                         .num_args(1)
                         .value_name("PGN")
-                        .help("Query the leaf node of the given PGN line"),
+                        .help(tr!("Query the leaf node of the given PGN line")),
                 )
                 .arg(
                     Arg::new("edit-in-place")
@@ -164,165 +183,165 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .conflicts_with("edit-output")
                         .num_args(0..=1)
                         .value_name("SUFFIX")
-                        .help("edit files in place (makes backup if SUFFIX supplied)"),
+                        .help(tr!("edit files in place (makes backup if SUFFIX supplied)")),
                 )
                 .arg(
                     Arg::new("edit-preserve-null")
                         .short('0')
                         .long("null")
                         .action(ArgAction::SetTrue)
-                        .help("Preserve moves with zero weights in the output book"),
+                        .help(tr!("Preserve moves with zero weights in the output book")),
                 )
                 .arg(
                     Arg::new("edit-learn")
                         .long("no-learn")
                         .action(ArgAction::SetFalse)
-                        .help("Avoid preserving CTG nags and ABK priorities in the learn field"),
+                        .help(tr!("Avoid preserving CTG nags and ABK priorities in the learn field")),
                 )
                 .arg(
                     Arg::new("edit-scale")
                         .long("no-scale")
                         .action(ArgAction::SetFalse)
-                        .help("Avoid scaling weights globally to fit into 16 bits"),
+                        .help(tr!("Avoid scaling weights globally to fit into 16 bits")),
                 )
                 .arg(
                     Arg::new("nag-weight-good")
                         .long("nag-weight-good")
                         .default_value("9000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for good moves (aka \"!\" or $1)"),
+                        .help(tr!("Specify weight for good moves (aka \"!\" or $1)")),
                 )
                 .arg(
                     Arg::new("nag-weight-mistake")
                         .long("nag-weight-mistake")
                         .default_value("500")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for bad moves (aka \"?\" or $2)"),
+                        .help(tr!("Specify weight for bad moves (aka \"?\" or $2)")),
                 )
                 .arg(
                     Arg::new("nag-weight-hard")
                         .long("nag-weight-hard")
                         .default_value("10000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for hard moves (aka \"!!\" or $3)"),
+                        .help(tr!("Specify weight for hard moves (aka \"!!\" or $3)")),
                 )
                 .arg(
                     Arg::new("nag-weight-blunder")
                         .long("nag-weight-blunder")
                         .default_value("1")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for very bad moves (aka \"??\" or $4)"),
+                        .help(tr!("Specify weight for very bad moves (aka \"??\" or $4)")),
                 )
                 .arg(
                     Arg::new("nag-weight-interesting")
                         .long("nag-weight-interesting")
                         .default_value("7500")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for interesting moves (aka \"!?\" or $5)"),
+                        .help(tr!("Specify weight for interesting moves (aka \"!?\" or $5)")),
                 )
                 .arg(
                     Arg::new("nag-weight-dubious")
                         .long("nag-weight-dubious")
                         .default_value("1000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for dubious moves (aka \"?!\" or $6)"),
+                        .help(tr!("Specify weight for dubious moves (aka \"?!\" or $6)")),
                 )
                 .arg(
                     Arg::new("nag-weight-forced")
                         .long("nag-weight-forced")
                         .default_value("10000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify weight for forced moves (aka \"□\" or $7)"),
+                        .help(tr!("Specify weight for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
                     Arg::new("nag-priority-good")
                         .long("nag-priority-good")
                         .default_value("8")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for good moves (aka \"!\" or $1)"),
+                        .help(tr!("Specify priority for good moves (aka \"!\" or $1)")),
                 )
                 .arg(
                     Arg::new("nag-priority-mistake")
                         .long("nag-priority-mistake")
                         .default_value("2")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for bad moves (aka \"?\" or $2)"),
+                        .help(tr!("Specify priority for bad moves (aka \"?\" or $2)")),
                 )
                 .arg(
                     Arg::new("nag-priority-hard")
                         .long("nag-priority-hard")
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for hard moves (aka \"!!\" or $3)"),
+                        .help(tr!("Specify priority for hard moves (aka \"!!\" or $3)")),
                 )
                 .arg(
                     Arg::new("nag-priority-blunder")
                         .long("nag-priority-blunder")
                         .default_value("1")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for very bad moves (aka \"??\" or $4)"),
+                        .help(tr!("Specify priority for very bad moves (aka \"??\" or $4)")),
                 )
                 .arg(
                     Arg::new("nag-priority-interesting")
                         .long("nag-priority-interesting")
                         .default_value("7")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for interesting moves (aka \"!?\" or $5)"),
+                        .help(tr!("Specify priority for interesting moves (aka \"!?\" or $5)")),
                 )
                 .arg(
                     Arg::new("nag-priority-dubious")
                         .long("nag-priority-dubious")
                         .default_value("5")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for dubious moves (aka \"?!\" or $6)"),
+                        .help(tr!("Specify priority for dubious moves (aka \"?!\" or $6)")),
                 )
                 .arg(
                     Arg::new("nag-priority-forced")
                         .long("nag-priority-forced")
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
-                        .help("Specify priority for forced moves (aka \"□\" or $7)"),
+                        .help(tr!("Specify priority for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
                     Arg::new("edit-author")
                         .long("author")
                         .num_args(1)
-                        .help("Specify book author for ABK books"),
+                        .help(tr!("Specify book author for ABK books")),
                 )
                 .arg(
                     Arg::new("edit-comment")
                         .long("comment")
                         .num_args(1)
-                        .help("Specify book comment for ABK books"),
+                        .help(tr!("Specify book comment for ABK books")),
                 )
                 .arg(
                     Arg::new("edit-probability-priority")
                         .long("probability-priority")
                         .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
-                        .help("Specify the priority probability used for move selection for ABK books")
+                        .help(tr!("Specify the priority probability used for move selection for ABK books"))
                 )
                 .arg(
                     Arg::new("edit-probability-games")
                         .long("probability-games")
                         .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
-                        .help("Specify the number of games probability used for move selection for ABK books")
+                        .help(tr!("Specify the number of games probability used for move selection for ABK books"))
                 )
                 .arg(
                     Arg::new("edit-probability-win-percent")
                         .long("probability-win-percent")
                         .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
-                        .help("Specify the win percentage probability used for move selection for ABK books")
+                        .help(tr!("Specify the win percentage probability used for move selection for ABK books"))
                 )
         )
         .subcommand(
             Command::new("find")
-                .about("Query the given file")
+                .about(tr!("Query the given file"))
                 .arg(
                     Arg::new("find-input")
                         .required(true)
                         .num_args(1)
                         .value_name("input-file")
-                        .help("Path to the chess file"),
+                        .help(tr!("Path to the chess file")),
                 )
                 .arg(
                     Arg::new("find-fen")
@@ -330,7 +349,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("fen")
                         .num_args(1)
                         .value_name("EPD")
-                        .help("Query the given position in EPD format"),
+                        .help(tr!("Query the given position in EPD format")),
                 )
                 .arg(
                     Arg::new("find-pgn")
@@ -338,7 +357,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("pgn")
                         .num_args(1)
                         .value_name("PGN")
-                        .help("Query the leaf node of the given PGN line"),
+                        .help(tr!("Query the leaf node of the given PGN line")),
                 )
                 .arg(
                     Arg::new("find-tree")
@@ -347,13 +366,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .num_args(0..=1)
                         .value_name("max-ply")
                         .value_parser(clap::value_parser!(u64).range(1..=1024))
-                        .help("Display the variations as an opening tree")
+                        .help(tr!("Display the variations as an opening tree"))
                 )
         )
         .subcommand(
             Command::new("make")
-                .about("Compile PGN files into an opening book")
-                .after_help("## FILTER EXPRESSIONS
+                .about(tr!("Compile PGN files into an opening book"))
+                .after_help(tr!("## FILTER EXPRESSIONS
 The filter expression string should contain filter conditions, which consist of
 a tag name, a comparison operator, and a value. The following operators are supported:
 - '>'  (greater than)
@@ -406,13 +425,13 @@ U - User-defined
 
 It is ill-advised to rely on the order of the characters flags.
 Use a regex match if/when you can.
-")
+"))
                 .arg(
                     Arg::new("make-pgn")
                         .num_args(1..)
                         .required(true)
                         .value_name("input-pgn")
-                        .help("Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}"),
+                        .help(tr!("Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}")),
                 )
                 .arg(
                     Arg::new("make-max-ply")
@@ -422,7 +441,7 @@ Use a regex match if/when you can.
                         .default_value("1024")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
                         .value_name("ply")
-                        .help("Specify the maximum ply-depth of lines included in the book"),
+                        .help(tr!("Specify the maximum ply-depth of lines included in the book")),
                 )
                 .arg(
                     Arg::new("make-min-games")
@@ -432,8 +451,8 @@ Use a regex match if/when you can.
                         .default_value("3")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
                         .value_name("games")
-                        .help(concat!("Specifies the minimum number of games that have to contain",
-                                " this move for it to be included in the book")),
+                        .help(tr!("Specifies the minimum number of games that have to contain \
+                                this move for it to be included in the book")),
                 )
                 .arg(
                     Arg::new("make-min-score")
@@ -443,9 +462,9 @@ Use a regex match if/when you can.
                         .default_value("0")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
                         .value_name("score")
-                        .help(concat!("Specifies the minimum score (or weight) this move should have",
-                            " received for it to be included in the book. The score is 2*(wins)+(draws)",
-                            ", globally scaled to fit into 16 bits"))
+                        .help(tr!("Specifies the minimum score (or weight) this move should have \
+                            received for it to be included in the book. The score is 2*(wins)+(draws) \
+                            , globally scaled to fit into 16 bits"))
                 )
                 .arg(
                     Arg::new("make-only-white")
@@ -453,7 +472,7 @@ Use a regex match if/when you can.
                         .long("only-white")
                         .conflicts_with("make-only-black")
                         .action(ArgAction::SetTrue)
-                        .help("Include only moves for white in the book"),
+                        .help(tr!("Include only moves for white in the book")),
                 )
                 .arg(
                     Arg::new("make-only-black")
@@ -461,27 +480,27 @@ Use a regex match if/when you can.
                         .long("only-black")
                         .conflicts_with("make-only-white")
                         .action(ArgAction::SetTrue)
-                        .help("Include only moves for black in the book"),
+                        .help(tr!("Include only moves for black in the book")),
                 )
                 .arg(
                     Arg::new("make-uniform")
                         .short('u')
                         .long("uniform")
                         .action(ArgAction::SetTrue)
-                        .help("Set all weights to 1. In other words, all moves will be selected with equal probability"),
+                        .help(tr!("Set all weights to 1. In other words, all moves will be selected with equal probability")),
                 )
                 .arg(
                     Arg::new("make-preserve-null")
                         .short('0')
                         .long("null")
                         .action(ArgAction::SetTrue)
-                        .help("Preserve moves with zero weights in the output book"),
+                        .help(tr!("Preserve moves with zero weights in the output book")),
                 )
                 .arg(
                     Arg::new("make-scale")
                         .long("no-scale")
                         .action(ArgAction::SetFalse)
-                        .help("Avoid scaling weights globally to fit into 16 bits"),
+                        .help(tr!("Avoid scaling weights globally to fit into 16 bits")),
                 )
                 .arg(
                     Arg::new("make-output")
@@ -489,7 +508,7 @@ Use a regex match if/when you can.
                         .long("output")
                         .required(true)
                         .value_name("output-file")
-                        .help("Path to the output chess opening book file (.bin)"),
+                        .help(tr!("Path to the output chess opening book file (.bin)")),
                 )
                 .arg(
                     Arg::new("make-batch-size")
@@ -498,7 +517,7 @@ Use a regex match if/when you can.
                         .default_value("96000")
                         .value_name("games")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
-                        .help("Write batch size per thread in number of games")
+                        .help(tr!("Write batch size per thread in number of games"))
                 )
                 .arg(
                     Arg::new("make-compression")
@@ -508,7 +527,7 @@ Use a regex match if/when you can.
                         .default_value("lz4")
                         .value_name("type")
                         .env("JJA_COMPRESSION_TYPE")
-                        .help("Choose compression type for the temporary database"),
+                        .help(tr!("Choose compression type for the temporary database")),
                 )
                 .arg(
                     Arg::new("make-compression-level")
@@ -518,7 +537,7 @@ Use a regex match if/when you can.
                         .value_name("level")
                         .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
                         .env("JJA_COMPRESSION_LEVEL")
-                        .help("The compression factor to use with compression")
+                        .help(tr!("The compression factor to use with compression"))
                 )
                 .arg(
                     Arg::new("make-max-open-files")
@@ -528,9 +547,9 @@ Use a regex match if/when you can.
                         .default_value("1024")
                         .value_name("level")
                         .value_parser(clap::value_parser!(i32).range(-1i64..=i32::MAX as i64))
-                        .help(concat!("Sets the number of open files per thread that can be used by the temporary database.",
-                                " Value -1 means files opened are always kept open",
-                                " (may result in too many files errors)."))
+                        .help(tr!("Sets the number of open files per thread that can be used by the temporary database. \
+                                Value -1 means files opened are always kept open \
+                                (may result in too many files errors)."))
                 )
                 .arg(
                     Arg::new("make-filter")
@@ -538,12 +557,12 @@ Use a regex match if/when you can.
                         .long("filter")
                         .value_name("expression")
                         .num_args(1)
-                        .help("Filter games by combining tag criteria with operators")
+                        .help(tr!("Filter games by combining tag criteria with operators"))
                 )
         )
         .subcommand(
             Command::new("merge")
-                .about("Merge two opening books")
+                .about(tr!("Merge two opening books"))
                 .arg(
                     Arg::new("merge-input1")
                         .short('1')
@@ -551,7 +570,7 @@ Use a regex match if/when you can.
                         .num_args(1)
                         .required(true)
                         .value_name("input-file-1")
-                        .help("First opening book"),
+                        .help(tr!("First opening book")),
                 )
                 .arg(
                     Arg::new("merge-input2")
@@ -560,7 +579,7 @@ Use a regex match if/when you can.
                         .num_args(1)
                         .required(true)
                         .value_name("input-file-2")
-                        .help("Second opening book"),
+                        .help(tr!("Second opening book")),
                 )
                 .arg(
                     Arg::new("merge-output")
@@ -568,19 +587,19 @@ Use a regex match if/when you can.
                         .long("output")
                         .required(true)
                         .value_name("output-file")
-                        .help("Path to the output chess file"),
+                        .help(tr!("Path to the output chess file")),
                 ),
         )
         .subcommand(
             Command::new("match")
-                .about("Arrange book matches using random playouts")
+                .about(tr!("Arrange book matches using random playouts"))
                 .arg(
                     Arg::new("match-book1")
                         .short('1')
                         .long("book1")
                         .num_args(1)
                         .required(true)
-                        .help("First opening book"),
+                        .help(tr!("First opening book")),
                 )
                 .arg(
                     Arg::new("match-book2")
@@ -588,7 +607,7 @@ Use a regex match if/when you can.
                         .long("book2")
                         .num_args(1)
                         .required(true)
-                        .help("Second opening book"),
+                        .help(tr!("Second opening book")),
                 )
                 .arg(
                     Arg::new("match-count")
@@ -596,7 +615,7 @@ Use a regex match if/when you can.
                         .long("count")
                         .default_value("0")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
-                        .help("Count of playouts, 0 to play until interrupted"),
+                        .help(tr!("Count of playouts, 0 to play until interrupted")),
                 )
                 .arg(
                     Arg::new("match-fen")
@@ -604,7 +623,7 @@ Use a regex match if/when you can.
                         .long("fen")
                         .num_args(1)
                         .value_name("EPD")
-                        .help("Start from this position in EPD format"),
+                        .help(tr!("Start from this position in EPD format")),
                 )
                 .arg(
                     Arg::new("match-pgn")
@@ -612,14 +631,14 @@ Use a regex match if/when you can.
                         .long("pgn")
                         .num_args(1)
                         .value_name("PGN")
-                        .help("Start from the leaf node of the given PGN line"),
+                        .help(tr!("Start from the leaf node of the given PGN line")),
                 )
                 .arg(
                     Arg::new("match-chess960")
                         .short('9')
                         .long("chess960")
                         .action(ArgAction::SetTrue)
-                        .help("Activate Chess960 (aka \"Fischer Random\") mode"),
+                        .help(tr!("Activate Chess960 (aka \"Fischer Random\") mode")),
                 )
                 .arg(
                     Arg::new("match-move-selection")
@@ -629,26 +648,26 @@ Use a regex match if/when you can.
                         .value_name("ALGO")
                         .default_value("weighted_random")
                         .value_parser(["best_move", "uniform_random", "weighted_random"])
-                        .help("Specify book move selection algoritm"),
+                        .help(tr!("Specify book move selection algoritm")),
                 )
                 .arg(
                     Arg::new("match-irreversible")
                         .short('i')
                         .long("irreversible")
                         .action(ArgAction::SetTrue)
-                        .help("Prefer irreversible moves during random move selection")
+                        .help(tr!("Prefer irreversible moves during random move selection"))
                 ),
         )
         .subcommand(
             Command::new("play")
-                .about("Make random playouts, optionally using books")
+                .about(tr!("Make random playouts, optionally using books"))
                 .arg(
                     Arg::new("play-count")
                         .short('c')
                         .long("count")
                         .default_value("0")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
-                        .help("Count of playouts, 0 to play until interrupted"),
+                        .help(tr!("Count of playouts, 0 to play until interrupted")),
                 )
                 .arg(
                     Arg::new("play-fen")
@@ -656,7 +675,7 @@ Use a regex match if/when you can.
                         .long("fen")
                         .num_args(1)
                         .value_name("EPD")
-                        .help("Start from this position in EPD format"),
+                        .help(tr!("Start from this position in EPD format")),
                 )
                 .arg(
                     Arg::new("play-pgn")
@@ -664,14 +683,14 @@ Use a regex match if/when you can.
                         .long("pgn")
                         .num_args(1)
                         .value_name("PGN")
-                        .help("Start from the leaf node of the given PGN line"),
+                        .help(tr!("Start from the leaf node of the given PGN line")),
                 )
                 .arg(
                     Arg::new("play-chess960")
                         .short('9')
                         .long("chess960")
                         .action(ArgAction::SetTrue)
-                        .help("Activate Chess960 (aka \"Fischer Random\") mode"),
+                        .help(tr!("Activate Chess960 (aka \")Fischer Random\") mode")),
                 )
                 .arg(
                     Arg::new("play-book")
@@ -679,7 +698,7 @@ Use a regex match if/when you can.
                         .long("book")
                         .num_args(1)
                         .conflicts_with("play-move")
-                        .help("Specify an opening book to pick the candidates moves"),
+                        .help(tr!("Specify an opening book to pick the candidates moves")),
                 )
                 .arg(
                     Arg::new("play-move")
@@ -688,20 +707,20 @@ Use a regex match if/when you can.
                         .value_parser(clap::value_parser!(ChessMove))
                         .action(ArgAction::Append)
                         .help(
-                            "Specify candidate move in UCI format, may be specified multiple times",
+                            tr!("Specify candidate move in UCI format, may be specified multiple times")
                         ),
                 ),
         )
         .subcommand(
             Command::new("hash")
-                .about("Calculate Zobrist of the given chess position")
+                .about(tr!("Calculate Zobrist of the given chess position"))
                 .arg(
                     Arg::new("hash-fen")
                         .short('f')
                         .long("fen")
                         .num_args(1)
                         .value_name("EPD")
-                        .help("Calculate hash for the given position in EPD format"),
+                        .help(tr!("Calculate hash for the given position in EPD format")),
                 )
                 .arg(
                     Arg::new("hash-pgn")
@@ -709,7 +728,7 @@ Use a regex match if/when you can.
                         .long("pgn")
                         .num_args(1)
                         .value_name("PGN")
-                        .help("Calculate hash for the leaf node of the given PGN line"),
+                        .help(tr!("Calculate hash for the leaf node of the given PGN line")),
                 )
                 .arg(
                     Arg::new("hash-bits")
@@ -717,36 +736,36 @@ Use a regex match if/when you can.
                         .long("bits")
                         .default_value("64")
                         .value_parser(["8", "16", "32", "64", "128"])
-                        .help("Number of bits in the Zobrist hash")
+                        .help(tr!("Number of bits in the Zobrist hash"))
                 )
                 .arg(
                     Arg::new("hash-chess960")
                         .short('9')
                         .long("chess960")
                         .action(ArgAction::SetTrue)
-                        .help("Activate Chess960 (aka \"Fischer Random\") mode"),
+                        .help(tr!("Activate Chess960 (aka \"Fischer Random\") mode")),
                 )
         )
         .subcommand(
-            Command::new("open").about("Browse ECO classification").arg(
+            Command::new("open").about(tr!("Browse ECO classification")).arg(
                 Arg::new("open-eco")
                     .short('e')
                     .long("eco")
                     .required(true)
                     .num_args(1)
                     .value_name("eco-code")
-                    .help("Specify (partial) ECO code"),
+                    .help(tr!("Specify (partial) ECO code")),
             ),
         )
         .subcommand(
             Command::new("quote")
-                .about("Print a chess quote")
+                .about(tr!("Print a chess quote"))
                 .arg(
                     Arg::new("quote-index")
                     .num_args(1)
                     .value_name("index")
                     .value_parser(clap::value_parser!(u64).range(0 .. QUOTE_MAX as u64))
-                    .help(format!("Specify the index of the quote to display, range: 0 ≤ idx < {}", QUOTE_MAX))
+                    .help(tr!("Specify the index of the quote to display, range: 0 ≤ idx < {}", QUOTE_MAX))
                 )
         )
         .get_matches();
@@ -998,7 +1017,7 @@ Use a regex match if/when you can.
                 "snappy" => rocksdb::DBCompressionType::Snappy,
                 "zlib" => rocksdb::DBCompressionType::Zlib,
                 "zstd" => rocksdb::DBCompressionType::Zstd,
-                _ => panic!("unexpected value for compression type"),
+                _ => panic!("{}", tr!("unexpected value for compression type")),
             };
             let compression_level = matches
                 .get_one::<u64>("make-compression-level")
@@ -1024,7 +1043,7 @@ Use a regex match if/when you can.
                 Some(filter_expr) => match parse_filter_expression(filter_expr) {
                     Ok(expr) => Some(expr),
                     Err(e) => {
-                        eprintln!("Error parsing filter expression: {}", e);
+                        eprintln!("{}", tr!("Error parsing filter expression: {}", e));
                         std::process::exit(1);
                     }
                 },
@@ -1084,7 +1103,7 @@ Use a regex match if/when you can.
                 "best_move" => MoveSelection::BestMove,
                 "uniform_random" => MoveSelection::UniformRandom,
                 "weighted_random" => MoveSelection::WeightedRandom,
-                _ => unreachable!("Invalid move selection algorithm"),
+                _ => unreachable!("{}", tr!("Invalid move selection algorithm")),
             };
             let file1 = matches
                 .get_one::<String>("match-book1")
@@ -1212,7 +1231,10 @@ Use a regex match if/when you can.
 
             command_play(porcelain, *count, chess960, candidate_moves, &epd)?
         }
-        _ => unreachable!("Exhausted list of subcommands and subcommand_required prevents `None`"),
+        _ => unreachable!(
+            "{}",
+            tr!("Exhausted list of subcommands and subcommand_required prevents `None`")
+        ),
     }
 
     Ok(())
@@ -1257,7 +1279,7 @@ fn command_hash(
             epd_str,
             pos.zobrist_hash::<Zobrist128>(EnPassantMode::Legal).0
         ),
-        _ => unreachable!("invalid Zobrist hash bits `{}'", bits),
+        _ => unreachable!("{}", tr!("invalid Zobrist hash bits `{}'", bits)),
     };
     Ok(())
 }
@@ -1288,10 +1310,13 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    println!("# jja Chess File Information");
-    println!("Path: {}", path);
-    println!("Size: {} ({} bytes)", format_size(size, DECIMAL), size);
-    println!("Type: {}", ext);
+    println!("{}", tr!("# jja Chess File Information"));
+    println!("{}", tr!("Path: {}", path));
+    println!(
+        "{}",
+        tr!("Size: {} ({} bytes)", format_size(size, DECIMAL), size)
+    );
+    println!("{}", tr!("Type: {}", ext));
 
     if ext == "abk" {
         return abk_info(path);
@@ -1303,32 +1328,50 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         return ctg_info(path);
     }
 
-    eprintln!("Unsupported chess file extension `{}'.", ext);
+    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
 fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db = AbkBook::open(filename)?;
 
-    println!("## jja ABK File Information");
-    println!("Author: \"{}\"", db.author);
-    println!("Comment: \"{}\"", db.comment);
-    println!("Book Depth: {}", db.book_depth);
-    println!("Book Moves: {}", db.book_moves);
-    println!("Minimum number of games: {}", db.min_games);
-    println!("Minimum number of wins: {}", db.min_wins);
-    println!("Win percentage for white: {}", db.win_percent_white);
-    println!("Win percentage for black: {}", db.win_percent_black);
-    println!("Priority probability: {}", db.probability_priority);
+    println!("{}", tr!("## jja ABK File Information"));
+    println!("{}", tr!("Author: \"{}\"", db.author));
+    println!("{}", tr!("Comment: \"{}\"", db.comment));
+    println!("{}", tr!("Book Depth: {}", db.book_depth));
+    println!("{}", tr!("Book Moves: {}", db.book_moves));
+    println!("{}", tr!("Minimum number of games: {}", db.min_games));
+    println!("{}", tr!("Minimum number of wins: {}", db.min_wins));
     println!(
-        "Number of games for probability move selection: {}",
-        db.probability_games
+        "{}",
+        tr!("Win percentage for white: {}", db.win_percent_white)
     );
     println!(
-        "Win percentage for probability move selection: {}",
-        db.probability_win_percent
+        "{}",
+        tr!("Win percentage for black: {}", db.win_percent_black)
     );
-    println!("Maximum half move depth: {}", db.use_book_half_move);
+    println!(
+        "{}",
+        tr!("Priority probability: {}", db.probability_priority)
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of games for probability move selection: {}",
+            db.probability_games
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Win percentage for probability move selection: {}",
+            db.probability_win_percent
+        )
+    );
+    println!(
+        "{}",
+        tr!("Maximum half move depth: {}", db.use_book_half_move)
+    );
 
     Ok(())
 }
@@ -1336,13 +1379,13 @@ fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db: ObkBook = ObkBook::open(filename)?;
 
-    println!("## jja OBK File Information");
-    println!("Version: {}", db.version);
-    println!("Move count: {}", db.move_count);
+    println!("{}", tr!("## jja OBK File Information"));
+    println!("{}", tr!("Version: {}", db.version));
+    println!("{}", tr!("Move count: {}", db.move_count));
     if let Some(text_notes_count) = db.text_notes_count {
-        println!("Text notes count: {}", text_notes_count);
+        println!("{}", tr!("Text notes count: {}", text_notes_count));
     } else {
-        println!("Text notes count: N/A");
+        println!("{}", tr!("Text notes count: N/A"));
     }
 
     Ok(())
@@ -1357,8 +1400,8 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db = CtgBook::open(filename)?;
     let total_pages = db.page_bounds.high - db.page_bounds.low + 1;
 
-    println!("## jja CTG File Information");
-    println!("Total pages: {}", total_pages);
+    println!("{}", tr!("## jja CTG File Information"));
+    println!("{}", tr!("Total pages: {}", total_pages));
 
     /*
      * FIXME: Does not return the correct number.
@@ -1377,8 +1420,8 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotBook::open(filename)?;
 
-    println!("## jja PolyGlot File Information");
-    println!("Number of entries: {}", db.num_entries);
+    println!("{}", tr!("## jja PolyGlot File Information"));
+    println!("{}", tr!("Number of entries: {}", db.num_entries));
 
     db.close()?;
 
@@ -1472,8 +1515,11 @@ fn command_edit(
 
     if output.is_none() && input_ext != "abk" && input_ext != "bin" {
         eprintln!(
-            "In place editing is not supported for {} books.",
-            input_ext.to_ascii_uppercase()
+            "{}",
+            tr!(
+                "In place editing is not supported for {} books.",
+                input_ext.to_ascii_uppercase()
+            )
         );
         return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
     }
@@ -1574,8 +1620,12 @@ fn command_edit(
         ),
         _ => {
             eprintln!(
-                "Unsupported chess file conversion `{}' => `{}' for edit.",
-                input_ext, output_ext
+                "{}",
+                tr!(
+                    "Unsupported chess file conversion `{}' => `{}' for edit.",
+                    input_ext,
+                    output_ext
+                )
             );
             Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
         }
@@ -1637,9 +1687,19 @@ pub fn command_make(
         );
     }
 
+    let input_ext = Path::new(&input_files[0])
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
     eprintln!(
-        "Unsupported make action `{:?}' => `{}'.",
-        input_files, output_ext
+        "{}",
+        tr!(
+            "Unsupported make action `{}' => `{}'.",
+            input_ext,
+            output_ext
+        ),
     );
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
@@ -1700,8 +1760,13 @@ fn command_merge(
     }
 
     eprintln!(
-        "Unsupported merge action `{}' + `{}' => `{}'.",
-        input1_ext, input2_ext, output_ext
+        "{}",
+        tr!(
+            "Unsupported merge action `{}' + `{}' => `{}'.",
+            input1_ext,
+            input2_ext,
+            output_ext
+        )
     );
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
@@ -1742,7 +1807,7 @@ fn command_find(
         return ctg_find(porcelain, path, epd, tree_ply);
     }
 
-    eprintln!("Unsupported chess file extension `{}'.", ext);
+    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
@@ -1781,7 +1846,7 @@ fn abk_find(
         moves.sort_unstable_by_key(|mov| std::cmp::Reverse((mov.priority, mov.nwon, mov.ngames)));
 
         if porcelain {
-            println!("*,uci,games,win,loss,priority");
+            println!("{}", tr!("*,uci,games,win,loss,priority"));
             for (idx, book_move) in moves.iter().enumerate() {
                 let ngames = book_move.ngames;
                 let nwon = book_move.nwon;
@@ -1800,11 +1865,11 @@ fn abk_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new("UCI").with_style(Attr::Bold),
-                Cell::new("Games").with_style(Attr::Bold),
-                Cell::new("Win").with_style(Attr::Bold),
-                Cell::new("Loss").with_style(Attr::Bold),
-                Cell::new("Priority").with_style(Attr::Bold),
+                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Games").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Win").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Loss").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Priority").as_str()).with_style(Attr::Bold),
             ]));
             for (idx, book_move) in moves.iter().enumerate() {
                 let ngames = book_move.ngames;
@@ -1825,7 +1890,10 @@ fn abk_find(
         return Ok(());
     }
 
-    eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+    eprintln!(
+        "{}",
+        tr!("Position `{}' not found in file `{}'.", epd, filename)
+    );
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
@@ -1864,7 +1932,10 @@ fn obk_find(
         db.moves.iter().filter(|entry| entry.key == key).collect();
 
     if entries.is_empty() {
-        eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+        eprintln!(
+            "{}",
+            tr!("Position `{}' not found in file `{}'.", epd, filename)
+        );
         return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
     }
 
@@ -1872,7 +1943,7 @@ fn obk_find(
     entries.sort_by(|a, b| b.weight.cmp(&a.weight));
 
     if porcelain {
-        println!("*,uci,weight");
+        println!("{}", tr!("*,uci,weight"));
         for (idx, entry) in entries.iter().enumerate() {
             let mut uci = Uci::from(**entry);
             /* Check for promotion */
@@ -1900,7 +1971,7 @@ fn obk_find(
                         promotion,
                     }
                 }
-                _ => unreachable!("Unexpected null move or put move in book?"),
+                _ => unreachable!("{}", tr!("Unexpected null move or put move in book?")),
             };
 
             println!("{},{},{}", idx + 1, uci, entry.weight,);
@@ -1909,8 +1980,8 @@ fn obk_find(
         let mut table = Table::new();
         table.add_row(Row::new(vec![
             Cell::new("*").with_style(Attr::Bold),
-            Cell::new("UCI").with_style(Attr::Bold),
-            Cell::new("Weight").with_style(Attr::Bold),
+            Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
+            Cell::new(tr!("Weight").as_str()).with_style(Attr::Bold),
         ]));
         for (idx, entry) in entries.iter().enumerate() {
             let mut uci = Uci::from(**entry);
@@ -1939,7 +2010,7 @@ fn obk_find(
                         promotion,
                     }
                 }
-                _ => unreachable!("Unexpected null move or put move in book?"),
+                _ => unreachable!("{}", tr!("Unexpected null move or put move in book?")),
             };
             table.add_row(row![
                 (idx + 1).to_string(),
@@ -1984,11 +2055,14 @@ fn ctg_find(
 
     if let Some(mut moves) = moves {
         if moves.is_empty() {
-            eprintln!("Position `{}' is a leaf node in file `{}'.", epd, filename);
+            eprintln!(
+                "{}",
+                tr!("Position `{}' is a leaf node in file `{}'.", epd, filename)
+            );
             return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
         }
         if porcelain {
-            println!("*,uci,nag,win,draw,loss,avg,perf,recommendation");
+            println!("{}", tr!("*,uci,nag,win,draw,loss,avg,perf,recommendation"));
             let mut i = 1;
             sort_ctg_moves(&mut moves);
             for entry in &moves {
@@ -2014,14 +2088,14 @@ fn ctg_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new("UCI").with_style(Attr::Bold),
-                Cell::new("NAG").with_style(Attr::Bold),
-                Cell::new("Win").with_style(Attr::Bold),
-                Cell::new("Draw").with_style(Attr::Bold),
-                Cell::new("Loss").with_style(Attr::Bold),
-                Cell::new("Average").with_style(Attr::Bold),
-                Cell::new("Performance").with_style(Attr::Bold),
-                Cell::new("Recommendation").with_style(Attr::Bold),
+                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("NAG").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Win").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Draw").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Loss").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Average").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Performance").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Recommendation").as_str()).with_style(Attr::Bold),
             ]));
             sort_ctg_moves(&mut moves);
             for entry in &moves {
@@ -2057,7 +2131,10 @@ fn ctg_find(
 
     db.close()?;
 
-    eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+    eprintln!(
+        "{}",
+        tr!("Position `{}' not found in file `{}'.", epd, filename)
+    );
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
@@ -2094,9 +2171,9 @@ fn polyglot_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new("UCI").with_style(Attr::Bold),
-                Cell::new("Weight").with_style(Attr::Bold),
-                Cell::new("Learn").with_style(Attr::Bold),
+                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Weight").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Learn").as_str()).with_style(Attr::Bold),
             ]));
             let mut i = 1;
             for entry in &entries {
@@ -2112,8 +2189,12 @@ fn polyglot_find(
                     table.add_row(Row::new(tblent));
                 } else {
                     eprintln!(
-                        "Failed to convert entry `{:?}' to move in position `{}'",
-                        entry, epd
+                        "{}",
+                        tr!(
+                            "Failed to convert entry `{}' to move in position `{}'",
+                            entry,
+                            epd
+                        )
                     );
                 }
                 i += 1;
@@ -2127,7 +2208,10 @@ fn polyglot_find(
 
     db.close()?;
 
-    eprintln!("Position `{}' not found in file `{}'.", epd, filename);
+    eprintln!(
+        "{}",
+        tr!("Position `{}' not found in file `{}'.", epd, filename)
+    );
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
@@ -2162,22 +2246,24 @@ fn abk2bin(
     let pb = get_progress_bar(db.book_moves as u64)?;
 
     /* Output */
-    pb.println("Creating output PolyGlot opening book...");
+    pb.println(tr!("Creating output PolyGlot opening book..."));
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    pb.println("Success creating output PolyGlot opening book.");
+    pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Traverse the input file */
-    pb.println("Traversing the input opening book. This may take a while.");
-    pb.set_message("Traversing:");
+    pb.println(tr!(
+        "Traversing the input opening book. This may take a while."
+    ));
+    pb.set_message(tr!("Traversing:"));
 
     db.progress_bar = Some(pb.clone());
 
     let tree = db.traverse_book();
 
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} positions in the input opening book.",
         style(tree.len()).bold().cyan()
     ));
@@ -2201,15 +2287,15 @@ fn abk2bin(
     pb.finish_and_clear();
     let pb = get_progress_bar(book.len() as u64)?;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} chess positions in the ABK input file.",
         style(book.len()).bold().cyan()
     ));
-    pb.println(format!(
+    pb.println(tr!(
         "Saving entries starting from root `{}' to the output book.",
         style(epd).bold().green()
     ));
-    pb.set_message("Saving:");
+    pb.set_message(tr!("Saving:"));
 
     for (_, moves) in book.iter_mut() {
         if moves.is_empty() {
@@ -2239,7 +2325,7 @@ fn abk2bin(
         pb.inc(1);
     }
 
-    pb.finish_with_message("Saving done.");
+    pb.finish_with_message(tr!("Saving done."));
 
     Ok(())
 }
@@ -2267,7 +2353,7 @@ fn abk2abk(
     let mut db: AbkBook = AbkBook::open(input_filename)?;
 
     let pb = get_progress_bar(db.book_moves as u64)?;
-    pb.println("Creating output Arena opening book...");
+    pb.println(tr!("Creating output Arena opening book..."));
 
     /* Output */
     let mut output_opts = fs::OpenOptions::new();
@@ -2280,7 +2366,7 @@ fn abk2abk(
     }
     let mut output_file = output_file.open(output_filename)?;
 
-    pb.println("Success creating output Arena opening book.");
+    pb.println(tr!("Success creating output Arena opening book."));
 
     /* Edit metadata as necessary */
     if let Some(author) = author {
@@ -2299,11 +2385,11 @@ fn abk2abk(
         db.probability_win_percent = *p;
     }
 
-    pb.println(format!(
+    pb.println(tr!(
         "Searching position `{}' in the opening book.",
         style(epd).bold().green()
     ));
-    pb.set_message("Searching:");
+    pb.set_message(tr!("Searching:"));
 
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -2325,7 +2411,7 @@ fn abk2abk(
         .collect::<Vec<String>>()
         .join("\n");
     let mut contents = String::new();
-    contents.push_str("# jja: abk edit screen\n");
+    contents.push_str(tr!("# jja: abk edit screen\n").as_str());
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone()));
     contents.push('\n');
@@ -2358,7 +2444,7 @@ fn abk2abk(
         .delimiter(b',')
         .has_header(true);
 
-    pb.println("Parsing user submitted CSV file...");
+    pb.println(tr!("Parsing user submitted CSV file..."));
 
     let mut entries_edit = Vec::new();
     for record_result in reader {
@@ -2375,8 +2461,11 @@ fn abk2abk(
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
-                pb.finish_with_message(format!("Illegal move: `{}'", uci));
-                eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
+                pb.finish_with_message(tr!("Illegal move: `{}'", uci));
+                eprintln!(
+                    "{}",
+                    tr!("Illegal move `{}' in position `{}': {}", uci, epd, err)
+                );
                 return Err(Box::new(err));
             }
         };
@@ -2430,12 +2519,14 @@ fn abk2abk(
         });
     }
 
-    pb.println(format!(
+    pb.println(tr!(
         "Success parsing user submitted CSV file with {} entries.",
         style(entries_edit.len()).bold().cyan()
     ));
-    pb.println("Traversing the input opening book. This may take a while.");
-    pb.set_message("Traversing:");
+    pb.println(tr!(
+        "Traversing the input opening book. This may take a while."
+    ));
+    pb.set_message(tr!("Traversing:"));
 
     pb.set_length(db.book_moves as u64);
     pb.set_position(0);
@@ -2449,8 +2540,8 @@ fn abk2abk(
 
     pb.set_position(0);
     pb.set_length(len as u64);
-    pb.set_message("Sorting:");
-    pb.println(format!(
+    pb.set_message(tr!("Sorting:"));
+    pb.println(tr!(
         "Sorting and indexing {} moves in the memory.",
         style(len).bold().cyan()
     ));
@@ -2465,8 +2556,8 @@ fn abk2abk(
 
     pb.set_position(0);
     pb.set_length(db.book_moves as u64);
-    pb.set_message("Copying:");
-    pb.println(format!(
+    pb.set_message(tr!("Copying:"));
+    pb.println(tr!(
         "Copying {} entries from input book to the output book with maximum depth {}.",
         style(db.book_moves).bold().cyan(),
         style(db.book_depth).bold().cyan()
@@ -2474,7 +2565,7 @@ fn abk2abk(
 
     db.write_file(&mut output_file)?;
 
-    pb.finish_with_message("Copying done.");
+    pb.finish_with_message(tr!("Copying done."));
 
     /* Make sure the output file is closed. */
     drop(output_file);
@@ -2512,31 +2603,33 @@ fn ctg2abk(
     let pb = get_progress_spinner()?;
 
     /* Output */
-    pb.println("Creating output Arena opening book...");
+    pb.println(tr!("Creating output Arena opening book..."));
     let mut output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    pb.println("Success creating output Arena opening book.");
+    pb.println(tr!("Success creating output Arena opening book."));
 
-    pb.println("Searching for positions in the CTG input file. This may take a while.");
-    pb.set_message("Searching:");
+    pb.println(tr!(
+        "Searching for positions in the CTG input file. This may take a while."
+    ));
+    pb.set_message(tr!("Searching:"));
 
     db.progress_bar = Some(pb.clone());
     let tree = db.extract_all(epd)?;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
         style(tree.len()).bold().cyan()
     ));
     pb.finish_and_clear();
 
     let pb = get_progress_bar(tree.len() as u64)?;
-    pb.println(format!(
+    pb.println(tr!(
         "Converting {} CTG book entries to ABK book entries.",
         style(tree.len()).bold().cyan()
     ));
-    pb.set_message("Converting:");
+    pb.set_message(tr!("Converting:"));
 
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
@@ -2584,7 +2677,7 @@ fn ctg2abk(
                             _ => 0,
                         },
                     ),
-                    Ok(uci) => unreachable!("Unexpected UCI `{}' in CTG entry", uci),
+                    Ok(uci) => unreachable!("{}", tr!("Unexpected UCI `{}' in CTG entry", uci)),
                     Err(_) => continue, // invalid move, skip it.
                 };
 
@@ -2612,12 +2705,14 @@ fn ctg2abk(
         }
     }
 
-    pb.println(format!(
+    pb.println(tr!(
         "Success converting {} CTG book entries to ABK book entries.",
         style(book.len()).bold().cyan()
     ));
-    pb.println("Sorting and indexing ABK book entries in the memory...");
-    pb.set_message("Sorting:");
+    pb.println(tr!(
+        "Sorting and indexing ABK book entries in the memory..."
+    ));
+    pb.set_message(tr!("Sorting:"));
 
     pb.set_position(0);
     pb.set_length(book.len() as u64);
@@ -2633,19 +2728,19 @@ fn ctg2abk(
     // TODO: Do we want to make this customizable?
     outbook.use_book_half_move = outbook.book_depth + 1;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Writing {} ABK book entries to the output book...",
         style(outbook.book_moves).bold().cyan()
     ));
-    pb.set_message("Writing:");
+    pb.set_message(tr!("Writing:"));
 
     pb.set_position(0);
     pb.set_length(outbook.book_moves as u64);
 
     outbook.write_file(&mut output_file)?;
 
-    pb.println("Success writing entries to the output book.");
-    pb.finish_with_message("Writing done.");
+    pb.println(tr!("Success writing entries to the output book."));
+    pb.finish_with_message(tr!("Writing done."));
 
     command_info(!*IS_TTY, Path::new(output_filename))?;
     Ok(())
@@ -2683,21 +2778,23 @@ fn obk2bin(
 
     /* Output */
 
-    pb.println("Creating output PolyGlot opening book...");
+    pb.println(tr!("Creating output PolyGlot opening book..."));
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    pb.println("Success creating output PolyGlot opening book.");
+    pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Traverse the input file */
-    pb.println("Traversing the input opening book. This may take a while.");
-    pb.set_message("Traversing:");
+    pb.println(tr!(
+        "Traversing the input opening book. This may take a while."
+    ));
+    pb.set_message(tr!("Traversing:"));
 
     db.progress_bar = Some(pb.clone());
     db.read_moves()?;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} moves in the input opening book.",
         style(db.moves.len()).bold().cyan()
     ));
@@ -2705,11 +2802,11 @@ fn obk2bin(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Searching entries starting from root `{}'...",
         style(epd.to_string()).bold().green()
     ));
-    pb.set_message("Searching:");
+    pb.set_message(tr!("Searching:"));
 
     pb.set_position(0);
     pb.set_length(db.moves.len() as u64);
@@ -2729,16 +2826,16 @@ fn obk2bin(
     pb.set_position(0);
     pb.set_length(book.len() as u64);
 
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} chess positions in the OBK input file.",
         style(book.len()).bold().cyan()
     ));
 
-    pb.println(format!(
+    pb.println(tr!(
         "Saving entries starting from root `{}' to the output book...",
         style(epd.to_string()).bold().green()
     ));
-    pb.set_message("Saving:");
+    pb.set_message(tr!("Saving:"));
 
     for (_, moves) in book.iter_mut() {
         if moves.is_empty() {
@@ -2768,7 +2865,7 @@ fn obk2bin(
         pb.inc(1);
     }
 
-    pb.finish_with_message("Saving done.");
+    pb.finish_with_message(tr!("Saving done."));
 
     Ok(())
 }
@@ -2810,20 +2907,22 @@ fn ctg2bin(
     let pb = get_progress_spinner()?;
 
     /* Output */
-    pb.println("Creating output PolyGlot opening book...");
+    pb.println(tr!("Creating output PolyGlot opening book..."));
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    pb.println("Success creating output PolyGlot opening book.");
+    pb.println(tr!("Success creating output PolyGlot opening book."));
 
-    pb.println("Searching for positions in the CTG input file. This may take a while.");
-    pb.set_message("Searching:");
+    pb.println(tr!(
+        "Searching for positions in the CTG input file. This may take a while."
+    ));
+    pb.set_message(tr!("Searching:"));
 
     db.progress_bar = Some(pb.clone());
     let tree = db.extract_all(epd)?;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
         style(tree.len()).bold().cyan()
     ));
@@ -2831,11 +2930,11 @@ fn ctg2bin(
     pb.set_position(0);
     pb.set_length(tree.len() as u64);
 
-    pb.println(format!(
+    pb.println(tr!(
         "Saving {} entries from input book to the output book...",
         style(tree.len()).bold().cyan()
     ));
-    pb.set_message("Saving:");
+    pb.set_message(tr!("Saving:"));
 
     for (hash, epd) in tree.clone() {
         pb.inc(1);
@@ -2924,8 +3023,10 @@ fn ctg2bin(
         }
     }
 
-    pb.println("Success copying entries from the input book to the output book.");
-    pb.finish_with_message("Saving done.");
+    pb.println(tr!(
+        "Success copying entries from the input book to the output book."
+    ));
+    pb.finish_with_message(tr!("Saving done."));
 
     Ok(())
 }
@@ -2987,7 +3088,7 @@ fn bin2bin(
         .collect::<Vec<String>>()
         .join("\n");
     let mut contents = String::new();
-    contents.push_str("# jja: polyglot edit screen\n");
+    contents.push_str(tr!("# jja: polyglot edit screen\n").as_str());
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone()));
     contents.push('\n');
@@ -3022,7 +3123,7 @@ fn bin2bin(
         .delimiter(b',')
         .has_header(true);
 
-    pb.println("Parsing user submitted CSV file...");
+    pb.println(tr!("Parsing user submitted CSV file..."));
     let mut entries_edit = Vec::new();
     for record_result in reader {
         let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
@@ -3038,8 +3139,11 @@ fn bin2bin(
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
-                pb.finish_with_message(format!("Illegal move: `{}'", uci));
-                eprintln!("Illegal move `{}' in position `{}': {}", uci, epd, err);
+                pb.finish_with_message(tr!("Illegal move: `{}'", uci));
+                eprintln!(
+                    "{}",
+                    tr!("Illegal move `{}' in position `{}': {}", uci, epd, err)
+                );
                 return Err(Box::new(err));
             }
         };
@@ -3059,13 +3163,13 @@ fn bin2bin(
             )?,
         });
     }
-    pb.println(format!(
+    pb.println(tr!(
         "Success parsing user submitted CSV file with {} entries.",
         style(entries_edit.len()).bold().cyan()
     ));
 
     /* Output */
-    pb.println("Creating output PolyGlot opening book...");
+    pb.println(tr!("Creating output PolyGlot opening book..."));
     let mut output_opts = fs::OpenOptions::new();
     let mut output_file = output_opts.write(true);
     if suffix.is_none() {
@@ -3075,13 +3179,13 @@ fn bin2bin(
         output_file = output_file.create_new(true);
     }
     let output_file = output_file.open(output_filename)?;
-    pb.println("Success creating output PolyGlot opening book.");
+    pb.println(tr!("Success creating output PolyGlot opening book."));
 
-    pb.println(format!(
+    pb.println(tr!(
         "Copying {} entries from input book to the output book.",
         style(db.num_entries).bold().cyan()
     ));
-    pb.set_message("Copying:");
+    pb.set_message(tr!("Copying:"));
 
     let mut entry: BookEntry;
     let mut edit_saved = false;
@@ -3102,10 +3206,10 @@ fn bin2bin(
         }
 
         if !edit_saved && ((new && entry.key > key) || key == entry.key) {
-            pb.println("Saving user submitted edits to the output file.");
+            pb.println(tr!("Saving user submitted edits to the output file."));
 
             // rescaling
-            pb.println("Rescaling user submitted move weights.");
+            pb.println(tr!("Rescaling user submitted move weights."));
             let mut max_weight = 0;
             for entry in entries_edit.iter() {
                 if entry.weight > max_weight {
@@ -3127,7 +3231,7 @@ fn bin2bin(
                 pb.inc(1);
             }
             edit_saved = true;
-            pb.println(format!(
+            pb.println(tr!(
                 "Success saving {} moves submitted by the user to the output file.",
                 style(entries_edit.len()).bold().cyan()
             ));
@@ -3141,8 +3245,10 @@ fn bin2bin(
         pb.inc(1);
     }
 
-    pb.println("Success copying entries from the input book to the output book.");
-    pb.finish_with_message("Copying done.");
+    pb.println(tr!(
+        "Success copying entries from the input book to the output book."
+    ));
+    pb.finish_with_message(tr!("Copying done."));
 
     /* Make sure the output file is closed. */
     drop(output_file);
@@ -3183,32 +3289,38 @@ pub fn polyglot_make(
     let pb = get_progress_spinner()?;
 
     /* Output */
-    pb.println("Creating output PolyGlot opening book...");
+    pb.println(tr!("Creating output PolyGlot opening book..."));
     let output_file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(output_filename)?;
-    pb.println("Success creating output PolyGlot opening book.");
+    pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Parse the input files */
-    pb.println(format!(
+    pb.println(tr!(
         "Parsing the input PGN files using {} threads with max ply {}, filter_side:{}...",
         style(nthreads).bold().cyan(),
         style(max_ply).bold().cyan(),
         style(format!("{:?}", filter_side)).bold().yellow()
     ));
-    pb.set_message("Parsing:");
+    pb.set_message(tr!("Parsing:"));
 
     let db_path = Path::new(&input_files[0]).with_extension("jja-rdb");
     if db_path.exists() {
         pb.finish_and_clear();
         eprintln!(
-            "Found existing jja rocksdb database located at `{}'.",
-            db_path.display()
+            "{}",
+            tr!(
+                "Found existing jja rocksdb database located at `{}'.",
+                db_path.display()
+            )
         );
-        eprintln!("Is there another instance of jja running?");
-        eprintln!("If not, please remove the temporary directory and try again.");
-        eprintln!("Cowardly refusing to continue.");
+        eprintln!("{}", tr!("Is there another instance of jja running?"));
+        eprintln!(
+            "{}",
+            tr!("If not, please remove the temporary directory and try again.")
+        );
+        eprintln!("{}", tr!("Cowardly refusing to continue."));
         std::process::exit(1);
     }
 
@@ -3226,7 +3338,7 @@ pub fn polyglot_make(
         parsed_filter_expr,
         Some(pb.clone()),
     )?;
-    pb.finish_with_message("Parsing done.");
+    pb.finish_with_message(tr!("Parsing done."));
 
     let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
     let book_len = (*base.book)
@@ -3234,7 +3346,7 @@ pub fn polyglot_make(
         .count();
 
     let pb = get_progress_bar(book_len as u64)?;
-    pb.println(format!(
+    pb.println(tr!(
         "Found {} unique positions in the input PGN files.",
         style(book_len).bold().cyan()
     ));
@@ -3242,13 +3354,13 @@ pub fn polyglot_make(
     /*
      * Filter based on min-score, min-games, and preserve_null.
      */
-    pb.println(format!(
+    pb.println(tr!(
         "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}",
         style(min_games).bold().cyan(),
         style(min_score).bold().cyan(),
         style(preserve_null).bold().yellow()
     ));
-    pb.set_message("Filtering:");
+    pb.set_message(tr!("Filtering:"));
 
     let iter = (*base.book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
     let mut book: BTreeMap<u64, smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]>> =
@@ -3278,16 +3390,16 @@ pub fn polyglot_make(
             book.insert(key_value, filtered_entry_vec);
         }
     }
-    pb.finish_with_message("Filtering done.");
+    pb.finish_with_message(tr!("Filtering done."));
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
     let pb = get_progress_bar(book_len as u64)?;
 
-    pb.println(format!(
+    pb.println(tr!(
         "Saving {} filtered entries to the output book.",
         style(book_len).bold().cyan()
     ));
-    pb.set_message("Saving:");
+    pb.set_message(tr!("Saving:"));
 
     for (key, moves) in book.iter_mut() {
         if moves.is_empty() {
@@ -3328,7 +3440,7 @@ pub fn polyglot_make(
         }
     }
 
-    pb.finish_with_message("Saving done.");
+    pb.finish_with_message(tr!("Saving done."));
 
     Ok(())
 }
@@ -3366,8 +3478,8 @@ fn polyglot_merge(
     let mut map2: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
 
     let pb = get_progress_bar(input1.num_entries as u64)?;
-    pb.set_message("Reading:");
-    pb.println("Reading entries from the first input book.");
+    pb.set_message(tr!("Reading:"));
+    pb.println(tr!("Reading entries from the first input book."));
 
     /* Read the first input file */
     loop {
@@ -3387,7 +3499,7 @@ fn polyglot_merge(
 
     pb.set_position(0);
     pb.set_length(input2.num_entries as u64);
-    pb.println("Reading entries from the second input book.");
+    pb.println(tr!("Reading entries from the second input book."));
 
     /* Read the second input file */
     loop {
@@ -3407,8 +3519,8 @@ fn polyglot_merge(
 
     pb.set_position(0);
     pb.set_length(input2.num_entries as u64);
-    pb.println("Merging entries from both books.");
-    pb.set_message("Merging:");
+    pb.println(tr!("Merging entries from both books."));
+    pb.set_message(tr!("Merging:"));
 
     /* Merge map1 and map2 */
     for (key, entries2) in map2 {
@@ -3435,8 +3547,8 @@ fn polyglot_merge(
     let num_entries: usize = map1.values().map(|vec| vec.len()).sum();
     pb.set_position(0);
     pb.set_length(num_entries as u64);
-    pb.println("Writing entries to the output book.");
-    pb.set_message("Writing:");
+    pb.println(tr!("Writing entries to the output book."));
+    pb.set_message(tr!("Writing:"));
 
     // Write the merged entries to the output file.
     for entries in map1.values_mut() {
@@ -3447,7 +3559,7 @@ fn polyglot_merge(
         }
     }
 
-    pb.finish_with_message("Writing done.");
+    pb.finish_with_message(tr!("Writing done."));
 
     Ok(())
 }
@@ -3489,7 +3601,7 @@ fn command_play(
             .map(|uci| match uci.to_move(&position) {
                 Ok(move_) => move_,
                 Err(err) => {
-                    eprintln!("Illegal UCI move `{}': {}", uci, err);
+                    eprintln!("{}", tr!("Illegal UCI move `{}': {}", uci, err));
                     std::process::exit(1);
                 }
             })
@@ -3507,11 +3619,11 @@ fn command_play(
     })?;
 
     let pb = get_progress_bar(count)?;
-    pb.println(format!(
+    pb.println(tr!(
         "Starting playout with {} candidate moves.",
         candidate_moves.len()
     ));
-    pb.set_message("Performing random playout:");
+    pb.set_message(tr!("Performing random playout:"));
 
     let mut n: u64 = 0;
     let mut wdl = HashMap::new();
@@ -3541,7 +3653,7 @@ fn command_play(
         }
     }
 
-    pb.finish_with_message("Random playout done.");
+    pb.finish_with_message(tr!("Random playout done."));
 
     // Sort the wdl hashmap by total points and print the sorted results
     let mut sorted_wdl: Vec<(&Uci, &(u64, u64, u64))> = wdl.iter().collect();
@@ -3560,7 +3672,7 @@ fn command_play(
     );
 
     if porcelain {
-        println!("uci,win,draw,loss");
+        println!("{}", tr!("uci,win,draw,loss"));
         println!("0000,{},{},{}", total_wins, total_draws, total_losses);
         for (uci, &(win, draw, loss)) in &sorted_wdl {
             println!("{},{},{},{}", uci, win, draw, loss);
@@ -3568,10 +3680,10 @@ fn command_play(
     } else {
         let mut table = Table::new();
         table.add_row(Row::new(vec![
-            Cell::new("UCI").with_style(Attr::Bold),
-            Cell::new("Win").with_style(Attr::Bold),
-            Cell::new("Draw").with_style(Attr::Bold),
-            Cell::new("Loss").with_style(Attr::Bold),
+            Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
+            Cell::new(tr!("Win").as_str()).with_style(Attr::Bold),
+            Cell::new(tr!("Draw").as_str()).with_style(Attr::Bold),
+            Cell::new(tr!("Loss").as_str()).with_style(Attr::Bold),
         ]));
         table.add_row(row![
             Cell::new("0000"),
@@ -3654,7 +3766,7 @@ fn command_play_book_match(
         .spawn(move || {
             /* Progress Bar */
             let pb = get_progress_bar(count as u64).expect("progress bar");
-            pb.set_message("Playing book match:");
+            pb.set_message(tr!("Playing book match:"));
 
             let mut ngames = 0;
             while !interrupted_report.load(Ordering::SeqCst) {
@@ -3665,7 +3777,7 @@ fn command_play_book_match(
                 ngames = my_n;
 
                 let wdl = wdl_report.lock().unwrap();
-                pb.println(format!(
+                pb.println(tr!(
                     "Score: Book1 +{} ={} -{} Book2 => {}",
                     wdl.0,
                     wdl.1,
@@ -3678,7 +3790,7 @@ fn command_play_book_match(
                 }
             }
 
-            pb.finish_with_message("Book match done.");
+            pb.finish_with_message(tr!("Book match done."));
         })?;
 
     for i in 0..nthreads {
@@ -3756,28 +3868,34 @@ fn command_play_book_match(
 
     let ngames = wdl.0 + wdl.1 + wdl.2;
     if porcelain {
-        println!("book,games,win,draw,loss,score");
+        println!("{}", tr!("book,games,win,draw,loss,score"));
         println!(
-            "book1,{},{},{},{},{}",
-            ngames,
-            wdl.0,
-            wdl.1,
-            wdl.2,
-            wdl.0 - wdl.2
+            "{}",
+            tr!(
+                "book1,{},{},{},{},{}",
+                ngames,
+                wdl.0,
+                wdl.1,
+                wdl.2,
+                wdl.0 - wdl.2
+            )
         );
         println!(
-            "book2,{},{},{},{},{}",
-            ngames,
-            wdl.2,
-            wdl.1,
-            wdl.0,
-            wdl.2 - wdl.0
+            "{}",
+            tr!(
+                "book2,{},{},{},{},{}",
+                ngames,
+                wdl.2,
+                wdl.1,
+                wdl.0,
+                wdl.2 - wdl.0
+            )
         );
     } else {
         let table = table!(
-            ["Book", "Games", "Win", "Draw", "Loss", "Score"],
+            [tr!("Book"), "Games", "Win", "Draw", "Loss", "Score"],
             [
-                "Book 1".to_string(),
+                tr!("Book 1"),
                 ngames.to_string(),
                 wdl.0.to_string(),
                 wdl.1.to_string(),
@@ -3785,7 +3903,7 @@ fn command_play_book_match(
                 (wdl.0 - wdl.2).to_string(),
             ],
             [
-                "Book 2".to_string(),
+                tr!("Book 2"),
                 ngames.to_string(),
                 wdl.2.to_string(),
                 wdl.1.to_string(),

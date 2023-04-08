@@ -22,6 +22,8 @@ use shakmaty::{
 
 use console::style;
 
+use tr::tr;
+
 use crate::hash::zobrist_hash;
 
 /// A constant representing the initial FEN string for a standard chess game.
@@ -68,13 +70,13 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
             let mut cmd = cmd.clone();
             cmd.error(
                 clap::error::ErrorKind::InvalidValue,
-                "Unable to parse UCI move",
+                tr!("Unable to parse UCI move"),
             )
         })?;
 
         let uci = Uci::from_ascii(value_str.as_bytes()).map_err(|_| {
             let mut cmd = cmd.clone();
-            cmd.error(clap::error::ErrorKind::InvalidValue, "Invalid UCI move")
+            cmd.error(clap::error::ErrorKind::InvalidValue, tr!("Invalid UCI move"))
         })?;
 
         Ok(ChessMove(uci))
@@ -105,9 +107,9 @@ pub fn edit_comment(position: Chess) -> String {
         moves.insert(format!("{}", san), format!("{}", uci));
     }
 
-    let header = format!("# key: {:#x}\n# epd: {}", hash, epd);
-    let mut san_line = String::from("# san: ");
-    let mut uci_line = String::from("# uci: ");
+    let header = tr!("# key: {:#x}\n# epd: {}", hash, epd);
+    let mut san_line = tr!("# san: ");
+    let mut uci_line = tr!("# uci: ");
 
     for (idx, (san, uci)) in moves.iter().enumerate() {
         if idx != 0 {

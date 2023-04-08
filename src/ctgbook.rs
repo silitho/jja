@@ -24,6 +24,8 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
+use tr::tr;
+
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 
@@ -350,17 +352,16 @@ impl CtgBook {
                             Ok(uci) => uci,
                             Err(err) => {
                                 if let Some(progress_bar) = &self.progress_bar {
-                                    progress_bar.println(format!(
+                                    progress_bar.println(tr!(
                                         "Skipping invalid move with fen:{} uci:{} err:{}",
                                         style(epd.to_string()).bold().green(),
                                         style(entry.uci.to_string()).bold().magenta(),
                                         style(err).bold().red(),
                                     ));
                                 } else {
-                                    eprintln!(
-                                        "Skipping invalid move with fen:{} uci:{} err:{:?}",
-                                        epd, entry.uci, err
-                                    );
+                                    eprintln!("{}",
+                                        tr!("Skipping invalid move with fen:{} uci:{} err:{:?}",
+                                            epd, entry.uci, err));
                                 }
                                 continue;
                             }
@@ -369,16 +370,16 @@ impl CtgBook {
                             Ok(mov) => mov,
                             Err(err) => {
                                 if let Some(progress_bar) = &self.progress_bar {
-                                    progress_bar.println(format!(
+                                    progress_bar.println(tr!(
                                         "Skipping illegal move with fen:{} uci:{} err:{}",
                                         style(epd.to_string()).bold().green(),
                                         style(entry.uci.to_string()).bold().magenta(),
                                         style(err).bold().red()
                                     ));
                                 } else {
-                                    eprintln!(
-                                        "Skipping illegal move with fen:{} uci:{} err:{:?}",
-                                        epd, entry.uci, err
+                                    eprintln!("{}",
+                                        tr!("Skipping illegal move with fen:{} uci:{} err:{:?}",
+                                            epd, entry.uci, err)
                                     );
                                 }
                                 continue;

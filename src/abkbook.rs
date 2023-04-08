@@ -24,6 +24,8 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
+use tr::tr;
+
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 
@@ -121,8 +123,8 @@ impl AbkBook {
         // Read the magic number
         let magic_number = &header[0..4];
         if magic_number != b"\x03ABK" && magic_number != b"\x03AB2" {
-            eprintln!("Invalid magic number `{:?}' in ABK header in file `{}', expected `[0x03, 0x41, 0x42, 0x4B]'.",
-                magic_number, file_name);
+            eprintln!("{}", tr!("Invalid magic number `{}' in ABK header in file `{}', expected `[0x03, 0x41, 0x42, 0x4B]'.",
+                format!("{:?}", magic_number), file_name));
             return Err(Error::from(ErrorKind::InvalidInput));
         }
 
@@ -547,7 +549,7 @@ impl AbkBook {
 
         if !moves.is_empty() {
             if let Some(progress_bar) = &self.progress_bar {
-                progress_bar.println(format!(
+                progress_bar.println(tr!(
                     "Failed to traverse some positions, {} positions unreachable!",
                     style(moves.len().to_string()).bold().cyan()
                 ));
@@ -595,10 +597,9 @@ impl AbkBook {
                                 shakmaty::EnPassantMode::Legal
                             )
                         );
-                        eprintln!(
-                            "Error making move key:{:#x} uci:{} with entry:{:?} in epd:{}: {}",
-                            key, uci, book_move, epd, err
-                        );
+                        eprintln!("{}", tr!(
+                            "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}",
+                            key, uci, format!("{:?}", book_move), epd, err));
                         continue;
                     }
                 };

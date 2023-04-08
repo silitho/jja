@@ -29,6 +29,8 @@ use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position};
 
+use tr::tr;
+
 use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_move;
@@ -49,7 +51,7 @@ pub struct GameBase {
 impl Drop for GameBase {
     fn drop(&mut self) {
         if let Err(e) = std::fs::remove_dir_all(&*self.path) {
-            eprintln!("Error removing the database directory: {}", e);
+            eprintln!("{}", tr!("Error removing the database directory: {}", e));
         }
     }
 }
@@ -260,14 +262,14 @@ impl Visitor for OpeningBookMaker {
             let fen = match Fen::from_ascii(value.as_bytes()) {
                 Ok(fen) => fen,
                 Err(err) => {
-                    let msg = format!(
-                        "Skipping invalid FEN header in game {}: {} ({:?}).",
-                        self.games, err, value
+                    let msg = tr!(
+                        "Skipping invalid FEN header in game {}: {} ({}).",
+                        self.games, err, format!("{:?}", value)
                     );
                     if let Some(progress_bar) = &self.progress_bar {
                         progress_bar.println(&msg);
                     } else {
-                        eprintln!("Skipping {}", msg);
+                        eprintln!("{}", msg);
                     }
                     self.game.valid = false;
                     return;

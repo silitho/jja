@@ -16,6 +16,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
+use tr::tr;
+
 use crate::abkbook::AbkBook;
 use crate::hash::{
     zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
@@ -42,7 +44,7 @@ lazy_static! {
     /// priority, ngames, nwon and nlost fields in the book entries. It can be used as a comment in
     /// a CSV file or displayed to users when editing Arena book entries.
     pub static ref ABK_EDIT_COMMENT: String = {
-        format!(
+        tr!(
             "#
 # The file is in CSV (comma-separated-values) format.
 # Lines starting with `#' are comments and ignored.
@@ -300,7 +302,7 @@ impl SBookMoveEntry {
 pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
     let mut ret = String::new();
 
-    ret.push_str("*,uci,priority,ngames,nwon,nlost\n");
+    ret.push_str(tr!("*,uci,priority,ngames,nwon,nlost\n").as_str());
     for (i, entry) in entries.iter().enumerate() {
         let uci = Uci::from(*entry);
         let ngames = entry.ngames;

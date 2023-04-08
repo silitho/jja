@@ -12,10 +12,13 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read, Write};
 
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+
+use tr::tr;
 
 /// Size of a Polyglot book entry in bytes.
 pub const BOOK_ENTRY_SIZE: usize = 16;
@@ -27,7 +30,7 @@ lazy_static! {
     /// weight and learn fields in the book entries. It can be used as a comment in a CSV file or
     /// displayed to users when editing Polyglot book entries.
     pub static ref POLYGLOT_EDIT_COMMENT: String = {
-        format!(
+        tr!(
             "#
 # The file is in CSV (comma-separated-values) format.
 # Lines starting with `#' are comments and ignored.
@@ -60,20 +63,37 @@ lazy_static! {
 ///
 /// Polyglot book entries store information about specific positions in a chess game. They are used
 /// by chess engines to store and access opening books efficiently.
-///
-/// # Fields
-///
-/// * `key` - A 64-bit Zobrist hash of the position.
-/// * `mov` - A 16-bit compact representation of the move in UCI format.
-/// * `weight` - A 16-bit weight value representing the quality of the move.
-/// * `learn` - A 32-bit learn value used for learning information (often unused).
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
 pub struct BookEntry {
+    /// A 64-bit Zobrist hash of the position.
     pub key: u64,
+    /// A 16-bit compact representation of the move in UCI format.
     pub mov: u16,
+    /// A 16-bit weight value representing the quality of the move.
     pub weight: u16,
+    /// A 32-bit learn value used for learning information (often unused).
     pub learn: u32,
+}
+
+impl Display for BookEntry {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        let key = self.key;
+        let mov = self.mov;
+        let weight = self.weight;
+        let learn = self.learn;
+        write!(
+            f,
+            "{}",
+            tr!(
+                "BookEntry {{ key: {:X}, mov: {:X}, weight: {:X}, learn: {:X} }}",
+                key,
+                mov,
+                weight,
+                learn
+            )
+        )
+    }
 }
 
 /// NagWeight is a structure to store weights associated with

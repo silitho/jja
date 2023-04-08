@@ -336,6 +336,10 @@ More on Wikipedia,
 
 # ChangeLog
 
+## ?
+
+- use gettext for i18n
+
 ## 0.4.0
 
 - replace [atty](https://crates.io/crates/atty) with the better maintained

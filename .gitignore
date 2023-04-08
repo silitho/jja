@@ -58,6 +58,10 @@ GTAGS
 # perf files
 perf.data*
 
+# gettext
+/i18n/pot
+/i18n/mo
+
 # Specific ignores
 /oprofile_data
 /target

@@ -11,6 +11,8 @@ use pgn_reader::{BufferedReader, SanPlus, Skip, Visitor};
 use shakmaty::fen::Epd;
 use shakmaty::{Chess, EnPassantMode, Position};
 
+use tr::tr;
+
 /// `PositionTracker` is a struct that represents a chess position and tracks its validity.
 ///
 /// # Fields
@@ -63,7 +65,7 @@ impl Visitor for PositionTracker {
                     "{}",
                     Epd::from_position(self.position.clone(), EnPassantMode::Legal)
                 );
-                eprintln!("illegal SAN move `{}' in position `{}': {}", san, epd, err);
+                eprintln!("{}", tr!("illegal SAN move `{}' in position `{}': {}", san, epd, err));
                 self.valid = false;
                 return;
             }

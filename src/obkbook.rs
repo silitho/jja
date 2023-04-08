@@ -20,6 +20,8 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
+use tr::tr;
+
 use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
 use crate::polyglot::{from_uci, BookEntry};
@@ -72,7 +74,7 @@ impl ObkBook {
         } else {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                format!(
+                tr!(
                     "File `{}' is not a Chessmaster book, invalid header `{}'",
                     name,
                     String::from_utf8_lossy(&book[0..4])
@@ -84,7 +86,7 @@ impl ObkBook {
         if move_count == 0 {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                format!("File `{}' has no moves", name),
+                tr!("File `{}' has no moves", name),
             ));
         }
 
@@ -140,13 +142,13 @@ impl ObkBook {
                         continue;
                     }
                 }
-                _ => unreachable!("Unexpected null move or put move in book?"),
+                _ => unreachable!("{}", tr!("Unexpected null move or put move in book?")),
             };
             let mov = match uci.to_move(&pos) {
                 Ok(mov) => mov,
                 Err(err) => {
                     let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
-                    eprintln!("Error making move uci:{} in epd:{}: {}", uci, epd, err);
+                    eprintln!("{}", tr!("Error making move uci:{} in epd:{}: {}", uci, epd, err));
                     book_index += 2;
                     continue;
                 }

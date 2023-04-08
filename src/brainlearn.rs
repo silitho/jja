@@ -10,6 +10,8 @@
 
 use std::collections::HashMap;
 
+use tr::tr;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum LearningMode {
     Off,
@@ -70,10 +72,10 @@ impl LearningData {
         let file = match File::open(filename) {
             Ok(file) => file,
             Err(_) => {
-                eprintln!("File not found: {:?}", filename);
+                eprintln!("{}", tr!("File not found: {:?}", filename));
                 return Err(Box::new(std::io::Error::new(
                     std::io::ErrorKind::NotFound,
-                    "File not found",
+                    tr!("File not found"),
                 )));
             }
         };
@@ -85,13 +87,12 @@ impl LearningData {
 
         // File size should be a multiple of 'PersistedLearningMove'
         if file_size % std::mem::size_of::<PersistedLearningMove>() != 0 {
-            eprintln!(
-                "The file {:?} with size {} is not a valid experience file",
-                filename, file_size
-            );
+            eprintln!("{}",
+                tr!("The file {:?} with size {} is not a valid experience file",
+                    filename, file_size));
             return Err(Box::new(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                "Invalid experience file",
+                tr!("Invalid experience file"),
             )));
         }
 

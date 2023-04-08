@@ -15,6 +15,8 @@ use shakmaty::{Chess, EnPassantMode};
 use crate::abk::SBookMoveEntry;
 use crate::polyglot::BookEntry;
 
+use tr::tr;
+
 pub fn zobrist_hash(position: &Chess) -> u64 {
     position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0
 }
@@ -26,7 +28,7 @@ pub struct ZobristHasher {
 
 impl Hasher for ZobristHasher {
     fn write(&mut self, _bytes: &[u8]) {
-        unreachable!("ZobristHasher should only be used for u64 keys");
+        unreachable!("{}", tr!("ZobristHasher should only be used for u64 keys"));
     }
 
     fn write_u64(&mut self, i: u64) {
