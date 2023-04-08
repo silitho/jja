@@ -6,7 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, Hasher};
 
 use shakmaty::zobrist::{Zobrist64, ZobristHash};
@@ -54,7 +54,7 @@ impl BuildHasher for ZobristHasherBuilder {
     }
 }
 
-pub type ZobristHashMap = HashMap<u64, (), ZobristHasherBuilder>;
+pub type ZobristHashSet = HashSet<u64, ZobristHasherBuilder>;
 pub type EpdHashMap = HashMap<u64, String, ZobristHasherBuilder>;
 pub type BookEntryHashMap = HashMap<u64, Vec<BookEntry>, ZobristHasherBuilder>;
 pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;

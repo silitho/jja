@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
@@ -25,7 +25,7 @@ use indicatif::ProgressBar;
 use termtree::Tree;
 
 use crate::ctg::*;
-use crate::hash::{zobrist_hash, ZobristHashMap, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
 #[derive(Debug)]
@@ -320,12 +320,12 @@ impl CtgBook {
         root: Chess,
     ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
         let mut stack: Vec<Chess> = Vec::new();
-        let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder::default());
 
         stack.push(root.clone());
 
         let hash = zobrist_hash(&root);
-        visited.insert(hash, ());
+        visited.insert(hash);
 
         self.tree.clear();
 
@@ -387,10 +387,9 @@ impl CtgBook {
                         child_pos.play_unchecked(&mov);
 
                         let hash = zobrist_hash(&child_pos);
-                        visited.entry(hash).or_insert_with(|| {
+                        if visited.insert(hash) {
                             stack.push(child_pos.clone());
-                            /*()*/
-                        });
+                        }
                     }
                 }
             };

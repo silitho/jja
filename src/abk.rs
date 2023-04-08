@@ -11,14 +11,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::PartialEq;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
 use crate::abkbook::AbkBook;
 use crate::hash::{
-    zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashMap, ZobristHasherBuilder,
+    zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
 };
 use crate::polyglot::{from_uci, BookEntry};
 
@@ -335,11 +335,11 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashMap {
     let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
     let mut queue = VecDeque::new();
-    let mut visited: ZobristHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+    let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder::default());
     let initial_zobrist = zobrist_hash(&pos);
 
     queue.push_back((pos, initial_zobrist));
-    visited.insert(initial_zobrist, ());
+    visited.insert(initial_zobrist);
 
     while let Some((pos, key)) = queue.pop_front() {
         if let Some(entries) = tree.get(&key) {
@@ -371,8 +371,7 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
                 let new_zobrist = zobrist_hash(&pos);
-                if let std::collections::hash_map::Entry::Vacant(e) = visited.entry(new_zobrist) {
-                    e.insert(());
+                if visited.insert(new_zobrist) {
                     if !book.contains_key(&new_zobrist) {
                         queue.push_back((pos, new_zobrist));
                     }
