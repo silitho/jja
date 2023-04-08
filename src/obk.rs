@@ -15,7 +15,7 @@ use shakmaty::{Chess, Color, Position, Rank, Role, Square};
 ///
 /// The struct contains the move's properties, such as whether it is the last move
 /// in a variation or at a level, the move's from/to rank and file, and its weight.
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[derive(Copy, Clone, Debug)]
 pub struct ObkMoveEntry {
     /// Zobrist Hash
     pub key: u64,
