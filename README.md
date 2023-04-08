@@ -312,8 +312,12 @@ Breaking bottles in the hall,
 Can you help me?
 ```
 
-Report bugs to ___jja___'s bug tracker at <https://todo.sr.ht/~alip/jja/>.
-Attaching poems with the bug report encourages consideration tremendously.
+Report bugs to ___jja___'s bug tracker at <https://todo.sr.ht/~alip/jja/>:
+1. Always **be polite**, respectful, and kind:
+   <https://css-tricks.com/open-source-etiquette-guidebook/>
+2. Keep your final change as **small and neat** as possible:
+   <https://tirania.org/blog/archive/2010/Dec-31.html>
+3. Attaching poems with the bug report encourages consideration tremendously.
 
 # Jin, Jîyan, Azadî
 
