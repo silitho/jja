@@ -6,7 +6,6 @@ Swiss army knife for chess file formats
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
-
 [![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
 [![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
