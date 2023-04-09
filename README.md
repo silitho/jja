@@ -65,16 +65,24 @@ planned for a future release.
 
 # PGN Book Making
 
-Since version 0.4.0, ___jja___ can make PolyGlot books out of PGN files.
-This feature is similar to `polyglot make-book` with the following differences:
+Since version 0.4.0, ___jja___ can make
+[PolyGlot](http://hgm.nubati.net/book_format.html) books out of
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm)
+files. This feature is similar to `polyglot make-book` with the following
+differences:
 
-1. ___jja___ may directly read compressed PGN files .pgn.{bz2,gz,lz4,zst}
-2. ___jja___ can process PGN files bigger than your system's available memory, by
-   persisting statistics in a temporary [RocksDB](https://rocksdb.org/) database.
+1. ___jja___ may directly read compressed
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm) files
+.pgn.{bz2,gz,lz4,zst}
+2. ___jja___ can process
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm) files bigger
+than your system's available memory, by persisting statistics in a temporary
+[RocksDB](https://rocksdb.org/) database.
 3. ___jja___ scales move weights by default to prevent potential overflows with huge
-   PGN files, use `--no-scale` to disable.
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm) files bigger
+files, use `--no-scale` to disable.
 4. ___jja___ can filter moves using *Filter Expressions*, allowing the user to
-   filter-out unwanted games and create specialised opening books.
+filter-out unwanted games and create specialised opening books.
 
 ## Filter Expressions
 
