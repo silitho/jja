@@ -346,6 +346,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix [docs.rs](https://docs.rs/jja) build
 - update [shakmaty](https://crates.io/crates/shakmaty), and
   [pgn-reader](https://crates.io/crates/pgn-reader) creates
 - add initial translation to Turkish language
