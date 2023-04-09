@@ -18,6 +18,10 @@ maintenance = { status = "actively-developed" }
 default = ["io-uring"]
 io-uring = ["rocksdb/io-uring"]
 
+# docs.rs containers have no liburing
+[package.metadata.docs.rs]
+no-default-features = true
+
 [dependencies]
 byteorder = "1.4"
 bzip2 = "0.4"
