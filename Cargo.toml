@@ -1,6 +1,6 @@
 [package]
 name = "jja"
-version = "0.4.0"
+version = "0.4.0" # remember to update main.rs, and README.md
 edition = "2021"
 authors = ["Ali Polatel <alip@exherbo.org>"]
 description = "swiss army knife for chess file formats"
