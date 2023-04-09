@@ -338,6 +338,8 @@ More on Wikipedia,
 
 ## ?
 
+- update [shakmaty](https://crates.io/crates/shakmaty), and
+  [pgn-reader](https://crates.io/crates/pgn-reader) creates
 - add initial translation to Turkish language
 - add initial translation to German language
 - use gettext for i18n
