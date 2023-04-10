@@ -100,7 +100,7 @@ impl Engine {
     /// # Examples
     ///
     /// ```
-    /// let engine = selfplay::uci::Engine::new("stockfish").unwrap();
+    /// let engine = jja::uci::Engine::new("stockfish").unwrap();
     /// let moves = vec!["e2e4".to_string(), "e7e5".to_string()];
     /// engine.make_moves(&moves).unwrap();
     /// ```
@@ -117,7 +117,7 @@ impl Engine {
     /// # Examples
     ///
     /// ```
-    /// let engine = selfplay::uci::Engine::new("stockfish").unwrap();
+    /// let engine = jja::uci::Engine::new("stockfish").unwrap();
     /// engine.set_position("2k4R/8/3K4/8/8/8/8/8 b - - 0 1").unwrap();
     /// assert_eq!(engine.bestmove().unwrap(), "c8b7");
     /// ```
@@ -159,7 +159,7 @@ impl Engine {
     /// # Examples
     ///
     /// ```
-    /// let engine = selfplay::uci::Engine::new("stockfish").unwrap();
+    /// let engine = jja::uci::Engine::new("stockfish").unwrap();
     /// engine.set_option("Skill Level", "5").unwrap();
     /// ```
     pub fn set_option(&self, name: &str, value: &str) -> Result<()> {
@@ -178,7 +178,7 @@ impl Engine {
     /// # Examples
     ///
     /// ```
-    /// let engine = selfplay::uci::Engine::new("stockfish").unwrap();
+    /// let engine = jja::uci::Engine::new("stockfish").unwrap();
     /// let analysis = engine.command("go depth 10").unwrap();
     /// println!("{}", analysis);
     /// ```
