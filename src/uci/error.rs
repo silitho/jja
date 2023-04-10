@@ -1,3 +1,13 @@
+//
+// jja: swiss army knife for chess file formats
+// src/uci/error.rs: UCI engine interface errors
+//
+// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Based in part upon uci crate which is:
+//     Copyright (c) 2017 Ankit Goel
+//
+// SPDX-License-Identifier: MIT
+
 use std::convert::From;
 use std::fmt;
 use std::io;

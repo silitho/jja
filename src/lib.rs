@@ -82,3 +82,5 @@ pub mod random;
 pub mod reexec;
 /// External system interface (tty detection, invoke editor, ...)
 pub mod system;
+/// Spawn an engine supporting UCI interface
+pub mod uci;

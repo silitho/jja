@@ -1,3 +1,13 @@
+//
+// jja: swiss army knife for chess file formats
+// src/uci/mod.rs: UCI engine interface
+//
+// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Based in part upon uci crate which is:
+//     Copyright (c) 2017 Ankit Goel
+//
+// SPDX-License-Identifier: MIT
+
 use std::process::{Child, Command, Stdio};
 
 use std::io::Read;
@@ -10,7 +20,7 @@ use std::time::Duration;
 
 use std::cell::RefCell;
 
-use log::{debug, info};
+//use log::{debug, info};
 
 mod error;
 pub use error::{EngineError, Result};
@@ -132,7 +142,7 @@ impl Engine {
         self.write_fmt(format_args!("go movetime {}\n", self.movetime))?;
         loop {
             let s = self.read_line()?;
-            debug!("{}", s);
+            //debug!("{}", s);
             if s.starts_with("bestmove") {
                 return Ok(s.split(' ').collect::<Vec<&str>>()[1].trim().to_string());
             }
@@ -192,7 +202,7 @@ impl Engine {
     }
 
     fn write_fmt(&self, args: fmt::Arguments) -> Result<()> {
-        info!("Command: {:?}", fmt::format(args));
+        //info!("Command: {:?}", fmt::format(args));
         self.engine
             .borrow_mut()
             .stdin
