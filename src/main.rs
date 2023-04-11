@@ -62,7 +62,7 @@ use jja::pgnbook::{
 
 const PKG_NAME: &str = "jja";
 const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
-const PKG_VERSION: &str = "0.4.0";
+const PKG_VERSION: &str = "0.4.1";
 
 // I18n
 use i18n_embed::{gettext::gettext_language_loader, DesktopLanguageRequester};

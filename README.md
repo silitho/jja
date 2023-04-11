@@ -201,7 +201,7 @@ latest version from [chesswob.org](https://chesswob.org/jja), verify the
 [signature](https://en.wikipedia.org/wiki/Digital_signature):
 
 ```
-$> export JJA_VERSION=0.4.0
+$> export JJA_VERSION=0.4.1
 $> export JJA_FLAVOUR=glibc
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
@@ -345,7 +345,7 @@ More on Wikipedia,
 
 # ChangeLog
 
-## ?
+## 0.4.1
 
 - fix [docs.rs](https://docs.rs/jja) build
 - update [shakmaty](https://crates.io/crates/shakmaty), and
