@@ -14,8 +14,8 @@ use std::io::Read;
 use std::io::Write;
 
 use std::fmt;
-use std::thread;
 use std::process::ExitStatus;
+use std::thread;
 use std::time::Duration;
 
 use std::cell::RefCell;
@@ -77,7 +77,7 @@ impl Engine {
         let mut eng = self.engine.borrow_mut();
         match eng.wait() {
             Ok(exit_status) => Ok(exit_status),
-            Err(io_error) => Err(EngineError::Io(io_error))
+            Err(io_error) => Err(EngineError::Io(io_error)),
         }
     }
 

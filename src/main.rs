@@ -640,7 +640,7 @@ Use a regex match if/when you can.
         )
         .subcommand(
             Command::new("match")
-                .about(tr!("Arrange book matches using random playouts"))
+                .about(tr!("Arrange book matches using UCI engine self-play"))
                 .arg(
                     Arg::new("match-book1")
                         .short('1')
@@ -658,12 +658,39 @@ Use a regex match if/when you can.
                         .help(tr!("Second opening book")),
                 )
                 .arg(
+                    Arg::new("match-move-selection")
+                        .short('M')
+                        .long("move-selection")
+                        .num_args(1)
+                        .value_name("ALGO")
+                        .default_value("weighted_random")
+                        .value_parser(["best_move", "uniform_random", "weighted_random"])
+                        .help(tr!("Specify book move selection algoritm")),
+                )
+                .arg(
                     Arg::new("match-count")
                         .short('c')
                         .long("count")
                         .default_value("0")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
                         .help(tr!("Count of playouts, 0 to play until interrupted")),
+                )
+                .arg(
+                    Arg::new("match-engine")
+                        .short('e')
+                        .long("engine")
+                        .default_value("stockfish")
+                        .required(true)
+                        .help(tr!("Path to UCI engine binary"))
+                )
+                .arg(
+                    Arg::new("match-output")
+                        .short('o')
+                        .long("output")
+                        .default_value("selfplay.pgn")
+                        .required(true)
+                        .help(tr!("output PGN file"))
+                        .env("JJA_SELFPLAY_PGN")
                 )
                 .arg(
                     Arg::new("match-fen")
@@ -689,22 +716,54 @@ Use a regex match if/when you can.
                         .help(tr!("Activate Chess960 (aka \"Fischer Random\") mode")),
                 )
                 .arg(
-                    Arg::new("match-move-selection")
-                        .short('m')
-                        .long("move-selection")
+                    Arg::new("match-draw")
+                        .short('d')
+                        .long("draw")
                         .num_args(1)
-                        .value_name("ALGO")
-                        .default_value("weighted_random")
-                        .value_parser(["best_move", "uniform_random", "weighted_random"])
-                        .help(tr!("Specify book move selection algoritm")),
+                        .default_value("50")
+                        .value_parser(clap::value_parser!(u64).range(0..=1024))
+                        .help(tr!("Claim draw if no checks or captures occurs for the given number of moves, 0 to disable"))
                 )
                 .arg(
-                    Arg::new("match-irreversible")
-                        .short('i')
-                        .long("irreversible")
+                    Arg::new("match-repetition")
+                        .short('r')
+                        .long("repetition")
+                        .num_args(1)
+                        .default_value("3")
+                        .value_parser(clap::value_parser!(u64).range(0..=1024))
+                        .help(tr!("Claim draw if the same position occurs for the given number of times, 0 to disable"))
+                )
+                .arg(
+                    Arg::new("match-restart")
+                        .short('R')
+                        .long("restart")
                         .action(ArgAction::SetTrue)
-                        .help(tr!("Prefer irreversible moves during random move selection"))
-                ),
+                        .help(tr!("Restart engine before each round"))
+                )
+                .arg(
+                    Arg::new("match-move-time")
+                        .short('m')
+                        .long("move-time")
+                        .required(true)
+                        .default_value("100")
+                        .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
+                        .help(tr!("Move time in milliseconds"))
+                )
+                .arg(
+                    Arg::new("match-syzygy-path")
+                        .short('s')
+                        .long("syzygy-path")
+                        .action(ArgAction::Set)
+                        .env("SYZYGY_PATH")
+                        .help(tr!("Specify directories of Syzygy WDL tablebases up to 7 pieces"))
+                )
+                .arg(
+                    Arg::new("match-uci-init")
+                        .short('u')
+                        .long("uci-init")
+                        .action(ArgAction::Append)
+                        .help(tr!("Pass line to the UCI engine, may be repeated"))
+                )
         )
         .subcommand(
             Command::new("play")
@@ -1186,9 +1245,19 @@ Use a regex match if/when you can.
         }
         ("match", matches) => {
             let epd = epd.unwrap();
+            let engine = matches
+                .get_one::<String>("match-engine")
+                .expect("match engine");
             let count = matches.get_one::<u64>("match-count").expect("match count");
+            let draw = matches.get_one::<u64>("match-draw").expect("match draw");
+            let repetition = matches
+                .get_one::<u64>("match-repetition")
+                .expect("match repetition");
+            let movetime = matches
+                .get_one::<u64>("match-move-time")
+                .expect("match move time");
             let chess960 = matches.get_flag("match-chess960");
-            let prefer_irreversible = matches.get_flag("match-irreversible");
+            let restart = matches.get_flag("match-restart");
             let move_selection = match matches
                 .get_one::<String>("match-move-selection")
                 .expect("move selection")
@@ -1200,6 +1269,16 @@ Use a regex match if/when you can.
                 "weighted_random" => MoveSelection::WeightedRandom,
                 _ => unreachable!("{}", tr!("Invalid move selection algorithm")),
             };
+            let mut engine_init = vec![format!("setoption name Threads value {}", nthreads)];
+            if matches.contains_id("match-uci-init") {
+                // Extend uci_init vector with elements from another iterator
+                engine_init.extend(
+                    matches
+                        .get_many::<String>("match-uci-init")
+                        .unwrap_or_default()
+                        .cloned(),
+                );
+            }
             let file1 = matches
                 .get_one::<String>("match-book1")
                 .expect("match book 1");
@@ -1249,16 +1328,27 @@ Use a regex match if/when you can.
             let mut book1 = PolyGlotBook::open(file1)?;
             let mut book2 = PolyGlotBook::open(file2)?;
 
-            command_play_book_match(
+            let output_file = Path::new(
+                matches
+                    .get_one::<String>("match-output")
+                    .expect("output file"),
+            );
+
+            command_match(
                 porcelain,
-                *count as usize,
                 chess960,
+                restart,
+                *count as usize,
+                *draw,
+                *repetition,
+                *movetime,
                 move_selection,
-                prefer_irreversible,
                 &mut book1,
                 &mut book2,
                 &epd,
-                *nthreads as usize,
+                &engine,
+                &engine_init,
+                &output_file,
             )?;
 
             // The temporary files are automatically deleted when they go out of scope
@@ -3898,35 +3988,44 @@ fn command_play(
 }
 
 /// Executes a series of chess games in a book match between two PolyGlot opening books, playing
-/// through the book moves and then randomly if no more book moves are available, and reporting the
-/// outcomes for book1.
+/// through the book moves and then use the UCI engine to pick a best move if no more book moves
+/// are available, and reporting the outcomes for book1.
 ///
 /// # Arguments
 ///
 /// * `porcelain` - A boolean indicating whether the output should be in a machine-readable format.
-/// * `count` - A u64 representing the number of games to play.
 /// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
+/// * `restart` - Restart engine before each round
+/// * `count` - An usize representing the number of games to play.
+/// * `draw` - Claim draw if no checks or captures occurs for the given number of moves, 0 to disable
+/// * `repetition` - Claim draw if the same position occurs for the given number of times, 0 to disable
+/// * `movetime` - Move time in milliseconds
 /// * `move_selection` - Move selection method: best move, weighted random, uniform random.
-/// * `prefer_irreversible` - Prefer irreversible moves during random move selection.
 /// * `book1` - A reference to the first PolyGlotBook.
 /// * `book2` - A reference to the second PolyGlotBook.
 /// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
-/// * `nthreads` - Number of parallel game threads to spawn
+/// * `engine` - Path to UCI engine binary
+/// * `engine_init` - Pass lines to the UCI engine
 ///
 /// # Returns
 ///
 /// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
 #[allow(clippy::too_many_arguments)]
-fn command_play_book_match(
+fn command_match(
     porcelain: bool,
-    count: usize,
     chess960: bool,
+    restart: bool,
+    count: usize,
+    draw: u64,
+    repetition: u64,
+    movetime: u64,
     move_selection: MoveSelection,
-    prefer_irreversible: bool,
     book1: &mut PolyGlotBook,
     book2: &mut PolyGlotBook,
     epd: &str,
-    nthreads: usize,
+    engine: &str,
+    engine_init: &Vec<String>,
+    output_file: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let castling_mode = if chess960 {
@@ -3943,10 +4042,12 @@ fn command_play_book_match(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    let n = Arc::new(AtomicUsize::new(0));
-    let wdl = Arc::new(Mutex::new((0, 0, 0))); // (wins, draws, losses) for book1
+    let mut n: usize = 0;
+    let mut wdl = (0, 0, 0); // (wins, draws, losses) for book1
 
-    let mut threads = Vec::new();
+    /* Progress Bar */
+    let pb = get_progress_bar(count as u64).expect("progress bar");
+    pb.set_message(tr!("Playing book match:"));
 
     // Spawn the reporter thread.
     let n_report = Arc::clone(&n);
@@ -3956,10 +4057,6 @@ fn command_play_book_match(
     let report = std::thread::Builder::new()
         .name("jja-report".to_string())
         .spawn(move || {
-            /* Progress Bar */
-            let pb = get_progress_bar(count as u64).expect("progress bar");
-            pb.set_message(tr!("Playing book match:"));
-
             let mut ngames = 0;
             while !interrupted_report.load(Ordering::SeqCst) {
                 std::thread::sleep(std::time::Duration::from_secs(1));
