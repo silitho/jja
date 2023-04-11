@@ -12,7 +12,7 @@ use std::io::{self, BufRead, Seek, Write};
 use std::path::Path;
 use std::str;
 use std::sync::{
-    atomic::{AtomicBool, AtomicUsize, Ordering},
+    atomic::{AtomicBool, Ordering},
     Arc, Mutex,
 };
 
@@ -28,6 +28,7 @@ use shakmaty::fen::Epd;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
+use shakmaty_syzygy::Tablebase;
 
 use clap::{Arg, ArgAction, Command};
 use console::style;
@@ -51,7 +52,7 @@ use jja::polyglot::{
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
-use jja::random::{play_random_book_game, play_random_game, MoveSelection};
+use jja::random::{play_random_game, MoveSelection};
 use jja::reexec::jja_call;
 use jja::system::{
     edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS, IS_TTY,
@@ -758,6 +759,15 @@ Use a regex match if/when you can.
                         .help(tr!("Specify directories of Syzygy WDL tablebases up to 7 pieces"))
                 )
                 .arg(
+                    Arg::new("match-syzygy-probe-limit")
+                        .short('l')
+                        .long("syzygy-probe-limit")
+                        .required(true)
+                        .default_value("7")
+                        .value_parser(clap::value_parser!(u64).range(3..=7))
+                        .help(tr!("Syzygy probe limit in number of pieces"))
+                )
+                .arg(
                     Arg::new("match-uci-init")
                         .short('u')
                         .long("uci-init")
@@ -1269,6 +1279,7 @@ Use a regex match if/when you can.
                 "weighted_random" => MoveSelection::WeightedRandom,
                 _ => unreachable!("{}", tr!("Invalid move selection algorithm")),
             };
+
             let mut engine_init = vec![format!("setoption name Threads value {}", nthreads)];
             if matches.contains_id("match-uci-init") {
                 // Extend uci_init vector with elements from another iterator
@@ -1279,6 +1290,21 @@ Use a regex match if/when you can.
                         .cloned(),
                 );
             }
+
+            let syzygy: Option<Tablebase<Chess>> = if matches.contains_id("match-syzygy-path") {
+                let mut tb = Tablebase::new();
+                for path in matches.get_many::<String>("match-syzygy-path").unwrap() {
+                    if let Err(error) = tb.add_directory(path) {
+                        return Err(Box::new(cmd.error(clap::error::ErrorKind::InvalidValue,
+                                tr!("Invalid directory `{}' for --syzygy-path: {}", path, error))));
+                    }
+                }
+                Some(tb)
+            } else {
+                None
+            };
+            let syzygy_limit: u64 = *matches.get_one::<u64>("match-syzygy-probe-limit").expect("syzygy probe limit");
+
             let file1 = matches
                 .get_one::<String>("match-book1")
                 .expect("match book 1");
@@ -1349,6 +1375,8 @@ Use a regex match if/when you can.
                 &engine,
                 &engine_init,
                 &output_file,
+                &syzygy,
+                syzygy_limit as u8,
             )?;
 
             // The temporary files are automatically deleted when they go out of scope
@@ -4023,9 +4051,11 @@ fn command_match(
     book1: &mut PolyGlotBook,
     book2: &mut PolyGlotBook,
     epd: &str,
-    engine: &str,
+    engine_path: &str,
     engine_init: &Vec<String>,
     output_file: &Path,
+    syzygy: &Option<Tablebase<Chess>>,
+    syzygy_limit: u8,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let castling_mode = if chess960 {
@@ -4049,6 +4079,30 @@ fn command_match(
     let pb = get_progress_bar(count as u64).expect("progress bar");
     pb.set_message(tr!("Playing book match:"));
 
+    let mut round: u64 = 1;
+    let mut engine = jja::uci::Engine::new(engine_path).unwrap();
+    for line in engine_init.iter() {
+        engine.command(&line).expect("engine init");
+    }
+    loop {
+        if interrupted.load(Ordering::SeqCst) {
+            break;
+        }
+
+        if round > 1 && restart {
+            engine.quit().expect("quit engine");
+            engine = jja::uci::Engine::new(engine_path).unwrap();
+            for line in engine_init.iter() {
+                engine.command(&line).expect("engine init");
+            }
+        } else {
+            engine.command("ucinewgame").expect("ucinewgame");
+        }
+
+        round += 1;
+    }
+
+    /*
     // Spawn the reporter thread.
     let n_report = Arc::clone(&n);
     let wdl_report = Arc::clone(&wdl);
@@ -4202,6 +4256,7 @@ fn command_match(
         );
         table.printstd();
     }
+    */
 
     Ok(())
 }

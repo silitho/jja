@@ -51,6 +51,7 @@ rocksdb = { version = "0.20", features = ["bzip2", "lz4", "snappy", "zlib", "zst
 rust-embed = { version = "6.6", default-features = false, features = ["debug-embed"], optional = true }
 sha2 = "0.10"
 shakmaty = "0.24"
+shakmaty-syzygy = "0.22"
 shell-escape = "0.1"
 smallvec = "1.10"
 tempfile = "3.5"
