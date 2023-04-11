@@ -345,6 +345,10 @@ More on Wikipedia,
 
 # ChangeLog
 
+## ?
+
+- drop depedency on unused [libc](https://crates.io/crates/libc) crate
+
 ## 0.4.1
 
 - fix [docs.rs](https://docs.rs/jja) build
