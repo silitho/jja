@@ -11,26 +11,18 @@ packages:
 - openssl
 - openssl-dev
 - ncurses-dev
+- cargo
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
     uname -a
-- rust: |
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup.sh
-    chmod +x rustup.sh
-    ./rustup.sh -y
-    source ~/.cargo/env
     rustc --version
     rustc --print cfg
-    rustup toolchain install nightly
-    rustup target --toolchain nightly add x86_64-unknown-linux-musl
 - build: |
-    source ~/.cargo/env
     cd jja
-    env RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo +nightly build --release -vv -j$(nproc)
+    env RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
     strip target/release/jja
 - test: |
-    source ~/.cargo/env
     cd jja
-    cargo +nightly test --release -vv
+    cargo test --release -vv
