@@ -1,4 +1,4 @@
-image: alpine/edge
+image: alpine/latest
 arch: x86_64
 artifacts: [ "jja/target/release/jja" ]
 packages:
