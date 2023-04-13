@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use tr::tr;
+use crate::tr;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum LearningMode {

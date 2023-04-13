@@ -15,7 +15,7 @@ use console::style;
 
 use regex::RegexBuilder;
 
-use tr::tr;
+use crate::tr;
 
 /// Represents the various fields of a chess game that can be used for filtering.
 ///

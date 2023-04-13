@@ -11,7 +11,7 @@ use pgn_reader::{BufferedReader, SanPlus, Skip, Visitor};
 use shakmaty::fen::Epd;
 use shakmaty::{Chess, EnPassantMode, Position};
 
-use tr::tr;
+use crate::tr;
 
 /// `PositionTracker` is a struct that represents a chess position and tracks its validity.
 ///

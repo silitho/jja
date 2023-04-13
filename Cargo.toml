@@ -14,9 +14,11 @@ repository = "https://git.sr.ht/~alip/jja"
 maintenance = { status = "actively-developed" }
 
 # io-uring is enabled by default on Linux and requires liburing.
+# i18n is enabled by default, and must be disabled for static linking.
 [features]
-default = ["io-uring"]
+default = ["i18n", "io-uring"]
 io-uring = ["rocksdb/io-uring"]
+i18n = ["dep:i18n-embed", "dep:rust-embed", "dep:tr"]
 
 # docs.rs containers have no liburing
 [package.metadata.docs.rs]
@@ -32,7 +34,7 @@ ctrlc = { version = "3.2", features = ["termination"] }
 dialoguer = { version = "0.10", default-features = false, features = ["editor"] }
 flate2 = "1.0"
 humansize = "2.1"
-i18n-embed = { version = "0.13", features = ["desktop-requester", "gettext-system"] }
+i18n-embed = { version = "0.13", features = ["desktop-requester", "gettext-system"], optional = true }
 indicatif = "0.17"
 is-terminal = "0.4"
 lazy_static = "1.4"
@@ -46,7 +48,7 @@ rand = "0.8"
 rayon = "1.7"
 regex = { version = "1.7", default-features = false, features = ["aho-corasick", "memchr", "std", "unicode"] }
 rocksdb = { version = "0.20", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
-rust-embed = { version = "6.6", default-features = false, features = ["debug-embed"] }
+rust-embed = { version = "6.6", default-features = false, features = ["debug-embed"], optional = true }
 sha2 = "0.10"
 shakmaty = "0.24"
 shell-escape = "0.1"
@@ -54,7 +56,7 @@ smallvec = "1.10"
 tempfile = "3.4"
 termtree = "0.4"
 textwrap = { version = "0.16", default-features = false }
-tr = { version = "0.1", default-features = false, features = ["gettext"] }
+tr = { version = "0.1", default-features = false, features = ["gettext"], optional = true }
 xz2 = "0.1"
 zstd = { version = "0.12", default-features = false }
 

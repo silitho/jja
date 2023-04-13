@@ -29,11 +29,10 @@ use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position};
 
-use tr::tr;
-
 use crate::hash::zobrist_hash;
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_move;
+use crate::tr;
 
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 pub struct GameEntry {
@@ -662,7 +661,7 @@ pub fn create_opening_book(
                                 "Stopping to parse PGN input file `{}' at game {} due to error: {}.",
                                 style(arg).bold().green(),
                                 style(opening_book_maker.games).bold().cyan(),
-                                style(err).bold().red(),
+                                style(err).bold().red()
                             );
                             if let Some(progress_bar) = &progress_bar {
                                 progress_bar.println(&msg);
@@ -719,7 +718,7 @@ pub fn create_opening_book(
             "Success reading {} games, with {} filtered out, in {} input PGN files.",
             style(games).bold().cyan(),
             style(nfilt).red(),
-            style(pgn_files.len()).bold().cyan(),
+            style(pgn_files.len()).bold().cyan()
         ));
         progress_bar.println(tr!(
             "Compacting the temporary rocksdb database. This may take a while."

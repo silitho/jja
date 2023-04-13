@@ -16,13 +16,12 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
-use tr::tr;
-
 use crate::abkbook::AbkBook;
 use crate::hash::{
     zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
 };
 use crate::polyglot::{from_uci, BookEntry};
+use crate::tr;
 
 /// Offset of Arena Book move entries in Arena opening books
 pub const ABK_INDEX_OFFSET: usize = 900;

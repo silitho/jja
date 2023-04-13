@@ -22,9 +22,8 @@ use shakmaty::{
 
 use console::style;
 
-use tr::tr;
-
 use crate::hash::zobrist_hash;
+use crate::tr;
 
 /// A constant representing the initial FEN string for a standard chess game.
 pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";

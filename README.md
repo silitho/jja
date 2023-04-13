@@ -347,6 +347,8 @@ More on Wikipedia,
 
 ## ?
 
+- turn i18n support into a feature which defaults to on. For static linking this
+  must be disabled as embed makes use of proc macros.
 - drop depedency on unused [libc](https://crates.io/crates/libc) crate
 
 ## 0.4.1

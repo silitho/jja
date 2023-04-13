@@ -10,10 +10,9 @@ use rand::seq::SliceRandom;
 use shakmaty::fen::Epd;
 use shakmaty::{Chess, EnPassantMode, Move, Outcome, Position};
 
-use tr::tr;
-
 use crate::polyglot::to_move;
 use crate::polyglotbook::PolyGlotBook;
+use crate::tr;
 
 #[derive(Copy, Clone, Debug)]
 pub enum MoveSelection {

@@ -18,7 +18,7 @@ use std::io::{self, Read, Write};
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
-use tr::tr;
+use crate::tr;
 
 /// Size of a Polyglot book entry in bytes.
 pub const BOOK_ENTRY_SIZE: usize = 16;

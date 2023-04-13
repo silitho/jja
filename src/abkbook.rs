@@ -24,10 +24,9 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use tr::tr;
-
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
+use crate::tr;
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
 ///

@@ -27,6 +27,23 @@
 #[macro_use]
 extern crate lazy_static;
 
+// I18n
+// When the "i18n" feature is enabled, use the tr macro from the tr crate
+#[cfg(feature = "i18n")]
+pub use tr::tr;
+
+// When the "i18n" feature is disabled, define the tr macro to perform formatting without translation
+#[cfg(not(feature = "i18n"))]
+#[macro_export]
+macro_rules! tr {
+    ($s:expr) => {
+        $s.to_string()
+    };
+    ($s:expr, $($arg:expr),*) => {
+        format!($s, $($arg),*)
+    };
+}
+
 /// Arena book constants and utilities
 pub mod abk;
 /// Interface to Arena book files (aka `abk')

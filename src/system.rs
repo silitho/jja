@@ -17,9 +17,8 @@ use once_cell::sync::Lazy;
 
 use sha2::{Digest, Sha256};
 
-use tr::tr;
-
 use crate::quote::print_quote;
+use crate::tr;
 
 #[derive(Debug)]
 pub enum EditTempfileError {

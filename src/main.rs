@@ -65,25 +65,32 @@ const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
 const PKG_VERSION: &str = "0.4.1";
 
 // I18n
+#[cfg(feature = "i18n")]
 use i18n_embed::{gettext::gettext_language_loader, DesktopLanguageRequester};
+#[cfg(feature = "i18n")]
 use rust_embed::RustEmbed;
-use tr::tr;
 
+#[cfg(feature = "i18n")]
 #[derive(RustEmbed)]
 #[folder = "i18n/mo"]
 struct Translations;
 
+use jja::tr;
+
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // I18n
-    let translations = Translations {};
-    let language_loader = gettext_language_loader!();
+    #[cfg(feature = "i18n")]
+    {
+        let translations = Translations {};
+        let language_loader = gettext_language_loader!();
 
-    // Use the language requester for the desktop platform (linux, windows, mac).
-    // There is also a requester available for the web-sys WASM platform called
-    // WebLanguageRequester, or you can implement your own.
-    let requested_languages = DesktopLanguageRequester::requested_languages();
-    let _ = i18n_embed::select(&language_loader, &translations, &requested_languages);
+        // Use the language requester for the desktop platform (linux, windows, mac).
+        // There is also a requester available for the web-sys WASM platform called
+        // WebLanguageRequester, or you can implement your own.
+        let requested_languages = DesktopLanguageRequester::requested_languages();
+        let _ = i18n_embed::select(&language_loader, &translations, &requested_languages);
+    }
 
     // Command line parsing
     let matches = Command::new(PKG_NAME)

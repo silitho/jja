@@ -24,10 +24,9 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use tr::tr;
-
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
+use crate::tr;
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
 #[derive(Debug)]
@@ -356,7 +355,7 @@ impl CtgBook {
                                         "Skipping invalid move with fen:{} uci:{} err:{}",
                                         style(epd.to_string()).bold().green(),
                                         style(entry.uci.to_string()).bold().magenta(),
-                                        style(err).bold().red(),
+                                        style(err).bold().red()
                                     ));
                                 } else {
                                     eprintln!(

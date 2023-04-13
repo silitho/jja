@@ -14,8 +14,7 @@ use shakmaty::{Chess, EnPassantMode};
 
 use crate::abk::SBookMoveEntry;
 use crate::polyglot::BookEntry;
-
-use tr::tr;
+use crate::tr;
 
 pub fn zobrist_hash(position: &Chess) -> u64 {
     position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0

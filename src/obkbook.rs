@@ -20,11 +20,10 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use tr::tr;
-
 use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
 use crate::polyglot::{from_uci, BookEntry};
+use crate::tr;
 
 pub struct ObkBook {
     /// The version of the OBK file.
