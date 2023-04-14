@@ -238,7 +238,7 @@ days.
 
 ___jja___ determines the type of the file using its file extension. Files with the
 extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
-books.  Files with the extension `.ctg` are considered
+books. Files with the extension `.ctg` are considered
 [ChessBase](https://www.chessprogramming.org/CTG) books. Files with the extension
 `.abk` are considered [Arena](https://www.chessprogramming.org/ABK) books.  Files
 with extension `.obk` are considered
@@ -287,7 +287,7 @@ code excerpts from [ChessX](https://chessx.sourceforge.io/). Thanks to
 [LiChess](https://lichess.org), the best chess website on the planet. The `quote`
 command of ___jja___ has a selection of quotes imported from the
 [LiChess](https://lichess.org) codebase. Thanks to ___Shane Hudson___, the author of
-[Scid vs.  PC](https://scidvspc.sourceforge.net/): The `jja eco` command uses the
+[Scid vs. PC](https://scidvspc.sourceforge.net/): The `jja eco` command uses the
 [ECO](https://www.chessprogramming.org/ECO) classification which has been done by
 the [Scid](https://scidvspc.sourceforge.net/) project. In addition, the
 [PolyGlot](http://hgm.nubati.net/book_format.html) editing code of ___jja___ uses
@@ -347,6 +347,7 @@ More on Wikipedia,
 
 ## ?
 
+- translate the README to German language
 - turn i18n support into a feature which defaults to on. For static linking this
   must be disabled as embed makes use of proc macros.
 - drop depedency on unused [libc](https://crates.io/crates/libc) crate
