@@ -64,7 +64,7 @@ bekannt als `ctg`, unterstützt wird. Verwenden Sie die Befehlszeilenoptionen
 `--probability-win-percent`, um die
 [ABK](https://www.chessprogramming.org/ABK)-Header-Metadaten zu konfigurieren.
 Spielstatistiken (Mindestanzahl von Spielen/Siegen, Siegprozentzahlen für beide
-Seiten) werden automatisch von jja verwaltet.
+Seiten) werden automatisch von ___jja___ verwaltet.
 
 Eine In-Place-Bearbeitung für
 [Arena](https://www.chessprogramming.org/ABK)-Eröffnungsbücher ist ebenfalls
@@ -140,7 +140,7 @@ funktional äquivalent zu
 Hinweis: Das Filtern ist darauf ausgelegt, einfach und schnell zu sein. Die
 Tokens, einschließlich Klammern, werden durch Leerzeichen getrennt. Das Setzen
 von Anführungszeichen um Werte ist nicht erlaubt. Für anspruchsvollere
-Filterbedürfnisse verwenden Sie pgn-extract.
+Filterbedürfnisse können Sie pgn-extract verwenden.
 
 ## Scid-Flags
 
