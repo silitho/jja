@@ -22,13 +22,15 @@ use indicatif::ProgressBar;
 extern crate prettytable;
 use prettytable::{Attr, Cell, Row, Table};
 
+use rand::prelude::SliceRandom;
+
 use quick_csv::Csv;
 
-use shakmaty::fen::Epd;
+use shakmaty::fen::{Epd, Fen};
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
-use shakmaty_syzygy::Tablebase;
+use shakmaty_syzygy::{Tablebase, Wdl, SyzygyError};
 
 use clap::{Arg, ArgAction, Command};
 use console::style;
@@ -681,7 +683,6 @@ Use a regex match if/when you can.
                         .short('e')
                         .long("engine")
                         .default_value("stockfish")
-                        .required(true)
                         .help(tr!("Path to UCI engine binary"))
                 )
                 .arg(
@@ -689,7 +690,6 @@ Use a regex match if/when you can.
                         .short('o')
                         .long("output")
                         .default_value("selfplay.pgn")
-                        .required(true)
                         .help(tr!("output PGN file"))
                         .env("JJA_SELFPLAY_PGN")
                 )
@@ -731,7 +731,7 @@ Use a regex match if/when you can.
                         .long("repetition")
                         .num_args(1)
                         .default_value("3")
-                        .value_parser(clap::value_parser!(u64).range(0..=1024))
+                        .value_parser(clap::value_parser!(u64).range(0..=u8::MAX as u64))
                         .help(tr!("Claim draw if the same position occurs for the given number of times, 0 to disable"))
                 )
                 .arg(
@@ -745,9 +745,8 @@ Use a regex match if/when you can.
                     Arg::new("match-move-time")
                         .short('m')
                         .long("move-time")
-                        .required(true)
                         .default_value("100")
-                        .value_parser(clap::value_parser!(u64).range(1..=u64::MAX))
+                        .value_parser(clap::value_parser!(u64).range(1..=u32::MAX as u64))
                         .help(tr!("Move time in milliseconds"))
                 )
                 .arg(
@@ -762,7 +761,6 @@ Use a regex match if/when you can.
                     Arg::new("match-syzygy-probe-limit")
                         .short('l')
                         .long("syzygy-probe-limit")
-                        .required(true)
                         .default_value("7")
                         .value_parser(clap::value_parser!(u64).range(3..=7))
                         .help(tr!("Syzygy probe limit in number of pieces"))
@@ -1365,9 +1363,9 @@ Use a regex match if/when you can.
                 chess960,
                 restart,
                 *count as usize,
-                *draw,
-                *repetition,
-                *movetime,
+                *draw as u32 * 2,
+                *repetition as u8,
+                *movetime as u32,
                 move_selection,
                 &mut book1,
                 &mut book2,
@@ -1376,7 +1374,7 @@ Use a regex match if/when you can.
                 &engine_init,
                 &output_file,
                 &syzygy,
-                syzygy_limit as u8,
+                syzygy_limit as usize,
             )?;
 
             // The temporary files are automatically deleted when they go out of scope
@@ -4044,18 +4042,18 @@ fn command_match(
     chess960: bool,
     restart: bool,
     count: usize,
-    draw: u64,
-    repetition: u64,
-    movetime: u64,
+    draw: u32,
+    repetition: u8,
+    movetime: u32,
     move_selection: MoveSelection,
     book1: &mut PolyGlotBook,
     book2: &mut PolyGlotBook,
     epd: &str,
     engine_path: &str,
     engine_init: &Vec<String>,
-    output_file: &Path,
+    _output_file: &Path, /* TODO: pgn output */
     syzygy: &Option<Tablebase<Chess>>,
-    syzygy_limit: u8,
+    syzygy_limit: usize,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let castling_mode = if chess960 {
@@ -4063,7 +4061,7 @@ fn command_match(
     } else {
         CastlingMode::Standard
     };
-    let position: Chess = epd.into_position(castling_mode)?;
+    let position_init: Chess = epd.into_position(castling_mode)?;
 
     let interrupted = Arc::new(AtomicBool::new(false));
     let interrupted_clone = interrupted.clone();
@@ -4072,142 +4070,172 @@ fn command_match(
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
-    let mut n: usize = 0;
     let mut wdl = (0, 0, 0); // (wins, draws, losses) for book1
 
     /* Progress Bar */
-    let pb = get_progress_bar(count as u64).expect("progress bar");
+    let pb = get_progress_bar(count as u64)?;
     pb.set_message(tr!("Playing book match:"));
 
-    let mut round: u64 = 1;
-    let mut engine = jja::uci::Engine::new(engine_path).unwrap();
+    let mut round: usize = 1;
+    let mut engine = jja::uci::Engine::new(engine_path)?.movetime(movetime);
     for line in engine_init.iter() {
-        engine.command(&line).expect("engine init");
+        engine.command(&line)?;
     }
+    let mut outcome: Outcome = Outcome::Draw;
+    let mut repetition_map = HashMap::<u64, u8>::new();
+    let mut book1_color = Color::White;
     loop {
         if interrupted.load(Ordering::SeqCst) {
             break;
         }
 
         if round > 1 && restart {
-            engine.quit().expect("quit engine");
-            engine = jja::uci::Engine::new(engine_path).unwrap();
+            engine.quit()?;
+            engine = jja::uci::Engine::new(engine_path)?.movetime(movetime);
             for line in engine_init.iter() {
-                engine.command(&line).expect("engine init");
+                engine.command(&line)?;
             }
         } else {
-            engine.command("ucinewgame").expect("ucinewgame");
+            engine.command("ucinewgame")?;
         }
 
-        round += 1;
-    }
-
-    /*
-    // Spawn the reporter thread.
-    let n_report = Arc::clone(&n);
-    let wdl_report = Arc::clone(&wdl);
-    let interrupted_report = Arc::clone(&interrupted);
-    let total_games = if count == 0 { usize::MAX } else { count };
-    let report = std::thread::Builder::new()
-        .name("jja-report".to_string())
-        .spawn(move || {
-            let mut ngames = 0;
-            while !interrupted_report.load(Ordering::SeqCst) {
-                std::thread::sleep(std::time::Duration::from_secs(1));
-
-                let my_n = n_report.load(Ordering::SeqCst);
-                pb.inc((my_n - ngames) as u64);
-                ngames = my_n;
-
-                let wdl = wdl_report.lock().unwrap();
-                pb.println(tr!(
-                    "Score: Book1 +{} ={} -{} Book2 => {}",
-                    wdl.0,
-                    wdl.1,
-                    wdl.2,
-                    wdl.0 - wdl.2
-                ));
-
-                if ngames >= total_games {
-                    break;
-                }
+        let mut is_book1_turn = true;
+        let mut position = position_init.clone();
+        if repetition > 0 {
+            repetition_map.insert(zobrist_hash(&position), 1);
+        }
+        loop {
+            if interrupted.load(Ordering::SeqCst) {
+                break;
             }
 
-            pb.finish_with_message(tr!("Book match done."));
-        })?;
-
-    for i in 0..nthreads {
-        let n = Arc::clone(&n);
-        let wdl = Arc::clone(&wdl);
-        let mut book1 = book1.try_clone()?;
-        let mut book2 = book2.try_clone()?;
-        let interrupted = Arc::clone(&interrupted);
-        let position = position.clone();
-
-        let thread = std::thread::Builder::new()
-            .name("jja-rand".to_string())
-            .spawn(move || {
-                let mut book1_starts_game = i % 2 == 0;
-                let chunk_size = if count == 0 {
-                    usize::MAX
-                } else {
-                    count / nthreads + if i < count % nthreads { 1 } else { 0 }
-                };
-
-                for _ in 0..chunk_size {
-                    if interrupted.load(Ordering::SeqCst) {
-                        break;
-                    }
-
-                    let outcome = if book1_starts_game {
-                        play_random_book_game(
-                            &position,
-                            &mut book1,
-                            &mut book2,
-                            &move_selection,
-                            prefer_irreversible,
-                        )
-                        .unwrap()
-                    } else {
-                        play_random_book_game(
-                            &position,
-                            &mut book2,
-                            &mut book1,
-                            &move_selection,
-                            prefer_irreversible,
-                        )
-                        .unwrap()
+            let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
+            let move_ = match book.lookup_moves(&position)? {
+                Some(mut entries) => {
+                    let mut rng = rand::thread_rng();
+                    let chosen = match move_selection {
+                        MoveSelection::BestMove => {
+                            entries.sort_by(|a, b| {
+                                let aw = a.weight;
+                                let bw = b.weight;
+                                bw.cmp(&aw) /* reverse sort by weight */
+                            });
+                            &entries[0]
+                        }
+                        MoveSelection::UniformRandom => entries.choose(&mut rng).unwrap(),
+                        MoveSelection::WeightedRandom => {
+                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?
+                        }
                     };
+                    to_move(&position, chosen.mov).ok_or_else(|| {
+                        let epd =
+                            format!("{}", Epd::from_position(position.clone(), EnPassantMode::Legal));
+                        std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            tr!(
+                                "Failed to convert the chosen entry `{:?}' in position `{}'.",
+                                chosen,
+                                epd
+                            ),
+                        )
+                    })?
+                }
+                None => {
+                    /* Book miss, play an engine move */
+                    let fen = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+                    engine.set_position(&fen)?;
+                    Uci::from_ascii(engine.bestmove()?.as_bytes())?.to_move(&position)?
+                }
+            };
 
-                    let mut wdl = wdl.lock().unwrap();
-                    if book1_starts_game {
-                        match outcome {
-                            Outcome::Draw => wdl.1 += 1,
-                            Outcome::Decisive { winner } if winner == position.turn() => wdl.0 += 1,
-                            Outcome::Decisive { .. } => wdl.2 += 1,
-                        };
-                    } else {
-                        match outcome {
-                            Outcome::Draw => wdl.1 += 1,
-                            Outcome::Decisive { winner } if winner != position.turn() => wdl.0 += 1,
-                            Outcome::Decisive { .. } => wdl.2 += 1,
-                        };
+            pb.println(tr!("Move: `{:?}'", move_));
+            position.play_unchecked(&move_);
+            is_book1_turn = !is_book1_turn;
+
+            match position.outcome() {
+                Some(o) => {
+                    outcome = o;
+                    break;
+                },
+                None => {
+                    if draw > 0 && draw >= position.halfmoves() {
+                        /* Step 1: Chess 50-move rule. */
+                        outcome = Outcome::Draw;
+                        break;
+                    } else if repetition > 0 {
+                        /* Step 2: Repetition detection */
+                        let key = zobrist_hash(&position);
+                        let val = repetition_map.entry(key).and_modify(|v| *v += 1).or_insert(1);
+                        if *val >= repetition {
+                            outcome = Outcome::Draw;
+                            break;
+                        }
                     }
 
-                    book1_starts_game = !book1_starts_game;
-                    n.fetch_add(1, Ordering::SeqCst);
+                    /*
+                     * Step 3: Consult tablebases,
+                     * We do not do zeroing, so we don't require DTZ tables.
+                     */
+                    let piece_count = position.board().occupied().count();
+                    if piece_count <= syzygy_limit {
+                        if let Some(ref tb) = syzygy {
+                            match tb.probe_wdl_after_zeroing(&position) {
+                                Ok(Wdl::Loss) => {
+                                    if is_book1_turn {
+                                        outcome = Outcome::Decisive{winner: book1_color};
+                                    } else {
+                                        outcome = Outcome::Decisive{winner: book1_color.other()};
+                                    }
+                                    break;
+                                },
+                                Ok(Wdl::Win) => {
+                                    if is_book1_turn {
+                                        outcome = Outcome::Decisive{winner: book1_color.other()};
+                                    } else {
+                                        outcome = Outcome::Decisive{winner: book1_color};
+                                    }
+                                    break;
+                                },
+                                /* BlessedLoss, CursedWin & Draw */
+                                Ok(_) => {
+                                    outcome = Outcome::Draw;
+                                    break;
+                                },
+                                Err(SyzygyError::Castling)
+                                | Err(SyzygyError::TooManyPieces)
+                                | Err(SyzygyError::MissingTable {
+                                    metric: _,
+                                    material: _,
+                                }) => { /* this is fine, move on. */ },
+                                /* I/O error,
+                                 * Unexpected magic header bytes,
+                                 * Corrupted table
+                                 */
+                                Err(err) => {
+                                    let epd = Epd::from_position(position.clone(), EnPassantMode::Legal);
+                                    pb.println(tr!("Error probing WDL table for position `{}': {}", epd, err));
+                                    /* continue playout */
+                                },
+                            };
+                        }
+                    }
                 }
-            })?;
+            };
+        }
 
-        threads.push(thread);
+        match outcome {
+            Outcome::Draw => { wdl.1 += 1; },
+            Outcome::Decisive{winner} if winner == book1_color => { wdl.0 += 1 }
+            Outcome::Decisive{winner: _} => wdl.2 += 1,
+        };
+
+        round += 1;
+        pb.inc(1);
+        if count > 0 && round > count {
+            break;
+        }
+        book1_color = book1_color.other();
     }
-
-    for thread in threads {
-        thread.join().unwrap();
-    }
-    report.join().unwrap();
-
-    let wdl = Arc::try_unwrap(wdl).unwrap().into_inner().unwrap();
 
     let ngames = wdl.0 + wdl.1 + wdl.2;
     if porcelain {
@@ -4256,7 +4284,6 @@ fn command_match(
         );
         table.printstd();
     }
-    */
 
     Ok(())
 }
