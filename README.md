@@ -347,6 +347,10 @@ More on Wikipedia,
 
 ## ?
 
+- merge learned about merge strategies `add`, `max-weight`, `min-weight`, and
+  `ours`, default is `add` which adds together move weights, `max-weight` picks the
+  one with the maximum weight, `min-weight` picks up the one with the minimum
+  weight, and `ours` picks the entries from the first book
 - translate the README to German language
 - turn i18n support into a feature which defaults to on. For static linking this
   must be disabled as embed makes use of proc macros.

@@ -77,6 +77,15 @@ struct Translations;
 
 use jja::tr;
 
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub enum MergeStrategy {
+    Add,
+    MaxWeight,
+    MinWeight,
+    Ours,
+    // Add more strategies here
+}
+
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // I18n
@@ -595,6 +604,14 @@ Use a regex match if/when you can.
                         .required(true)
                         .value_name("output-file")
                         .help(tr!("Path to the output chess file")),
+                )
+                .arg(
+                    Arg::new("merge-strategy")
+                        .short('s')
+                        .long("strategy")
+                        .default_value("add")
+                        .value_parser(["add", "max-weight", "min-weight", "ours"])
+                        .help(tr!("Merge strategy"))
                 ),
         )
         .subcommand(
@@ -1093,8 +1110,19 @@ Use a regex match if/when you can.
                     .get_one::<String>("merge-output")
                     .expect("output file"),
             );
+            let strategy = match matches
+                .get_one::<String>("merge-strategy")
+                .expect("merge strategy")
+                .as_str()
+            {
+                "add" => MergeStrategy::Add,
+                "max-weight" => MergeStrategy::MaxWeight,
+                "min-weight" => MergeStrategy::MinWeight,
+                "ours" => MergeStrategy::Ours,
+                _ => unreachable!("{}", tr!("Invalid merge strategy")),
+            };
 
-            command_merge(porcelain, input_file1, input_file2, output_file)?
+            command_merge(porcelain, input_file1, input_file2, output_file, strategy)?
         }
         ("match", matches) => {
             let epd = epd.unwrap();
@@ -1718,6 +1746,7 @@ pub fn command_make(
 /// - `input1: &Path`: A reference to the path of the first input file.
 /// - `input2: &Path`: A reference to the path of the second input file.
 /// - `output: &Path`: A reference to the path of the output file.
+/// - `strategy: MergeStrategy`: Merge strategy, Ours or Add.
 ///
 /// The function relies on file extensions to determine the file types and does not handle
 /// invalid UTF-8 in file extensions. It currently supports merging of "bin" file types only.
@@ -1728,6 +1757,7 @@ fn command_merge(
     input1: &Path,
     input2: &Path,
     output: &Path,
+    strategy: MergeStrategy,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -1763,7 +1793,7 @@ fn command_merge(
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if input1_ext == "bin" && input2_ext == "bin" && output_ext == "bin" {
-        return polyglot_merge(porcelain, input1_path, input2_path, output_path);
+        return polyglot_merge(porcelain, input1_path, input2_path, output_path, strategy);
     }
 
     eprintln!(
@@ -3459,6 +3489,7 @@ pub fn polyglot_make(
 /// - `input1_filename: &str`: A reference to the filename of the first input opening book (in PolyGlot format).
 /// - `input2_filename: &str`: A reference to the filename of the second input opening book (in PolyGlot format).
 /// - `output_filename: &str`: A reference to the filename of the output opening book.
+/// - `strategy: MergeStrategy`: Merge strategy, Ours or Add.
 ///
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
@@ -3472,6 +3503,7 @@ fn polyglot_merge(
     input1_filename: &str,
     input2_filename: &str,
     output_filename: &str,
+    strategy: MergeStrategy,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let input1 = PolyGlotBook::open(input1_filename)?;
     let input2 = PolyGlotBook::open(input2_filename)?;
@@ -3529,23 +3561,38 @@ fn polyglot_merge(
     pb.println(tr!("Merging entries from both books."));
     pb.set_message(tr!("Merging:"));
 
-    /* Merge map1 and map2 */
+    // Merge map1 and map2
     for (key, entries2) in map2 {
         if let Some(entries1) = map1.get_mut(&key) {
             for entry2 in entries2 {
                 let mut found = false;
                 for entry1 in entries1.iter_mut() {
                     if entry1.mov == entry2.mov {
-                        entry1.weight = entry1.weight.saturating_add(entry2.weight);
+                        // Apply the chosen merge strategy
+                        match strategy {
+                            MergeStrategy::Ours => {
+                                // Do nothing, keep entry1 as it is
+                            }
+                            MergeStrategy::Add => {
+                                entry1.weight = entry1.weight.saturating_add(entry2.weight);
+                            }
+                            MergeStrategy::MaxWeight => {
+                                entry1.weight = entry1.weight.max(entry2.weight);
+                            }
+                            MergeStrategy::MinWeight => {
+                                entry1.weight = entry1.weight.min(entry2.weight);
+                            } // Add more strategies here
+                        }
                         found = true;
                         break;
                     }
                 }
-                if !found {
+                if !found && strategy != MergeStrategy::Ours {
                     entries1.push(entry2);
                 }
             }
         } else {
+            // If the position is not in book1, insert it regardless of the merge strategy
             map1.insert(key, entries2);
         }
         pb.inc(1);
