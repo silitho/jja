@@ -347,6 +347,8 @@ More on Wikipedia,
 
 ## ?
 
+- in-place editing of polyglot files allows editing empty books which makes it
+  practical to create polyglot book from scratch
 - merge learned about merge strategies `add`, `max-weight`, `min-weight`, and
   `ours`, default is `add` which adds together move weights, `max-weight` picks the
   one with the maximum weight, `min-weight` picks up the one with the minimum

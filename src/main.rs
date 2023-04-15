@@ -3282,6 +3282,41 @@ fn bin2bin(
         pb.inc(1);
     }
 
+    if new && !edit_saved {
+        // If the input book is empty, we still want to write the new
+        // entries to the output book. This allows easy use-case for
+        // creating books from scratch via:
+        // `touch new.bin; jje edit -i new.bin`
+        pb.println(tr!("Saving user submitted edits to the output file."));
+
+        // rescaling
+        pb.println(tr!("Rescaling user submitted move weights."));
+        let mut max_weight = 0;
+        for entry in entries_edit.iter() {
+            if entry.weight > max_weight {
+                max_weight = entry.weight;
+            }
+        }
+        // theoretically we prefer 0xffff but we stay on the safe side
+        let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+        /* Enter the edited entries */
+        for entry in entries_edit.iter_mut() {
+            if !preserve_null && entry.weight == 0 {
+                continue;
+            }
+            if scale_weights {
+                entry.weight = (scale * entry.weight as f64) as u16;
+            }
+            entry_to_file(&output_file, entry)?;
+            pb.inc(1);
+        }
+        pb.println(tr!(
+            "Success saving {} moves submitted by the user to the output file.",
+            style(entries_edit.len()).bold().cyan()
+        ));
+    }
+
     pb.println(tr!(
         "Success copying entries from the input book to the output book."
     ));
