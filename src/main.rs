@@ -17,6 +17,8 @@ use std::sync::{
     Arc, Mutex,
 };
 
+use indicatif::ProgressBar;
+
 #[macro_use]
 extern crate prettytable;
 use prettytable::{Attr, Cell, Row, Table};
@@ -3243,35 +3245,14 @@ fn bin2bin(
         }
 
         if !edit_saved && ((new && entry.key > key) || key == entry.key) {
-            pb.println(tr!("Saving user submitted edits to the output file."));
-
-            // rescaling
-            pb.println(tr!("Rescaling user submitted move weights."));
-            let mut max_weight = 0;
-            for entry in entries_edit.iter() {
-                if entry.weight > max_weight {
-                    max_weight = entry.weight;
-                }
-            }
-            // theoretically we prefer 0xffff but we stay on the safe side
-            let scale: f64 = 0xfff0 as f64 / max_weight as f64;
-
-            /* Enter the edited entries */
-            for entry in entries_edit.iter_mut() {
-                if !preserve_null && entry.weight == 0 {
-                    continue;
-                }
-                if scale_weights {
-                    entry.weight = (scale * entry.weight as f64) as u16;
-                }
-                entry_to_file(&output_file, entry)?;
-                pb.inc(1);
-            }
+            save_user_submitted_edits(
+                &mut entries_edit,
+                preserve_null,
+                scale_weights,
+                &output_file,
+                &pb,
+            )?;
             edit_saved = true;
-            pb.println(tr!(
-                "Success saving {} moves submitted by the user to the output file.",
-                style(entries_edit.len()).bold().cyan()
-            ));
         }
 
         if key == entry.key {
@@ -3287,34 +3268,13 @@ fn bin2bin(
         // entries to the output book. This allows easy use-case for
         // creating books from scratch via:
         // `touch new.bin; jje edit -i new.bin`
-        pb.println(tr!("Saving user submitted edits to the output file."));
-
-        // rescaling
-        pb.println(tr!("Rescaling user submitted move weights."));
-        let mut max_weight = 0;
-        for entry in entries_edit.iter() {
-            if entry.weight > max_weight {
-                max_weight = entry.weight;
-            }
-        }
-        // theoretically we prefer 0xffff but we stay on the safe side
-        let scale: f64 = 0xfff0 as f64 / max_weight as f64;
-
-        /* Enter the edited entries */
-        for entry in entries_edit.iter_mut() {
-            if !preserve_null && entry.weight == 0 {
-                continue;
-            }
-            if scale_weights {
-                entry.weight = (scale * entry.weight as f64) as u16;
-            }
-            entry_to_file(&output_file, entry)?;
-            pb.inc(1);
-        }
-        pb.println(tr!(
-            "Success saving {} moves submitted by the user to the output file.",
-            style(entries_edit.len()).bold().cyan()
-        ));
+        save_user_submitted_edits(
+            &mut entries_edit,
+            preserve_null,
+            scale_weights,
+            &output_file,
+            &pb,
+        )?;
     }
 
     pb.println(tr!(
@@ -3334,6 +3294,45 @@ fn bin2bin(
     };
 
     command_find(!*IS_TTY, Path::new(filename), epd_str, 0)?;
+    Ok(())
+}
+
+// Helper function to save user-submitted edits to the output file
+fn save_user_submitted_edits(
+    entries_edit: &mut Vec<BookEntry>,
+    preserve_null: bool,
+    scale_weights: bool,
+    output_file: &fs::File,
+    pb: &ProgressBar,
+) -> Result<(), Box<dyn std::error::Error>> {
+    pb.println(tr!("Saving user submitted edits to the output file."));
+
+    // rescaling
+    pb.println(tr!("Rescaling user submitted move weights."));
+    let mut max_weight = 0;
+    for entry in entries_edit.iter() {
+        if entry.weight > max_weight {
+            max_weight = entry.weight;
+        }
+    }
+    // theoretically we prefer 0xffff but we stay on the safe side
+    let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+    /* Enter the edited entries */
+    for entry in entries_edit.iter_mut() {
+        if !preserve_null && entry.weight == 0 {
+            continue;
+        }
+        if scale_weights {
+            entry.weight = (scale * entry.weight as f64) as u16;
+        }
+        entry_to_file(output_file, entry)?;
+        pb.inc(1);
+    }
+    pb.println(tr!(
+        "Success saving {} moves submitted by the user to the output file.",
+        style(entries_edit.len()).bold().cyan()
+    ));
     Ok(())
 }
 
