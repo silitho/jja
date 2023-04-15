@@ -81,10 +81,10 @@ use jja::tr;
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum MergeStrategy {
-    Add,
     MaxWeight,
     MinWeight,
     Ours,
+    SumWeight,
     // Add more strategies here
 }
 
@@ -611,8 +611,8 @@ Use a regex match if/when you can.
                     Arg::new("merge-strategy")
                         .short('s')
                         .long("strategy")
-                        .default_value("add")
-                        .value_parser(["add", "max-weight", "min-weight", "ours"])
+                        .default_value("sum")
+                        .value_parser(["max", "min", "ours", "sum"])
                         .help(tr!("Merge strategy"))
                 ),
         )
@@ -1117,9 +1117,9 @@ Use a regex match if/when you can.
                 .expect("merge strategy")
                 .as_str()
             {
-                "add" => MergeStrategy::Add,
-                "max-weight" => MergeStrategy::MaxWeight,
-                "min-weight" => MergeStrategy::MinWeight,
+                "max" => MergeStrategy::MaxWeight,
+                "min" => MergeStrategy::MinWeight,
+                "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
                 _ => unreachable!("{}", tr!("Invalid merge strategy")),
             };
@@ -3604,17 +3604,17 @@ fn polyglot_merge(
                     if entry1.mov == entry2.mov {
                         // Apply the chosen merge strategy
                         match strategy {
-                            MergeStrategy::Ours => {
-                                // Do nothing, keep entry1 as it is
-                            }
-                            MergeStrategy::Add => {
-                                entry1.weight = entry1.weight.saturating_add(entry2.weight);
-                            }
                             MergeStrategy::MaxWeight => {
                                 entry1.weight = entry1.weight.max(entry2.weight);
                             }
                             MergeStrategy::MinWeight => {
                                 entry1.weight = entry1.weight.min(entry2.weight);
+                            }
+                            MergeStrategy::Ours => {
+                                // Do nothing, keep entry1 as it is
+                            }
+                            MergeStrategy::SumWeight => {
+                                entry1.weight = entry1.weight.saturating_add(entry2.weight);
                             } // Add more strategies here
                         }
                         found = true;
