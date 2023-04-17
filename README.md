@@ -348,6 +348,8 @@ More on Wikipedia,
 
 ## ?
 
+- find `--tree=<max-ply>` no longer panics on broken pipe, so it's more convenient
+  to use with a pager
 - make learned `-p, --min-pieces` to specify the minimum number of pieces on the
   board for a position to be included in the book, defaults to `8`
 - merge learned `-c, --weight-cutoff` to specify the minimum weight of entries to be

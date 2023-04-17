@@ -8,8 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
-use std::io;
-use std::io::{BufRead, Seek};
+use std::io::{self, BufRead, Seek, Write};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -2269,8 +2268,18 @@ fn polyglot_find(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if tree_ply > 0 {
-        print!("{}", db.tree(&pos, tree_ply)?);
-        return Ok(());
+        /* We use write! here to avoid SIGPIPE when this is piped to a
+         * pager, which is often the case.
+         * See: https://github.com/rust-lang/rust/issues/46016
+         * TODO: Use #[unix_sigpipe = "sig_dfl"] instead when it's stable.
+         */
+        let tree = db.tree(&pos, tree_ply)?;
+        let mut stdout = io::stdout();
+        return match write!(&mut stdout, "{tree}") {
+            Ok(()) => Ok(()),
+            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            Err(err) => Err(Box::new(err)),
+        };
     }
 
     if let Some(entries) = db.lookup_moves(&pos)? {
