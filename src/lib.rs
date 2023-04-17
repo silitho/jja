@@ -58,6 +58,8 @@ pub mod ctgbook;
 pub mod eco;
 /// Utilities for Zobrist Hashing
 pub mod hash;
+/// PolyGlot Book Merging
+pub mod merge;
 /// Chessmaster book constants and utilities
 pub mod obk;
 /// Interface to Chessmaster book files (aka `obk')

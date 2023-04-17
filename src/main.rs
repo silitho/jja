@@ -41,6 +41,7 @@ use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
+use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::pgn::pgn2epd;
@@ -79,15 +80,6 @@ struct Translations;
 
 use jja::tr;
 
-#[derive(Copy, Clone, Debug, PartialEq)]
-pub enum MergeStrategy {
-    MaxWeight,
-    MinWeight,
-    Ours,
-    SumWeight,
-    // Add more strategies here
-}
-
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // I18n
@@ -104,7 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Command line parsing
-    let matches = Command::new(PKG_NAME)
+    let mut cmd = Command::new(PKG_NAME)
         .version(PKG_VERSION)
         .author(PKG_AUTHOR)
         .about(tr!("jja: swiss army knife for chess file formats"))
@@ -612,9 +604,23 @@ Use a regex match if/when you can.
                         .short('s')
                         .long("strategy")
                         .default_value("sum")
-                        .value_parser(["max", "min", "ours", "sum"])
+                        .value_parser(["avg", "max", "min", "ours", "sum", "wavg"])
                         .help(tr!("Merge strategy"))
-                ),
+                )
+                .arg(
+                    Arg::new("merge-book1-weight")
+                        .short('w')
+                        .long("weight1")
+                        .value_parser(clap::value_parser!(f64))
+                        .help(tr!("Book 1 weight for merge strategy weighted average, aka `wavg'"))
+                )
+                .arg(
+                    Arg::new("merge-book2-weight")
+                        .short('W')
+                        .long("weight2")
+                        .value_parser(clap::value_parser!(f64))
+                        .help(tr!("Book 2 weight for merge strategy weighted average, aka `wavg'"))
+                )
         )
         .subcommand(
             Command::new("match")
@@ -793,8 +799,8 @@ Use a regex match if/when you can.
                     .value_parser(clap::value_parser!(u64).range(0 .. QUOTE_MAX as u64))
                     .help(tr!("Specify the index of the quote to display, range: 0 ≤ idx < {}", QUOTE_MAX))
                 )
-        )
-        .get_matches();
+        );
+    let matches = cmd.get_matches_mut();
 
     /* Verbosity */
     let verbose = matches.get_count("verbose");
@@ -1117,10 +1123,26 @@ Use a regex match if/when you can.
                 .expect("merge strategy")
                 .as_str()
             {
+                "avg" => MergeStrategy::AvgWeight,
                 "max" => MergeStrategy::MaxWeight,
                 "min" => MergeStrategy::MinWeight,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
+                "wavg" => {
+                    if !matches.contains_id("merge-book1-weight")
+                        || !matches.contains_id("merge-book2-weight")
+                    {
+                        cmd.error(clap::error::ErrorKind::InvalidValue,
+                                tr!("Weighted average, aka `wavg', merge strategy requires --weight1, and --weight2")).exit();
+                    }
+                    let weight1 = matches
+                        .get_one::<f64>("merge-book1-weight")
+                        .expect("merge book1 weight");
+                    let weight2 = matches
+                        .get_one::<f64>("merge-book1-weight")
+                        .expect("merge book2 weight");
+                    MergeStrategy::WeightedAverageWeight(*weight1, *weight2)
+                }
                 _ => unreachable!("{}", tr!("Invalid merge strategy")),
             };
 
@@ -1748,7 +1770,7 @@ pub fn command_make(
 /// - `input1: &Path`: A reference to the path of the first input file.
 /// - `input2: &Path`: A reference to the path of the second input file.
 /// - `output: &Path`: A reference to the path of the output file.
-/// - `strategy: MergeStrategy`: Merge strategy, Ours or Add.
+/// - `strategy: MergeStrategy`: Merge strategy
 ///
 /// The function relies on file extensions to determine the file types and does not handle
 /// invalid UTF-8 in file extensions. It currently supports merging of "bin" file types only.
@@ -3523,7 +3545,7 @@ pub fn polyglot_make(
 /// - `input1_filename: &str`: A reference to the filename of the first input opening book (in PolyGlot format).
 /// - `input2_filename: &str`: A reference to the filename of the second input opening book (in PolyGlot format).
 /// - `output_filename: &str`: A reference to the filename of the output opening book.
-/// - `strategy: MergeStrategy`: Merge strategy, Ours or Add.
+/// - `strategy: MergeStrategy`: Merge strategy.
 ///
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
@@ -3604,6 +3626,9 @@ fn polyglot_merge(
                     if entry1.mov == entry2.mov {
                         // Apply the chosen merge strategy
                         match strategy {
+                            MergeStrategy::AvgWeight => {
+                                entry1.weight = average_weight(&entry1, &entry2);
+                            }
                             MergeStrategy::MaxWeight => {
                                 entry1.weight = entry1.weight.max(entry2.weight);
                             }
@@ -3615,6 +3640,10 @@ fn polyglot_merge(
                             }
                             MergeStrategy::SumWeight => {
                                 entry1.weight = entry1.weight.saturating_add(entry2.weight);
+                            }
+                            MergeStrategy::WeightedAverageWeight(weight1, weight2) => {
+                                entry1.weight =
+                                    weighted_average_weight(&entry1, &entry2, weight1, weight2);
                             } // Add more strategies here
                         }
                         found = true;

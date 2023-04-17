@@ -347,6 +347,9 @@ More on Wikipedia,
 
 ## ?
 
+- merge learned about merge strategies `avg` and `wavg` to merge using average
+  weight or weighted average weight respectively; the weighted averages should be
+  specified for `wavg` using `-w, --weight1`, and `-W, --weight2`
 - in-place editing of polyglot files allows editing empty books which makes it
   practical to create polyglot book from scratch
 - merge learned about merge strategies `max`, `min`, `ours`, and `sum`, default is
