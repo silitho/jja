@@ -347,6 +347,8 @@ More on Wikipedia,
 
 ## ?
 
+- merge learned `-c, --weight-cutoff` to specify the minimum weight of entries to be
+  included in the book
 - merge learned about merge strategies `avg` and `wavg` to merge using average
   weight or weighted average weight respectively; the weighted averages should be
   specified for `wavg` using `-w, --weight1`, and `-W, --weight2`

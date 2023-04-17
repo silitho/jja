@@ -621,6 +621,13 @@ Use a regex match if/when you can.
                         .value_parser(clap::value_parser!(f64))
                         .help(tr!("Book 2 weight for merge strategy weighted average, aka `wavg'"))
                 )
+                .arg(
+                    Arg::new("merge-weight-cutoff")
+                        .short('c')
+                        .long("weight-cutoff")
+                        .value_parser(clap::value_parser!(u64).range(0..=u16::MAX as u64))
+                        .help(tr!("Moves less than this weight will not be included in the book"))
+                )
         )
         .subcommand(
             Command::new("match")
@@ -1145,8 +1152,24 @@ Use a regex match if/when you can.
                 }
                 _ => unreachable!("{}", tr!("Invalid merge strategy")),
             };
+            let weight_cutoff = if matches.contains_id("merge-weight-cutoff") {
+                Some(
+                    *matches
+                        .get_one::<u64>("merge-weight-cutoff")
+                        .expect("merge weight cutoff") as u16,
+                )
+            } else {
+                None
+            };
 
-            command_merge(porcelain, input_file1, input_file2, output_file, strategy)?
+            command_merge(
+                porcelain,
+                input_file1,
+                input_file2,
+                output_file,
+                strategy,
+                weight_cutoff,
+            )?
         }
         ("match", matches) => {
             let epd = epd.unwrap();
@@ -1771,6 +1794,7 @@ pub fn command_make(
 /// - `input2: &Path`: A reference to the path of the second input file.
 /// - `output: &Path`: A reference to the path of the output file.
 /// - `strategy: MergeStrategy`: Merge strategy
+/// - `weight_cutoff: Option<u16>`: Moves less than this weight will not be included in the book.
 ///
 /// The function relies on file extensions to determine the file types and does not handle
 /// invalid UTF-8 in file extensions. It currently supports merging of "bin" file types only.
@@ -1782,6 +1806,7 @@ fn command_merge(
     input2: &Path,
     output: &Path,
     strategy: MergeStrategy,
+    weight_cutoff: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -1817,7 +1842,14 @@ fn command_merge(
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if input1_ext == "bin" && input2_ext == "bin" && output_ext == "bin" {
-        return polyglot_merge(porcelain, input1_path, input2_path, output_path, strategy);
+        return polyglot_merge(
+            porcelain,
+            input1_path,
+            input2_path,
+            output_path,
+            strategy,
+            weight_cutoff,
+        );
     }
 
     eprintln!(
@@ -3546,6 +3578,7 @@ pub fn polyglot_make(
 /// - `input2_filename: &str`: A reference to the filename of the second input opening book (in PolyGlot format).
 /// - `output_filename: &str`: A reference to the filename of the output opening book.
 /// - `strategy: MergeStrategy`: Merge strategy.
+/// - `weight_cutoff: Option<u16>`: Moves less than this weight will not be included in the book.
 ///
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
@@ -3560,6 +3593,7 @@ fn polyglot_merge(
     input2_filename: &str,
     output_filename: &str,
     strategy: MergeStrategy,
+    weight_cutoff: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let input1 = PolyGlotBook::open(input1_filename)?;
     let input2 = PolyGlotBook::open(input2_filename)?;
@@ -3588,6 +3622,13 @@ fn polyglot_merge(
             Ok(entry) => entry,
         };
 
+        if let Some(weight_cutoff) = weight_cutoff {
+            if entry.weight < weight_cutoff {
+                pb.inc(1);
+                continue;
+            }
+        }
+
         map1.entry(entry.key).or_insert_with(Vec::new).push(entry);
         pb.inc(1);
     }
@@ -3607,6 +3648,13 @@ fn polyglot_merge(
             }
             Ok(entry) => entry,
         };
+
+        if let Some(weight_cutoff) = weight_cutoff {
+            if entry.weight < weight_cutoff {
+                pb.inc(1);
+                continue;
+            }
+        }
 
         map2.entry(entry.key).or_insert_with(Vec::new).push(entry);
         pb.inc(1);
