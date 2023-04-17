@@ -372,10 +372,8 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
                 let new_zobrist = zobrist_hash(&pos);
-                if visited.insert(new_zobrist) {
-                    if !book.contains_key(&new_zobrist) {
-                        queue.push_back((pos, new_zobrist));
-                    }
+                if visited.insert(new_zobrist) && !book.contains_key(&new_zobrist) {
+                    queue.push_back((pos, new_zobrist));
                 }
             }
 
