@@ -477,6 +477,16 @@ Use a regex match if/when you can.
                             , globally scaled to fit into 16 bits"))
                 )
                 .arg(
+                    Arg::new("make-min-pieces")
+                        .short('p')
+                        .long("min-pieces")
+                        .num_args(1)
+                        .default_value("8")
+                        .value_parser(clap::value_parser!(u64).range(0..=32))
+                        .value_name("piece-count")
+                        .help(tr!("Specifies minimum number of pieces for a position to be include in the book"))
+                )
+                .arg(
                     Arg::new("make-only-white")
                         .short('w')
                         .long("only-white")
@@ -1038,7 +1048,10 @@ Use a regex match if/when you can.
             );
             let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
             let min_games = matches.get_one::<u64>("make-min-games").expect("min games");
-            let min_score = matches.get_one::<u64>("make-min-score").expect("score");
+            let min_score = matches.get_one::<u64>("make-min-score").expect("min score");
+            let min_pieces = matches
+                .get_one::<u64>("make-min-pieces")
+                .expect("min pieces");
             let only_black = matches.get_flag("make-only-black");
             let only_white = matches.get_flag("make-only-white");
             let uniform = matches.get_flag("make-uniform");
@@ -1102,6 +1115,7 @@ Use a regex match if/when you can.
                 *max_ply,
                 *min_games,
                 *min_score,
+                *min_pieces as usize,
                 filter_side,
                 uniform,
                 preserve_null,
@@ -1728,6 +1742,7 @@ pub fn command_make(
     max_ply: u64,
     min_games: u64,
     min_score: u64,
+    min_pieces: usize,
     filter_side: Option<Color>,
     uniform: bool,
     preserve_null: bool,
@@ -1761,6 +1776,7 @@ pub fn command_make(
             max_ply,
             min_games,
             min_score,
+            min_pieces,
             filter_side,
             uniform,
             preserve_null,
@@ -3404,6 +3420,7 @@ pub fn polyglot_make(
     max_ply: u64,
     min_games: u64,
     min_score: u64,
+    min_pieces: usize,
     filter_side: Option<Color>,
     uniform: bool,
     preserve_null: bool,
@@ -3454,6 +3471,7 @@ pub fn polyglot_make(
         &db_path,
         verbose,
         max_ply,
+        min_pieces,
         filter_side,
         nthreads,
         batch_size,

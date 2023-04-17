@@ -197,7 +197,7 @@ verarbeitet werden. Da diese Filter vor dem Schreiben der Spieldaten in die
 temporäre Datenbank abgeglichen werden, können sie bei kluger Verwendung einen
 großen Einfluss auf Speicher- und Speicherkosten haben und somit die
 Gesamtleistung verbessern. Diese Filter sind `--filter=<expr>`,
-`--max-ply=<ply>`, `--only-white` und `--only-black`.
+`--max-ply=<ply>`, `--min-pieces=<piece-count>`, `--only-white` und `--only-black`.
 
 # Installation
 

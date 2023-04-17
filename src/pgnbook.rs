@@ -205,6 +205,7 @@ pub struct OpeningBookMaker {
     nfilt: usize,
     game: Game,
     max_ply: u64,
+    min_pieces: usize,
     filter_side: Option<Color>,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
     progress_bar: Option<ProgressBar>,
@@ -214,6 +215,7 @@ impl OpeningBookMaker {
     fn new(
         verbose: u8,
         max_ply: u64,
+        min_pieces: usize,
         filter_side: Option<Color>,
         parsed_filter_expr: Option<Vec<FilterComponent>>,
         progress_bar: Option<ProgressBar>,
@@ -232,6 +234,7 @@ impl OpeningBookMaker {
                 headers: HashMap::with_capacity(18),
             },
             max_ply,
+            min_pieces,
             filter_side,
             parsed_filter_expr,
             progress_bar,
@@ -341,6 +344,12 @@ impl Visitor for OpeningBookMaker {
 
     fn san(&mut self, san_plus: SanPlus) {
         if self.game.valid && self.max_ply as usize > self.game.data.moves.len() {
+            if self.min_pieces > 2 /* no need to calculate for 2 and below */ &&
+                self.min_pieces > self.game.position.board().occupied().count()
+            {
+                self.game.valid = false;
+                return;
+            }
             let mov = match san_plus.san.to_move(&self.game.position) {
                 Ok(mov) => mov,
                 Err(err) => {
@@ -403,6 +412,8 @@ impl Visitor for OpeningBookMaker {
 /// * db_path: Path to the output PolyGlot opening book.
 /// * verbose: Level of verbosity
 /// * max_ply: Maximum number of plies to include in the opening book.
+/// * min_pieces: Minimum number of pieces on the board for the position
+/// to be included in the book.
 /// * filter_side: Given a colour, only includes only moves with that colour to move.
 /// * threads: Number of threads to use for parallel processing.
 /// * batch_size: Write batch size in number of games.
@@ -420,6 +431,7 @@ pub fn create_opening_book(
     db_path: &Path,
     verbose: u8,
     max_ply: u64,
+    min_pieces: usize,
     filter_side: Option<Color>,
     threads: usize,
     batch_size: usize,
@@ -601,6 +613,7 @@ pub fn create_opening_book(
                 let mut opening_book_maker = OpeningBookMaker::new(
                     verbose,
                     max_ply,
+                    min_pieces,
                     filter_side,
                     parsed_filter_expr.clone(),
                     progress_bar.clone(),

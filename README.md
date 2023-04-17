@@ -174,7 +174,8 @@ Use a regex match if/when you can.
    fact that these filters are matched before writing the game data to the temporary
    database, when use wisely, they may have a vast on impact space and memory costs
    and therefore improve overall performance. These filters are `--filter=<expr>`,
-   `--max-ply=<ply>`, `--only-white`, and `--only-black`.
+   `--max-ply=<ply>`, `--min-pieces=<piece-count>`, `--only-white`, and
+   `--only-black`.
 
 # Install
 
@@ -347,6 +348,8 @@ More on Wikipedia,
 
 ## ?
 
+- make learned `-p, --min-pieces` to specify the minimum number of pieces on the
+  board for a position to be included in the book, defaults to `8`
 - merge learned `-c, --weight-cutoff` to specify the minimum weight of entries to be
   included in the book
 - merge learned about merge strategies `avg` and `wavg` to merge using average
