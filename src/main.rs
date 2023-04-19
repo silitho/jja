@@ -468,8 +468,9 @@ Use a regex match if/when you can.
                         .short('s')
                         .long("min-score")
                         .num_args(1)
+                        .allow_hyphen_values(true)
                         .default_value("0")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::MAX))
+                        .value_parser(clap::value_parser!(f64))
                         .value_name("score")
                         .help(tr!("Specifies the minimum score (or weight) this move should have \
                             received for it to be included in the book. The score is 2*(wins)+(draws) \
@@ -520,6 +521,22 @@ Use a regex match if/when you can.
                         .long("no-scale")
                         .action(ArgAction::SetFalse)
                         .help(tr!("Avoid scaling weights globally to fit into 16 bits")),
+                )
+                .arg(
+                    Arg::new("make-win-factor")
+                        .long("win-factor")
+                        .allow_hyphen_values(true)
+                        .default_value("2.0")
+                        .value_parser(clap::value_parser!(f64))
+                        .help(tr!("Win factor in score calculation"))
+                )
+                .arg(
+                    Arg::new("make-draw-factor")
+                        .long("draw-factor")
+                        .allow_hyphen_values(true)
+                        .default_value("1.0")
+                        .value_parser(clap::value_parser!(f64))
+                        .help(tr!("Draw factor in score calculation"))
                 )
                 .arg(
                     Arg::new("make-output")
@@ -1047,10 +1064,16 @@ Use a regex match if/when you can.
             );
             let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
             let min_games = matches.get_one::<u64>("make-min-games").expect("min games");
-            let min_score = matches.get_one::<u64>("make-min-score").expect("min score");
+            let min_score = matches.get_one::<f64>("make-min-score").expect("min score");
             let min_pieces = matches
                 .get_one::<u64>("make-min-pieces")
                 .expect("min pieces");
+            let win_factor = matches
+                .get_one::<f64>("make-win-factor")
+                .expect("win factor");
+            let draw_factor = matches
+                .get_one::<f64>("make-draw-factor")
+                .expect("draw factor");
             let only_black = matches.get_flag("make-only-black");
             let only_white = matches.get_flag("make-only-white");
             let uniform = matches.get_flag("make-uniform");
@@ -1119,6 +1142,8 @@ Use a regex match if/when you can.
                 uniform,
                 preserve_null,
                 scale_weights,
+                *win_factor,
+                *draw_factor,
                 parsed_filter_expr,
             )?
         }
@@ -1740,12 +1765,14 @@ pub fn command_make(
     output_file: &Path,
     max_ply: u64,
     min_games: u64,
-    min_score: u64,
+    min_score: f64,
     min_pieces: usize,
     filter_side: Option<Color>,
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
+    win_factor: f64,
+    draw_factor: f64,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
@@ -1780,6 +1807,8 @@ pub fn command_make(
             uniform,
             preserve_null,
             scale_weights,
+            win_factor,
+            draw_factor,
             parsed_filter_expr,
         );
     }
@@ -3428,12 +3457,14 @@ pub fn polyglot_make(
     output_filename: &str,
     max_ply: u64,
     min_games: u64,
-    min_score: u64,
+    min_score: f64,
     min_pieces: usize,
     filter_side: Option<Color>,
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
+    win_factor: f64,
+    draw_factor: f64,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* Progress Bar */
@@ -3528,13 +3559,16 @@ pub fn polyglot_make(
                 let that_won = entry.nlost;
                 let total_games = entry.ngames;
                 let draws = total_games - (this_won + that_won);
-                let score = (2 * this_won + draws) as f64 / total_games as f64 * 100.0;
+                let this_won_scaled = this_won as f64 * win_factor;
+                let draws_scaled = draws as f64 * draw_factor;
+                let score_numerator = f64::min(this_won_scaled + draws_scaled, f64::MAX);
+                let score = score_numerator / total_games as f64 * 100.0;
 
                 pb.inc(1);
 
                 (preserve_null || this_won + draws > 0)
                     && total_games >= min_games
-                    && score >= min_score as f64
+                    && score >= min_score
             })
             .collect();
 
