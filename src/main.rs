@@ -469,7 +469,7 @@ Use a regex match if/when you can.
                         .long("min-score")
                         .num_args(1)
                         .allow_hyphen_values(true)
-                        .default_value("0")
+                        .default_value("0.0")
                         .value_parser(clap::value_parser!(f64))
                         .value_name("score")
                         .help(tr!("Specifies the minimum score (or weight) this move should have \
