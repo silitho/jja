@@ -6,9 +6,9 @@ Schweizer Taschenmesser für Schachdateiformate
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![Crowdin](https://badges.crowdin.net/jja/localized.svg)](https://crowdin.com/project/jja)
-[![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 [![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
 [![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
+[![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 [![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
 [![maintenance-status](https://img.shields.io/badge/maintenance-actively--developed-brightgreen.svg)](https://git.sr.ht/~alip/jja)
 
