@@ -5,10 +5,12 @@ Satranç dosya formatları için İsviçre çakısı
 [![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
-[![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
-[![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
-[![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
+[![Crowdin](https://badges.crowdin.net/jja/localized.svg)](https://crowdin.com/project/jja)
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
+[![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
+[![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
+[![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
+[![maintenance-status](https://img.shields.io/badge/maintenance-actively--developed-brightgreen.svg)](https://git.sr.ht/~alip/jja)
 
 ___jja___, çeşitli satranç dosya formatlarıyla etkileşimde bulunmak için bir
 komut satırı yardımcı programıdır. Halen gelişimin erken aşamalarındadır.
