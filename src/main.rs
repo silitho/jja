@@ -2450,8 +2450,7 @@ fn abk2bin(
         }
 
         // rescaling
-        moves.sort_unstable_by_key(|mov| mov.weight);
-        moves.reverse();
+        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
         let max_weight = moves[0].weight;
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
@@ -2843,8 +2842,7 @@ fn ctg2abk(
             }
 
             // Sort highest priority first
-            moves.sort_unstable_by_key(|mov| mov.priority);
-            moves.reverse();
+            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.priority));
 
             book.insert(hash, moves);
         } else {
@@ -2990,8 +2988,7 @@ fn obk2bin(
         }
 
         // rescaling
-        moves.sort_unstable_by_key(|mov| mov.weight);
-        moves.reverse();
+        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
         let max_weight = moves[0].weight;
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
@@ -3594,8 +3591,7 @@ pub fn polyglot_make(
 
         // rescaling
         if !uniform {
-            moves.sort_unstable_by_key(|mov| mov.weight());
-            moves.reverse();
+            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight()));
         }
         let max_weight = if uniform { 1 } else { moves[0].weight() };
         // theoretically we prefer 0xffff but we stay on the safe side
