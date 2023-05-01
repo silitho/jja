@@ -3786,7 +3786,7 @@ fn polyglot_merge(
                         // Apply the chosen merge strategy
                         match strategy {
                             MergeStrategy::AvgWeight => {
-                                entry1.weight = average_weight(&entry1, &entry2);
+                                entry1.weight = average_weight(entry1, &entry2);
                             }
                             MergeStrategy::MaxWeight => {
                                 entry1.weight = entry1.weight.max(entry2.weight);
@@ -3802,7 +3802,7 @@ fn polyglot_merge(
                             }
                             MergeStrategy::WeightedAverageWeight(weight1, weight2) => {
                                 entry1.weight =
-                                    weighted_average_weight(&entry1, &entry2, weight1, weight2);
+                                    weighted_average_weight(entry1, &entry2, weight1, weight2);
                             } // Add more strategies here
                         }
                         found = true;

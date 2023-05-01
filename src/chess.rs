@@ -133,7 +133,7 @@ pub fn lines_from_tree(
                     opening.push_str(&format!("{} ", move_str));
                 }
 
-                table.add_row(Row::new(vec![Cell::new(&opening.trim())]));
+                table.add_row(Row::new(vec![Cell::new(opening.trim())]));
             }
         } else {
             for child in &tree.leaves {
