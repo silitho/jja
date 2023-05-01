@@ -349,6 +349,8 @@ More on Wikipedia,
 
 ## ?
 
+- find learned `-l <max-ply>`, `--line=<max-ply>` to display lines from the opening
+  book as a table of opening variations reverse-sorted by cumulative weight
 - make `--min-score` now accepts floating point values as argument rather than an
   unsigned 64-bit integer
 - make learned `--win-factor`, and `--draw-factor` to specify respective factors

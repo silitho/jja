@@ -35,7 +35,7 @@ use humansize::{format_size, DECIMAL};
 
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
-use jja::chess::{edit_comment, get_board_lines, ChessMove, ROOT};
+use jja::chess::{edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
@@ -369,9 +369,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help(tr!("Query the leaf node of the given PGN line")),
                 )
                 .arg(
+                    Arg::new("find-line")
+                        .short('l')
+                        .long("line")
+                        .conflicts_with("find-tree")
+                        .num_args(0..=1)
+                        .value_name("max-ply")
+                        .value_parser(clap::value_parser!(u64).range(1..=1024))
+                        .help(tr!("Display the variations as a table of opening lines"))
+                )
+                .arg(
                     Arg::new("find-tree")
                         .short('t')
                         .long("tree")
+                        .conflicts_with("find-line")
                         .num_args(0..=1)
                         .value_name("max-ply")
                         .value_parser(clap::value_parser!(u64).range(1..=1024))
@@ -1039,17 +1050,31 @@ Use a regex match if/when you can.
             let file = matches.get_one::<String>("find-input").expect("input file");
             let path = Path::new(file);
 
-            let tree_ply = if matches.contains_id("find-tree") {
-                if let Ok(Some(value)) = matches.try_get_one::<u64>("find-tree") {
-                    *value.min(&1024) as u16
-                } else {
-                    6
-                }
+            let line_ply = if matches.contains_id("find-line") {
+                Some(
+                    if let Ok(Some(value)) = matches.try_get_one::<u64>("find-line") {
+                        *value.min(&1024) as u16
+                    } else {
+                        6
+                    },
+                )
             } else {
-                0
+                None
             };
 
-            command_find(porcelain, path, &epd.unwrap(), tree_ply)?
+            let tree_ply = if matches.contains_id("find-tree") {
+                Some(
+                    if let Ok(Some(value)) = matches.try_get_one::<u64>("find-tree") {
+                        *value.min(&1024) as u16
+                    } else {
+                        6
+                    },
+                )
+            } else {
+                None
+            };
+
+            command_find(porcelain, path, &epd.unwrap(), line_ply, tree_ply)?
         }
         ("make", matches) => {
             let input_files = matches
@@ -1919,7 +1944,8 @@ fn command_find(
     porcelain: bool,
     path: &Path,
     epd: &str,
-    tree_ply: u16,
+    line_ply: Option<u16>,
+    tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -1935,13 +1961,13 @@ fn command_find(
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
     if ext == "abk" {
-        return abk_find(porcelain, path, epd, tree_ply);
+        return abk_find(porcelain, path, epd, line_ply, tree_ply);
     } else if ext == "obk" {
-        return obk_find(porcelain, path, epd, tree_ply);
+        return obk_find(porcelain, path, epd, line_ply, tree_ply);
     } else if ext == "bin" {
-        return polyglot_find(porcelain, path, epd, tree_ply);
+        return polyglot_find(porcelain, path, epd, line_ply, tree_ply);
     } else if ext == "ctg" {
-        return ctg_find(porcelain, path, epd, tree_ply);
+        return ctg_find(porcelain, path, epd, line_ply, tree_ply);
     }
 
     eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
@@ -1964,14 +1990,19 @@ fn abk_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
-    tree_ply: u16,
+    line_ply: Option<u16>,
+    tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: AbkBook = AbkBook::open(filename)?;
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    if tree_ply > 0 {
+    if let Some(line_ply) = line_ply {
+        let tree = db.tree(&pos, line_ply)?;
+        print!("{}", lines_from_tree(&tree, line_ply)?);
+        return Ok(());
+    } else if let Some(tree_ply) = tree_ply {
         print!("{}", db.tree(&pos, tree_ply)?);
         return Ok(());
     }
@@ -2049,7 +2080,8 @@ fn obk_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
-    tree_ply: u16,
+    line_ply: Option<u16>,
+    tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(filename)?;
 
@@ -2058,7 +2090,11 @@ fn obk_find(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    if tree_ply > 0 {
+    if let Some(line_ply) = line_ply {
+        let tree = db.tree(&pos, line_ply)?;
+        print!("{}", lines_from_tree(&tree, line_ply)?);
+        return Ok(());
+    } else if let Some(tree_ply) = tree_ply {
         print!("{}", db.tree(&pos, tree_ply)?);
         return Ok(());
     }
@@ -2176,11 +2212,19 @@ fn ctg_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
-    tree_ply: u16,
+    line_ply: Option<u16>,
+    tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(filename)?;
 
-    if tree_ply > 0 {
+    if let Some(line_ply) = line_ply {
+        let epd = Epd::from_ascii(epd.as_bytes())?;
+        let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+        let tree = db.tree(&pos, line_ply)?;
+
+        print!("{}", lines_from_tree(&tree, line_ply)?);
+        return Ok(());
+    } else if let Some(tree_ply) = tree_ply {
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
@@ -2290,18 +2334,28 @@ fn polyglot_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
-    tree_ply: u16,
+    line_ply: Option<u16>,
+    tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotBook::open(filename)?;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    if tree_ply > 0 {
-        /* We use write! here to avoid SIGPIPE when this is piped to a
-         * pager, which is often the case.
-         * See: https://github.com/rust-lang/rust/issues/46016
-         * TODO: Use #[unix_sigpipe = "sig_dfl"] instead when it's stable.
-         */
+    /* We use write! here to avoid SIGPIPE when this is piped to a
+     * pager, which is often the case.
+     * See: https://github.com/rust-lang/rust/issues/46016
+     * TODO: Use #[unix_sigpipe = "sig_dfl"] instead when it's stable.
+     */
+    if let Some(line_ply) = line_ply {
+        let tree = db.tree(&pos, line_ply)?;
+        let table = lines_from_tree(&tree, line_ply)?;
+        let mut stdout = io::stdout();
+        return match write!(&mut stdout, "{table}") {
+            Ok(()) => Ok(()),
+            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            Err(err) => Err(Box::new(err)),
+        };
+    } else if let Some(tree_ply) = tree_ply {
         let tree = db.tree(&pos, tree_ply)?;
         let mut stdout = io::stdout();
         return match write!(&mut stdout, "{tree}") {
@@ -2724,7 +2778,7 @@ fn abk2abk(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, 0)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None)?;
     Ok(())
 }
 
@@ -3398,7 +3452,7 @@ fn bin2bin(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, 0)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None)?;
     Ok(())
 }
 

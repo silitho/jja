@@ -22,6 +22,9 @@ use shakmaty::{
 
 use console::style;
 
+use prettytable::{Cell, Row, Table};
+use termtree::Tree;
+
 use crate::hash::zobrist_hash;
 use crate::tr;
 
@@ -83,6 +86,67 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 
         Ok(ChessMove(uci))
     }
+}
+
+/// Generates a table containing opening lines from a given tree of opening moves.
+///
+/// The tree parameter is a Tree<String> representing the opening moves, where
+/// each node in the tree corresponds to a single move.
+///
+/// The max_ply parameter determines the maximum number of plies (half-moves) to include
+/// in the opening lines.
+///
+/// # Returns
+///
+/// * Result<Table, Box<dyn std::error::Error>> - Returns a Result containing a
+///   a table if successful, or an error if there was an issue.
+pub fn lines_from_tree(
+    tree: &Tree<String>,
+    max_ply: u16,
+) -> Result<Table, Box<dyn std::error::Error>> {
+    let mut table = Table::new();
+
+    // Set the table headers
+    table.set_titles(Row::new(vec![Cell::new(&tree.root)]));
+
+    let is_white_to_move = tree.root.contains(" w ");
+
+    // Traverse the tree and generate the table rows
+    fn traverse_tree(
+        tree: &Tree<String>,
+        table: &mut Table,
+        path: &mut Vec<String>,
+        max_ply: u16,
+        is_white_to_move: bool,
+    ) {
+        if path.len() == max_ply as usize * 2 || tree.leaves.is_empty() {
+            if !path.is_empty() {
+                let mut opening = String::new();
+                let offset = if is_white_to_move { 0 } else { 1 };
+                if !is_white_to_move {
+                    opening.push_str("1. ... ");
+                }
+                for (i, move_str) in path.iter().enumerate() {
+                    if (i + offset) % 2 == 0 {
+                        opening.push_str(&format!("{}. ", (i + offset) / 2 + 1));
+                    }
+                    opening.push_str(&format!("{} ", move_str));
+                }
+
+                table.add_row(Row::new(vec![Cell::new(&opening.trim())]));
+            }
+        } else {
+            for child in &tree.leaves {
+                path.push(child.root.clone());
+                traverse_tree(child, table, path, max_ply, is_white_to_move);
+                path.pop();
+            }
+        }
+    }
+
+    traverse_tree(tree, &mut table, &mut vec![], max_ply, is_white_to_move);
+
+    Ok(table)
 }
 
 /// Generates a comment string for editing a Polyglot book entry based on the
