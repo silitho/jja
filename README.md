@@ -349,6 +349,7 @@ More on Wikipedia,
 
 ## ?
 
+- add back the build dependency upon the [built](https://crates.io/crates/built) crate
 - find learned `-l <max-ply>`, `--line=<max-ply>` to display lines from the opening
   book as a table of opening variations reverse-sorted by cumulative weight
 - make `--min-score` now accepts floating point values as argument rather than an

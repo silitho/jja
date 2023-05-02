@@ -35,6 +35,7 @@ use humansize::{format_size, DECIMAL};
 
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
+use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
@@ -61,10 +62,6 @@ use jja::system::{
 use jja::pgnbook::{
     create_opening_book, deserialize_game_entries, GameEntry, MERGE_INLINE_CAPACITY,
 };
-
-const PKG_NAME: &str = "jja";
-const PKG_AUTHOR: &str = "Ali Polatel <alip@exherbo.org>";
-const PKG_VERSION: &str = "0.4.1";
 
 // I18n
 #[cfg(feature = "i18n")]
@@ -95,9 +92,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Command line parsing
-    let mut cmd = Command::new(PKG_NAME)
-        .version(PKG_VERSION)
-        .author(PKG_AUTHOR)
+    let mut cmd = Command::new(built_info::PKG_NAME)
+        .version(built_info::PKG_VERSION)
+        .author(built_info::PKG_AUTHORS)
         .about(tr!("jja: swiss army knife for chess file formats"))
         .arg_required_else_help(true)
         .help_expected(true)
@@ -2834,7 +2831,11 @@ fn ctg2abk(
     let mut outbook: AbkBook = Default::default();
     /* Edit metadata as necessary */
     outbook.author = author.unwrap_or(get_username().unwrap_or("".to_string()));
-    outbook.comment = comment.unwrap_or(format!("written by {}-{}", PKG_NAME, PKG_VERSION));
+    outbook.comment = comment.unwrap_or(format!(
+        "written by {}-{}",
+        built_info::PKG_NAME,
+        built_info::PKG_VERSION
+    ));
     outbook.probability_priority = *probabilities.0.unwrap_or(&5);
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);

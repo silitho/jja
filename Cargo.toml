@@ -8,6 +8,7 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
+build = "build.rs"
 repository = "https://git.sr.ht/~alip/jja"
 
 [badges]
@@ -75,6 +76,9 @@ nix = { version = "0.26", default-features = false, features = ["user"] }
 [target.'cfg(unix)'.dependencies.rocksdb]
 version = "0.20"
 features = ["jemalloc"]
+
+[build-dependencies]
+built = "0.6"
 
 [dev-dependencies]
 test_bin = "0.4"
