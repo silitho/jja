@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::collections::{BTreeMap, HashMap};
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, BufRead, Seek, Write};
 use std::path::Path;
@@ -36,7 +37,7 @@ use humansize::{format_size, DECIMAL};
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
 use jja::built_info;
-use jja::chess::{edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT};
+use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
 use jja::ctg::colored_uci;
 use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
@@ -337,6 +338,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .long("probability-win-percent")
                         .value_parser(clap::value_parser!(u32).range(0..=i64::from(u32::MAX)))
                         .help(tr!("Specify the win percentage probability used for move selection for ABK books"))
+                )
+                .arg(
+                    Arg::new("edit-event")
+                        .long("event")
+                        .value_name("pgn-event")
+                        .help(tr!("Specify the Event tag for PGN output, defaults to book name"))
+                )
+                .arg(
+                    Arg::new("edit-site")
+                        .long("site")
+                        .value_name("pgn-site")
+                        .help(tr!("Specify the Site tag for PGN output, defaults to host name"))
+                )
+                .arg(
+                    Arg::new("edit-date")
+                        .long("date")
+                        .value_name("pgn-date")
+                        .help(tr!("Specify the Date tag for PGN output, defaults to last modification date"))
+                )
+                .arg(
+                    Arg::new("edit-black")
+                        .long("black")
+                        .default_value("?")
+                        .value_name("pgn-black")
+                        .help(tr!("Specify the Black tag for PGN output"))
+                )
+                .arg(
+                    Arg::new("edit-white")
+                        .long("white")
+                        .default_value("?")
+                        .value_name("pgn-white")
+                        .help(tr!("Specify the White tag for PGN output"))
+                )
+                .arg(
+                    Arg::new("edit-result")
+                        .long("result")
+                        .default_value("*")
+                        .value_name("pgn-result")
+                        .value_parser(["*", "1/2-1/2", "0-1", "1-0"])
+                        .help(tr!("Specify the Result tag for PGN output"))
                 )
         )
         .subcommand(
@@ -952,6 +993,10 @@ Use a regex match if/when you can.
                 ))
             };
 
+            let edit_learn = submatches.get_flag("edit-learn");
+            let scale_weights = submatches.get_flag("edit-scale");
+            let preserve_null = submatches.get_flag("edit-preserve-null");
+
             /* Book metadata for ABK books */
             let book_author = matches
                 .contains_id("edit-author")
@@ -974,9 +1019,7 @@ Use a regex match if/when you can.
                 .then(|| matches.get_one::<u32>("edit-probability-win-percent"))
                 .flatten();
 
-            let edit_learn = submatches.get_flag("edit-learn");
-            let scale_weights = submatches.get_flag("edit-scale");
-            let preserve_null = submatches.get_flag("edit-preserve-null");
+            /* Book metadata for CTG books */
             let nag_priorities = NagPriority {
                 good: *submatches
                     .get_one::<u64>("nag-priority-good")
@@ -1023,6 +1066,42 @@ Use a regex match if/when you can.
                     .get_one::<u64>("nag-weight-forced")
                     .expect("nag weight forced") as u16,
             };
+
+            /* Roster data for PGN output */
+            let pgn_result = matches.get_one::<String>("edit-result").expect("result");
+            let pgn_black = matches.get_one::<String>("edit-black").expect("black");
+            let pgn_white = matches.get_one::<String>("edit-white").expect("white");
+            let pgn_event = if matches.contains_id("edit-event") {
+                Some(
+                    matches
+                        .get_one::<String>("edit-event")
+                        .expect("event")
+                        .as_str(),
+                )
+            } else {
+                None
+            };
+            let pgn_site = if matches.contains_id("edit-site") {
+                Some(
+                    matches
+                        .get_one::<String>("edit-site")
+                        .expect("site")
+                        .as_str(),
+                )
+            } else {
+                None
+            };
+            let pgn_date = if matches.contains_id("edit-date") {
+                Some(
+                    matches
+                        .get_one::<String>("edit-date")
+                        .expect("date")
+                        .as_str(),
+                )
+            } else {
+                None
+            };
+
             command_edit(
                 porcelain,
                 preserve_null,
@@ -1037,6 +1116,9 @@ Use a regex match if/when you can.
                 ),
                 book_author.cloned(),
                 book_comment.cloned(),
+                (
+                    pgn_event, pgn_site, pgn_date, pgn_white, pgn_black, pgn_result,
+                ),
                 suffix,
                 input,
                 output,
@@ -1622,6 +1704,8 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `probabilities: (Option<&u32>, Option<&u32>, Option<&u32>)`: Specify probabilities for ABK books
 /// * `author: Option<String> - Specify book author for ABK book.
 /// * `comment: Option<String> - Specify book comment for ABK book.
+/// * `roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str`: Specify PGN roster
+/// (event, site, date, white, black, result)
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
 /// * `input: &Path` - The input chess opening book's path.
 /// * `output: Option<&Path>` - An optional output path for the edited book.
@@ -1637,6 +1721,7 @@ fn command_edit(
     probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
     author: Option<String>,
     comment: Option<String>,
+    roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str),
     suffix: Option<String>,
     input: &Path,
     output: Option<&Path>,
@@ -1758,6 +1843,14 @@ fn command_edit(
             nag_weights,
             input_path,
             output_path,
+            epd,
+        ),
+        ("abk" | "bin" | "ctg" | "obk", "pgn") => any2pgn(
+            porcelain,
+            input_ext.as_str(),
+            input_path,
+            output_path,
+            roster,
             epd,
         ),
         _ => {
@@ -2977,7 +3070,6 @@ fn obk2bin(
     let pb = get_progress_bar(db.move_count as u64)?;
 
     /* Output */
-
     pb.println(tr!("Creating output PolyGlot opening book..."));
     let output_file = fs::OpenOptions::new()
         .create_new(true)
@@ -3454,6 +3546,116 @@ fn bin2bin(
     };
 
     command_find(!*IS_TTY, Path::new(filename), epd_str, None, None)?;
+    Ok(())
+}
+
+pub fn any2pgn(
+    _porcelain: bool,
+    input_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+    roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str),
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+    let max_ply = 1024;
+
+    eprintln!("{}", tr!("Creating output PGN file..."));
+    let mut output_file: Box<dyn Write + Send> = Box::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
+    eprintln!("{}", tr!("Success creating output PGN file."));
+
+    /* Opening tree */
+    eprintln!("{}", tr!("Generating a tree of all variations in the book..."));
+    let ce = console::colors_enabled();
+    console::set_colors_enabled(false); // Avoid CTG move colours in PGN
+    let tree = match input_ext {
+        "abk" => {
+            let mut db = AbkBook::open(input_filename)?;
+            db.tree(&pos, max_ply)?
+        }
+        "bin" => {
+            let mut db = PolyGlotBook::open(input_filename)?;
+            db.tree(&pos, max_ply)?
+        }
+        "ctg" => {
+            let mut db = CtgBook::open(input_filename)?;
+            db.tree(&pos, max_ply)?
+        }
+        "obk" => {
+            let mut db = ObkBook::open(input_filename)?;
+            db.read_moves()?;
+            db.tree(&pos, max_ply)?
+        }
+        _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
+    };
+    console::set_colors_enabled(ce);
+    eprintln!("{}", tr!(
+        "Success generating a tree of all variations in the book."
+    ));
+
+    /* Event defaults to book name */
+    let event = if let Some(event) = roster.0 {
+        event
+    } else {
+        Path::new(input_filename)
+            .file_name()
+            .and_then(|os_str| os_str.to_str())
+            .unwrap_or("?")
+    };
+
+    /* Site defaults to host name */
+    let site_string: String;
+    let site = if let Some(site) = roster.1 {
+        site
+    } else {
+        site_string = hostname::get()
+            .unwrap_or_else(|_| OsString::from("?"))
+            .into_string()
+            .unwrap_or("?".to_string());
+        site_string.as_str()
+    };
+
+    /* Date defaults to the last modification date of the input file;
+     * if last modification time is not supported by the platform, we
+     * use the current date.
+     */
+    let date_string: String;
+    let date = if let Some(date) = roster.2 {
+        date
+    } else {
+        let mtime = std::fs::metadata(input_filename)?
+            .modified()
+            .unwrap_or(std::time::SystemTime::now())
+            .duration_since(std::time::SystemTime::UNIX_EPOCH)?
+            .as_secs();
+        if let Some(dtime) = chrono::NaiveDateTime::from_timestamp_opt(mtime as i64, 0) {
+            date_string = dtime.format("%Y.%m.%d").to_string();
+            date_string.as_str()
+        } else {
+            "?"
+        }
+    };
+
+    eprintln!("{}", tr!("Saving the opening tree into the given PGN file..."));
+    pgn_from_tree(
+        &tree,
+        &mut output_file,
+        event,
+        site,
+        date,
+        roster.3,
+        roster.4,
+        roster.5,
+        max_ply,
+    )?;
+    eprintln!("{}", tr!("Saving done."));
+
     Ok(())
 }
 

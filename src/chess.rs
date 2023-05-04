@@ -12,6 +12,7 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
+use std::io::Write;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -25,6 +26,7 @@ use console::style;
 use prettytable::{Cell, Row, Table};
 use termtree::Tree;
 
+use crate::built_info;
 use crate::hash::zobrist_hash;
 use crate::tr;
 
@@ -147,6 +149,140 @@ pub fn lines_from_tree(
     traverse_tree(tree, &mut table, &mut vec![], max_ply, is_white_to_move);
 
     Ok(table)
+}
+
+/// Generates a PGN file from the given opening tree.
+///
+/// The tree argument is the tree containing opening variations.
+/// The output argument is a mutable reference to a boxed Write trait object where the generated PGN will be written.
+/// The event, site, date, white, black, and result arguments are used to fill in the corresponding PGN tags for each game.
+/// The max_ply argument limits the depth of variations to be considered.
+///
+/// If tree.root is equal to chess::ROOT, which is the starting position, the FEN header will not be printed.
+/// In other cases, a [SetUp "1"] tag will be added along with the FEN and other tags.
+#[allow(clippy::too_many_arguments)]
+pub fn pgn_from_tree(
+    tree: &Tree<String>,
+    output: &mut Box<dyn Write + Send>,
+    event: &str,
+    site: &str,
+    date: &str,
+    white: &str,
+    black: &str,
+    result: &str,
+    max_ply: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut round = 1;
+    let root = tree.root.as_str();
+    let black_to_move = root.contains(" b ");
+
+    #[allow(clippy::too_many_arguments)]
+    fn traverse_tree(
+        root: &str,
+        tree: &Tree<String>,
+        output: &mut Box<dyn Write + Send>,
+        path: &mut Vec<String>,
+        max_ply: u16,
+        round: &mut usize,
+        event: &str,
+        site: &str,
+        date: &str,
+        white: &str,
+        black: &str,
+        result: &str,
+        black_to_move: bool,
+    ) {
+        if path.len() == max_ply as usize * 2 || tree.leaves.is_empty() {
+            if !path.is_empty() {
+                let opening = path
+                    .iter()
+                    .enumerate()
+                    .map(|(i, move_text)| {
+                        let move_number = (i + (if black_to_move { 1 } else { 0 })) / 2 + 1;
+                        if i == 0 || i % 2 == if black_to_move { 1 } else { 0 } {
+                            format!(
+                                "{}.{} {}",
+                                move_number,
+                                if black_to_move && i == 0 { " ..." } else { "" },
+                                move_text
+                            )
+                        } else {
+                            move_text.to_string()
+                        }
+                    })
+                    .collect::<Vec<String>>()
+                    .join(" ");
+
+                writeln!(
+                    output,
+                    "[Event \"{}\"]\n\
+                     [Site \"{}\"]\n\
+                     [Date \"{}\"]\n\
+                     [Round \"{}\"]\n\
+                     [White \"{}\"]\n\
+                     [Black \"{}\"]\n\
+                     [Result \"{}\"]\n\
+                     [Annotator \"{} v{}\"]",
+                    event,
+                    site,
+                    date,
+                    round,
+                    white,
+                    black,
+                    result,
+                    built_info::PKG_NAME,
+                    built_info::PKG_VERSION,
+                )
+                .unwrap();
+
+                if root != ROOT {
+                    writeln!(output, "[FEN \"{} 0 1\"]", root).unwrap();
+                    writeln!(output, "[SetUp \"1\"]").unwrap();
+                }
+
+                write!(output, "\n{} {}\n\n", opening, result).unwrap();
+                *round += 1;
+            }
+        } else {
+            for child in &tree.leaves {
+                path.push(child.root.clone());
+                traverse_tree(
+                    root,
+                    child,
+                    output,
+                    path,
+                    max_ply,
+                    round,
+                    event,
+                    site,
+                    date,
+                    white,
+                    black,
+                    result,
+                    black_to_move,
+                );
+                path.pop();
+            }
+        }
+    }
+
+    traverse_tree(
+        root,
+        tree,
+        output,
+        &mut vec![],
+        max_ply,
+        &mut round,
+        event,
+        site,
+        date,
+        white,
+        black,
+        result,
+        black_to_move,
+    );
+
+    Ok(())
 }
 
 /// Generates a comment string for editing a Polyglot book entry based on the

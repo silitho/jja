@@ -28,12 +28,14 @@ no-default-features = true
 [dependencies]
 byteorder = "1.4"
 bzip2 = "0.4"
+chrono = "0.4"
 clap = { version = "4.2", features = ["env", "unicode", "color"] }
 console = { version = "0.15", features = ["windows-console-colors"] }
 crossbeam = { version = "0.8", features = ["crossbeam-channel"] }
 ctrlc = { version = "3.2", features = ["termination"] }
 dialoguer = { version = "0.10", default-features = false, features = ["editor"] }
 flate2 = "1.0"
+hostname = "0.3"
 humansize = "2.1"
 i18n-embed = { version = "0.13", features = ["desktop-requester", "gettext-system"], optional = true }
 indicatif = "0.17"

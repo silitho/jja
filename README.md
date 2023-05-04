@@ -42,6 +42,11 @@ opening book files, whereas it supports writing/converting to:
 
 opening book files.
 
+As of version X, ___jja___ supports exporting all the supported opening book formats
+to [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm). To use this
+functionality, specify an output file with `pgn` extension as an argument to `jja
+edit`.
+
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
 move in the [PolyGlot](http://hgm.nubati.net/book_format.html) opening file.
@@ -349,6 +354,8 @@ More on Wikipedia,
 
 ## ?
 
+- edit learned to export opening books in PGN format, use an output file with `pgn`
+  extension to export an opening book to a PGN
 - add back the build dependency upon the [built](https://crates.io/crates/built) crate
 - find learned `-l <max-ply>`, `--line=<max-ply>` to display lines from the opening
   book as a table of opening variations reverse-sorted by cumulative weight
