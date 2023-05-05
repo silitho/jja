@@ -1265,9 +1265,9 @@ checksum = "478c572c3d73181ff3c2539045f6eb99e5491218eae919370993b890cdbdd98e"
 
 [[package]]
 name = "pgn-reader"
-version = "0.23.0"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18ea423ba0ed6fa1fa0f77eee3300f03db531d9613e92d51e508b7a7e74fd8c5"
+checksum = "15653dd80064f41e672f94292cc4f31bbf93b74d5ea041340af279ff1e422720"
 dependencies = [
  "btoi",
  "circular",
@@ -1570,9 +1570,9 @@ dependencies = [
 
 [[package]]
 name = "shakmaty"
-version = "0.24.0"
+version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c33e607765c35af0c83c983329d81e63328c5c513edee58698f85744364f9aa"
+checksum = "3423f7235d679251bb3a4014ab286d3a724efa130a3ac00d4e85916231f5ed30"
 dependencies = [
  "arrayvec",
  "bitflags 2.2.1",
