@@ -1,4 +1,4 @@
-image: archlinux
+image: fedora/latest
 arch: x86_64
 artifacts: [ "jja/target/release/jja" ]
 packages:
@@ -6,12 +6,15 @@ packages:
 - llvm
 - libunwind
 - liburing
+- liburing-devel
 - openssl
 - cargo
+- rustfmt
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
+    gcc --version
     uname -a
     rustc --version
     rustc --print cfg
