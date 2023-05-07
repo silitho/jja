@@ -1,26 +1,31 @@
-# jja German Translation.
-# Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
-# This file is distributed under the same license as the jja package.
-# Ali Polatel <alip@exherbo.org>, 2023.
 msgid ""
 msgstr ""
-"Project-Id-Version: jja 0.4.0\n"
+"Project-Id-Version: jja\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-04-08 17:20+0000\n"
-"Language: de\n"
+"POT-Creation-Date: 2023-05-07 06:27+0000\n"
+"PO-Revision-Date: 2023-05-07 20:12\n"
+"Last-Translator: \n"
+"Language-Team: German\n"
+"Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Crowdin-Project: jja\n"
+"X-Crowdin-Project-ID: 579893\n"
+"X-Crowdin-Language: de\n"
+"X-Crowdin-File: /i18n/pot/jja.pot\n"
+"X-Crowdin-File-ID: 9\n"
 
-#: src/system.rs:33
+#: src/system.rs:32
 msgid "Empty buffer after editing"
 msgstr "Leerer Puffer nach dem Bearbeiten"
 
-#: src/system.rs:35
+#: src/system.rs:34
 msgid "Contents are identical after editing"
 msgstr "Inhalte sind nach dem Bearbeiten identisch"
 
-#: src/system.rs:132
+#: src/system.rs:131
 msgid "Failed to get user information"
 msgstr "Benutzerinformationen konnten nicht abgerufen werden"
 
@@ -40,254 +45,268 @@ msgstr "Die Datei {:?} mit Größe {} ist keine gültige Erfahrungsdatei"
 msgid "Invalid experience file"
 msgstr "Ungültige Erfahrungsdatei"
 
-#: src/chess.rs:73
+#: src/chess.rs:77
 msgid "Unable to parse UCI move"
 msgstr "UCI-Zug kann nicht analysiert werden"
 
-#: src/chess.rs:81
+#: src/chess.rs:85
 msgid "Invalid UCI move"
 msgstr "Ungültiger UCI-Zug"
 
-#: src/chess.rs:113
-msgid ""
-"# key: {:#x}\n"
+#: src/chess.rs:312
+msgid "# key: {:#x}\n"
 "# epd: {}"
-msgstr ""
-"# Schlüssel: {:#x}\n"
+msgstr "# Schlüssel: {:#x}\n"
 "# epd: {}"
 
-#: src/chess.rs:114
+#: src/chess.rs:313
 msgid "# san: "
 msgstr "# san: "
 
-#: src/chess.rs:115
+#: src/chess.rs:314
 msgid "# uci: "
 msgstr "# uci: "
 
-#: src/pgnbook.rs:54
+#: src/pgnbook.rs:53
 msgid "Error removing the database directory: {}"
 msgstr "Fehler beim Entfernen des Datenbankverzeichnisses: {}"
 
-#: src/pgnbook.rs:266
+#: src/pgnbook.rs:268
 msgid "Skipping invalid FEN header in game {}: {} ({})."
 msgstr "Ungültiger FEN-Header im Spiel {} übersprungen: {} ({})."
 
-#: src/pgnbook.rs:611
+#: src/pgnbook.rs:623
 msgid "Opening input PGN file `{}'..."
 msgstr "Eingabe-PGN-Datei `{}' wird geöffnet..."
 
-#: src/pgnbook.rs:617 src/pgnbook.rs:626 src/pgnbook.rs:640
+#: src/pgnbook.rs:629 src/pgnbook.rs:638 src/pgnbook.rs:652
 msgid "Failed to open PGN file `{}': {}"
 msgstr "Fehler beim Öffnen der PGN-Datei `{}': {}"
 
-#: src/pgnbook.rs:662
+#: src/pgnbook.rs:674
 msgid "Stopping to parse PGN input file `{}' at game {} due to error: {}."
-msgstr ""
-"Beende das Parsen der PGN-Eingabedatei `{}' bei Spiel {} aufgrund des "
-"Fehlers: {}."
+msgstr "Beende das Parsen der PGN-Eingabedatei `{}' bei Spiel {} aufgrund des Fehlers: {}."
 
-#: src/pgnbook.rs:691
+#: src/pgnbook.rs:703
 msgid "Failed to parse PGN: {}."
 msgstr "Fehler beim Parsen der PGN: {}."
 
-#: src/pgnbook.rs:706
+#: src/pgnbook.rs:718
 msgid "Failed to read all games, process interrupted."
 msgstr "Fehler beim Lesen aller Spiele, Prozess unterbrochen."
 
-#: src/pgnbook.rs:709
+#: src/pgnbook.rs:721
 msgid "Cleaning up the temporary database. This may take a while."
 msgstr "Bereinigung der temporären Datenbank. Dies kann eine Weile dauern."
 
-#: src/pgnbook.rs:713
+#: src/pgnbook.rs:725
 msgid "operation was interrupted"
 msgstr "Operation wurde unterbrochen"
 
-#: src/pgnbook.rs:719
+#: src/pgnbook.rs:731
 msgid "Success reading {} games, with {} filtered out, in {} input PGN files."
-msgstr ""
-"Erfolgreich {} Spiele gelesen, {} herausgefiltert, in {} Eingabe-PGN-Dateien."
+msgstr "Erfolgreich {} Spiele gelesen, {} herausgefiltert, in {} Eingabe-PGN-Dateien."
 
-#: src/pgnbook.rs:725
+#: src/pgnbook.rs:737
 msgid "Compacting the temporary rocksdb database. This may take a while."
-msgstr ""
-"Verdichtung der temporären RocksDB-Datenbank. Dies kann eine Weile dauern."
+msgstr "Verdichtung der temporären RocksDB-Datenbank. Dies kann eine Weile dauern."
 
-#: src/obkbook.rs:78
+#: src/obkbook.rs:77
 msgid "File `{}' is not a Chessmaster book, invalid header `{}'"
 msgstr "Datei `{}' ist kein Chessmaster-Buch, ungültiger Header `{}'"
 
-#: src/obkbook.rs:89
+#: src/obkbook.rs:88
 msgid "File `{}' has no moves"
 msgstr "Datei `{}' hat keine Züge"
 
-#: src/obkbook.rs:145 src/main.rs:1974 src/main.rs:2013
+#: src/obkbook.rs:144 src/main.rs:2237 src/main.rs:2276
 msgid "Unexpected null move or put move in book?"
 msgstr "Unerwarteter Nullzug in Buch?"
 
-#: src/obkbook.rs:153
+#: src/obkbook.rs:152
 msgid "Error making move uci:{} in epd:{}: {}"
 msgstr "Fehler beim Ausführen des Zugs uci:{} in epd:{}: {}"
 
-#: src/main.rs:92
+#: src/main.rs:99
 msgid "jja: swiss army knife for chess file formats"
 msgstr "jja: Schweizer Taschenmesser für Schachdateiformate"
 
-#: src/main.rs:104
+#: src/main.rs:111
 msgid "Give the output in an easy-to-parse format for scripts"
-msgstr ""
-"Geben Sie die Ausgabe in einem einfach zu parsenden Format für Skripte aus"
+msgstr "Geben Sie die Ausgabe in einem einfach zu parsenden Format für Skripte aus"
 
-#: src/main.rs:120
+#: src/main.rs:127
 msgid "Run verbosely, may be specified multiple times"
 msgstr "Ausführlich ausführen, kann mehrmals angegeben werden"
 
-#: src/main.rs:127
+#: src/main.rs:134
 msgid "Specify maximum number of threads"
 msgstr "Maximale Anzahl von Threads angeben"
 
-#: src/main.rs:134
+#: src/main.rs:141
 msgid "Show brief information about the given file"
 msgstr "Kurze Informationen über die angegebene Datei anzeigen"
 
-#: src/main.rs:145
+#: src/main.rs:152
 msgid "Edit the given chess file"
 msgstr "Die angegebene Schachdatei bearbeiten"
 
-#: src/main.rs:151
+#: src/main.rs:158
 msgid "Path to the input chess file"
 msgstr "Pfad zur Eingabe-Schachdatei"
 
-#: src/main.rs:159 src/main.rs:590
+#: src/main.rs:166 src/main.rs:675
 msgid "Path to the output chess file"
 msgstr "Pfad zur Ausgabe-Schachdatei"
 
-#: src/main.rs:167 src/main.rs:352
+#: src/main.rs:174 src/main.rs:399
 msgid "Query the given position in EPD format"
 msgstr "Abfrage der gegebenen Position im EPD-Format"
 
-#: src/main.rs:175 src/main.rs:360
+#: src/main.rs:182 src/main.rs:407
 msgid "Query the leaf node of the given PGN line"
 msgstr "Abfrage des Blattknotens der angegebenen PGN-Linie"
 
-#: src/main.rs:186
+#: src/main.rs:193
 msgid "edit files in place (makes backup if SUFFIX supplied)"
 msgstr "Dateien direkt bearbeiten (erstellt Backup, wenn SUFFIX angegeben ist)"
 
-#: src/main.rs:193 src/main.rs:497
+#: src/main.rs:200 src/main.rs:566
 msgid "Preserve moves with zero weights in the output book"
 msgstr "Bewegungen mit Gewicht Null im Ausgabe-Buch beibehalten"
 
-#: src/main.rs:199
+#: src/main.rs:206
 msgid "Avoid preserving CTG nags and ABK priorities in the learn field"
 msgstr "Beibehaltung von CTG-Nags und ABK-Prioritäten im Lernfeld vermeiden"
 
-#: src/main.rs:205 src/main.rs:503
+#: src/main.rs:212 src/main.rs:572
 msgid "Avoid scaling weights globally to fit into 16 bits"
 msgstr "Globales Skalieren von Gewichten vermeiden, um in 16 Bit zu passen"
 
-#: src/main.rs:212
+#: src/main.rs:219
 msgid "Specify weight for good moves (aka \"!\" or $1)"
 msgstr "Gewicht für gute Züge angeben (auch \"!\" oder $1)"
 
-#: src/main.rs:219
+#: src/main.rs:226
 msgid "Specify weight for bad moves (aka \"?\" or $2)"
 msgstr "Gewicht für schlechte Züge angeben (auch \"?\" oder $2)"
 
-#: src/main.rs:226
+#: src/main.rs:233
 msgid "Specify weight for hard moves (aka \"!!\" or $3)"
 msgstr "Gewicht für schwierige Züge angeben (auch \"!!\" oder $3)"
 
-#: src/main.rs:233
+#: src/main.rs:240
 msgid "Specify weight for very bad moves (aka \"??\" or $4)"
 msgstr "Gewicht für sehr schlechte Züge angeben (auch \"??\" oder $4)"
 
-#: src/main.rs:240
+#: src/main.rs:247
 msgid "Specify weight for interesting moves (aka \"!?\" or $5)"
 msgstr "Gewicht für interessante Züge angeben (auch \"!?\" oder $5)"
 
-#: src/main.rs:247
+#: src/main.rs:254
 msgid "Specify weight for dubious moves (aka \"?!\" or $6)"
 msgstr "Gewicht für zweifelhafte Züge angeben (auch \"?!\" oder $6)"
 
-#: src/main.rs:254
+#: src/main.rs:261
 msgid "Specify weight for forced moves (aka \"□\" or $7)"
 msgstr "Gewicht für erzwungene Züge angeben (auch \"□\" oder $7)"
 
-#: src/main.rs:261
+#: src/main.rs:268
 msgid "Specify priority for good moves (aka \"!\" or $1)"
 msgstr "Priorität für gute Züge angeben (auch \"!\" oder $1)"
 
-#: src/main.rs:268
+#: src/main.rs:275
 msgid "Specify priority for bad moves (aka \"?\" or $2)"
 msgstr "Priorität für schlechte Züge angeben (auch \"?\" oder $2)"
 
-#: src/main.rs:275
+#: src/main.rs:282
 msgid "Specify priority for hard moves (aka \"!!\" or $3)"
 msgstr "Priorität für schwierige Züge angeben (auch \"!!\" oder $3)"
 
-#: src/main.rs:282
+#: src/main.rs:289
 msgid "Specify priority for very bad moves (aka \"??\" or $4)"
 msgstr "Priorität für sehr schlechte Züge angeben (auch \"??\" oder $4)"
 
-#: src/main.rs:289
+#: src/main.rs:296
 msgid "Specify priority for interesting moves (aka \"!?\" or $5)"
 msgstr "Priorität für interessante Züge angeben (auch \"!?\" oder $5)"
 
-#: src/main.rs:296
+#: src/main.rs:303
 msgid "Specify priority for dubious moves (aka \"?!\" or $6)"
 msgstr "Priorität für zweifelhafte Züge angeben (auch \"?!\" oder $6)"
 
-#: src/main.rs:303
+#: src/main.rs:310
 msgid "Specify priority for forced moves (aka \"□\" or $7)"
 msgstr "Priorität für erzwungene Züge angeben (auch \"□\" oder $7)"
 
-#: src/main.rs:309
+#: src/main.rs:316
 msgid "Specify book author for ABK books"
 msgstr "Buchautor für ABK-Bücher angeben"
 
-#: src/main.rs:315
+#: src/main.rs:322
 msgid "Specify book comment for ABK books"
 msgstr "Buchkommentar für ABK-Bücher angeben"
 
-#: src/main.rs:321
+#: src/main.rs:328
 msgid "Specify the priority probability used for move selection for ABK books"
 msgstr "Prioritätswahrscheinlichkeit für Zugauswahl bei ABK-Büchern angeben"
 
-#: src/main.rs:327
-msgid ""
-"Specify the number of games probability used for move selection for ABK books"
-msgstr ""
-"Anzahl der Spiele Wahrscheinlichkeit für Zugauswahl bei ABK-Büchern angeben"
+#: src/main.rs:334
+msgid "Specify the number of games probability used for move selection for ABK books"
+msgstr "Anzahl der Spiele Wahrscheinlichkeit für Zugauswahl bei ABK-Büchern angeben"
 
-#: src/main.rs:333
-msgid ""
-"Specify the win percentage probability used for move selection for ABK books"
-msgstr ""
-"Gewinnprozentsatz-Wahrscheinlichkeit für Zugauswahl bei ABK-Büchern angeben"
+#: src/main.rs:340
+msgid "Specify the win percentage probability used for move selection for ABK books"
+msgstr "Gewinnprozentsatz-Wahrscheinlichkeit für Zugauswahl bei ABK-Büchern angeben"
 
-#: src/main.rs:338
+#: src/main.rs:346
+msgid "Specify the Event tag for PGN output, defaults to book name"
+msgstr "Geben Sie das Event-Tag für die PGN-Ausgabe an, standardmäßig wird der Buchname verwendet"
+
+#: src/main.rs:352
+msgid "Specify the Site tag for PGN output, defaults to host name"
+msgstr "Geben Sie das Site-Tag für die PGN-Ausgabe an, standardmäßig wird der Hostname verwendet"
+
+#: src/main.rs:358
+msgid "Specify the Date tag for PGN output, defaults to last modification date"
+msgstr "Geben Sie das Date-Tag für die PGN-Ausgabe an, standardmäßig wird das Datum der letzten Änderung verwendet"
+
+#: src/main.rs:365
+msgid "Specify the Black tag for PGN output"
+msgstr "Geben Sie das Black-Tag für die PGN-Ausgabe an"
+
+#: src/main.rs:372
+msgid "Specify the White tag for PGN output"
+msgstr "Geben Sie das White-Tag für die PGN-Ausgabe an"
+
+#: src/main.rs:380
+msgid "Specify the Result tag for PGN output"
+msgstr "Geben Sie das Result-Tag für die PGN-Ausgabe an"
+
+#: src/main.rs:385
 msgid "Query the given file"
 msgstr "Abfrage der angegebenen Datei"
 
-#: src/main.rs:344
+#: src/main.rs:391
 msgid "Path to the chess file"
 msgstr "Pfad zur Schachdatei"
 
-#: src/main.rs:369
+#: src/main.rs:417
+msgid "Display the variations as a table of opening lines"
+msgstr "Die Varianten als Tabelle von Eröffnungszügen zeigen"
+
+#: src/main.rs:427
 msgid "Display the variations as an opening tree"
 msgstr "Die Variationen als Eröffnungsbaum anzeigen"
 
-#: src/main.rs:374
+#: src/main.rs:432
 msgid "Compile PGN files into an opening book"
 msgstr "PGN-Dateien zu einem Eröffnungsbuch kompilieren"
 
-#: src/main.rs:375
-msgid ""
-"## FILTER EXPRESSIONS\n"
-"The filter expression string should contain filter conditions, which consist "
-"of\n"
-"a tag name, a comparison operator, and a value. The following operators are "
-"supported:\n"
+#: src/main.rs:433
+msgid "## FILTER EXPRESSIONS\n"
+"The filter expression string should contain filter conditions, which consist of\n"
+"a tag name, a comparison operator, and a value. The following operators are supported:\n"
 "- '>'  (greater than)\n"
 "- '>=' (greater than or equal to)\n"
 "- '<'  (less than)\n"
@@ -295,36 +314,24 @@ msgid ""
 "- '='  (equal to)\n"
 "- '!=' (not equal to)\n"
 "- '=~' (regex match, case insensitive)\n"
-"- '!~' (negated regex match, case insensitive)\n"
-"\n"
+"- '!~' (negated regex match, case insensitive)\n\n"
 "Filter conditions can be combined using the following logical operators:\n"
 "- 'AND' (logical AND)\n"
-"- 'OR'  (logical OR)\n"
-"\n"
+"- 'OR'  (logical OR)\n\n"
 "Example:\n"
-"--filter=\"Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = "
-"B33 )\"\n"
-"\n"
+"--filter=\"Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"\n\n"
 "Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,\n"
-"BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, "
-"WhiteTitle,\n"
-"ECO, Opening, TimeControl, Termination, and ScidFlags.\n"
-"\n"
-"In addition to these are four special variables, namely, Player, Elo, Title, "
-"and\n"
-"RatingDiff. These variables may be used to match the relevant header from "
-"either\n"
+"BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,\n"
+"ECO, Opening, TimeControl, Termination, and ScidFlags.\n\n"
+"In addition to these are four special variables, namely, Player, Elo, Title, and\n"
+"RatingDiff. These variables may be used to match the relevant header from either\n"
 "one of the sides. E.g the filter:\n"
 "--filter=\"Player =~ Carlsen\"\n"
 "is functionally equivalent to\n"
-"--filter=\"( White =~ Carlsen OR Black =~ Carlsen )\"\n"
-"\n"
-"Note: The filtering is designed to be simple and fast. The tokens, "
-"including\n"
-"parantheses are split by whitespace. Quoting values is not allowed. For "
-"more\n"
-"sophisticated filtering needs, use pgn-extract.\n"
-"\n"
+"--filter=\"( White =~ Carlsen OR Black =~ Carlsen )\"\n\n"
+"Note: The filtering is designed to be simple and fast. The tokens, including\n"
+"parantheses are split by whitespace. Quoting values is not allowed. For more\n"
+"sophisticated filtering needs, use pgn-extract.\n\n"
 "## Scid Flags\n"
 "Scid uses one character flags, DWBMENPTKQ!?U123456, for each field where:\n"
 "D - Deleted\n"
@@ -340,15 +347,12 @@ msgid ""
 "! - Brilliancy\n"
 "? - Blunder\n"
 "U - User-defined\n"
-"1..6 - Custom flags\n"
-"\n"
+"1..6 - Custom flags\n\n"
 "It is ill-advised to rely on the order of the characters flags.\n"
 "Use a regex match if/when you can.\n"
-msgstr ""
-"## FILTERAUSDRÜCKE\n"
+msgstr "## FILTERAUSDRÜCKE\n"
 "Der Filterausdruck-String sollte Filterbedingungen enthalten, die aus\n"
-"einem Tag-Namen, einem Vergleichsoperator und einem Wert bestehen. Die "
-"folgenden Operatoren werden unterstützt:\n"
+"einem Tag-Namen, einem Vergleichsoperator und einem Wert bestehen. Die folgenden Operatoren werden unterstützt:\n"
 "- '>' (größer als)\n"
 "- '>=' (größer oder gleich)\n"
 "- '<' (kleiner als)\n"
@@ -356,41 +360,26 @@ msgstr ""
 "- '=' (gleich)\n"
 "- '!=' (ungleich)\n"
 "- '=' (RegEx-Übereinstimmung, case-insensitive)\n"
-"- '!' (verneinte RegEx-Übereinstimmung, case-insensitive)\n"
-"\n"
-"Filterbedingungen können mit den folgenden logischen Operatoren kombiniert "
-"werden:\n"
+"- '!' (verneinte RegEx-Übereinstimmung, case-insensitive)\n\n"
+"Filterbedingungen können mit den folgenden logischen Operatoren kombiniert werden:\n"
 "- 'AND' (logisches UND)\n"
-"- 'OR' (logisches ODER)\n"
-"\n"
+"- 'OR' (logisches ODER)\n\n"
 "Beispiel:\n"
-"--filter=\"Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = "
-"B33 )\"\n"
-"\n"
-"Unterstützte Tags sind Event, Site, Date, UTCDate, Round, Black, White, "
-"Result,\n"
-"BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, "
-"WhiteTitle,\n"
-"ECO, Opening, TimeControl, Termination und ScidFlags.\n"
-"\n"
-"Zusätzlich zu diesen gibt es vier spezielle Variablen, nämlich Player, Elo, "
-"Title, und\n"
-"RatingDiff. Diese Variablen können verwendet werden, um den relevanten "
-"Header von entweder\n"
+"--filter=\"Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"\n\n"
+"Unterstützte Tags sind Event, Site, Date, UTCDate, Round, Black, White, Result,\n"
+"BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,\n"
+"ECO, Opening, TimeControl, Termination und ScidFlags.\n\n"
+"Zusätzlich zu diesen gibt es vier spezielle Variablen, nämlich Player, Elo, Title, und\n"
+"RatingDiff. Diese Variablen können verwendet werden, um den relevanten Header von entweder\n"
 "einer der Seiten abzugleichen. Zum Beispiel der Filter:\n"
 "--filter=\"Player =~ Carlsen\"\n"
 "ist funktional äquivalent zu\n"
-"--filter=\"( White =~ Carlsen OR Black =~ Carlsen )\"\n"
-"\n"
-"Anmerkung: Das Filtern ist darauf ausgelegt, einfach und schnell zu sein. "
-"Die Tokens, einschließlich\n"
-"Klammern, werden durch Leerzeichen getrennt. Das Anführen von Werten ist "
-"nicht erlaubt. Für weitere\n"
-"anspruchsvollere Filteranforderungen verwenden Sie pgn-extract.\n"
-"\n"
+"--filter=\"( White =~ Carlsen OR Black =~ Carlsen )\"\n\n"
+"Anmerkung: Das Filtern ist darauf ausgelegt, einfach und schnell zu sein. Die Tokens, einschließlich\n"
+"Klammern, werden durch Leerzeichen getrennt. Das Anführen von Werten ist nicht erlaubt. Für weitere\n"
+"anspruchsvollere Filteranforderungen verwenden Sie pgn-extract.\n\n"
 "## Scid Flags\n"
-"Scid verwendet einkarakterige Flags, DWBMENPTKQ!?U123456, für jedes Feld, "
-"wobei:\n"
+"Scid verwendet einkarakterige Flags, DWBMENPTKQ!?U123456, für jedes Feld, wobei:\n"
 "D - Gelöscht\n"
 "W - Weißeröffnung\n"
 "B - Schwarzeröffnung\n"
@@ -404,714 +393,732 @@ msgstr ""
 "! - Brillianz\n"
 "? - Patzer\n"
 "U - Benutzerdefiniert\n"
-"1..6 - Benutzerdefinierte Flags\n"
-"\n"
-"Es wird nicht empfohlen, sich auf die Reihenfolge der Zeichenflags zu "
-"verlassen.\n"
+"1..6 - Benutzerdefinierte Flags\n\n"
+"Es wird nicht empfohlen, sich auf die Reihenfolge der Zeichenflags zu verlassen.\n"
 "Verwenden Sie eine RegEx-Übereinstimmung, wenn/wenn Sie können.\n"
 
-#: src/main.rs:434
+#: src/main.rs:492
 msgid "Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}"
 msgstr "Eingabe-PGN-Datei, .pgn oder komprimiert .pgn.{bz2,gz,lz4,zst}"
 
-#: src/main.rs:444
+#: src/main.rs:502
 msgid "Specify the maximum ply-depth of lines included in the book"
 msgstr "Geben Sie die maximale Zugtiefe der im Buch enthaltenen Linien an"
 
-#: src/main.rs:454
-msgid ""
-"Specifies the minimum number of games that have to contain this move for it "
-"to be included in the book"
-msgstr ""
-"Legt die Mindestanzahl von Spielen fest, die diesen Zug enthalten müssen, "
-"damit er im Buch enthalten ist"
+#: src/main.rs:512
+msgid "Specifies the minimum number of games that have to contain this move for it to be included in the book"
+msgstr "Legt die Mindestanzahl von Spielen fest, die diesen Zug enthalten müssen, damit er im Buch enthalten ist"
 
-#: src/main.rs:465
-msgid ""
-"Specifies the minimum score (or weight) this move should have received for "
-"it to be included in the book. The score is 2*(wins)+(draws) , globally "
-"scaled to fit into 16 bits"
-msgstr ""
-"Legt den minimalen Wert (oder Gewicht) fest, den dieser Zug erhalten haben "
-"sollte, um im Buch enthalten zu sein. Der Wert ist 2*(Siege)+(Remis), global "
-"skaliert, um in 16 Bit zu passen"
+#: src/main.rs:524
+msgid "Specifies the minimum score (or weight) this move should have received for it to be included in the book. The score is 2*(wins)+(draws) , globally scaled to fit into 16 bits"
+msgstr "Legt den minimalen Wert (oder Gewicht) fest, den dieser Zug erhalten haben sollte, um im Buch enthalten zu sein. Der Wert ist 2*(Siege)+(Remis), global skaliert, um in 16 Bit zu passen"
 
-#: src/main.rs:475
+#: src/main.rs:536
+msgid "Specifies minimum number of pieces for a position to be include in the book"
+msgstr "Gibt die Mindestanzahl von Figuren für eine Stellung an, die in das Buch aufgenommen werden soll"
+
+#: src/main.rs:544
 msgid "Include only moves for white in the book"
 msgstr "Nur Züge für Weiß im Buch einschließen"
 
-#: src/main.rs:483
+#: src/main.rs:552
 msgid "Include only moves for black in the book"
 msgstr "Nur Züge für Schwarz im Buch einschließen"
 
-#: src/main.rs:490
-msgid ""
-"Set all weights to 1. In other words, all moves will be selected with equal "
-"probability"
-msgstr ""
-"Setze alle Gewichte auf 1. Mit anderen Worten, alle Züge werden mit gleicher "
-"Wahrscheinlichkeit ausgewählt"
+#: src/main.rs:559
+msgid "Set all weights to 1. In other words, all moves will be selected with equal probability"
+msgstr "Setze alle Gewichte auf 1. Mit anderen Worten, alle Züge werden mit gleicher Wahrscheinlichkeit ausgewählt"
 
-#: src/main.rs:511
+#: src/main.rs:580
+msgid "Win factor in score calculation"
+msgstr "Gewinnfaktor in der Berechnung der Punktzahl"
+
+#: src/main.rs:588
+msgid "Draw factor in score calculation"
+msgstr "Remisfaktor in der Berechnung der Punktzahl"
+
+#: src/main.rs:596
 msgid "Path to the output chess opening book file (.bin)"
 msgstr "Pfad zur Ausgabe-Schacheröffnungsbuch-Datei (.bin)"
 
-#: src/main.rs:520
+#: src/main.rs:605
 msgid "Write batch size per thread in number of games"
 msgstr "Schreib-Batch-Größe pro Thread in Anzahl der Spiele"
 
-#: src/main.rs:530
+#: src/main.rs:615
 msgid "Choose compression type for the temporary database"
 msgstr "Wählen Sie den Kompressionstyp für die temporäre Datenbank"
 
-#: src/main.rs:540
+#: src/main.rs:625
 msgid "The compression factor to use with compression"
 msgstr "Der Kompressionsfaktor, der bei der Kompression verwendet wird"
 
-#: src/main.rs:550
-msgid ""
-"Sets the number of open files per thread that can be used by the temporary "
-"database. Value -1 means files opened are always kept open (may result in "
-"too many files errors)."
-msgstr ""
-"Legt die Anzahl der offenen Dateien pro Thread fest, die von der temporären "
-"Datenbank verwendet werden können. Wert -1 bedeutet, dass geöffnete Dateien "
-"immer offen gehalten werden (kann zu zu vielen Dateifehlern führen)."
+#: src/main.rs:635
+msgid "Sets the number of open files per thread that can be used by the temporary database. Value -1 means files opened are always kept open (may result in too many files errors)."
+msgstr "Legt die Anzahl der offenen Dateien pro Thread fest, die von der temporären Datenbank verwendet werden können. Wert -1 bedeutet, dass geöffnete Dateien immer offen gehalten werden (kann zu zu vielen Dateifehlern führen)."
 
-#: src/main.rs:560
+#: src/main.rs:645
 msgid "Filter games by combining tag criteria with operators"
 msgstr "Filtere Spiele, indem Tag-Kriterien mit Operatoren kombiniert werden"
 
-#: src/main.rs:565
+#: src/main.rs:650
 msgid "Merge two opening books"
 msgstr "Zwei Eröffnungsbücher zusammenführen"
 
-#: src/main.rs:573 src/main.rs:602
+#: src/main.rs:658 src/main.rs:716
 msgid "First opening book"
 msgstr "Erstes Eröffnungsbuch"
 
-#: src/main.rs:582 src/main.rs:610
+#: src/main.rs:667 src/main.rs:724
 msgid "Second opening book"
 msgstr "Zweites Eröffnungsbuch"
 
-#: src/main.rs:595
+#: src/main.rs:683
+msgid "Merge strategy"
+msgstr "Zusammenführungsstrategie"
+
+#: src/main.rs:690
+msgid "Book 1 weight for merge strategy weighted average, aka `wavg'"
+msgstr "Gewicht von Buch 1 für die Zusammenführungsstrategie gewichteter Durchschnitt, auch bekannt als `wavg'"
+
+#: src/main.rs:697
+msgid "Book 2 weight for merge strategy weighted average, aka `wavg'"
+msgstr "Gewicht von Buch 2 für die Zusammenführungsstrategie gewichteter Durchschnitt, auch bekannt als `wavg'"
+
+#: src/main.rs:704
+msgid "Moves less than this weight will not be included in the book"
+msgstr "Züge mit einem geringeren Gewicht als diesem werden nicht in das Buch aufgenommen"
+
+#: src/main.rs:709
 msgid "Arrange book matches using random playouts"
 msgstr "Ordne Buchmatches mit zufälligen Austragungen an"
 
-#: src/main.rs:618 src/main.rs:670
+#: src/main.rs:732 src/main.rs:784
 msgid "Count of playouts, 0 to play until interrupted"
 msgstr "Anzahl der Austragungen, 0 zum Spielen bis zum Abbruch"
 
-#: src/main.rs:626 src/main.rs:678
+#: src/main.rs:740 src/main.rs:792
 msgid "Start from this position in EPD format"
 msgstr "Starte von dieser Position im EPD-Format"
 
-#: src/main.rs:634 src/main.rs:686
+#: src/main.rs:748 src/main.rs:800
 msgid "Start from the leaf node of the given PGN line"
 msgstr "Starte vom Blattknoten der angegebenen PGN-Linie"
 
-#: src/main.rs:641 src/main.rs:693 src/main.rs:746
+#: src/main.rs:755 src/main.rs:807 src/main.rs:860
 msgid "Activate Chess960 (aka \"Fischer Random\") mode"
 msgstr "Aktiviere Schach960 (auch \"Fischer-Random\") Modus"
 
-#: src/main.rs:651
+#: src/main.rs:765
 msgid "Specify book move selection algoritm"
 msgstr "Wähle Buchzug-Auswahlalgorithmus"
 
-#: src/main.rs:658
+#: src/main.rs:772
 msgid "Prefer irreversible moves during random move selection"
 msgstr "Bevorzuge irreversible Züge bei der zufälligen Zugauswahl"
 
-#: src/main.rs:663
+#: src/main.rs:777
 msgid "Make random playouts, optionally using books"
 msgstr "Führe zufällige Austragungen durch, optional mit Büchern"
 
-#: src/main.rs:701
+#: src/main.rs:815
 msgid "Specify an opening book to pick the candidates moves"
 msgstr "Gib ein Eröffnungsbuch an, um die Kandidatenzüge auszuwählen"
 
-#: src/main.rs:710
+#: src/main.rs:824
 msgid "Specify candidate move in UCI format, may be specified multiple times"
 msgstr "Gib den Kandidatenzug im UCI-Format an, kann mehrmals angegeben werden"
 
-#: src/main.rs:716
+#: src/main.rs:830
 msgid "Calculate Zobrist of the given chess position"
 msgstr "Berechne Zobrist der gegebenen Schachposition"
 
-#: src/main.rs:723
+#: src/main.rs:837
 msgid "Calculate hash for the given position in EPD format"
 msgstr "Berechne den Hash für die gegebene Position im EPD-Format"
 
-#: src/main.rs:731
+#: src/main.rs:845
 msgid "Calculate hash for the leaf node of the given PGN line"
 msgstr "Berechne den Hash für den Blattknoten der angegebenen PGN-Linie"
 
-#: src/main.rs:739
+#: src/main.rs:853
 msgid "Number of bits in the Zobrist hash"
 msgstr "Anzahl der Bits im Zobrist-Hash"
 
-#: src/main.rs:750
+#: src/main.rs:864
 msgid "Browse ECO classification"
 msgstr "ECO-Klassifikation durchsuchen"
 
-#: src/main.rs:757
+#: src/main.rs:871
 msgid "Specify (partial) ECO code"
 msgstr "Gib (teilweisen) ECO-Code an"
 
-#: src/main.rs:762
+#: src/main.rs:876
 msgid "Print a chess quote"
 msgstr "Schachzitat ausgeben"
 
-#: src/main.rs:768
+#: src/main.rs:882
 msgid "Specify the index of the quote to display, range: 0 ≤ idx < {}"
 msgstr "Gib den Index des anzuzeigenden Zitats an, Bereich: 0 ≤ idx < {}"
 
-#: src/main.rs:1020
+#: src/main.rs:1198
 msgid "unexpected value for compression type"
 msgstr "unerwarteter Wert für Kompressionstyp"
 
-#: src/main.rs:1046
+#: src/main.rs:1224
 msgid "Error parsing filter expression: {}"
 msgstr "Fehler beim Parsen des Filterausdrucks: {}"
 
-#: src/main.rs:1106
+#: src/main.rs:1285
+msgid "Weighted average, aka `wavg', merge strategy requires --weight1, and --weight2"
+msgstr "Die gewichtete Durchschnittsstrategie, auch `wavg' genannt, für das Zusammenführen erfordert --weight1 und --weight2"
+
+#: src/main.rs:1295
+msgid "Invalid merge strategy"
+msgstr "Ungültige Zusammenführungsstrategie"
+
+#: src/main.rs:1330
 msgid "Invalid move selection algorithm"
 msgstr "Ungültiger Zugauswahlalgorithmus"
 
-#: src/main.rs:1236
+#: src/main.rs:1460
 msgid "Exhausted list of subcommands and subcommand_required prevents `None`"
-msgstr ""
-"Erschöpfte Liste der Unterbefehle und subcommand_required verhindert `None`"
+msgstr "Erschöpfte Liste der Unterbefehle und subcommand_required verhindert `None`"
 
-#: src/main.rs:1282
+#: src/main.rs:1506
 msgid "invalid Zobrist hash bits `{}'"
 msgstr "ungültige Zobrist-Hash-Bits {}'"
 
-#: src/main.rs:1313
+#: src/main.rs:1537
 msgid "# jja Chess File Information"
 msgstr "# jja Schachdatei-Informationen"
 
-#: src/main.rs:1314
+#: src/main.rs:1538
 msgid "Path: {}"
 msgstr "Pfad: {}"
 
-#: src/main.rs:1317
+#: src/main.rs:1541
 msgid "Size: {} ({} bytes)"
 msgstr "Größe: {} ({} Bytes)"
 
-#: src/main.rs:1319
+#: src/main.rs:1543
 msgid "Type: {}"
 msgstr "Typ: {}"
 
-#: src/main.rs:1331 src/main.rs:1810
+#: src/main.rs:1555 src/main.rs:2063
 msgid "Unsupported chess file extension `{}'."
 msgstr "Nicht unterstützte Schachdatei-Erweiterung `{}'."
 
-#: src/main.rs:1338
+#: src/main.rs:1562
 msgid "## jja ABK File Information"
 msgstr "## jja ABK Datei-Informationen"
 
-#: src/main.rs:1339
+#: src/main.rs:1563
 msgid "Author: \"{}\""
 msgstr "Autor: \"{}\""
 
-#: src/main.rs:1340
+#: src/main.rs:1564
 msgid "Comment: \"{}\""
 msgstr "Kommentar: \"{}\""
 
-#: src/main.rs:1341
+#: src/main.rs:1565
 msgid "Book Depth: {}"
 msgstr "Buch-Tiefe: {}"
 
-#: src/main.rs:1342
+#: src/main.rs:1566
 msgid "Book Moves: {}"
 msgstr "Buchzüge: {}"
 
-#: src/main.rs:1343
+#: src/main.rs:1567
 msgid "Minimum number of games: {}"
 msgstr "Mindestanzahl von Spielen: {}"
 
-#: src/main.rs:1344
+#: src/main.rs:1568
 msgid "Minimum number of wins: {}"
 msgstr "Mindestanzahl von Siegen: {}"
 
-#: src/main.rs:1347
+#: src/main.rs:1571
 msgid "Win percentage for white: {}"
 msgstr "Siegesprozentsatz für Weiß: {}"
 
-#: src/main.rs:1351
+#: src/main.rs:1575
 msgid "Win percentage for black: {}"
 msgstr "Siegesprozentsatz für Schwarz: {}"
 
-#: src/main.rs:1355
+#: src/main.rs:1579
 msgid "Priority probability: {}"
 msgstr "Prioritätswahrscheinlichkeit: {}"
 
-#: src/main.rs:1360
+#: src/main.rs:1584
 msgid "Number of games for probability move selection: {}"
 msgstr "Anzahl der Spiele für die Wahrscheinlichkeitszugauswahl: {}"
 
-#: src/main.rs:1367
+#: src/main.rs:1591
 msgid "Win percentage for probability move selection: {}"
 msgstr "Siegesprozentsatz für die Wahrscheinlichkeitszugauswahl: {}"
 
-#: src/main.rs:1373
+#: src/main.rs:1597
 msgid "Maximum half move depth: {}"
 msgstr "Maximale Halbzugtiefe: {}"
 
-#: src/main.rs:1382
+#: src/main.rs:1606
 msgid "## jja OBK File Information"
 msgstr "## jja OBK Datei-Informationen"
 
-#: src/main.rs:1383
+#: src/main.rs:1607
 msgid "Version: {}"
 msgstr "Version: {}"
 
-#: src/main.rs:1384
+#: src/main.rs:1608
 msgid "Move count: {}"
 msgstr "Zuganzahl: {}"
 
-#: src/main.rs:1386
+#: src/main.rs:1610
 msgid "Text notes count: {}"
 msgstr "Anzahl der Textnotizen: {}"
 
-#: src/main.rs:1388
+#: src/main.rs:1612
 msgid "Text notes count: N/A"
 msgstr "Anzahl der Textnotizen: nicht verfügbar"
 
-#: src/main.rs:1403
+#: src/main.rs:1627
 msgid "## jja CTG File Information"
 msgstr "## jja CTG Datei-Informationen"
 
-#: src/main.rs:1404
+#: src/main.rs:1628
 msgid "Total pages: {}"
 msgstr "Gesamtseiten: {}"
 
-#: src/main.rs:1423
+#: src/main.rs:1647
 msgid "## jja PolyGlot File Information"
 msgstr "## jja PolyGlot Datei-Informationen"
 
-#: src/main.rs:1424
+#: src/main.rs:1648
 msgid "Number of entries: {}"
 msgstr "Anzahl der Einträge: {}"
 
-#: src/main.rs:1520
+#: src/main.rs:1747
 msgid "In place editing is not supported for {} books."
 msgstr "In-place-Bearbeitung wird für {} Bücher nicht unterstützt."
 
-#: src/main.rs:1625
+#: src/main.rs:1860
 msgid "Unsupported chess file conversion `{}' => `{}' for edit."
-msgstr ""
-"Nicht unterstützte Schachdatei-Konvertierung `{}' => `{}' zur Bearbeitung."
+msgstr "Nicht unterstützte Schachdatei-Konvertierung `{}' => `{}' zur Bearbeitung."
 
-#: src/main.rs:1699
+#: src/main.rs:1940
 msgid "Unsupported make action `{}' => `{}'."
 msgstr "Nicht unterstützte Erstellungsaktion `{}' => `{}'."
 
-#: src/main.rs:1765
+#: src/main.rs:2017
 msgid "Unsupported merge action `{}' + `{}' => `{}'."
 msgstr "Nicht unterstützte Zusammenführungsaktion `{}' + `{}' => `{}'."
 
-#: src/main.rs:1849
+#: src/main.rs:2107
 msgid "*,uci,games,win,loss,priority"
 msgstr "*,uci,Spiele,Sieg,Verlust,Priorität"
 
-#: src/main.rs:1868 src/main.rs:1983 src/main.rs:2091 src/main.rs:2174
-#: src/main.rs:3683
+#: src/main.rs:2126 src/main.rs:2246 src/main.rs:2362 src/main.rs:2465
+#: src/main.rs:4162
 msgid "UCI"
 msgstr "UCI"
 
-#: src/main.rs:1869
+#: src/main.rs:2127
 msgid "Games"
 msgstr "Spiele"
 
-#: src/main.rs:1870 src/main.rs:2093 src/main.rs:3684
+#: src/main.rs:2128 src/main.rs:2364 src/main.rs:4163
 msgid "Win"
 msgstr "Sieg"
 
-#: src/main.rs:1871 src/main.rs:2095 src/main.rs:3686
+#: src/main.rs:2129 src/main.rs:2366 src/main.rs:4165
 msgid "Loss"
 msgstr "Verlust"
 
-#: src/main.rs:1872
+#: src/main.rs:2130
 msgid "Priority"
 msgstr "Priorität"
 
-#: src/main.rs:1895 src/main.rs:1937 src/main.rs:2136 src/main.rs:2213
+#: src/main.rs:2153 src/main.rs:2200 src/main.rs:2407 src/main.rs:2504
 msgid "Position `{}' not found in file `{}'."
 msgstr "Position `{}' nicht in Datei {}' gefunden."
 
-#: src/main.rs:1946
+#: src/main.rs:2209
 msgid "*,uci,weight"
 msgstr "*,uci,Gewicht"
 
-#: src/main.rs:1984 src/main.rs:2175
+#: src/main.rs:2247 src/main.rs:2466
 msgid "Weight"
 msgstr "Gewicht"
 
-#: src/main.rs:2060
+#: src/main.rs:2331
 msgid "Position `{}' is a leaf node in file `{}'."
 msgstr "Position `{}' ist ein Blattknoten in Datei `{}'."
 
-#: src/main.rs:2065
+#: src/main.rs:2336
 msgid "*,uci,nag,win,draw,loss,avg,perf,recommendation"
 msgstr "*,uci,nag,Sieg,Unentschieden,Verlust,Durchschnitt,Leistung,Empfehlung"
 
-#: src/main.rs:2092
+#: src/main.rs:2363
 msgid "NAG"
 msgstr "NAG"
 
-#: src/main.rs:2094 src/main.rs:3685
+#: src/main.rs:2365 src/main.rs:4164
 msgid "Draw"
 msgstr "Unentschieden"
 
-#: src/main.rs:2096
+#: src/main.rs:2367
 msgid "Average"
 msgstr "Durchschnitt"
 
-#: src/main.rs:2097
+#: src/main.rs:2368
 msgid "Performance"
 msgstr "Leistung"
 
-#: src/main.rs:2098
+#: src/main.rs:2369
 msgid "Recommendation"
 msgstr "Empfehlung"
 
-#: src/main.rs:2176
+#: src/main.rs:2467
 msgid "Learn"
 msgstr "Lernen"
 
-#: src/main.rs:2194
+#: src/main.rs:2485
 msgid "Failed to convert entry `{}' to move in position `{}'"
 msgstr "Eintrag `{}' konnte nicht in Zug in Position `{}' konvertiert werden."
 
-#: src/main.rs:2249 src/main.rs:2781 src/main.rs:2910 src/main.rs:3172
-#: src/main.rs:3292
+#: src/main.rs:2540 src/main.rs:3073 src/main.rs:3201 src/main.rs:3463
+#: src/main.rs:3728
 msgid "Creating output PolyGlot opening book..."
 msgstr "Erstellen des Ausgabe-PolyGlot-Eröffnungsbuchs..."
 
-#: src/main.rs:2254 src/main.rs:2786 src/main.rs:2915 src/main.rs:3182
-#: src/main.rs:3297
+#: src/main.rs:2545 src/main.rs:3078 src/main.rs:3206 src/main.rs:3473
+#: src/main.rs:3733
 msgid "Success creating output PolyGlot opening book."
 msgstr "Erfolgreiches Erstellen des Ausgabe-PolyGlot-Eröffnungsbuchs."
 
-#: src/main.rs:2258 src/main.rs:2527 src/main.rs:2790
+#: src/main.rs:2549 src/main.rs:2817 src/main.rs:3082
 msgid "Traversing the input opening book. This may take a while."
 msgstr "Durchlaufen des Eingabe-Eröffnungsbuchs. Dies kann eine Weile dauern."
 
-#: src/main.rs:2260 src/main.rs:2529 src/main.rs:2792
+#: src/main.rs:2551 src/main.rs:2819 src/main.rs:3084
 msgid "Traversing:"
 msgstr "Durchlaufen:"
 
-#: src/main.rs:2267
+#: src/main.rs:2558
 msgid "Found {} positions in the input opening book."
 msgstr "{} Positionen im Eingabe-Eröffnungsbuch gefunden."
 
-#: src/main.rs:2291
+#: src/main.rs:2582
 msgid "Found {} chess positions in the ABK input file."
 msgstr "{} Schachpositionen in der ABK-Eingabedatei gefunden."
 
-#: src/main.rs:2295
+#: src/main.rs:2586
 msgid "Saving entries starting from root `{}' to the output book."
 msgstr "Einträge werden ab Wurzel `{}' im Ausgabebuch gespeichert."
 
-#: src/main.rs:2298 src/main.rs:2838 src/main.rs:2937 src/main.rs:3402
+#: src/main.rs:2589 src/main.rs:3130 src/main.rs:3228 src/main.rs:3842
 msgid "Saving:"
 msgstr "Speichern:"
 
-#: src/main.rs:2328 src/main.rs:2868 src/main.rs:3029 src/main.rs:3443
+#: src/main.rs:2618 src/main.rs:3159 src/main.rs:3320 src/main.rs:3657
+#: src/main.rs:3882
 msgid "Saving done."
 msgstr "Speichern abgeschlossen."
 
-#: src/main.rs:2356 src/main.rs:2606
+#: src/main.rs:2646 src/main.rs:2896
 msgid "Creating output Arena opening book..."
 msgstr "Erstellen des Ausgabe-Arena-Eröffnungsbuchs..."
 
-#: src/main.rs:2369 src/main.rs:2611
+#: src/main.rs:2659 src/main.rs:2901
 msgid "Success creating output Arena opening book."
 msgstr "Erfolgreiches Erstellen des Ausgabe-Arena-Eröffnungsbuchs."
 
-#: src/main.rs:2389
+#: src/main.rs:2679
 msgid "Searching position `{}' in the opening book."
 msgstr "Suche Position `{}' im Eröffnungsbuch."
 
-#: src/main.rs:2392 src/main.rs:2616 src/main.rs:2809 src/main.rs:2920
+#: src/main.rs:2682 src/main.rs:2906 src/main.rs:3101 src/main.rs:3211
 msgid "Searching:"
 msgstr "Suchen:"
 
-#: src/main.rs:2414
+#: src/main.rs:2704
 msgid "# jja: abk edit screen\n"
 msgstr "# jja: ABK-Bearbeitungsbildschirm\n"
 
-#: src/main.rs:2447 src/main.rs:3126
+#: src/main.rs:2737 src/main.rs:3417
 msgid "Parsing user submitted CSV file..."
 msgstr "Analysiere vom Benutzer eingereichte CSV-Datei..."
 
-#: src/main.rs:2464 src/main.rs:3142
+#: src/main.rs:2754 src/main.rs:3433
 msgid "Illegal move: `{}'"
 msgstr "Unzulässiger Zug: `{}'"
 
-#: src/main.rs:2467 src/main.rs:3145
+#: src/main.rs:2757 src/main.rs:3436
 msgid "Illegal move `{}' in position `{}': {}"
 msgstr "Unzulässiger Zug `{}' in Position `{}': {}"
 
-#: src/main.rs:2523 src/main.rs:3167
+#: src/main.rs:2813 src/main.rs:3458
 msgid "Success parsing user submitted CSV file with {} entries."
-msgstr ""
-"Erfolgreiche Analyse der vom Benutzer eingereichten CSV-Datei mit {} "
-"Einträgen."
+msgstr "Erfolgreiche Analyse der vom Benutzer eingereichten CSV-Datei mit {} Einträgen."
 
-#: src/main.rs:2543 src/main.rs:2715
+#: src/main.rs:2833 src/main.rs:3008
 msgid "Sorting:"
 msgstr "Sortieren:"
 
-#: src/main.rs:2545
+#: src/main.rs:2835
 msgid "Sorting and indexing {} moves in the memory."
 msgstr "{} Züge im Speicher sortieren und indizieren."
 
-#: src/main.rs:2559 src/main.rs:3188
+#: src/main.rs:2849 src/main.rs:3479
 msgid "Copying:"
 msgstr "Kopieren:"
 
-#: src/main.rs:2561
-msgid ""
-"Copying {} entries from input book to the output book with maximum depth {}."
-msgstr ""
-"Kopiere {} Einträge vom Eingabe-Buch zum Ausgabe-Buch mit maximaler Tiefe {}."
+#: src/main.rs:2851
+msgid "Copying {} entries from input book to the output book with maximum depth {}."
+msgstr "Kopiere {} Einträge vom Eingabe-Buch zum Ausgabe-Buch mit maximaler Tiefe {}."
 
-#: src/main.rs:2568 src/main.rs:3251
+#: src/main.rs:2858 src/main.rs:3535
 msgid "Copying done."
 msgstr "Kopieren abgeschlossen."
 
-#: src/main.rs:2614 src/main.rs:2918
+#: src/main.rs:2904 src/main.rs:3209
 msgid "Searching for positions in the CTG input file. This may take a while."
-msgstr ""
-"Suche nach Positionen in der CTG-Eingabedatei. Dies kann eine Weile dauern."
+msgstr "Suche nach Positionen in der CTG-Eingabedatei. Dies kann eine Weile dauern."
 
-#: src/main.rs:2622 src/main.rs:2926
+#: src/main.rs:2912 src/main.rs:3217
 msgid "Found {} chess positions in the CTG input file."
 msgstr "{} Schachpositionen in der CTG-Eingabedatei gefunden."
 
-#: src/main.rs:2629
+#: src/main.rs:2919
 msgid "Converting {} CTG book entries to ABK book entries."
 msgstr "Konvertiere {} CTG-Bucheinträge zu ABK-Bucheinträgen."
 
-#: src/main.rs:2632
+#: src/main.rs:2922
 msgid "Converting:"
 msgstr "Konvertieren:"
 
-#: src/main.rs:2680
+#: src/main.rs:2974
 msgid "Unexpected UCI `{}' in CTG entry"
 msgstr "Unerwartetes UCI `{}' im CTG-Eintrag"
 
-#: src/main.rs:2709
+#: src/main.rs:3002
 msgid "Success converting {} CTG book entries to ABK book entries."
-msgstr ""
-"Erfolg beim Konvertieren von {} CTG-Bucheinträgen zu ABK-Bucheinträgen."
+msgstr "Erfolg beim Konvertieren von {} CTG-Bucheinträgen zu ABK-Bucheinträgen."
 
-#: src/main.rs:2713
+#: src/main.rs:3006
 msgid "Sorting and indexing ABK book entries in the memory..."
 msgstr "Sortieren und Indizieren von ABK-Bucheinträgen im Speicher..."
 
-#: src/main.rs:2732
+#: src/main.rs:3025
 msgid "Writing {} ABK book entries to the output book..."
 msgstr "Schreibe {} ABK-Bucheinträge in das Ausgabebuch..."
 
-#: src/main.rs:2735 src/main.rs:3551
+#: src/main.rs:3028 src/main.rs:4030
 msgid "Writing:"
 msgstr "Schreiben:"
 
-#: src/main.rs:2742
+#: src/main.rs:3035
 msgid "Success writing entries to the output book."
 msgstr "Erfolg beim Schreiben der Einträge in das Ausgabebuch."
 
-#: src/main.rs:2743 src/main.rs:3562
+#: src/main.rs:3036 src/main.rs:4041
 msgid "Writing done."
 msgstr "Schreiben abgeschlossen."
 
-#: src/main.rs:2798
+#: src/main.rs:3090
 msgid "Found {} moves in the input opening book."
 msgstr "{} Züge im Eingabe-Eröffnungsbuch gefunden."
 
-#: src/main.rs:2806
+#: src/main.rs:3098
 msgid "Searching entries starting from root `{}'..."
 msgstr "Suche Einträge, beginnend bei der Wurzel `{}'..."
 
-#: src/main.rs:2830
+#: src/main.rs:3122
 msgid "Found {} chess positions in the OBK input file."
 msgstr "{} Schachpositionen in der OBK-Eingabedatei gefunden."
 
-#: src/main.rs:2835
+#: src/main.rs:3127
 msgid "Saving entries starting from root `{}' to the output book..."
 msgstr "Einträge werden ab Wurzel `{}' im Ausgabebuch gespeichert..."
 
-#: src/main.rs:2934
+#: src/main.rs:3225
 msgid "Saving {} entries from input book to the output book..."
 msgstr "Speichern von {} Einträgen aus dem Eingabebuch in das Ausgabebuch..."
 
-#: src/main.rs:3027 src/main.rs:3249
+#: src/main.rs:3318 src/main.rs:3533
 msgid "Success copying entries from the input book to the output book."
-msgstr ""
-"Erfolg beim Kopieren von Einträgen aus dem Eingabebuch in das Ausgabebuch."
+msgstr "Erfolg beim Kopieren von Einträgen aus dem Eingabebuch in das Ausgabebuch."
 
-#: src/main.rs:3091
+#: src/main.rs:3382
 msgid "# jja: polyglot edit screen\n"
 msgstr "# jja: Polyglot-Bearbeitungsbildschirm\n"
 
-#: src/main.rs:3185
+#: src/main.rs:3476
 msgid "Copying {} entries from input book to the output book."
 msgstr "{} Einträge aus dem Eingabebuch in das Ausgabebuch kopieren."
 
-#: src/main.rs:3209
+#: src/main.rs:3564
+msgid "Creating output PGN file..."
+msgstr "Erstelle Ausgabe-PGN-Datei..."
+
+#: src/main.rs:3571
+msgid "Success creating output PGN file."
+msgstr "Erfolg beim Erstellen der Ausgabe-PGN-Datei."
+
+#: src/main.rs:3574
+msgid "Generating a tree of all variations in the book..."
+msgstr "Generierung eines Baums aller Variationen im Buch..."
+
+#: src/main.rs:3595
+msgid "Invalid chess file extension `{}'."
+msgstr "Ungültige Schachdatei-Erweiterung `{}'."
+
+#: src/main.rs:3599
+msgid "Success generating a tree of all variations in the book."
+msgstr "Erfolg beim Erstellen eines Baums aller Varianten im Buch."
+
+#: src/main.rs:3645
+msgid "Saving the opening tree into the given PGN file..."
+msgstr "Speichern des Eröffnungsbaums in die angegebene PGN-Datei..."
+
+#: src/main.rs:3670
 msgid "Saving user submitted edits to the output file."
-msgstr ""
-"Speichern der vom Benutzer eingereichten Änderungen in der Ausgabedatei."
+msgstr "Speichern der vom Benutzer eingereichten Änderungen in der Ausgabedatei."
 
 #. rescaling
-#: src/main.rs:3212
+#: src/main.rs:3673
 msgid "Rescaling user submitted move weights."
 msgstr "Neuskalierung der vom Benutzer eingereichten Zuggewichte."
 
-#: src/main.rs:3235
+#: src/main.rs:3695
 msgid "Success saving {} moves submitted by the user to the output file."
-msgstr ""
-"Erfolg beim Speichern von {} vom Benutzer eingereichten Zügen in der "
-"Ausgabedatei."
+msgstr "Erfolg beim Speichern von {} vom Benutzer eingereichten Zügen in der Ausgabedatei."
 
-#: src/main.rs:3301
-msgid ""
-"Parsing the input PGN files using {} threads with max ply {}, filter_side:"
-"{}..."
-msgstr ""
-"Analysieren der Eingabe-PGN-Dateien mit {} Threads, maximale Halbzüge {}, "
-"Filterseite: {}..."
+#: src/main.rs:3737
+msgid "Parsing the input PGN files using {} threads with max ply {}, filter_side:{}..."
+msgstr "Analysieren der Eingabe-PGN-Dateien mit {} Threads, maximale Halbzüge {}, Filterseite: {}..."
 
-#: src/main.rs:3306
+#: src/main.rs:3742
 msgid "Parsing:"
 msgstr "Analysieren:"
 
-#: src/main.rs:3314
+#: src/main.rs:3750
 msgid "Found existing jja rocksdb database located at `{}'."
 msgstr "Vorhandene jja rocksdb-Datenbank gefunden unter `{}'. "
 
-#: src/main.rs:3318
+#: src/main.rs:3754
 msgid "Is there another instance of jja running?"
 msgstr "Läuft eine andere Instanz von jja?"
 
-#: src/main.rs:3321
+#: src/main.rs:3757
 msgid "If not, please remove the temporary directory and try again."
-msgstr ""
-"Wenn nicht, entfernen Sie bitte das temporäre Verzeichnis und versuchen Sie "
-"es erneut."
+msgstr "Wenn nicht, entfernen Sie bitte das temporäre Verzeichnis und versuchen Sie es erneut."
 
-#: src/main.rs:3323
+#: src/main.rs:3759
 msgid "Cowardly refusing to continue."
 msgstr "Feige weigert sich fortzufahren."
 
-#: src/main.rs:3341
+#: src/main.rs:3778
 msgid "Parsing done."
 msgstr "Analyse abgeschlossen."
 
-#: src/main.rs:3350
+#: src/main.rs:3787
 msgid "Found {} unique positions in the input PGN files."
 msgstr "{} einzigartige Positionen in den Eingabe-PGN-Dateien gefunden."
 
-#: src/main.rs:3358
-msgid ""
-"Filtering the positions based on min_games:{} min_score:{} preserve_null:{}"
-msgstr ""
-"Filtern der Positionen basierend auf min_games:{} min_score:{} preserve_null:"
-"{}"
+#: src/main.rs:3795
+msgid "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}"
+msgstr "Filtern der Positionen basierend auf min_games:{} min_score:{} preserve_null:{}"
 
-#: src/main.rs:3363
+#: src/main.rs:3800
 msgid "Filtering:"
 msgstr "Filtern:"
 
-#: src/main.rs:3393
+#: src/main.rs:3833
 msgid "Filtering done."
 msgstr "Filtern abgeschlossen."
 
-#: src/main.rs:3399
+#: src/main.rs:3839
 msgid "Saving {} filtered entries to the output book."
 msgstr "{} gefilterte Einträge im Ausgabebuch speichern."
 
-#: src/main.rs:3481
+#: src/main.rs:3924
 msgid "Reading:"
 msgstr "Lesen:"
 
-#: src/main.rs:3482
+#: src/main.rs:3925
 msgid "Reading entries from the first input book."
 msgstr "Einträge aus dem ersten Eingabebuch lesen."
 
-#: src/main.rs:3502
+#: src/main.rs:3952
 msgid "Reading entries from the second input book."
 msgstr "Einträge aus dem zweiten Eingabebuch lesen."
 
-#: src/main.rs:3522
+#: src/main.rs:3979
 msgid "Merging entries from both books."
 msgstr "Einträge aus beiden Büchern zusammenführen."
 
-#: src/main.rs:3523
+#: src/main.rs:3980
 msgid "Merging:"
 msgstr "Zusammenführen:"
 
-#: src/main.rs:3550
+#: src/main.rs:4029
 msgid "Writing entries to the output book."
 msgstr "Einträge ins Ausgabebuch schreiben."
 
-#: src/main.rs:3604
+#: src/main.rs:4083
 msgid "Illegal UCI move `{}': {}"
 msgstr "Ungültiger UCI-Zug `{}': {}"
 
-#: src/main.rs:3623
+#: src/main.rs:4102
 msgid "Starting playout with {} candidate moves."
 msgstr "Spielbeginn mit {} Kandidatenzügen."
 
-#: src/main.rs:3626
+#: src/main.rs:4105
 msgid "Performing random playout:"
 msgstr "Zufälliges Spielen durchführen:"
 
-#: src/main.rs:3656
+#: src/main.rs:4135
 msgid "Random playout done."
 msgstr "Zufälliges Spielen abgeschlossen."
 
-#: src/main.rs:3675
+#: src/main.rs:4154
 msgid "uci,win,draw,loss"
 msgstr "uci,sieg,remis,niederlage"
 
-#: src/main.rs:3769
+#: src/main.rs:4248
 msgid "Playing book match:"
 msgstr "Buchvergleich spielen:"
 
-#: src/main.rs:3781
+#: src/main.rs:4260
 msgid "Score: Book1 +{} ={} -{} Book2 => {}"
 msgstr "Ergebnis: Buch1 +{} ={} -{} Buch2 => {}"
 
-#: src/main.rs:3793
+#: src/main.rs:4272
 msgid "Book match done."
 msgstr "Buchvergleich abgeschlossen."
 
-#: src/main.rs:3871
+#: src/main.rs:4350
 msgid "book,games,win,draw,loss,score"
 msgstr "buch,spiele,sieg,remis,niederlage,ergebnis"
 
-#: src/main.rs:3875
+#: src/main.rs:4354
 msgid "book1,{},{},{},{},{}"
 msgstr "buch1,{},{},{},{},{}"
 
-#: src/main.rs:3886
+#: src/main.rs:4365
 msgid "book2,{},{},{},{},{}"
 msgstr "buch2,{},{},{},{},{}"
 
-#: src/main.rs:3896
+#: src/main.rs:4375
 msgid "Book"
 msgstr "Buch"
 
-#: src/main.rs:3898
+#: src/main.rs:4377
 msgid "Book 1"
 msgstr "Buch 1"
 
-#: src/main.rs:3906
+#: src/main.rs:4385
 msgid "Book 2"
 msgstr "Buch 2"
 
@@ -1159,9 +1166,8 @@ msgstr "Feld: {}, Operator: {}, LogischerOperator: {} Wert: {}, Tag-Wert: {}"
 msgid "Error: regex is missing in filter expression for `{}'"
 msgstr "Fehler: Regex fehlt im Filterausdruck für `{}'"
 
-#: src/abk.rs:48
-msgid ""
-"#\n"
+#: src/abk.rs:47
+msgid "#\n"
 "# The file is in CSV (comma-separated-values) format.\n"
 "# Lines starting with `#' are comments and ignored.\n"
 "#\n"
@@ -1179,12 +1185,10 @@ msgid ""
 "# Priority has a maximum of {}.\n"
 "# Ngames, Nwon and Nlost has a maximum of {}.\n"
 "#\n"
-"# Edit the file as you like, the moves you deleted will be removed from the "
-"book.\n"
+"# Edit the file as you like, the moves you deleted will be removed from the book.\n"
 "# If you delete all the moves the position will be removed from the book.\n"
 "# Exit without saving to abort the action.\n"
-msgstr ""
-"#\n"
+msgstr "#\n"
 "# Die Datei ist im CSV-Format (Comma-separated-values).\n"
 "# Zeilen, die mit `#' beginnen, sind Kommentare und werden ignoriert.\n"
 "#\n"
@@ -1198,56 +1202,47 @@ msgstr ""
 "# Priorität ist ein Maß für die Qualität des Zuges.\n"
 "# Ngames, Nwon und Nlost sind Spielstatistiken zum Zug.\n"
 "#\n"
-"# Alle Werte von Priorität, ngames, nwon und nlost sind positive "
-"Ganzzahlen.\n"
+"# Alle Werte von Priorität, ngames, nwon und nlost sind positive Ganzzahlen.\n"
 "# Die Priorität hat ein Maximum von {}.\n"
 "# Ngames, Nwon und Nlost haben ein Maximum von {}.\n"
 "#\n"
-"# Bearbeiten Sie die Datei nach Belieben, die gelöschten Züge werden aus dem "
-"Buch entfernt.\n"
+"# Bearbeiten Sie die Datei nach Belieben, die gelöschten Züge werden aus dem Buch entfernt.\n"
 "# Wenn Sie alle Züge löschen, wird die Position aus dem Buch entfernt.\n"
 "# Beenden Sie ohne Speichern, um die Aktion abzubrechen.\n"
 
-#: src/abk.rs:305
+#: src/abk.rs:307
 msgid "*,uci,priority,ngames,nwon,nlost\n"
 msgstr "*,uci,priorität,ngames,nwon,nlost\n"
 
-#: src/abkbook.rs:126
-msgid ""
-"Invalid magic number `{}' in ABK header in file `{}', expected `[0x03, 0x41, "
-"0x42, 0x4B]'."
-msgstr ""
-"Ungültige magische Zahl `{}' im ABK-Kopf in der Datei `{}', erwartet `[0x03, "
-"0x41, 0x42, 0x4B]'."
+#: src/abkbook.rs:125
+msgid "Invalid magic number `{}' in ABK header in file `{}', expected `[0x03, 0x41, 0x42, 0x4B]'."
+msgstr "Ungültige magische Zahl `{}' im ABK-Kopf in der Datei `{}', erwartet `[0x03, 0x41, 0x42, 0x4B]'."
 
-#: src/abkbook.rs:553
+#: src/abkbook.rs:552
 msgid "Failed to traverse some positions, {} positions unreachable!"
-msgstr ""
-"Fehler beim Durchlaufen einiger Positionen, {} Positionen unerreichbar!"
+msgstr "Fehler beim Durchlaufen einiger Positionen, {} Positionen unerreichbar!"
 
-#: src/abkbook.rs:603
+#: src/abkbook.rs:602
 msgid "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}"
-msgstr ""
-"Fehler beim Erstellen des Zugschlüssels:{:#x} uci:{} mit Eintrag:{} in epd:"
-"{}: {}"
+msgstr "Fehler beim Erstellen des Zugschlüssels:{:#x} uci:{} mit Eintrag:{} in epd:{}: {}"
 
-#: src/ctgbook.rs:356
+#: src/ctgbook.rs:355
 msgid "Skipping invalid move with fen:{} uci:{} err:{}"
 msgstr "Ungültiger Zug übersprungen mit fen:{} uci:{} err:{}"
 
-#: src/ctgbook.rs:365
+#: src/ctgbook.rs:364
 msgid "Skipping invalid move with fen:{} uci:{} err:{:?}"
 msgstr "Ungültiger Zug übersprungen mit fen:{} uci:{} err:{:?}"
 
-#: src/ctgbook.rs:380
+#: src/ctgbook.rs:379
 msgid "Skipping illegal move with fen:{} uci:{} err:{}"
 msgstr "Illegale Zug übersprungen mit fen:{} uci:{} err:{}"
 
-#: src/ctgbook.rs:389
+#: src/ctgbook.rs:388
 msgid "Skipping illegal move with fen:{} uci:{} err:{:?}"
 msgstr "Illegale Zug übersprungen mit fen:{} uci:{} err:{:?}"
 
-#: src/hash.rs:31
+#: src/hash.rs:30
 msgid "ZobristHasher should only be used for u64 keys"
 msgstr "ZobristHasher sollte nur für u64-Schlüssel verwendet werden"
 
@@ -1256,8 +1251,7 @@ msgid "illegal SAN move `{}' in position `{}': {}"
 msgstr "illegaler SAN-Zug `{}' in Position `{}': {}"
 
 #: src/polyglot.rs:34
-msgid ""
-"#\n"
+msgid "#\n"
 "# The file is in CSV (comma-separated-values) format.\n"
 "# Lines starting with `#' are comments and ignored.\n"
 "#\n"
@@ -1275,12 +1269,10 @@ msgid ""
 "# Both weight and learn are positive integers.\n"
 "# Weight has a maximum of {} whereas Learn has a maximum of {}.\n"
 "#\n"
-"# Edit the file as you like, the moves you deleted will be removed from the "
-"book.\n"
+"# Edit the file as you like, the moves you deleted will be removed from the book.\n"
 "# If you delete all the moves the position will be removed from the book.\n"
 "# Exit without saving to abort the action.\n"
-msgstr ""
-"#\n"
+msgstr "#\n"
 "# Die Datei ist im CSV (comma-separated-values) Format.\n"
 "# Zeilen, die mit `#' beginnen, sind Kommentare und werden ignoriert.\n"
 "#\n"
@@ -1292,24 +1284,21 @@ msgstr ""
 "# e2e4, e7e5, e1g1 (weißes kurzes Rochade), e7e8q (für Umwandlung)\n"
 "#\n"
 "# Gewicht ist ein Maß für die Qualität des Zuges.\n"
-"# Learn wird von einigen Programmen verwendet, um Lerninformationen zu "
-"speichern,\n"
+"# Learn wird von einigen Programmen verwendet, um Lerninformationen zu speichern,\n"
 "# jedoch wird dieses Feld häufig nicht verwendet.\n"
 "#\n"
 "# Sowohl Gewicht als auch Learn sind positive Ganzzahlen.\n"
 "# Gewicht hat ein Maximum von {} während Learn ein Maximum von {} hat.\n"
 "#\n"
-"# Bearbeiten Sie die Datei nach Belieben, die von Ihnen gelöschten Züge "
-"werden aus dem Buch entfernt.\n"
+"# Bearbeiten Sie die Datei nach Belieben, die von Ihnen gelöschten Züge werden aus dem Buch entfernt.\n"
 "# Wenn Sie alle Züge löschen, wird die Position aus dem Buch entfernt.\n"
 "# Beenden Sie ohne zu speichern, um die Aktion abzubrechen.\n"
 
 #: src/polyglot.rs:89
 msgid "BookEntry {{ key: {:X}, mov: {:X}, weight: {:X}, learn: {:X} }}"
-msgstr ""
-"Bucheintrag {{ Schlüssel: {:X}, Zug: {:X}, Gewicht: {:X}, Lernen: {:X} }}"
+msgstr "Bucheintrag {{ Schlüssel: {:X}, Zug: {:X}, Gewicht: {:X}, Lernen: {:X} }}"
 
-#: src/random.rs:93
+#: src/random.rs:92
 msgid "Failed to convert the chosen entry `{:?}' in position `{}'."
-msgstr ""
-"Fehler beim Umwandeln des ausgewählten Eintrags `{:?}' in Position `{}'."
+msgstr "Fehler beim Umwandeln des ausgewählten Eintrags `{:?}' in Position `{}'."
+
