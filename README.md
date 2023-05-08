@@ -354,6 +354,7 @@ More on Wikipedia,
 
 ## ?
 
+- document all the public code and enable the lint `#[deny(missing_docs)]`
 - edit learned to export opening books in PGN format, use an output file with `pgn`
   extension to export an opening book to a PGN
 - add back the build dependency upon the [built](https://crates.io/crates/built) crate

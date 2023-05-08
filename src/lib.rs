@@ -6,8 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// TODO: RTFM!
-// #![deny(missing_docs)]
+#![deny(missing_docs)]
 
 //! The main module contains various sub-modules related to chess file formats, opening databases,
 //! ECO classification, text editing, and other utilities.
