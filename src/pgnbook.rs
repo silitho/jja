@@ -106,7 +106,7 @@ impl GameEntry {
 }
 
 // Keep this struct small & packed, we send it between threads.
-pub struct GameData {
+struct GameData {
     moves: Vec<(u64, u16, bool)>, // (Zobrist Hash, Polyglot 16-bit move repr, Color)
     result: Outcome,              // Game outcome
 }
