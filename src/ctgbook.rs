@@ -68,11 +68,14 @@ pub struct CtgBook {
     pos_len: u8,
     bits_left: u8,
     tree: BTreeMap<u64, String>,
-    /* progress bar to upate */
+    /// Progress bar to update
     pub progress_bar: Option<ProgressBar>,
 }
 
 impl CtgEntry {
+    /// Calculate the average rating for the move.
+    ///
+    /// Returns a f64 representing the average rating, or 0.0 if there are no games.
     pub fn avg(&self) -> f64 {
         if self.avg_rating_games == 0 {
             0.0
@@ -80,6 +83,10 @@ impl CtgEntry {
             self.avg_rating_score as f64 / self.avg_rating_games as f64
         }
     }
+
+    /// Calculate the performance rating for the move.
+    ///
+    /// Returns a f64 representing the performance rating, or 0.0 if there are no games.
     pub fn perf(&self) -> f64 {
         if self.perf_rating_games == 0 {
             0.0
@@ -89,6 +96,13 @@ impl CtgEntry {
     }
 }
 
+/// Generate a display string for the move including annotations and colored recommendations.
+///
+/// position: A reference to the current Chess position.
+/// entry: A reference to the CtgEntry with move information.
+/// move_: A reference to the Move being displayed.
+///
+/// Returns a String with the move in SAN notation, including NAGs and colored recommendations.
 pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String {
     let mut san = San::from_move(position, move_).to_string();
     if let Some(nags) = &entry.nags {
@@ -425,6 +439,13 @@ impl CtgBook {
         Ok(&self.tree)
     }
 
+    /// Recursively build a tree of chess moves from the given position up to the maximum ply.
+    ///
+    /// position: A reference to the current Chess position.
+    /// max_ply: The maximum ply depth for the tree.
+    ///
+    /// Returns a Result containing a Tree<String> of moves and variations, or an Error if the
+    /// operation fails.
     pub fn tree(
         &mut self,
         position: &Chess,
