@@ -55,7 +55,7 @@ pub struct CtgEntry {
     pub perf_rating_score: u32,
 }
 
-/// A structure representing a ChessBase CTG database with associated files and metadata.
+/// A structure representing a ChessBase CTG opening book with associated files and metadata.
 pub struct CtgBook {
     /* ctg */
     path: Box<Path>,
