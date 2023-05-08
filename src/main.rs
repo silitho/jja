@@ -1622,10 +1622,9 @@ fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// * `filename: &str` - The filename of the CTG file.
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db = CtgBook::open(filename)?;
-    let total_pages = db.page_bounds.high - db.page_bounds.low + 1;
 
     println!("{}", tr!("## jja CTG File Information"));
-    println!("{}", tr!("Total pages: {}", total_pages));
+    println!("{}", tr!("Total pages: {}", db.total_pages()));
 
     /*
      * FIXME: Does not return the correct number.

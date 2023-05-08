@@ -62,7 +62,7 @@ pub struct CtgBook {
     ctg_file: Option<std::fs::File>,
     cto_file: Option<std::fs::File>,
     ctb_file: Option<std::fs::File>,
-    pub page_bounds: PageBounds,
+    page_bounds: PageBounds,
     /* position encoder */
     position: [i8; 32],
     pos_len: u8,
@@ -264,7 +264,12 @@ impl CtgBook {
         Ok(())
     }
 
-    /// Returns the total number of entries in the CTG database.
+    /// Returns the total number of pages in the CTG opening book.
+    pub fn total_pages(self) -> i32 {
+        self.page_bounds.high - self.page_bounds.low + 1
+    }
+
+    /// Returns the total number of entries in the CTG opening book.
     ///
     /// # Returns
     ///
