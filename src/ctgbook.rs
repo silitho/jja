@@ -31,16 +31,27 @@ use crate::tr;
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
 #[derive(Debug)]
 pub struct CtgEntry {
+    /// The move in UCI notation.
     pub uci: String,
+    /// The number of games won.
     pub win: u32,
+    /// The number of games drawn.
     pub draw: u32,
+    /// The number of games lost.
     pub loss: u32,
+    /// NAGs (Numeric Annotation Glyphs) for the move, if available.
     pub nags: Option<String>,
+    /// A comment for the move, if available.
     pub comment: Option<String>,
+    /// The recommendation value for the move.
     pub recommendation: u8,
+    /// The number of games used to calculate the average rating.
     pub avg_rating_games: u32,
+    /// The total score used to calculate the average rating.
     pub avg_rating_score: u32,
+    /// The number of games used to calculate the performance rating.
     pub perf_rating_games: u32,
+    /// The total score used to calculate the performance rating.
     pub perf_rating_score: u32,
 }
 
