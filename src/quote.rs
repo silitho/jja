@@ -64,7 +64,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
     wrap(text, width)
 }
 
-// The maximum number of quotes in the predefined list.
+/// The maximum number of quotes in the predefined list.
 pub const QUOTE_MAX: usize = 1917;
 
 // An array containing tuples of quotes and their respective authors.

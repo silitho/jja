@@ -14,10 +14,14 @@ use crate::polyglot::to_move;
 use crate::polyglotbook::PolyGlotBook;
 use crate::tr;
 
+/// An enumeration representing the different move selection strategies available.
 #[derive(Copy, Clone, Debug)]
 pub enum MoveSelection {
+    /// Selects the best move based on the move weight.
     BestMove,
+    /// Selects a move uniformly at random from the available moves.
     UniformRandom,
+    /// Selects a move with a probability proportional to its weight.
     WeightedRandom,
 }
 
@@ -51,6 +55,20 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::
     position.outcome().expect("game outcome")
 }
 
+/// Plays a random game using two PolyGlotBook instances, switching between them on each move.
+///
+/// # Arguments
+///
+/// * position: The initial Chess position to start the game from.
+/// * book1: The first PolyGlotBook instance.
+/// * book2: The second PolyGlotBook instance.
+/// * move_selection: The MoveSelection strategy used to select moves from the opening books.
+/// * prefer_irreversible: If true, prefer irreversible moves when out of the book.
+///
+/// # Returns
+///
+/// * Result<Outcome, Box<dyn std::error::Error>>: The outcome of the game or an error if the
+/// chosen move cannot be converted.
 pub fn play_random_book_game(
     position: &Chess,
     book1: &mut PolyGlotBook,

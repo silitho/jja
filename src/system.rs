@@ -20,9 +20,13 @@ use sha2::{Digest, Sha256};
 use crate::quote::print_quote;
 use crate::tr;
 
+/// An error enum for handling errors that may occur when editing a temporary file.
 #[derive(Debug)]
 pub enum EditTempfileError {
+    /// An error variant indicating that the edited buffer is empty.
     EmptyBuffer,
+    /// An error variant indicating that the edited contents are identical to the original
+    /// contents.
     IdenticalContents,
 }
 
@@ -47,13 +51,14 @@ lazy_static! {
     pub static ref IS_TTY: bool = std::io::stdout().is_terminal();
 }
 
-/* Progress bar handling */
+/// Progress bar handling
 pub static DISPLAY_PROGRESS: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(true));
 
-/* Multithreading */
+/// Multithreading
 pub static NPROC: Lazy<AtomicUsize> = Lazy::new(|| AtomicUsize::new(num_cpus::get()));
 
 lazy_static! {
+    /// Number of threads as a string
     pub static ref NPROC_STR: String = NPROC.load(std::sync::atomic::Ordering::SeqCst).to_string();
 }
 
@@ -114,6 +119,10 @@ pub fn edit_tempfile(
 }
 
 #[cfg(unix)]
+/// Gets the current user's username on Unix systems.
+///
+/// # Errors
+/// Returns an error if the user information cannot be retrieved.
 pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
     use nix::unistd::{getuid, User};
 
@@ -135,11 +144,19 @@ pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
 }
 
 #[cfg(windows)]
+/// Gets the current user's username on Windows systems.
+///
+/// # Errors
+/// Returns an error if the user information cannot be retrieved.
 pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
     use username::get_user_name;
     get_user_name().map_err(|e| e.into())
 }
 
+/// Creates and returns a progress bar with a specified size.
+///
+/// # Errors
+/// Returns an error if the progress bar cannot be created.
 pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Error>> {
     if !DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
         return Ok(ProgressBar::hidden());
@@ -162,6 +179,10 @@ pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Er
     Ok(pb)
 }
 
+/// Creates and returns a progress spinner.
+///
+/// # Errors
+/// Returns an error if the progress spinner cannot be created.
 pub fn get_progress_spinner() -> Result<ProgressBar, Box<dyn std::error::Error>> {
     if !DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
         return Ok(ProgressBar::hidden());

@@ -24,13 +24,10 @@ use crate::polyglot::*;
 use termtree::Tree;
 
 /// `PolyGlotBook` is a struct that represents a PolyGlot opening book.
-///
-/// # Fields
-///
-/// * `num_entries: usize` - The number of entries in the PolyGlot opening book.
-/// * `book: File` - The `File` handle to the PolyGlot opening book file.
 pub struct PolyGlotBook {
+    /// The number of entries in the PolyGlot opening book.
     pub num_entries: usize,
+    /// The `File` handle to the PolyGlot opening book file.
     pub book: File,
 }
 
@@ -124,6 +121,7 @@ impl PolyGlotBook {
         }
     }
 
+    /// A method that generates a tree of moves from a given position using an opening book.
     pub fn tree(
         &mut self,
         position: &Chess,

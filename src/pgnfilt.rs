@@ -259,6 +259,7 @@ impl fmt::Display for Field {
 }
 
 impl Field {
+    /// Construct a Field variant from a UTF-8 encoded input.
     pub fn from_utf8(input: &[u8]) -> Option<Self> {
         match input {
             b"Event" => Some(Field::Event),
@@ -298,25 +299,23 @@ impl PartialEq for FilterExpression {
 /// occur when parsing a filter expression string. These errors include unsupported operators,
 /// invalid syntax, empty expressions, invalid fields, missing operators, invalid operators, and
 /// missing values.
-///
-/// # Variants
-///
-/// - UnsupportedOperator(String): Represents an unsupported operator found in the filter expression.
-/// - InvalidSyntax(String): Represents a general syntax error encountered in the filter expression.
-/// - EmptyExpression: Represents an empty filter expression.
-/// - InvalidField(String): Represents an invalid field found in the filter expression.
-/// - MissingOperator: Represents a missing operator in the filter expression.
-/// - InvalidOperator(String): Represents an invalid operator found in the filter expression.
-/// - MissingValue: Represents a missing value for a field in the filter expression.
 #[derive(Debug)]
 pub enum FilterExpressionParseError {
+    /// Represents an unsupported operator found in the filter expression.
     UnsupportedOperator(String),
+    /// Represents a general syntax error encountered in the filter expression.
     InvalidSyntax(String),
+    /// Represents an empty filter expression.
     EmptyExpression,
+    /// Represents an invalid field found in the filter expression.
     InvalidField(String),
+    /// Represents a missing operator in the filter expression.
     MissingOperator,
+    /// Represents an invalid operator found in the filter expression.
     InvalidOperator(String),
+    /// Represents a missing value for a field in the filter expression.
     MissingValue,
+    /// Represents an invalid value given as regular expression pattern.
     InvalidRegex(String),
 }
 
