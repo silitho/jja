@@ -25,6 +25,7 @@ use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
 use crate::polyglot::{from_uci, BookEntry};
 use crate::tr;
 
+/// A structure representing a Chessmaster OBK opening book with associated files and metadata.
 pub struct ObkBook {
     /// The version of the OBK file.
     pub version: u8,
@@ -214,6 +215,11 @@ impl ObkBook {
         Ok(())
     }
 
+    /// Traverse the tree of possible moves from the given position, building a hashmap of book
+    /// entries.
+    ///
+    /// The function takes a Chess position as input and returns a BookEntryHashMap, which maps
+    /// Zobrist hashes to their corresponding book entries.
     pub fn traverse_tree(&mut self, pos: Chess) -> BookEntryHashMap {
         let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
         let mut queue = VecDeque::new();
@@ -274,6 +280,10 @@ impl ObkBook {
         book
     }
 
+    /// Generate a tree of possible moves from the given position up to the specified maximum ply.
+    ///
+    /// The function takes a Chess position and a maximum ply as input, and returns a Result
+    /// containing a Tree of Strings representing the moves or an Error.
     pub fn tree(
         &mut self,
         position: &Chess,
