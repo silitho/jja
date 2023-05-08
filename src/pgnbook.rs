@@ -34,16 +34,24 @@ use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_move;
 use crate::tr;
 
+/// A structure representing a game entry with move and game statistics.
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
 pub struct GameEntry {
+    /// The move encoded as a 16-bit unsigned integer.
     pub mov: u16,
+    /// The total number of games played with this move.
     pub ngames: u64,
+    /// The number of games won with this move.
     pub nwon: u64,
+    /// The number of games lost with this move.
     pub nlost: u64,
 }
 
+/// A structure representing a game database, containing a path to the database and a book object.
 pub struct GameBase {
+    /// The path to the game database.
     pub path: Box<Path>,
+    /// The opening book object containing game data, wrapped in an Arc for thread safety.
     pub book: Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>,
 }
 
@@ -56,8 +64,10 @@ impl Drop for GameBase {
 }
 
 impl GameEntry {
+    /// The constant size of the serialized representation of a GameEntry.
     pub const SERIALIZED_SIZE: usize = mem::size_of::<u16>() + 3 * mem::size_of::<u64>();
 
+    /// Calculates the weight of a move, considering both won and drawn games.
     pub fn weight(self) -> u64 {
         let draws: u64 = self
             .ngames
@@ -65,6 +75,7 @@ impl GameEntry {
         2u64.saturating_mul(self.nwon).saturating_add(draws)
     }
 
+    /// Serializes a `GameEntry` instance into a binary format using a writer.
     pub fn serialize<W: Write>(&self, writer: &mut W) -> std::io::Result<()> {
         writer.write_all(&self.mov.to_le_bytes())?;
         writer.write_all(&self.ngames.to_le_bytes())?;
@@ -73,6 +84,7 @@ impl GameEntry {
         Ok(())
     }
 
+    /// Deserializes a `GameEntry` instance from a binary format using a reader.
     pub fn deserialize<R: Read>(reader: &mut R) -> std::io::Result<Self> {
         let mut mov_bytes = [0; mem::size_of::<u16>()];
         let mut ngames_bytes = [0; mem::size_of::<u64>()];
