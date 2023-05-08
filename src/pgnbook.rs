@@ -111,6 +111,7 @@ struct GameData {
     result: Outcome,              // Game outcome
 }
 
+/// A structure representing a chess game, including its data, headers, and position.
 pub struct Game {
     data: GameData,
     valid: bool,
@@ -118,8 +119,8 @@ pub struct Game {
     headers: HashMap<Field, String>,
 }
 
-// Number of candidates moves on average.
-// Used by the vectors in merge operators.
+/// Number of candidates moves on average.
+/// Used by the vectors in merge operators.
 pub const MERGE_INLINE_CAPACITY: usize = 16;
 
 fn game_entry_merge(
@@ -198,6 +199,7 @@ fn game_entry_partial_merge(
     Some(merged_entry_bytes)
 }
 
+/// Deserialize game entries from binary data into a SmallVec of GameEntry objects.
 pub fn deserialize_game_entries(
     data: &[u8],
 ) -> smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> {
@@ -211,6 +213,8 @@ pub fn deserialize_game_entries(
     game_entries
 }
 
+/// A structure for creating an opening book, containing options and data for the book-making
+/// process.
 pub struct OpeningBookMaker {
     verbose: u8,
     games: usize,

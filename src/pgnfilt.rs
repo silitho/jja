@@ -25,46 +25,43 @@ use crate::tr;
 ///
 /// The Field enumeration can be used to build complex filter expressions, allowing
 /// the selection of games based on the values of these fields.
-///
-/// # Variants
-///
-/// - Event: The name of the event or tournament where the game was played.
-/// - Site: The location where the game was played.
-/// - Date: The date the game was played.
-/// - Round: The round number in a tournament.
-/// - Black: The name of the player playing with the black pieces.
-/// - White: The name of the player playing with the white pieces.
-/// - Result: The result of the game (e.g., 1-0, 0-1, or 1/2-1/2).
-/// - BlackElo: The Elo rating of the black player.
-/// - WhiteElo: The Elo rating of the white player.
-/// - BlackRatingDiff: The rating difference of the black player after the game.
-/// - WhiteRatingDiff: The rating difference of the white player after the game.
-/// - BlackTitle: The title held by the black player (e.g., GM, IM, FM).
-/// - WhiteTitle: The title held by the white player (e.g., GM, IM, FM).
-/// - ECO: The Encyclopedia of Chess Openings code for the game's opening.
-/// - Opening: The name of the opening played in the game.
-/// - TimeControl: The time control used for the game.
-/// - Termination: The manner in which the game was terminated (e.g., checkmate, draw by agreement).
-/// - ScidFlags: Game flags added by the SCID software (DWBMENPTKQ!?U123456)
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 pub enum Field {
+    /// The name of the event or tournament where the game was played.
     Event,
+    /// The location where the game was played.
     Site,
+    /// The date the game was played.
     Date,
+    /// The round number in a tournament.
     Round,
+    /// The name of the player playing with the black pieces.
     Black,
+    /// The name of the player playing with the white pieces.
     White,
+    /// The result of the game (e.g., 1-0, 0-1, or 1/2-1/2).
     Result,
+    /// The Elo rating of the black player.
     BlackElo,
+    /// The Elo rating of the white player.
     WhiteElo,
+    /// The rating difference of the black player after the game.
     BlackRatingDiff,
+    /// The rating difference of the white player after the game.
     WhiteRatingDiff,
+    /// The title held by the black player (e.g., GM, IM, FM).
     BlackTitle,
+    /// The title held by the white player (e.g., GM, IM, FM).
     WhiteTitle,
+    /// The Encyclopedia of Chess Openings code for the game's opening.
     ECO,
+    /// The name of the opening played in the game.
     Opening,
+    /// The time control used for the game.
     TimeControl,
+    /// The manner in which the game was terminated (e.g., checkmate, draw by agreement).
     Termination,
+    /// Game flags added by the SCID software (DWBMENPTKQ!?U123456)
     ScidFlags,
 }
 
@@ -75,26 +72,24 @@ pub enum Field {
 ///
 /// The Operator enumeration can be used to build complex filter expressions, allowing
 /// the selection of games based on the comparison of field values with specific criteria.
-///
-/// # Variants
-///
-/// - Eq: Equals. The field value is equal to the specified value.
-/// - Ne: Not Equals. The field value is not equal to the specified value.
-/// - Lt: Less Than. The field value is less than the specified value.
-/// - Le: Less or Equal. The field value is less than or equal to the specified value.
-/// - Gt: Greater Than. The field value is greater than the specified value.
-/// - Ge: Greater or Equal. The field value is greater than or equal to the specified value.
-/// - Re: Regex. The field value matches the specified regular expression pattern.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Operator {
-    Eq,    // equals
-    Ne,    // not equals
-    Lt,    // less than
-    Le,    // less or equal
-    Gt,    // greater than
-    Ge,    // greater or equal
-    Re,    // regex
-    ReNeg, // negated regex
+    /// Equals. The field value is equal to the specified value.
+    Eq,
+    /// Not Equals. The field value is not equal to the specified value.
+    Ne,
+    /// Less Than. The field value is less than the specified value.
+    Lt,
+    /// Less or Equal. The field value is less than or equal to the specified value.
+    Le,
+    /// Greater Than. The field value is greater than the specified value.
+    Gt,
+    /// Greater or Equal. The field value is greater than or equal to the specified value.
+    Ge,
+    /// Regex. The field value matches the specified regular expression pattern.
+    Re,
+    /// Negated Regex. The field value doesn't match the specified regular expression pattern.
+    ReNeg,
 }
 
 /// Represents a filter expression used to select games based on specific field values.
@@ -128,16 +123,13 @@ pub struct FilterExpression {
 ///
 /// By using logical operators, it is possible to create complex filters that can select games
 /// based on various combinations of field values.
-///
-/// # Variants
-///
-/// - And: Represents the logical AND operator. When used between two filter expressions,
-/// both expressions must be true for a game to match the filter.
-/// - Or: Represents the logical OR operator. When used between two filter expressions,
-/// at least one of the expressions must be true for a game to match the filter.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum LogicalOperator {
+    /// Represents the logical AND operator. When used between two filter expressions,
+    /// both expressions must be true for a game to match the filter.
     And,
+    /// Represents the logical OR operator. When used between two filter expressions,
+    /// at least one of the expressions must be true for a game to match the filter.
     Or,
 }
 
@@ -153,18 +145,15 @@ pub enum LogicalOperator {
 ///
 /// By combining these components, complex filter expressions can be constructed to select
 /// games based on multiple conditions and grouping.
-///
-/// # Variants
-///
-/// - Expression(FilterExpression): Represents a filter expression with a field, operator, and value.
-/// - LogicalOperator(LogicalOperator): Represents a logical operator used to combine filter expressions.
-/// - OpenParenthesis: Represents an open parenthesis used to group filter expressions.
-/// - CloseParenthesis: Represents a close parenthesis used to group filter expressions.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FilterComponent {
+    /// Represents a filter expression with a field, operator, and value.
     Expression(FilterExpression),
+    /// Represents a logical operator used to combine filter expressions.
     LogicalOperator(LogicalOperator),
+    /// Represents an open parenthesis used to group filter expressions.
     OpenParenthesis,
+    /// Represents a close parenthesis used to group filter expressions.
     CloseParenthesis,
 }
 
