@@ -16,11 +16,16 @@ use crate::abk::SBookMoveEntry;
 use crate::polyglot::BookEntry;
 use crate::tr;
 
+/// Calculate the Zobrist hash of the given chess position.
+///
+/// position: A reference to the Chess position.
+///
+/// Returns a u64 value representing the Zobrist hash.
 pub fn zobrist_hash(position: &Chess) -> u64 {
     position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0
 }
 
-// Avoid duplicate hashing while using HashMap with Zobrist hashes.
+/// Avoid duplicate hashing while using HashMap with Zobrist hashes.
 pub struct ZobristHasher {
     value: u64,
 }
@@ -39,6 +44,7 @@ impl Hasher for ZobristHasher {
     }
 }
 
+/// A builder for creating instances of ZobristHasher.
 pub struct ZobristHasherBuilder;
 
 impl Default for ZobristHasherBuilder {
@@ -55,7 +61,14 @@ impl BuildHasher for ZobristHasherBuilder {
     }
 }
 
+/// A HashSet with Zobrist hashers.
 pub type ZobristHashSet = HashSet<u64, ZobristHasherBuilder>;
+
+/// A HashMap with Zobrist hashers for EPD data.
 pub type EpdHashMap = HashMap<u64, String, ZobristHasherBuilder>;
+
+/// A HashMap with Zobrist hashers for BookEntry data.
 pub type BookEntryHashMap = HashMap<u64, Vec<BookEntry>, ZobristHasherBuilder>;
+
+/// A HashMap with Zobrist hashers for SBookMoveEntry data.
 pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;
