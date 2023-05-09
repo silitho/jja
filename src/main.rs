@@ -588,6 +588,14 @@ Use a regex match if/when you can.
                         .help(tr!("Draw factor in score calculation"))
                 )
                 .arg(
+                    Arg::new("make-loss-factor")
+                        .long("loss-factor")
+                        .allow_hyphen_values(true)
+                        .default_value("0.0")
+                        .value_parser(clap::value_parser!(f64))
+                        .help(tr!("Loss factor in score calculation"))
+                )
+                .arg(
                     Arg::new("make-output")
                         .short('o')
                         .long("output")
@@ -1178,6 +1186,9 @@ Use a regex match if/when you can.
             let draw_factor = matches
                 .get_one::<f64>("make-draw-factor")
                 .expect("draw factor");
+            let loss_factor = matches
+                .get_one::<f64>("make-loss-factor")
+                .expect("loss factor");
             let only_black = matches.get_flag("make-only-black");
             let only_white = matches.get_flag("make-only-white");
             let uniform = matches.get_flag("make-uniform");
@@ -1246,8 +1257,7 @@ Use a regex match if/when you can.
                 uniform,
                 preserve_null,
                 scale_weights,
-                *win_factor,
-                *draw_factor,
+                (*win_factor, *draw_factor, *loss_factor),
                 parsed_filter_expr,
             )?
         }
@@ -1885,8 +1895,7 @@ pub fn command_make(
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
-    win_factor: f64,
-    draw_factor: f64,
+    wdl_factor: (f64, f64, f64),
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
@@ -1921,8 +1930,7 @@ pub fn command_make(
             uniform,
             preserve_null,
             scale_weights,
-            win_factor,
-            draw_factor,
+            wdl_factor,
             parsed_filter_expr,
         );
     }
@@ -3723,8 +3731,7 @@ pub fn polyglot_make(
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
-    win_factor: f64,
-    draw_factor: f64,
+    wdl_factor: (f64, f64, f64),
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* Progress Bar */
@@ -3819,9 +3826,11 @@ pub fn polyglot_make(
                 let that_won = entry.nlost;
                 let total_games = entry.ngames;
                 let draws = total_games - (this_won + that_won);
-                let this_won_scaled = this_won as f64 * win_factor;
-                let draws_scaled = draws as f64 * draw_factor;
-                let score_numerator = f64::min(this_won_scaled + draws_scaled, f64::MAX);
+                let this_won_scaled = this_won as f64 * wdl_factor.0;
+                let draws_scaled = draws as f64 * wdl_factor.1;
+                let losses_scaled = that_won as f64 * wdl_factor.2;
+                let score_numerator =
+                    f64::min(this_won_scaled + draws_scaled + losses_scaled, f64::MAX);
                 let score = score_numerator / total_games as f64 * 100.0;
 
                 pb.inc(1);

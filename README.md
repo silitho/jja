@@ -362,9 +362,9 @@ More on Wikipedia,
   book as a table of opening variations reverse-sorted by cumulative weight
 - make `--min-score` now accepts floating point values as argument rather than an
   unsigned 64-bit integer
-- make learned `--win-factor`, and `--draw-factor` to specify respective factors
-  during score calculation, the defaults, `2`, and `1` respectively, resembles the
-  original `polyglot` tool
+- make learned `--win-factor`, `--draw-factor`, and `--loss-factor` to specify
+  respective factors during score calculation, the defaults, `2`, `1`, and `0`
+  respectively, resembles the original `polyglot` tool
 - find `--tree=<max-ply>` no longer panics on broken pipe, so it's more convenient
   to use with a pager
 - make learned `-p, --min-pieces` to specify the minimum number of pieces on the
