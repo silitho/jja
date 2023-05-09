@@ -354,6 +354,7 @@ More on Wikipedia,
 
 ## ?
 
+- upgrade `rocksdb` crate to `0.21.0` which bundles RocksDB-8.1.1
 - document all the public code and enable the lint `#[deny(missing_docs)]`
 - edit learned to export opening books in PGN format, use an output file with `pgn`
   extension to export an opening book to a PGN

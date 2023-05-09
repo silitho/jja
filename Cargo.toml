@@ -50,7 +50,7 @@ quick-csv = "0.1"
 rand = "0.8"
 rayon = "1.7"
 regex = { version = "1.8", default-features = false, features = ["aho-corasick", "memchr", "std", "unicode"] }
-rocksdb = { version = "0.20", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
+rocksdb = { version = "0.21", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
 rust-embed = { version = "6.6", default-features = false, features = ["debug-embed"], optional = true }
 sha2 = "0.10"
 shakmaty = "0.25"
@@ -76,7 +76,7 @@ nix = { version = "0.26", default-features = false, features = ["user"] }
 #  https://github.com/rust-rocksdb/rust-rocksdb/blob/44dc84171adefbbe75a25b72c35f773a643655a0/librocksdb-sys/build.rs#L214
 # For the moment, we just keep it default to on for UNIX, as it's the most convenient.
 [target.'cfg(unix)'.dependencies.rocksdb]
-version = "0.20"
+version = "0.21"
 features = ["jemalloc"]
 
 [build-dependencies]
