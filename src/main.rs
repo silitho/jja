@@ -3570,7 +3570,10 @@ pub fn any2pgn(
     eprintln!("{}", tr!("Success creating output PGN file."));
 
     /* Opening tree */
-    eprintln!("{}", tr!("Generating a tree of all variations in the book..."));
+    eprintln!(
+        "{}",
+        tr!("Generating a tree of all variations in the book...")
+    );
     let ce = console::colors_enabled();
     console::set_colors_enabled(false); // Avoid CTG move colours in PGN
     let tree = match input_ext {
@@ -3594,9 +3597,10 @@ pub fn any2pgn(
         _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
     };
     console::set_colors_enabled(ce);
-    eprintln!("{}", tr!(
-        "Success generating a tree of all variations in the book."
-    ));
+    eprintln!(
+        "{}",
+        tr!("Success generating a tree of all variations in the book.")
+    );
 
     /* Event defaults to book name */
     let event = if let Some(event) = roster.0 {
@@ -3641,7 +3645,10 @@ pub fn any2pgn(
         }
     };
 
-    eprintln!("{}", tr!("Saving the opening tree into the given PGN file..."));
+    eprintln!(
+        "{}",
+        tr!("Saving the opening tree into the given PGN file...")
+    );
     pgn_from_tree(
         &tree,
         &mut output_file,
