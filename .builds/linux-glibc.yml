@@ -22,6 +22,6 @@ tasks:
     cd jja
     env RUSTFLAGS="-Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
     strip target/release/jja
-#- test: |
-#    cd jja
-#    cargo test --release -vv
+- test: |
+    cd jja
+    cargo test --release -vv
