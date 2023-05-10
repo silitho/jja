@@ -360,9 +360,7 @@ impl CtgBook {
 
         self.tree.clear();
 
-        while !stack.is_empty() {
-            let pos = stack.pop().unwrap();
-
+        while let Some(pos) = stack.pop() {
             let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
             match self.lookup_moves(&epd) {
                 Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => {}

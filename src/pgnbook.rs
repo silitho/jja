@@ -621,7 +621,6 @@ pub fn create_opening_book(
         .thread_name(|i| format!("jja-parser-{}", i))
         .build()?;
 
-    let interrupted_clone = interrupted.clone();
     let pgn_files_par_iter = parser_pool.install(|| {
         pgn_files
             .par_iter()
@@ -641,7 +640,7 @@ pub fn create_opening_book(
                 let file = match File::open(arg) {
                     Ok(file) => file,
                     Err(err) => {
-                        interrupted_clone.store(true, Ordering::SeqCst);
+                        interrupted.store(true, Ordering::SeqCst);
                         return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                     }
                 };
@@ -650,7 +649,7 @@ pub fn create_opening_book(
                     Box::new(match zstd::Decoder::new(file) {
                         Ok(decoder) => decoder,
                         Err(err) => {
-                            interrupted_clone.store(true, Ordering::SeqCst);
+                            interrupted.store(true, Ordering::SeqCst);
                             return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                         }
                     })
@@ -664,7 +663,7 @@ pub fn create_opening_book(
                     Box::new(match lz4::Decoder::new(file) {
                         Ok(decoder) => decoder,
                         Err(err) => {
-                            interrupted_clone.store(true, Ordering::SeqCst);
+                            interrupted.store(true, Ordering::SeqCst);
                             return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                         }
                     })
