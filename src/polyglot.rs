@@ -288,22 +288,16 @@ pub fn from_move(mov: Move) -> u16 {
         }
         // Castling move
         Move::Castle { king, rook } => {
-            // Calculate the destination square for the king after castling
-            // SAFETY: As the move parsed correctly to a Move::Castle,
-            // it is guaranteed that we can not overflow below.
-            let to = unsafe {
-                if king < rook {
-                    king.offset_unchecked(2)
-                } else {
-                    king.offset_unchecked(-2)
-                }
-            };
-
-            // Get the file and rank of the king's origin and destination squares as u16
+            // Castling moves are represented somewhat unconventially as follows
+            // (this convention is related to Chess960, see below).
+            // white short      e1h1
+            // white long       e1a1
+            // black short      e8h8
+            // black long       e8a8
             let kf = king.file() as u16;
             let kr = king.rank() as u16;
-            let tf = to.file() as u16;
-            let tr = to.rank() as u16;
+            let tf = rook.file() as u16;
+            let tr = rook.rank() as u16;
 
             // Combine the file/rank values to create the compact representation
             (kr << 9) + (kf << 6) + (tr << 3) + tf
