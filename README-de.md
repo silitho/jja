@@ -19,7 +19,7 @@ Eröffnungsbücher, die im proprietären
 [CTG](https://www.chessprogramming.org/CTG)-Format von ChessBase gespeichert
 wurden, in das freie und offene
 [PolyGlot](http://hgm.nubati.net/book_format.html)-Format zu konvertieren. Mit
-der Zeit beabsichtigen sie, Unterstützung für andere Schach-Dateiformate
+der Zeit beabsichtigt der Author, Unterstützung für andere Schach-Dateiformate
 hinzuzufügen (
 [cbh](https://www.chessprogramming.org%2FChessBase_%28Database%29%23Formats),
 [epd](https://www.chessprogramming.org/Extended_Position_Description),
@@ -38,7 +38,7 @@ In der Version 0.3.1 unterstützt jja das Lesen/Abfragen von:
 - [ChessMaster](https://www.chessprogramming.org/Chessmaster), auch bekannt als
 `obk` (Version 1 und 2, ohne/mit Textnotizen)
 
-Eröffnungsbuchdateien, während es das Schreiben/Konvertieren unterstützt in:
+Eröffnungsbuchdateien, während des Schreibens/Konvertierens unterstützt in:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), auch bekannt als `bin`
 - [Arena](https://www.chessprogramming.org/ABK), auch bekannt als `abk`
@@ -46,8 +46,8 @@ Eröffnungsbuchdateien, während es das Schreiben/Konvertieren unterstützt in:
 Eröffnungsbuchdateien.
 
 Bei der Konvertierung von Eröffnungsbüchern verwendet ___jja___ die
-Informationen aus verschiedenen Eingabeformaten von Eröffnungsbüchern, um ein
-**Zugsgewicht** zu ermitteln, das dem Zug in der
+Informationen aus verschiedenen Eingabeformaten dieser, um ein
+**Zuggewicht** zu ermitteln, das dem Zug in der
 [PolyGlot](http://hgm.nubati.net/book_format.html)-Eröffnungsdatei beiliegt.
 ___jja___ schreibt auch einige benutzerdefinierte Zahlen in das **Lernfeld**,
 wie zum Beispiel
@@ -56,7 +56,7 @@ wie zum Beispiel
 können diese benutzerdefinierte Verwendung mit `--no-learn` deaktivieren, da
 sie andere Software, die dieses Feld verwendet, verwirren könnte.
 
-Beachten Sie, dass die Unterstützung für das Schreiben von
+Beachten Sie, dass das Schreiben von
 [Arena](https://www.chessprogramming.org/ABK)-Eröffnungsbuchdateien, auch
 bekannt als `abk`, nur von
 [ChessBase](https://www.chessprogramming.org/CTG)-Eröffnungsbüchern, auch
@@ -69,12 +69,12 @@ Seiten) werden automatisch von ___jja___ verwaltet.
 
 Eine In-Place-Bearbeitung für
 [Arena](https://www.chessprogramming.org/ABK)-Eröffnungsbücher ist ebenfalls
-möglich mit der Befehlszeilenoption `-i, --in-place=SUFFIX`. Die Konvertierung
+möglich - mit der Befehlszeilenoption `-i, --in-place=SUFFIX`. Die Konvertierung
 von [PolyGlot](http://hgm.nubati.net/book_format.html)-, auch bekannt als
 `bin`- und [ChessMaster](https://www.chessprogramming.org/Chessmaster)-, auch
-bekannt als `obk`-Eröffnungsbüchern in
+bekannt als `obk`-Eröffnungsbüchern, in
 [Arena](https://www.chessprogramming.org/ABK)-, auch bekannt als
-`abk`-Eröffnungsbuchdateien ist für eine zukünftige Veröffentlichung geplant.
+`abk`-Eröffnungsbuchdateien, ist für eine zukünftige Veröffentlichung geplant.
 
 # PGN-Buchherstellung
 
@@ -92,7 +92,7 @@ Unterschieden:
 verarbeiten, die größer sind als der verfügbare Speicher Ihres Systems, indem
 Statistiken in einer temporären [RocksDB](https://rocksdb.org/)-Datenbank
 gespeichert werden.
-3. ___jja___ skaliert Zugsgewichte standardmäßig, um mögliche Überläufe bei
+3. ___jja___ skaliert Zuggewichte standardmäßig, um mögliche Überläufe bei
 riesigen
 [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm)-Dateien zu
 verhindern. Verwenden Sie `--no-scale`, um dies zu deaktivieren.
@@ -140,7 +140,7 @@ funktional äquivalent zu
 
 Hinweis: Das Filtern ist darauf ausgelegt, einfach und schnell zu sein. Die
 Tokens, einschließlich Klammern, werden durch Leerzeichen getrennt. Das Setzen
-von Anführungszeichen um Werte ist nicht erlaubt. Für anspruchsvollere
+von Anführungszeichen um Werte herum ist nicht erlaubt. Für anspruchsvollere
 Filterbedürfnisse können Sie pgn-extract verwenden.
 
 ## Scid-Flags
@@ -180,13 +180,14 @@ und Leistung zu erhöhen.
 Speichernutzung haben. Wenn die Threads nicht mithalten können, erhalten Sie
 eine erhöhte Speichernutzung, und das ist der Punkt, an dem Sie wirklich Ihre
 Grenze kennen.
-3. Versuchen Sie, die maximale Anzahl offener Dateien so zu erhöhen, dass Sie
-nicht zu viele offene Dateien von Ihrem Betriebssystem erhalten. Sie können
-`--max-open-files=-1` angeben, um Dateien immer offen zu halten.
+3. Versuchen Sie, das Limit für maximale offene Dateien zu erhöhen, aber nur
+bis zu dem Punkt, an dem Sie keine Systemfehler wegen zu vieler offenen Dateien
+mehr erhalten. Sie können `--max-open-files=-1` spezifizieren, um Dateien
+ständig offen zu halten.
 4. Testen Sie verschiedene Kompressionsalgorithmen für die temporäre
 [RocksDB](https://rocksdb.org)-Datenbank oder deaktivieren Sie die Kompression
 vollständig, wenn Sie genügend Speicherplatz haben. jja schreibt die temporäre
-[RocksDB](https://rocksdb.org)-Datenbank im selben Verzeichnis wie das erste
+[RocksDB](https://rocksdb.org)-Datenbank in das selbe Verzeichnis wie das erste
 PGN-Dateiargument. Der Standardkompressionsalgorithmus
 [Lz4](https://lz4.github.io/lz4/) und die Standardkompressionsstufe `4` zielen
 auf eine schnelle Konvertierung mit relativ moderater Speichernutzung ab. Wenn
@@ -329,7 +330,7 @@ Dank an ___Marcus Bufett___, den Autor von
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli): Der
 Schachbrett-Anzeigecode in den
 [PolyGlot](http://hgm.nubati.net/book_format.html)- und
-[ABK](https://www.chessprogramming.org/ABK)-Bearbeitungsbildschirmen ist von
+[ABK](https://www.chessprogramming.org/ABK)-Bearbeitungsbildschirmen ist aus
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli)
 entlehnt.
 
@@ -369,15 +370,15 @@ enorm.
 
 Ich habe damit begonnen, an diesem Projekt am Internationalen Frauentag 2023 zu
 arbeiten, einem Tag, an dem die Errungenschaften von Frauen geehrt und für ihre
-Rechte weltweit eingetreten wird. Als Person mit kurdischem Erbe bin ich
-besonders bewegt von dem Slogan "Frau, Leben, Freiheit", der zu einem Symbol
-des Widerstands gegen Unterdrückung und einem Ruf nach Gleichberechtigung
-geworden ist. Im Geiste freier Software und freier Meinungsäußerung bemühe ich
-mich, zur Schaffung einer gerechteren und inklusiveren Gesellschaft
-beizutragen, in der jedem Menschen die Freiheit gewährt wird, sich auszudrücken
-und seinen Träumen nachzugehen. Ich ehre auch das Andenken an Mahsa Amini,
-deren tragischer Tod uns an die dringende Notwendigkeit erinnert, für die
-Freiheit und Sicherheit von Frauen zu kämpfen.
+Rechte weltweit eingetreten wird. Als Person mit kurdischem Hintergrund bin ich
+besonders bewegt von dem Slogan "Jin, Jîyan, Azadî" - "Frau, Leben, Freiheit" -
+der zu einem Symbol des Widerstands gegen Unterdrückung und einem Ruf nach
+Gleichberechtigung geworden ist. Im Geiste freier Software und freier
+Meinungsäußerung bemühe ich mich, zur Schaffung einer gerechteren und
+inklusiveren Gesellschaft beizutragen, in der jedem Menschen die Freiheit
+gewährt wird, sich auszudrücken und seinen Träumen nachzugehen. Ich ehre auch
+das Andenken an Mahsa Amini, deren tragischer Tod uns an die dringende
+Notwendigkeit erinnert, für die Freiheit und Sicherheit von Frauen zu kämpfen.
 
 Mehr auf Wikipedia,
 [WikiPedia::Frau,_Leben,_Freiheit](https://de.wikipedia.org/wiki/Frau,_Leben,_Freiheit)

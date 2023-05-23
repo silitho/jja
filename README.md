@@ -163,9 +163,9 @@ Use a regex match if/when you can.
 2. Increasing batch size is good as long as you have constant memory usage. When
    threads can't keep up, you'll get increased memory usage so that's the point you
    really know your limit.
-3. Try increasing max open files to the point you don't get too many open files from
-   your operating system. You may specify `--max-open-files=-1` to keep files always
-   open.
+3. Try increasing max open files to the point you don't get too many open files
+   error from your operating system. You may specify `--max-open-files=-1` to keep
+   files always open.
 4. Try different compression algorithms for the temporary
    [RocksDB](https://rocksdb.org/) database, or try disabling compression completely
    if you have enough space. ___jja___ writes the temporary
