@@ -42,10 +42,10 @@ opening book files, whereas it supports writing/converting to:
 
 opening book files.
 
-As of version X, ___jja___ supports exporting all the supported opening book formats
-to [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm). To use this
-functionality, specify an output file with `pgn` extension as an argument to `jja
-edit`.
+As of version 0.5.0, ___jja___ supports exporting all the supported opening book
+formats to [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm). To
+use this functionality, specify an output file with `pgn` extension as an argument
+to `jja edit`.
 
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
@@ -208,7 +208,7 @@ latest version from [chesswob.org](https://chesswob.org/jja), verify the
 [signature](https://en.wikipedia.org/wiki/Digital_signature):
 
 ```
-$> export JJA_VERSION=0.4.1
+$> export JJA_VERSION=0.5.0
 $> export JJA_FLAVOUR=glibc
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
@@ -352,7 +352,7 @@ More on Wikipedia,
 
 # ChangeLog
 
-## ?
+## 0.5.0
 
 - **important fix, for encoding of castling in polyglot books**. Previously, we
   encoded castling as e1g1, e1c1, e8g8, and e8c8, whereas the correct encoding is

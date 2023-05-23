@@ -45,6 +45,12 @@ Eröffnungsbuchdateien, während des Schreibens/Konvertierens unterstützt in:
 
 Eröffnungsbuchdateien.
 
+Ab Version 0.5.0 unterstützt ___jja___ den Export aller unterstützten
+Eröffnungsbuchformate nach
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm). Um diese
+Funktion zu nutzen, geben Sie eine Ausgabedatei mit `pgn` Erweiterung als
+Argument für `jja edit` an.
+
 Bei der Konvertierung von Eröffnungsbüchern verwendet ___jja___ die
 Informationen aus verschiedenen Eingabeformaten dieser, um ein
 **Zuggewicht** zu ermitteln, das dem Zug in der
@@ -224,7 +230,7 @@ installieren, besorgen Sie sich die neueste Version von chesswob.org,
 überprüfen Sie die Prüfsumme und die [GnuPG](https://gnupg.org/)-Signatur:
 
 ```
-$> export JJA_VERSION=0.4.1
+$> export JJA_VERSION=0.5.0
 $> export JJA_FLAVOUR=glibc
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
