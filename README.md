@@ -354,6 +354,8 @@ More on Wikipedia,
 
 ## ?
 
+- when printing version with `--version`, prefer `git` version over package version
+  for git builds
 - upgrade `clap` crate from `4.2` to `4.3`
 - upgrade `ctrlc` crate from `3.2` to `3.3`
 - upgrade `rocksdb` crate to `0.21.0` which bundles RocksDB-8.1.1

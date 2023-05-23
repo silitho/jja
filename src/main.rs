@@ -94,7 +94,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Command line parsing
     let mut cmd = Command::new(built_info::PKG_NAME)
-        .version(built_info::PKG_VERSION)
+        .version(built_info::GIT_VERSION.unwrap_or(built_info::PKG_VERSION))
         .author(built_info::PKG_AUTHORS)
         .about(tr!("jja: swiss army knife for chess file formats"))
         .arg_required_else_help(true)
