@@ -29,10 +29,10 @@ no-default-features = true
 byteorder = "1.4"
 bzip2 = "0.4"
 chrono = "0.4"
-clap = { version = "4.2", features = ["env", "unicode", "color"] }
+clap = { version = "4.3", features = ["env", "unicode", "color"] }
 console = { version = "0.15", features = ["windows-console-colors"] }
 crossbeam = { version = "0.8", features = ["crossbeam-channel"] }
-ctrlc = { version = "3.2", features = ["termination"] }
+ctrlc = { version = "3.3", features = ["termination"] }
 dialoguer = { version = "0.10", default-features = false, features = ["editor"] }
 flate2 = "1.0"
 hostname = "0.3"
