@@ -354,6 +354,9 @@ More on Wikipedia,
 
 ## ?
 
+- **important fix, for encoding of castling in polyglot books**. Previously, we
+  encoded castling as e1g1, e1c1, e8g8, and e8c8, whereas the correct encoding is
+  e1h1, e1a1, e8h8, and e8a8.
 - when printing version with `--version`, prefer `git` version over package version
   for git builds
 - upgrade `clap` crate from `4.2` to `4.3`
