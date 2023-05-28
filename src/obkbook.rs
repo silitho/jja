@@ -221,9 +221,9 @@ impl ObkBook {
     /// The function takes a Chess position as input and returns a BookEntryHashMap, which maps
     /// Zobrist hashes to their corresponding book entries.
     pub fn traverse_tree(&mut self, pos: Chess) -> BookEntryHashMap {
-        let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+        let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
         let mut queue = VecDeque::new();
-        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder::default());
+        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
         let initial_zobrist = zobrist_hash(&pos);
 
         queue.push_back((pos, initial_zobrist));

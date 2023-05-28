@@ -351,7 +351,7 @@ impl CtgBook {
         root: Chess,
     ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
         let mut stack: Vec<Chess> = Vec::new();
-        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder::default());
+        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
         stack.push(root.clone());
 

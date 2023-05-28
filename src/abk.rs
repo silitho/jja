@@ -337,9 +337,9 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 ///
 /// Returns a BTreeMap containing the Zobrist hash of positions and their corresponding moves.
 pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashMap {
-    let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+    let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
     let mut queue = VecDeque::new();
-    let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder::default());
+    let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
     let initial_zobrist = zobrist_hash(&pos);
 
     queue.push_back((pos, initial_zobrist));

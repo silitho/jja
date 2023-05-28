@@ -564,7 +564,7 @@ impl AbkBook {
     /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
     pub fn traverse_book(&mut self) -> SBookMoveEntryHashMap {
         let mut opening_book: SBookMoveEntryHashMap =
-            HashMap::with_hasher(ZobristHasherBuilder::default());
+            HashMap::with_hasher(ZobristHasherBuilder);
 
         let initial_position = Chess::default();
         let initial_next_move_pointer = Some(ABK_INDEX_OFFSET); // Start from the first move

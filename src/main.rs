@@ -2940,7 +2940,7 @@ fn ctg2abk(
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
 
-    let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder::default());
+    let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
     for (hash, epd_str) in tree.clone() {
         pb.inc(1);
 
