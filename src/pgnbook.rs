@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::File,
     io::{self, Cursor, Read, Write},
     mem,
@@ -29,7 +29,7 @@ use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position};
 
-use crate::hash::zobrist_hash;
+use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
 use crate::polyglot::from_move;
 use crate::tr;
@@ -223,6 +223,7 @@ pub struct OpeningBookMaker {
     max_ply: u64,
     min_pieces: usize,
     filter_side: Option<Color>,
+    hashcode: Option<ZobristHashSet>,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
     progress_bar: Option<ProgressBar>,
 }
@@ -233,6 +234,7 @@ impl OpeningBookMaker {
         max_ply: u64,
         min_pieces: usize,
         filter_side: Option<Color>,
+        hashcode: bool,
         parsed_filter_expr: Option<Vec<FilterComponent>>,
         progress_bar: Option<ProgressBar>,
     ) -> OpeningBookMaker {
@@ -249,12 +251,32 @@ impl OpeningBookMaker {
                 position: Chess::default(),
                 headers: HashMap::with_capacity(18),
             },
+            hashcode: if hashcode {
+                Some(HashSet::with_hasher(ZobristHasherBuilder))
+            } else {
+                None
+            },
             max_ply,
             min_pieces,
             filter_side,
             parsed_filter_expr,
             progress_bar,
         }
+    }
+
+    fn report_invalid_hashcode_error(&mut self, value: &[u8]) {
+        // TODO: i18n!
+        let val = String::from_utf8_lossy(value);
+        let msg = format!(
+            "Skipping invalid HashCode header `{}' in game {}",
+            val, self.games
+        );
+        if let Some(progress_bar) = &self.progress_bar {
+            progress_bar.println(&msg);
+        } else {
+            eprintln!("{}", msg);
+        }
+        self.game.valid = false;
     }
 }
 
@@ -334,6 +356,48 @@ impl Visitor for OpeningBookMaker {
                     return;
                 }
             };
+        } else if self.hashcode.is_some() && key == b"HashCode" {
+            let value = value.as_bytes();
+            if value.len() != 8 {
+                self.report_invalid_hashcode_error(value);
+                return;
+            }
+            let mut hcode = 0u64;
+            for byte in value {
+                match (*byte as char).to_digit(16) {
+                    Some(val) => {
+                        let (new_hcode, overflowed) = hcode.overflowing_shl(4);
+                        if overflowed {
+                            self.report_invalid_hashcode_error(value);
+                            return;
+                        }
+                        hcode = new_hcode | (val as u64);
+                    }
+                    None => {
+                        self.report_invalid_hashcode_error(value);
+                        return;
+                    }
+                }
+            }
+
+            // SAFETY: is_some() check above ensures hashcode is not None.
+            let zhset = unsafe { self.hashcode.as_mut().unwrap_unchecked() };
+            if !zhset.insert(hcode) {
+                // HashCode already in set, skip game.
+                self.game.valid = false;
+                if self.verbose > 0 {
+                    let msg = format!(
+                        "Skipping duplicate game {} with HashCode `{:08x}'",
+                        self.games, hcode
+                    );
+                    if let Some(progress_bar) = &self.progress_bar {
+                        progress_bar.println(&msg);
+                    } else {
+                        eprintln!("{}", msg);
+                    }
+                }
+                return;
+            }
         }
     }
 
@@ -431,6 +495,7 @@ impl Visitor for OpeningBookMaker {
 /// * min_pieces: Minimum number of pieces on the board for the position
 /// to be included in the book.
 /// * filter_side: Given a colour, only includes only moves with that colour to move.
+/// * hashcode: Deduplicate games using the HashCode PGN tag
 /// * threads: Number of threads to use for parallel processing.
 /// * batch_size: Write batch size in number of games.
 /// * compression_which: Compression type to use for the rocksdb database.
@@ -449,6 +514,7 @@ pub fn create_opening_book(
     max_ply: u64,
     min_pieces: usize,
     filter_side: Option<Color>,
+    hashcode: bool,
     threads: usize,
     batch_size: usize,
     compression_which: rocksdb::DBCompressionType,
@@ -630,6 +696,7 @@ pub fn create_opening_book(
                     max_ply,
                     min_pieces,
                     filter_side,
+                    hashcode,
                     parsed_filter_expr.clone(),
                     progress_bar.clone(),
                 );

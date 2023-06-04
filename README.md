@@ -352,6 +352,11 @@ More on Wikipedia,
 
 # ChangeLog
 
+## ?
+
+- make learned `-H`, `--hashcode` argument to skip duplicate games based on the
+  **HashCode** PGN tag. PGN files may be tagged using `pgn-extract --addhashcode`
+
 ## 0.5.0
 
 - **important fix, for encoding of castling in polyglot books**. Previously, we

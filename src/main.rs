@@ -552,6 +552,13 @@ Use a regex match if/when you can.
                         .help(tr!("Include only moves for black in the book")),
                 )
                 .arg(
+                    Arg::new("make-hashcode")
+                        .short('H')
+                        .long("hashcode")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Honour HashCode tag to skip duplicate games"))
+                )
+                .arg(
                     Arg::new("make-uniform")
                         .short('u')
                         .long("uniform")
@@ -1191,6 +1198,7 @@ Use a regex match if/when you can.
                 .expect("loss factor");
             let only_black = matches.get_flag("make-only-black");
             let only_white = matches.get_flag("make-only-white");
+            let hashcode = matches.get_flag("make-hashcode");
             let uniform = matches.get_flag("make-uniform");
             let preserve_null = submatches.get_flag("make-preserve-null");
             let scale_weights = submatches.get_flag("make-scale");
@@ -1254,6 +1262,7 @@ Use a regex match if/when you can.
                 *min_score,
                 *min_pieces as usize,
                 filter_side,
+                hashcode,
                 uniform,
                 preserve_null,
                 scale_weights,
@@ -1892,6 +1901,7 @@ pub fn command_make(
     min_score: f64,
     min_pieces: usize,
     filter_side: Option<Color>,
+    hashcode: bool,
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
@@ -1927,6 +1937,7 @@ pub fn command_make(
             min_score,
             min_pieces,
             filter_side,
+            hashcode,
             uniform,
             preserve_null,
             scale_weights,
@@ -3728,6 +3739,7 @@ pub fn polyglot_make(
     min_score: f64,
     min_pieces: usize,
     filter_side: Option<Color>,
+    hashcode: bool,
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
@@ -3780,6 +3792,7 @@ pub fn polyglot_make(
         max_ply,
         min_pieces,
         filter_side,
+        hashcode,
         nthreads,
         batch_size,
         compression_which,
