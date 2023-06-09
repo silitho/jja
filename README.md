@@ -354,6 +354,10 @@ More on Wikipedia,
 
 ## ?
 
+- upgrade `tempfile` crate from `3.5` to `3.6`
+- upgrade `rust-embed` crate from `6.6` to `6.7`
+- upgrade `once_cell` crate from `1.17` to `1.18`
+- upgrade `ctrlc` crate from `3.3` to `3.4`
 - fix CTG to Polyglot weight conversion which caused all entries in CTG books with
   missing performance information to be skipped from the output PolyGlot book
 - make learned `-H`, `--hashcode` argument to skip duplicate games based on the
