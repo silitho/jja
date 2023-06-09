@@ -354,6 +354,8 @@ More on Wikipedia,
 
 ## ?
 
+- fix CTG to Polyglot weight conversion which caused all entries in CTG books with
+  missing performance information to be skipped from the output PolyGlot book
 - make learned `-H`, `--hashcode` argument to skip duplicate games based on the
   **HashCode** PGN tag. PGN files may be tagged using `pgn-extract --addhashcode`
 

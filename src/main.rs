@@ -39,7 +39,7 @@ use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
 use jja::ctg::colored_uci;
-use jja::ctgbook::{sort_ctg_moves, CtgBook};
+use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
@@ -3291,11 +3291,32 @@ fn ctg2bin(
                     }
                     _ => {
                         learn = 0;
-                        weight = (if entry.perf_rating_score == 0 {
-                            0.0
-                        } else {
-                            entry.perf_rating_games as f64 / entry.perf_rating_score as f64
-                        }) as u16;
+                        /*
+                         * It is common for a CTG book to have no performance rating information.
+                         * It is less common but still possible for a CTG book to have no average
+                         * rating information as well.
+                         * To figure out a weight for CTG entries without NAGs, we use the
+                         * following information in order:
+                         * 1. Win / Draw / Loss information
+                         * 2. Performance rating score
+                         * 3. Average rating score
+                         * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
+                         * This way we avoid skipping entries with zero weights at all costs,
+                         * unless the user explicitly specifies `0' as the blunder NAG weight.
+                         */
+                        weight = match entry {
+                            CtgEntry {win, draw, loss, ..} if win + draw + loss > 0 => {
+                                // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
+                                win * 2 + draw
+                            },
+                            CtgEntry {perf_rating_games, perf_rating_score, ..} if perf_rating_games > 0 => {
+                                perf_rating_score / perf_rating_games
+                            },
+                            CtgEntry {avg_rating_games, avg_rating_score, ..} if avg_rating_games > 0 => {
+                                avg_rating_score / avg_rating_games
+                            },
+                            _ => nag_weights.blunder as u32,
+                        }.try_into().unwrap_or(u16::MAX); // SAFETY: CTG entries are unsigned, can only overflow positively.
                     }
                 };
 
