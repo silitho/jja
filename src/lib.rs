@@ -44,7 +44,7 @@ extern crate lazy_static;
 #[cfg(feature = "i18n")]
 pub use tr::tr;
 
-// When the "i18n" feature is disabled, define the tr macro to perform formatting without translation
+/// When the "i18n" feature is disabled, define the tr macro to perform formatting without translation
 #[cfg(not(feature = "i18n"))]
 #[macro_export]
 macro_rules! tr {

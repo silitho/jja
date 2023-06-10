@@ -354,6 +354,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix build with `i18n` feature disabled
 - upgrade `tempfile` crate from `3.5` to `3.6`
 - upgrade `rust-embed` crate from `6.6` to `6.7`
 - upgrade `once_cell` crate from `1.17` to `1.18`
