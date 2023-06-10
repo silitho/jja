@@ -354,6 +354,9 @@ More on Wikipedia,
 
 ## ?
 
+- edit: implement `--rescale` for PolyGlot books. When specified, edit will rescale
+  weights of all entries in the book, rather than a single entry. This is useful to
+  quickly correct/optimize PolyGlot books which were generated without weight scaling.
 - fix build with `i18n` feature disabled
 - upgrade `tempfile` crate from `3.5` to `3.6`
 - upgrade `rust-embed` crate from `6.6` to `6.7`

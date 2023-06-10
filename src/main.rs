@@ -212,6 +212,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .help(tr!("Avoid scaling weights globally to fit into 16 bits")),
                 )
                 .arg(
+                    Arg::new("edit-rescale")
+                        .long("rescale")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Rescale all entries in the PolyGlot book, rather than editing a single entry"))
+                        .conflicts_with("edit-fen")
+                        .conflicts_with("edit-pgn")
+                        .conflicts_with("edit-scale") // This is not necessarily a conflict, but makes little sense.
+                )
+                .arg(
                     Arg::new("nag-weight-good")
                         .long("nag-weight-good")
                         .default_value("9000")
@@ -1010,6 +1019,7 @@ Use a regex match if/when you can.
 
             let edit_learn = submatches.get_flag("edit-learn");
             let scale_weights = submatches.get_flag("edit-scale");
+            let rescale_weights = submatches.get_flag("edit-rescale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
 
             /* Book metadata for ABK books */
@@ -1122,6 +1132,7 @@ Use a regex match if/when you can.
                 preserve_null,
                 edit_learn,
                 scale_weights,
+                rescale_weights,
                 nag_priorities,
                 nag_weights,
                 (
@@ -1717,6 +1728,7 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `preserve_null: bool` - Whether to preserve null entries in the book.
 /// * `edit_learn: bool` - Whether to preserve CTG nags and ABK priorities in the learn field.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
+/// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
 /// * `nag_weights: NagWeight` - Convert CTG nags to PolyGlot weights
 /// * `probabilities: (Option<&u32>, Option<&u32>, Option<&u32>)`: Specify probabilities for ABK books
@@ -1734,6 +1746,7 @@ fn command_edit(
     preserve_null: bool,
     edit_learn: bool,
     scale_weights: bool,
+    rescale_weights: bool,
     nag_priorities: NagPriority,
     nag_weights: NagWeight,
     probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
@@ -1810,6 +1823,7 @@ fn command_edit(
             porcelain,
             preserve_null,
             scale_weights,
+            rescale_weights,
             suffix,
             input_path,
             output_path,
@@ -3368,6 +3382,7 @@ fn ctg2bin(
 /// * `_porcelain` - Unused parameter.
 /// * `preserve_null` - If true, preserve null moves in the output.
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
+/// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `suffix` - An optional backup file extension for in-place editing.
 /// * `input_filename` - The PolyGlot database file to edit.
 /// * `output_filename` - The output file to save the edited database to.
@@ -3376,10 +3391,12 @@ fn ctg2bin(
 /// # Returns
 ///
 /// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the PolyGlot database.
+#[allow(clippy::too_many_arguments)]
 fn bin2bin(
     _porcelain: bool,
     preserve_null: bool,
     scale_weights: bool,
+    rescale_weights: bool,
     suffix: Option<String>,
     input_filename: &str,
     output_filename: &str,
@@ -3398,15 +3415,15 @@ fn bin2bin(
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let key = zobrist_hash(&pos);
-    let new: bool;
+    let edit_key = zobrist_hash(&pos);
+    let edit_new: bool;
     let entries = match db.lookup_moves(&pos)? {
         None => {
-            new = true;
+            edit_new = true;
             Vec::new()
         }
         Some(entries) => {
-            new = entries.is_empty();
+            edit_new = entries.is_empty();
             entries
         }
     };
@@ -3479,7 +3496,7 @@ fn bin2bin(
         };
 
         entries_edit.push(BookEntry {
-            key,
+            key: edit_key,
             mov: from_uci(uci),
             weight: str::parse::<u16>(
                 columns
@@ -3517,25 +3534,13 @@ fn bin2bin(
     ));
     pb.set_message(tr!("Copying:"));
 
-    let mut entry: BookEntry;
     let mut edit_saved = false;
     db.book.rewind()?;
-    loop {
-        entry = match entry_from_file(&db.book) {
-            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break;
-            }
-            Err(err) => {
-                return Err(Box::new(err));
-            }
-            Ok(entry) => entry,
-        };
 
-        if !preserve_null && entry.weight == 0 {
-            continue;
-        }
-
-        if !edit_saved && ((new && entry.key > key) || key == entry.key) {
+    // Loop over groups of book entries with the same key
+    for group_entries in db.into_iter() {
+        // If the group contains the entry we want to edit, replace it with our edited entries
+        if !group_entries.is_empty() && group_entries[0].key == edit_key {
             save_user_submitted_edits(
                 &mut entries_edit,
                 preserve_null,
@@ -3544,17 +3549,40 @@ fn bin2bin(
                 &pb,
             )?;
             edit_saved = true;
+            continue; // Skip to next group after saving edits
         }
 
-        if key == entry.key {
-            continue;
+        // Find the maximum weight in the group
+        let mut group_max_weight = 0;
+        for entry in &group_entries {
+            if entry.weight > group_max_weight {
+                group_max_weight = entry.weight;
+            }
         }
 
-        entry_to_file(&output_file, &entry)?;
-        pb.inc(1);
+        // Compute the scaling factor for this group
+        // Theoretically we prefer 0xffff but we stay on the safe side
+        let scale: f64 = if rescale_weights && group_max_weight != 0 {
+            0xfff0 as f64 / group_max_weight as f64
+        } else {
+            1.0 // Use a scale of 1 if we're not rescaling or if the max weight is 0
+        };
+
+        // Write the entries to the output file
+        for mut entry in group_entries {
+            if !preserve_null && entry.weight == 0 {
+                continue;
+            }
+
+            // Rescale the weight of the entry if needed
+            entry.weight = (scale * entry.weight as f64) as u16;
+
+            entry_to_file(&output_file, &entry)?;
+            pb.inc(1);
+        }
     }
 
-    if new && !edit_saved {
+    if edit_new && !edit_saved {
         // If the input book is empty, we still want to write the new
         // entries to the output book. This allows easy use-case for
         // creating books from scratch via:
