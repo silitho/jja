@@ -3424,17 +3424,7 @@ fn bin2bin(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let edit_key = zobrist_hash(&pos);
-    let edit_new: bool;
-    let entries = match db.lookup_moves(&pos)? {
-        None => {
-            edit_new = true;
-            Vec::new()
-        }
-        Some(entries) => {
-            edit_new = entries.is_empty();
-            entries
-        }
-    };
+    let entries = db.lookup_moves(&pos)?.unwrap_or(Vec::new());
 
     /* Input */
     let board_display = get_board_lines(&pos, false)
@@ -3590,7 +3580,7 @@ fn bin2bin(
         }
     }
 
-    if edit_new && !edit_saved {
+    if !edit_saved {
         // If the input book is empty, we still want to write the new
         // entries to the output book. This allows easy use-case for
         // creating books from scratch via:
