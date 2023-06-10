@@ -31,6 +31,75 @@ pub struct PolyGlotBook {
     pub book: File,
 }
 
+/// `PolyGlotBookIter` is an iterator to iterate through the entries grouped by key.
+pub struct PolyGlotBookIter<'a> {
+    book: &'a mut PolyGlotBook,
+    index: usize,
+    pending_entry: Option<BookEntry>,
+    reached_eof: bool,
+}
+
+impl<'a> Iterator for PolyGlotBookIter<'a> {
+    type Item = Vec<BookEntry>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.index >= self.book.num_entries || self.reached_eof {
+            return None;
+        }
+
+        let mut group_entries: Vec<BookEntry> = vec![];
+
+        while self.index < self.book.num_entries {
+            match self.pending_entry.take() {
+                Some(entry) => {
+                    group_entries.push(entry);
+                    self.index += 1;
+                }
+                None => match self.book.read_book_entry(self.index) {
+                    Ok(entry) => {
+                        if let Some(last_entry) = group_entries.last() {
+                            if last_entry.key != entry.key {
+                                self.pending_entry = Some(entry);
+                                break;
+                            }
+                        }
+                        group_entries.push(entry);
+                        self.index += 1;
+                    }
+                    Err(e) => {
+                        if e.kind() == std::io::ErrorKind::UnexpectedEof {
+                            self.reached_eof = true;
+                            break;
+                        } else {
+                            return None;
+                        }
+                    }
+                },
+            };
+        }
+
+        if group_entries.is_empty() {
+            None
+        } else {
+            Some(group_entries)
+        }
+    }
+}
+
+impl<'a> IntoIterator for &'a mut PolyGlotBook {
+    type Item = Vec<BookEntry>;
+    type IntoIter = PolyGlotBookIter<'a>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        PolyGlotBookIter {
+            book: self,
+            index: 0,
+            pending_entry: None,
+            reached_eof: false,
+        }
+    }
+}
+
 impl PolyGlotBook {
     /// Opens a PolyGlot opening book file.
     ///
