@@ -13,28 +13,6 @@
 
 //! The main module contains various sub-modules related to chess file formats, opening databases,
 //! ECO classification, text editing, and other utilities.
-//!
-//! # Modules
-//!
-//! * `abk` - Arena book constants and utilities
-//! * `abkbook` - Interface to Arena book files (aka `abk')
-//! * `chess` - Functions and data structures for working with chess positions and moves
-//! * `ctg` - Utilities for working with CTG format
-//! * `ctgbook` - An implementation of a CTG opening book
-//! * `eco` - ECO classification module, providing opening names and ECO codes
-//! * `hash` - Utilities for Zobrist Hashing
-//! * `merge` - PolyGlot Book Merging
-//! * `obk` - Chessmaster book constants and utilities
-//! * `obkbook` - Interface to Chessmaster book files (aka `obk')
-//! * `pgn` - Portable Game Notation utilities
-//! * `pgnbook` - Portable Game Notation parsing and import
-//! * `pgnfilt` - Portable Game Notation header filtering
-//! * `polyglot` - Utilities for working with PolyGlot format
-//! * `polyglotbook` - An implementation of a PolyGlot opening book
-//! * `quote` - A module for printing random chess-related quotes
-//! * `random` - Random playouts using books
-//! * `reexec` - A module for re-executing the current program
-//! * `system` - Functions for working with the external system (tty detection, invoke text editor)
 
 #[macro_use]
 extern crate lazy_static;
