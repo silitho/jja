@@ -215,9 +215,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Arg::new("edit-rescale")
                         .long("rescale")
                         .action(ArgAction::SetTrue)
-                        .help(tr!("Rescale all entries in the PolyGlot book, rather than editing a single entry"))
-                        .conflicts_with("edit-fen")
-                        .conflicts_with("edit-pgn")
+                        .help(tr!("Rescale weights of all entries in the PolyGlot book"))
                         .conflicts_with("edit-scale") // This is not necessarily a conflict, but makes little sense.
                 )
                 .arg(
