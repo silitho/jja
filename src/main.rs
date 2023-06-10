@@ -3319,18 +3319,26 @@ fn ctg2bin(
                          * unless the user explicitly specifies `0' as the blunder NAG weight.
                          */
                         weight = match entry {
-                            CtgEntry {win, draw, loss, ..} if win + draw + loss > 0 => {
+                            CtgEntry {
+                                win, draw, loss, ..
+                            } if win + draw + loss > 0 => {
                                 // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
                                 win * 2 + draw
-                            },
-                            CtgEntry {perf_rating_games, perf_rating_score, ..} if perf_rating_games > 0 => {
-                                perf_rating_score / perf_rating_games
-                            },
-                            CtgEntry {avg_rating_games, avg_rating_score, ..} if avg_rating_games > 0 => {
-                                avg_rating_score / avg_rating_games
-                            },
+                            }
+                            CtgEntry {
+                                perf_rating_games,
+                                perf_rating_score,
+                                ..
+                            } if perf_rating_games > 0 => perf_rating_score / perf_rating_games,
+                            CtgEntry {
+                                avg_rating_games,
+                                avg_rating_score,
+                                ..
+                            } if avg_rating_games > 0 => avg_rating_score / avg_rating_games,
                             _ => nag_weights.blunder as u32,
-                        }.try_into().unwrap_or(u16::MAX); // SAFETY: CTG entries are unsigned, can only overflow positively.
+                        }
+                        .try_into()
+                        .unwrap_or(u16::MAX); // SAFETY: CTG entries are unsigned, can only overflow positively.
                     }
                 };
 
