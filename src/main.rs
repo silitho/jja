@@ -2945,7 +2945,7 @@ fn ctg2abk(
     outbook.comment = comment.unwrap_or(format!(
         "written by {}-{}",
         built_info::PKG_NAME,
-        built_info::PKG_VERSION
+        built_info::GIT_VERSION.unwrap_or(built_info::PKG_VERSION)
     ));
     outbook.probability_priority = *probabilities.0.unwrap_or(&5);
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
