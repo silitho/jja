@@ -323,7 +323,10 @@ pub fn edit_comment(position: Chess) -> String {
         uci_line.push_str(uci);
     }
 
-    format!("{}{:#x}\n{}{}\n{}\n{}", key_prefix, hash, epd_prefix, epd, san_line, uci_line)
+    format!(
+        "{}{:#x}\n{}{}\n{}\n{}",
+        key_prefix, hash, epd_prefix, epd, san_line, uci_line
+    )
 }
 
 /// Returns the square with the file mirrored along the center of the board.

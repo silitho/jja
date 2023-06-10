@@ -3537,7 +3537,9 @@ fn bin2bin(
     for result in db.into_iter() {
         let group_entries = match result {
             Ok(entries) => entries,
-            Err(e) => { return Err(Box::new(e)); },
+            Err(e) => {
+                return Err(Box::new(e));
+            }
         };
 
         // If the group contains the entry we want to edit, replace it with our edited entries
