@@ -354,6 +354,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix a bug which caused key and epd to be displayed incorrectly in editor screen
 - edit: implement `--rescale` for PolyGlot books. When specified, edit will rescale
   weights of all entries in the book, rather than a single entry. This is useful to
   quickly correct/optimize PolyGlot books which were generated without weight scaling.

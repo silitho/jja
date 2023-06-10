@@ -309,7 +309,8 @@ pub fn edit_comment(position: Chess) -> String {
         moves.insert(format!("{}", san), format!("{}", uci));
     }
 
-    let header = tr!("# key: {:#x}\n# epd: {}", hash, epd);
+    let key_prefix = tr!("# key: ");
+    let epd_prefix = tr!("# epd: ");
     let mut san_line = tr!("# san: ");
     let mut uci_line = tr!("# uci: ");
 
@@ -322,7 +323,7 @@ pub fn edit_comment(position: Chess) -> String {
         uci_line.push_str(uci);
     }
 
-    format!("{}\n{}\n{}", header, san_line, uci_line)
+    format!("{}{:#x}\n{}{}\n{}\n{}", key_prefix, hash, epd_prefix, epd, san_line, uci_line)
 }
 
 /// Returns the square with the file mirrored along the center of the board.
