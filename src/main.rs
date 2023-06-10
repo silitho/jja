@@ -3536,7 +3536,12 @@ fn bin2bin(
     db.book.rewind()?;
 
     // Loop over groups of book entries with the same key
-    for group_entries in db.into_iter() {
+    for result in db.into_iter() {
+        let group_entries = match result {
+            Ok(entries) => entries,
+            Err(e) => { return Err(Box::new(e)); },
+        };
+
         // If the group contains the entry we want to edit, replace it with our edited entries
         if !group_entries.is_empty() && group_entries[0].key == edit_key {
             save_user_submitted_edits(
@@ -3548,6 +3553,18 @@ fn bin2bin(
             )?;
             edit_saved = true;
             continue; // Skip to next group after saving edits
+        }
+
+        // If we have not saved our edits yet and we encounter a larger key, save our edits
+        if !edit_saved && !group_entries.is_empty() && group_entries[0].key > edit_key {
+            save_user_submitted_edits(
+                &mut entries_edit,
+                preserve_null,
+                scale_weights,
+                &output_file,
+                &pb,
+            )?;
+            edit_saved = true;
         }
 
         // Find the maximum weight in the group

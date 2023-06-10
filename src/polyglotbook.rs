@@ -35,59 +35,48 @@ pub struct PolyGlotBook {
 pub struct PolyGlotBookIter<'a> {
     book: &'a mut PolyGlotBook,
     index: usize,
-    pending_entry: Option<BookEntry>,
-    reached_eof: bool,
+    pending_entry: Option<Result<BookEntry, std::io::Error>>,
 }
 
 impl<'a> Iterator for PolyGlotBookIter<'a> {
-    type Item = Vec<BookEntry>;
+    type Item = Result<Vec<BookEntry>, std::io::Error>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.index >= self.book.num_entries || self.reached_eof {
+        if self.index >= self.book.num_entries {
             return None;
         }
 
-        let mut group_entries: Vec<BookEntry> = vec![];
-
+        let mut group_entries: Vec<BookEntry> = Vec::new();
         while self.index < self.book.num_entries {
-            match self.pending_entry.take() {
-                Some(entry) => {
-                    group_entries.push(entry);
-                    self.index += 1;
-                }
+            let entry = match self.pending_entry.take() {
+                Some(Ok(entry)) => entry,
+                Some(Err(e)) => return Some(Err(e)),
                 None => match self.book.read_book_entry(self.index) {
-                    Ok(entry) => {
-                        if let Some(last_entry) = group_entries.last() {
-                            if last_entry.key != entry.key {
-                                self.pending_entry = Some(entry);
-                                break;
-                            }
-                        }
-                        group_entries.push(entry);
-                        self.index += 1;
-                    }
-                    Err(e) => {
-                        if e.kind() == std::io::ErrorKind::UnexpectedEof {
-                            self.reached_eof = true;
-                            break;
-                        } else {
-                            return None;
-                        }
-                    }
+                    Ok(entry) => entry,
+                    Err(e) => return Some(Err(e)),
                 },
             };
+
+            if let Some(last_entry) = group_entries.last() {
+                if last_entry.key != entry.key {
+                    self.pending_entry = Some(Ok(entry));
+                    break;
+                }
+            }
+            group_entries.push(entry);
+            self.index += 1;
         }
 
         if group_entries.is_empty() {
             None
         } else {
-            Some(group_entries)
+            Some(Ok(group_entries))
         }
     }
 }
 
 impl<'a> IntoIterator for &'a mut PolyGlotBook {
-    type Item = Vec<BookEntry>;
+    type Item = Result<Vec<BookEntry>, std::io::Error>;
     type IntoIter = PolyGlotBookIter<'a>;
 
     fn into_iter(self) -> Self::IntoIter {
@@ -95,7 +84,6 @@ impl<'a> IntoIterator for &'a mut PolyGlotBook {
             book: self,
             index: 0,
             pending_entry: None,
-            reached_eof: false,
         }
     }
 }
