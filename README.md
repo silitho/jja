@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- display version and author information in `--help` output
 - set minimum supported Rust version (MSRV) to `1.64` as determined by `cargo-msrv`
 - fix a bug which caused key and epd to be displayed incorrectly in editor screen
 - edit: implement `--rescale` for PolyGlot books. When specified, edit will rescale

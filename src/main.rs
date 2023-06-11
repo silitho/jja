@@ -97,6 +97,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .version(built_info::GIT_VERSION.unwrap_or(built_info::PKG_VERSION))
         .author(built_info::PKG_AUTHORS)
         .about(tr!("jja: swiss army knife for chess file formats"))
+        .help_template(r#"
+{before-help}{name} {version}
+{author-with-newline}{about-with-newline}
+{usage-heading} {usage}
+
+{all-args}{after-help}
+"#)
         .arg_required_else_help(true)
         .help_expected(true)
         .next_line_help(false)
