@@ -371,8 +371,10 @@ More on Wikipedia,
 - upgrade `rust-embed` crate from `6.6` to `6.7`
 - upgrade `once_cell` crate from `1.17` to `1.18`
 - upgrade `ctrlc` crate from `3.3` to `3.4`
-- fix CTG to Polyglot weight conversion which caused all entries in CTG books with
-  missing performance information to be skipped from the output PolyGlot book
+- **important fix** CTG to Polyglot weight conversion which caused all entries in
+  CTG books with missing performance information to be skipped from the output
+  PolyGlot book. Read more about it in the [respective
+  issue](https://todo.sr.ht/~alip/jja/12).
 - make learned `-H`, `--hashcode` argument to skip duplicate games based on the
   **HashCode** PGN tag. PGN files may be tagged using `pgn-extract --addhashcode`
 
