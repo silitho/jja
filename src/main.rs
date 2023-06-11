@@ -3542,29 +3542,33 @@ fn bin2bin(
             }
         };
 
-        // If the group contains the entry we want to edit, replace it with our edited entries
-        if !group_entries.is_empty() && group_entries[0].key == edit_key {
-            save_user_submitted_edits(
-                &mut entries_edit,
-                preserve_null,
-                scale_weights,
-                &output_file,
-                &pb,
-            )?;
-            edit_saved = true;
-            continue; // Skip to next group after saving edits
-        }
-
-        // If we have not saved our edits yet and we encounter a larger key, save our edits
-        if !edit_saved && !group_entries.is_empty() && group_entries[0].key > edit_key {
-            save_user_submitted_edits(
-                &mut entries_edit,
-                preserve_null,
-                scale_weights,
-                &output_file,
-                &pb,
-            )?;
-            edit_saved = true;
+        // Note the iterator _never_ returns an empty list.
+        let current_key = group_entries[0].key;
+        match current_key.cmp(&edit_key) {
+            std::cmp::Ordering::Equal => {
+                // If the group contains the entry we want to edit, replace it with our edited entries
+                save_user_submitted_edits(
+                    &mut entries_edit,
+                    preserve_null,
+                    scale_weights,
+                    &output_file,
+                    &pb,
+                )?;
+                edit_saved = true;
+                continue; // Skip to next group after saving edits
+            }
+            std::cmp::Ordering::Greater if !edit_saved => {
+                // If we have not saved our edits yet and we encounter a larger key, save our edits
+                save_user_submitted_edits(
+                    &mut entries_edit,
+                    preserve_null,
+                    scale_weights,
+                    &output_file,
+                    &pb,
+                )?;
+                edit_saved = true;
+            }
+            _ => { /* do nothing */ }
         }
 
         // Find the maximum weight in the group
