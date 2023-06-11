@@ -136,42 +136,27 @@ impl PolyGlotBook {
     /// moves are found, or an error if there was an issue reading the book.
     pub fn lookup_moves(&mut self, position: &Chess) -> Result<Option<Vec<BookEntry>>, Error> {
         let key = zobrist_hash(position);
-        let offset = match self.find_book_key(key) {
-            Ok(offset) => offset,
-            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
-            Err(e) => return Err(e),
+        let offset = match self.find_book_key(key)? {
+            None => return Ok(None),
+            Some(n) => n,
         };
-        if offset.is_none() {
-            return Ok(None);
-        }
+
+        let mut book = Vec::new();
+        let mut index = 0;
 
         // Read all book entries with the correct key. They're all stored
         // contiguously, so just scan through as long as the key matches.
-        let mut book = Vec::new();
-        let mut index = 0;
-        let offset = offset.unwrap();
-        loop {
-            match self.read_book_entry(offset + index) {
-                Ok(entry) => {
-                    if entry.key != key {
-                        break;
-                    }
-                    book.push(entry);
-                    index += 1;
-                }
-                Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                    // If we've hit EOF, return the moves we've read so far.
-                    if index == 0 {
-                        return Ok(None);
-                    } else {
-                        return Ok(Some(book));
-                    }
-                }
-                Err(err) => return Err(err),
+        while offset + index < self.num_entries {
+            let entry = self.read_book_entry(offset + index)?;
+
+            if entry.key != key {
+                break;
             }
+            book.push(entry);
+            index += 1;
         }
 
-        if index == 0 {
+        if book.is_empty() {
             Ok(None)
         } else {
             Ok(Some(book))
