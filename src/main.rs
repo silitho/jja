@@ -2431,11 +2431,8 @@ fn ctg_find(
             table.printstd();
         }
 
-        db.close()?;
         return Ok(());
     }
-
-    db.close()?;
 
     eprintln!(
         "{}",

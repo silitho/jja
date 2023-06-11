@@ -11,7 +11,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
-use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{Error, ErrorKind, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use shakmaty::fen::Epd;
@@ -58,10 +58,8 @@ pub struct CtgEntry {
 /// A structure representing a ChessBase CTG opening book with associated files and metadata.
 pub struct CtgBook {
     /* ctg */
-    path: Box<Path>,
-    ctg_file: Option<std::fs::File>,
-    cto_file: Option<std::fs::File>,
-    ctb_file: Option<std::fs::File>,
+    ctg_file: std::fs::File,
+    cto_file: std::fs::File,
     page_bounds: PageBounds,
     /* position encoder */
     position: [i8; 32],
@@ -198,11 +196,18 @@ impl CtgBook {
     ///
     /// A `Result` containing a `CtgBook` instance if successful, or an `Error` otherwise.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
+        let path: &Path = file_name.as_ref();
+
+        let filename_cto = path.with_extension("cto");
+        let filename_ctb = path.with_extension("ctb");
+
+        let file = std::fs::File::open(&path)?;
+        let file_cto = std::fs::File::open(filename_cto)?;
+        let mut file_ctb = std::fs::File::open(filename_ctb)?;
+
         let mut db = CtgBook {
-            path: file_name.as_ref().into(),
-            ctg_file: None,
-            cto_file: None,
-            ctb_file: None,
+            ctg_file: file,
+            cto_file: file_cto,
             page_bounds: PageBounds {
                 pad: 0,
                 low: 0,
@@ -215,67 +220,16 @@ impl CtgBook {
             progress_bar: None,
         };
 
-        db.open_file(true)?;
-
+        // We only need the CTB file to calculate the page bounds,
+        // so we don't keep it open after this function.
         let mut buf = [0; 12];
-        let ctb_file = db.ctb_file.as_mut().unwrap();
-        ctb_file.read_exact(&mut buf)?;
+        file_ctb.read_exact(&mut buf)?;
 
         // Read out upper and lower page limits.
         db.page_bounds.low = i32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]);
         db.page_bounds.high = i32::from_be_bytes([buf[8], buf[9], buf[10], buf[11]]);
-        // Actually, closing ctb here would be ok
 
         Ok(db)
-    }
-
-    /// Opens the associated CTG, CTO, and CTB files.
-    ///
-    /// # Arguments
-    ///
-    /// * `_read_only` - A boolean indicating if the files should be opened in read-only mode.
-    ///
-    /// # Returns
-    ///
-    /// A `Result` containing an empty `()` if successful, or an `Error` otherwise.
-    fn open_file(&mut self, _read_only: bool) -> Result<(), Error> {
-        let filename_cto = self.path.with_extension("cto");
-        let filename_ctb = self.path.with_extension("ctb");
-
-        let file = std::fs::File::open(&self.path)?;
-        let file_cto = std::fs::File::open(filename_cto)?;
-        let file_ctb = std::fs::File::open(filename_ctb)?;
-
-        self.ctg_file = Some(file);
-        self.cto_file = Some(file_cto);
-        self.ctb_file = Some(file_ctb);
-
-        Ok(())
-    }
-
-    /// Closes the associated CTG, CTO, and CTB files.
-    ///
-    /// # Returns
-    ///
-    /// A `Result` containing an empty `()` if successful, or an `Error` otherwise.
-    pub fn close(&mut self) -> Result<(), Error> {
-        if let Some(mut ctg_file) = self.ctg_file.take() {
-            ctg_file.flush()?;
-            drop(ctg_file);
-            self.ctg_file = None;
-        }
-        if let Some(mut cto_file) = self.cto_file.take() {
-            cto_file.flush()?;
-            drop(cto_file);
-            self.cto_file = None;
-        }
-        if let Some(mut ctb_file) = self.ctb_file.take() {
-            ctb_file.flush()?;
-            drop(ctb_file);
-            self.ctb_file = None;
-        }
-
-        Ok(())
     }
 
     /// Returns the total number of pages in the CTG opening book.
@@ -296,15 +250,8 @@ impl CtgBook {
 
         for page_index in self.page_bounds.low..=self.page_bounds.high {
             self.ctg_file
-                .as_mut()
-                .expect("database closed")
                 .seek(SeekFrom::Start(4096 * (page_index + 1) as u64))?;
-            match self
-                .ctg_file
-                .as_mut()
-                .expect("database closed")
-                .read_exact(&mut buf)
-            {
+            match self.ctg_file.read_exact(&mut buf) {
                 Ok(_) => {}
                 Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => break,
                 Err(err) => return Err(err),
@@ -538,14 +485,8 @@ impl CtgBook {
     /// or an `Error` otherwise.
     fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {
         let mut buf = [0u8; 4];
-        self.cto_file
-            .as_mut()
-            .expect("database closed")
-            .seek(SeekFrom::Start((c * 4 + 16) as u64))?;
-        self.cto_file
-            .as_mut()
-            .expect("database closed")
-            .read_exact(&mut buf)?;
+        self.cto_file.seek(SeekFrom::Start((c * 4 + 16) as u64))?;
+        self.cto_file.read_exact(&mut buf)?;
 
         let page = u32::from_be_bytes(buf) as i32;
         if page < 0 {
@@ -569,13 +510,8 @@ impl CtgBook {
     fn read_page(&mut self, page: i32, result: &mut [u8]) -> Result<bool, Error> {
         let mut pagebuf = [0u8; 4096];
         self.ctg_file
-            .as_mut()
-            .expect("database closed")
             .seek(SeekFrom::Start((page * 4096 + 4096) as u64))?;
-        self.ctg_file
-            .as_mut()
-            .expect("database closed")
-            .read_exact(&mut pagebuf)?;
+        self.ctg_file.read_exact(&mut pagebuf)?;
 
         let mut pos = 4;
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
