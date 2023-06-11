@@ -9,6 +9,7 @@ Schweizer Taschenmesser für Schachdateiformate
 [![Crowdin](https://badges.crowdin.net/jja/localized.svg)](https://crowdin.com/project/jja)
 [![stability-beta](https://img.shields.io/badge/stability-beta-33bbff.svg)](https://github.com/mkenney/software-guides/blob/master/STABILITY-BADGES.md#beta)
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
+[![msrv](https://img.shields.io/badge/rustc-1.64%2B-green?style=plastic)](https://blog.rust-lang.org/2022/09/22/Rust-1.64.0.html)
 [![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
 [![maintenance-status](https://img.shields.io/badge/maintenance-actively--developed-brightgreen.svg)](https://git.sr.ht/~alip/jja)
 

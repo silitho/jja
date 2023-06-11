@@ -10,6 +10,7 @@ categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 build = "build.rs"
 repository = "https://git.sr.ht/~alip/jja"
+rust-version = "1.64"
 
 [badges]
 maintenance = { status = "actively-developed" }
