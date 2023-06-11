@@ -1676,12 +1676,10 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// # Arguments
 /// * `filename: &str` - The filename of the PolyGlot file.
 fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = PolyGlotBook::open(filename)?;
+    let db = PolyGlotBook::open(filename)?;
 
     println!("{}", tr!("## jja PolyGlot File Information"));
     println!("{}", tr!("Number of entries: {}", db.num_entries));
-
-    db.close()?;
 
     Ok(())
 }
@@ -2530,11 +2528,8 @@ fn polyglot_find(
             table.printstd();
         }
 
-        db.close()?;
         return Ok(());
     }
-
-    db.close()?;
 
     eprintln!(
         "{}",

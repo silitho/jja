@@ -109,11 +109,6 @@ impl PolyGlotBook {
         Ok(Self { num_entries, book })
     }
 
-    /// Closes the PolyGlotBook. Currently, this function does nothing and always returns `Ok(())`.
-    pub fn close(&mut self) -> Result<(), Error> {
-        Ok(())
-    }
-
     /// Clones the PolyGlotBook by duplicating the underlying file descriptor.
     pub fn try_clone(&self) -> io::Result<PolyGlotBook> {
         let cloned_file = self.book.try_clone()?;
