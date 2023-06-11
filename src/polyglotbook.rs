@@ -241,48 +241,73 @@ impl PolyGlotBook {
         Ok(root_tree)
     }
 
-    // Helper function to find the book key for a target key.
+    /// Helper function to find the index of the first book entry matching a target key.
+    ///
+    /// # Arguments
+    ///
+    /// * `target_key: u64` - The target key to find in the book.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Option<usize>, Error>` - Returns a `Result` containing an `Option` with
+    /// the index of the first book entry with a matching key if found, or `None` if no match is found,
+    /// or an error if there was an issue reading the book.
     fn find_book_key(&mut self, target_key: u64) -> Result<Option<usize>, Error> {
-        let mut high = self.num_entries;
         let mut low = 0;
-        let mut mid;
-        let mut entry;
+        let mut high = self.num_entries;
 
-        // Since the positions are all in sorted order, just binary search to find
-        // the target key.
+        // Since the positions are all in sorted order, we use a binary search to find the target key.
         while low < high {
-            mid = (high + low) / 2;
-            entry = self.read_book_entry(mid)?;
-            if target_key <= entry.key {
+            let mid = low + (high - low) / 2;
+            let entry_key = self.read_book_entry(mid)?.key;
+
+            if target_key <= entry_key {
                 high = mid;
             } else {
                 low = mid + 1;
             }
         }
 
-        entry = self.read_book_entry(low)?;
-        assert_eq!(high, low);
-
-        if entry.key == target_key {
+        // If the key at the low index matches the target key, we've found a match.
+        if low < self.num_entries && self.read_book_entry(low)?.key == target_key {
             Ok(Some(low))
         } else {
             Ok(None)
         }
     }
 
-    // Helper function to read a book entry from the opening book file.
+    /// Helper function to read a book entry from the opening book file.
+    ///
+    /// # Arguments
+    ///
+    /// * `index: usize` - The index of the book entry to read.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<BookEntry, Error>` - Returns a `Result` containing a `BookEntry` instance if
+    /// the read operation is successful, or an error if there was an issue reading the book.
     fn read_book_entry(&mut self, index: usize) -> Result<BookEntry, Error> {
-        let mut entry = BookEntry::default();
-        let enptr = &mut entry;
-        let offset = (index * 16) as u64;
+        let offset = (index * BOOK_ENTRY_SIZE) as u64;
         self.book.seek(SeekFrom::Start(offset))?;
-        self.book.read_exact(unsafe {
-            std::slice::from_raw_parts_mut(enptr as *mut BookEntry as *mut u8, 16)
-        })?;
-        entry.key = entry.key.to_be();
-        entry.mov = entry.mov.to_be();
-        entry.weight = entry.weight.to_be();
-        entry.learn = entry.learn.to_be();
+
+        // Create an empty BookEntry
+        let mut entry = BookEntry::default();
+        // SAFETY: Note that because from_raw_parts_mut is unsafe, we need to ensure the size and
+        // alignment are correct to avoid undefined behavior. Here, it's safe because we know the
+        // size and alignment of BookEntry.
+        let entry_bytes = unsafe {
+            std::slice::from_raw_parts_mut(&mut entry as *mut _ as *mut u8, BOOK_ENTRY_SIZE)
+        };
+
+        // Read the bytes directly into the book entry
+        self.book.read_exact(entry_bytes)?;
+
+        // The fields are stored in big endian format, so convert them to the host endianness.
+        entry.key = u64::from_be(entry.key);
+        entry.mov = u16::from_be(entry.mov);
+        entry.weight = u16::from_be(entry.weight);
+        entry.learn = u32::from_be(entry.learn);
+
         Ok(entry)
     }
 }
