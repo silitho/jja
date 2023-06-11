@@ -355,6 +355,10 @@ More on Wikipedia,
 
 ## ?
 
+- **breaking change**: Drop `close` functions of `CtgBook` and `PolyGlotBook`,
+  improve `CtgBook` to close the cto file immediately after open, and keep a `File`,
+  rather than an `Option<File>` in `CtgBook`. The now unused `path` element of
+  `CtgBook` is also dropped.
 - find: simplify & optimize polyglot entry lookup
 - display version and author information in `--help` output
 - set minimum supported Rust version (MSRV) to `1.64` as determined by `cargo-msrv`
