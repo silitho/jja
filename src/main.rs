@@ -1659,16 +1659,13 @@ fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// # Arguments
 /// * `filename: &str` - The filename of the CTG file.
 fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db = CtgBook::open(filename)?;
+    let mut db = CtgBook::open(filename)?;
 
     println!("{}", tr!("## jja CTG File Information"));
     println!("{}", tr!("Total pages: {}", db.total_pages()));
 
-    /*
-     * FIXME: Does not return the correct number.
-    let num = db.num_entries()?;
-    println!("Number of entries: {}", num);
-    */
+    let num = db.total_positions()? as u64;
+    println!("{}", tr!("Number of positions: {}", num));
 
     Ok(())
 }
@@ -2916,13 +2913,10 @@ fn ctg2abk(
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(input_filename)?;
-    /*
-     * FIXME: Does not return the correct number.
-     * let num = db.num_entries()?;
-     */
+    let num = db.total_positions()?;
 
     /* Progress bar */
-    let pb = get_progress_spinner()?;
+    let pb = get_progress_bar(num as u64)?;
 
     /* Output */
     pb.println(tr!("Creating output Arena opening book..."));
@@ -3221,13 +3215,10 @@ fn ctg2bin(
     epd: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(input_filename)?;
-    /*
-     * FIXME: Does not return the correct number.
-     * let num = db.num_entries()?;
-     */
+    let num = db.total_positions()?;
 
-    /* Progress spinner */
-    let pb = get_progress_spinner()?;
+    /* Progress bar */
+    let pb = get_progress_bar(num as u64)?;
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));

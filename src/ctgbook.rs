@@ -237,30 +237,31 @@ impl CtgBook {
         (self.page_bounds.high - self.page_bounds.low + 1) as usize
     }
 
-    /// Returns the total number of entries in the CTG opening book.
+    /// Returns the total number of positions in the CTG opening book.
     ///
     /// # Returns
     ///
-    /// A `Result` containing the number of entries as `usize` if successful, or an `Error` otherwise.
-    pub fn num_entries(&mut self) -> Result<usize, Error> {
-        let mut num: usize = 0;
-
-        // Pages are a uniform 4096 bytes.
-        let mut buf = [0u8; 4096];
+    /// A `Result` containing the number of positions as `usize` if successful, or an `Error` otherwise.
+    pub fn total_positions(&mut self) -> Result<usize, Error> {
+        let mut total_positions: usize = 0;
+        let mut buf = [0u8; 2]; // Buffer to read the header of each page.
 
         for page_index in self.page_bounds.low..=self.page_bounds.high {
+            // Seek to the beginning of the page.
             self.ctg_file
                 .seek(SeekFrom::Start(4096 * (page_index + 1) as u64))?;
+            // Read the first four bytes (the page header).
             match self.ctg_file.read_exact(&mut buf) {
                 Ok(_) => {}
                 Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => break,
                 Err(err) => return Err(err),
             };
 
-            num += (buf[0] as usize) << 8 | (buf[1] as usize);
+            // Extract the number of entries from the first two bytes of the page header.
+            total_positions += u16::from_be_bytes(buf) as usize;
         }
 
-        Ok(num)
+        Ok(total_positions)
     }
 
     /// Extracts all positions from the CTG database, starting from the given EPD string.
