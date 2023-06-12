@@ -99,7 +99,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .about(tr!("jja: swiss army knife for chess file formats"))
         .help_template(r#"
 {before-help}{name} {version}
-{author-with-newline}{about-with-newline}
+{about}
+Copyright (c) 2023 {author}
+SPDX-License-Identifier: GPL-3.0-or-later
+
 {usage-heading} {usage}
 
 {all-args}{after-help}
