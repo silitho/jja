@@ -127,32 +127,52 @@ impl ByteBoard {
     /// * `Result<Board, Error>` - A `Board` object representing the chessboard if
     ///   the input FEN string is valid, or an `Error` if the input FEN string is invalid.
     pub fn from_fen(fen: &[u8]) -> Result<Self, Error> {
-        let mut bytes = [0u8; 64];
-        let mut index = 0;
+        // Create a new board array, initially filled with spaces
+        let mut bytes = [b' '; 64];
+        // Keep track of the current index on the board
+        let mut i = 0;
 
+        // Iterate over each character in the input FEN string
         for &ch in fen {
             match ch {
-                b'r' | b'n' | b'b' | b'q' | b'k' | b'p' | b'R' | b'N' | b'B' | b'Q' | b'K'
-                | b'P' => {
-                    bytes[index] = ch;
-                    index += 1;
+                // If we encounter a valid piece character, place it at the current index on the board
+                b'r' | b'n' | b'b' | b'q' | b'k' | b'p' | b'R' | b'N' | b'B' | b'Q' | b'K' | b'P' => {
+                    // Ensure we're not out of bounds on the array (which should never happen if the input is a valid FEN string)
+                    if i < 64 {
+                        bytes[i] = ch;
+                        i += 1;
+                    } else {
+                        return Err(Error::from(ErrorKind::InvalidInput));
+                    }
                 }
+                // If we encounter a digit, skip the appropriate number of spaces on the board
                 b'1'..=b'8' => {
-                    let spaces = ch - b'0';
-                    index = add_spaces(&mut bytes, index, spaces);
+                    let spaces = ch - b'0'; // Convert the character to a number
+                    i = (i + spaces as usize).min(64); // Increment the index by that number, but ensure we don't go out of bounds
                 }
+                // If we encounter a '/', we're moving to the next row
                 b'/' => {
-                    // ignore
+                    // Adjust index to next line start considering the empty spots at the end of the rank.
+                    // We calculate the remainder when current index is divided by 8 (which is the board width)
+                    // If remainder is not zero, it means that we haven't finished current row yet (we have empty spots at the end)
+                    // So, we add (8 - remainder) to the index to move it to the start of the next row
+                    let remainder = i % 8;
+                    if remainder != 0 {
+                        i += 8 - remainder;
+                    }
                 }
+                // A space indicates the end of the board section of the FEN string
                 b' ' => {
                     break;
                 }
+                // If we encounter an unexpected character, it's an error
                 _ => {
                     return Err(Error::from(ErrorKind::InvalidInput));
                 }
             }
         }
 
+        // If we made it through the entire loop without returning an error, our board is good to go!
         Ok(Self { bytes })
     }
 
@@ -305,15 +325,6 @@ fn invert_color(c: u8) -> u8 {
     } else {
         c
     }
-}
-
-fn add_spaces(bytes: &mut [u8; 64], index: usize, spaces: u8) -> usize {
-    let mut new_index = index;
-    for _ in 0..spaces {
-        bytes[new_index] = b' ';
-        new_index += 1;
-    }
-    new_index
 }
 
 // A constant table of 64-bit values used in the `gen_hash` function.
