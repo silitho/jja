@@ -233,8 +233,8 @@ impl CtgBook {
     }
 
     /// Returns the total number of pages in the CTG opening book.
-    pub fn total_pages(self) -> i32 {
-        self.page_bounds.high - self.page_bounds.low + 1
+    pub fn total_pages(&self) -> usize {
+        (self.page_bounds.high - self.page_bounds.low + 1) as usize
     }
 
     /// Returns the total number of entries in the CTG opening book.

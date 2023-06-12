@@ -355,6 +355,8 @@ More on Wikipedia,
 
 ## ?
 
+- **breaking change**: `CtgBook::total_pages` function accepts a reference to
+  `self`, rather than consuming `self`. The return type is `usize` now.
 - **breaking change**: Drop `close` functions of `CtgBook` and `PolyGlotBook`,
   improve `CtgBook` to close the cto file immediately after open, and keep a `File`,
   rather than an `Option<File>` in `CtgBook`. The now unused `path` element of
