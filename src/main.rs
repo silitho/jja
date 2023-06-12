@@ -3229,7 +3229,7 @@ fn ctg2bin(
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     pb.println(tr!(
-        "Searching for positions in the CTG input file. This may take a while."
+        "Searching for move entries in the CTG input file. This may take a while."
     ));
     pb.set_message(tr!("Searching:"));
 
@@ -3237,7 +3237,7 @@ fn ctg2bin(
     let tree = db.extract_all(epd)?;
 
     pb.println(tr!(
-        "Found {} chess positions in the CTG input file.",
+        "Found {} move entries in the CTG input file.",
         style(tree.len()).bold().cyan()
     ));
 
