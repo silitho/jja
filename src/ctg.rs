@@ -388,19 +388,28 @@ pub fn colored_uci(recommendation: u8, nags: &Option<String>, uci: &str) -> Stri
 /// * `Ok(i32)` - The position of the `num`-th occurrence of `piece` on the board.
 /// * `Err(Error)` - An error if the piece is not found.
 pub fn find_piece(board: &str, piece: char, num: i32) -> Result<i32, Error> {
-    let mut num = num;
-    for x in 0..8 {
-        for y in 0..8 {
-            if board.chars().nth((7 - y) * 8 + x).unwrap() != piece {
-                continue;
+    let mut occurrence = 0;
+
+    // Use the rev() function to reverse the iterator, which effectively
+    // starts iterating from the end of the board. This is beneficial because
+    // we're interested in the most recently placed pieces.
+    for (i, ch) in board.chars().rev().enumerate() {
+        // Check if the current character matches the target piece
+        if ch == piece {
+            // If a match is found, increment the occurrence counter
+            occurrence += 1;
+            // If we have found the desired occurrence of the piece,
+            // return its position, which we calculate as the total length
+            // of the board minus the current index in the reversed iterator.
+            // This gives us the position in the original, non-reversed board.
+            if occurrence == num {
+                return Ok((board.len() - 1 - i) as i32);
             }
-            if num == 1 {
-                return Ok((y * 8 + x) as i32);
-            }
-            num -= 1;
         }
     }
 
+    // If we reach this point, we have iterated through the entire board
+    // without finding the desired occurrence of the piece. Therefore, we return an error.
     Err(Error::from(ErrorKind::InvalidInput))
 }
 
