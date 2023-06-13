@@ -18,7 +18,7 @@ use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::{Chess, EnPassantMode, Position};
 
-use crate::hash::zobrist_hash;
+use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::*;
 
 use termtree::Tree;
@@ -170,7 +170,7 @@ impl PolyGlotBook {
             parent: &mut Tree<String>,
             ply: u16,
             max_ply: u16,
-            visited_keys: &mut HashSet<u64>,
+            visited_keys: &mut ZobristHashSet,
         ) {
             if ply >= max_ply {
                 return;
@@ -223,7 +223,7 @@ impl PolyGlotBook {
         let mut root_tree = Tree::new(epd);
 
         let key = zobrist_hash(position);
-        let mut visited_keys = HashSet::new();
+        let mut visited_keys: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
         visited_keys.insert(key);
 
         build_tree(

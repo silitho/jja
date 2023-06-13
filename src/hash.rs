@@ -45,6 +45,7 @@ impl Hasher for ZobristHasher {
 }
 
 /// A builder for creating instances of ZobristHasher.
+#[derive(Clone)]
 pub struct ZobristHasherBuilder;
 
 impl Default for ZobristHasherBuilder {
