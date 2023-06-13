@@ -80,13 +80,13 @@ pub fn play_random_book_game(
     let mut is_book1_turn = true;
     let mut book1_miss = false;
     let mut book2_miss = false;
+    let mut rng = rand::thread_rng();
 
     loop {
         let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
         let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
             match book.lookup_moves(&pos)? {
                 Some(mut entries) => {
-                    let mut rng = rand::thread_rng();
                     let chosen = match move_selection {
                         MoveSelection::BestMove => {
                             entries.sort_by(|a, b| {
@@ -140,20 +140,20 @@ pub fn play_random_book_game(
                     if let Some(irreversible_moves) = &irreversible_moves {
                         if !irreversible_moves.is_empty() {
                             irreversible_moves
-                                .choose(&mut rand::thread_rng())
+                                .choose(&mut rng)
                                 .unwrap()
                                 .clone()
                         } else {
-                            legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+                            legal_moves.choose(&mut rng).unwrap().clone()
                         }
                     } else {
-                        legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+                        legal_moves.choose(&mut rng).unwrap().clone()
                     }
                 }
             }
         } else {
             let legal_moves = pos.legal_moves().as_slice().to_vec();
-            legal_moves.choose(&mut rand::thread_rng()).unwrap().clone()
+            legal_moves.choose(&mut rng).unwrap().clone()
         };
 
         pos.play_unchecked(&move_);
