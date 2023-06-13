@@ -355,6 +355,8 @@ More on Wikipedia,
 
 ## ?
 
+- `PolyGlotBook` has two new public functions: `find_book_key`, and
+  `read_book_entry`
 - hash learned `-x`, `--hex` to print hash as hexadecimal rather than decimal
 - optimize various ctg functions
 - info learned to print the total number of positions for `ctg` opening books
