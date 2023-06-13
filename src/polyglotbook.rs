@@ -249,7 +249,7 @@ impl PolyGlotBook {
     /// * `Result<Option<usize>, Error>` - Returns a `Result` containing an `Option` with
     /// the index of the first book entry with a matching key if found, or `None` if no match is found,
     /// or an error if there was an issue reading the book.
-    fn find_book_key(&mut self, target_key: u64) -> Result<Option<usize>, Error> {
+    pub fn find_book_key(&mut self, target_key: u64) -> Result<Option<usize>, Error> {
         let mut low = 0;
         let mut high = self.num_entries;
 
@@ -288,7 +288,7 @@ impl PolyGlotBook {
     ///
     /// * `Result<BookEntry, Error>` - Returns a `Result` containing a `BookEntry` instance if
     /// the read operation is successful, or an error if there was an issue reading the book.
-    fn read_book_entry(&mut self, index: usize) -> Result<BookEntry, Error> {
+    pub fn read_book_entry(&mut self, index: usize) -> Result<BookEntry, Error> {
         assert!(index < self.num_entries, "index out of bounds");
 
         let offset = (index * BOOK_ENTRY_SIZE) as u64;
