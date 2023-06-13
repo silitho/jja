@@ -570,16 +570,19 @@ impl CtgBook {
     ///
     /// * `x` - A boolean value representing the bit to put.
     fn put_bit(&mut self, x: bool) {
-        self.position[self.pos_len as usize] <<= 1;
-        if x {
-            self.position[self.pos_len as usize] |= 1;
-        }
+        // Fetch the current byte once to reduce array accesses.
+        let byte = &mut self.position[self.pos_len as usize];
 
-        if self.bits_left == 1 {
+        // Shift the byte left and add the new bit.
+        *byte <<= 1;
+        *byte |= (x as i8).abs(); // Use .abs() to handle the conversion to i8
+
+        self.bits_left -= 1;
+
+        // Move to the next byte if the current one is filled.
+        if self.bits_left == 0 {
             self.pos_len += 1;
             self.bits_left = 8;
-        } else {
-            self.bits_left -= 1;
         }
     }
 
