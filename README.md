@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- optimize various ctg functions
 - info learned to print the total number of positions for `ctg` opening books
 - **breaking change**: `CtgBook::num_entries` has been renamed to `total_positions`.
 - **breaking change**: `CtgBook::total_pages` function accepts a reference to
