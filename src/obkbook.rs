@@ -333,7 +333,7 @@ impl ObkBook {
                     visited_keys,
                 );
 
-                visited_keys.remove(&key);
+                //visited_keys.remove(&key);
                 parent.push(new_tree);
             }
         }
