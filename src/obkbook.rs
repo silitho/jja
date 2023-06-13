@@ -295,7 +295,7 @@ impl ObkBook {
             parent: &mut Tree<String>,
             ply: u16,
             max_ply: u16,
-            visited_keys: &mut HashSet<u64>,
+            visited_keys: &mut ZobristHashSet,
         ) {
             if ply >= max_ply {
                 return;
@@ -345,7 +345,7 @@ impl ObkBook {
         let mut root_tree = Tree::new(epd);
 
         let key = zobrist_hash(position);
-        let mut visited_keys = HashSet::new();
+        let mut visited_keys: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
         visited_keys.insert(key);
 
         build_tree(
