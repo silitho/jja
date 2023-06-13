@@ -279,32 +279,36 @@ impl PolyGlotBook {
     ///
     /// * `index: usize` - The index of the book entry to read.
     ///
+    /// # Panics
+    ///
+    /// This function panics if the index argument is not smaller than the total number of entries
+    /// in the book.
+    ///
     /// # Returns
     ///
     /// * `Result<BookEntry, Error>` - Returns a `Result` containing a `BookEntry` instance if
     /// the read operation is successful, or an error if there was an issue reading the book.
     fn read_book_entry(&mut self, index: usize) -> Result<BookEntry, Error> {
+        assert!(index < self.num_entries, "index out of bounds");
+
         let offset = (index * BOOK_ENTRY_SIZE) as u64;
         self.book.seek(SeekFrom::Start(offset))?;
 
-        // Create an empty BookEntry
-        let mut entry = BookEntry::default();
-        // SAFETY: Note that because from_raw_parts_mut is unsafe, we need to ensure the size and
-        // alignment are correct to avoid undefined behavior. Here, it's safe because we know the
-        // size and alignment of BookEntry.
-        let entry_bytes = unsafe {
-            std::slice::from_raw_parts_mut(&mut entry as *mut _ as *mut u8, BOOK_ENTRY_SIZE)
-        };
+        let mut buf = [0; BOOK_ENTRY_SIZE];
+        self.book.read_exact(&mut buf)?;
 
-        // Read the bytes directly into the book entry
-        self.book.read_exact(entry_bytes)?;
+        let key = u64::from_be_bytes([
+            buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
+        ]);
+        let mov = u16::from_be_bytes([buf[8], buf[9]]);
+        let weight = u16::from_be_bytes([buf[10], buf[11]]);
+        let learn = u32::from_be_bytes([buf[12], buf[13], buf[14], buf[15]]);
 
-        // The fields are stored in big endian format, so convert them to the host endianness.
-        entry.key = u64::from_be(entry.key);
-        entry.mov = u16::from_be(entry.mov);
-        entry.weight = u16::from_be(entry.weight);
-        entry.learn = u32::from_be(entry.learn);
-
-        Ok(entry)
+        Ok(BookEntry {
+            key,
+            mov,
+            weight,
+            learn,
+        })
     }
 }
