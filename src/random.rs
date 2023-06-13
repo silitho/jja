@@ -139,10 +139,7 @@ pub fn play_random_book_game(
                     // is not empty, otherwise choose from legal_moves
                     if let Some(irreversible_moves) = &irreversible_moves {
                         if !irreversible_moves.is_empty() {
-                            irreversible_moves
-                                .choose(&mut rng)
-                                .unwrap()
-                                .clone()
+                            irreversible_moves.choose(&mut rng).unwrap().clone()
                         } else {
                             legal_moves.choose(&mut rng).unwrap().clone()
                         }
