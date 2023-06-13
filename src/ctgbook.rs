@@ -201,7 +201,7 @@ impl CtgBook {
         let filename_cto = path.with_extension("cto");
         let filename_ctb = path.with_extension("ctb");
 
-        let file = std::fs::File::open(&path)?;
+        let file = std::fs::File::open(path)?;
         let file_cto = std::fs::File::open(filename_cto)?;
         let mut file_ctb = std::fs::File::open(filename_ctb)?;
 
