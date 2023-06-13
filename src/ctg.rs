@@ -136,7 +136,8 @@ impl ByteBoard {
         for &ch in fen {
             match ch {
                 // If we encounter a valid piece character, place it at the current index on the board
-                b'r' | b'n' | b'b' | b'q' | b'k' | b'p' | b'R' | b'N' | b'B' | b'Q' | b'K' | b'P' => {
+                b'r' | b'n' | b'b' | b'q' | b'k' | b'p' | b'R' | b'N' | b'B' | b'Q' | b'K'
+                | b'P' => {
                     // Ensure we're not out of bounds on the array (which should never happen if the input is a valid FEN string)
                     if i < 64 {
                         bytes[i] = ch;
