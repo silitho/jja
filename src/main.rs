@@ -3741,12 +3741,9 @@ pub fn any2pgn(
             .unwrap_or(std::time::SystemTime::now())
             .duration_since(std::time::SystemTime::UNIX_EPOCH)?
             .as_secs();
-        if let Some(dtime) = chrono::NaiveDateTime::from_timestamp_opt(mtime as i64, 0) {
-            date_string = dtime.format("%Y.%m.%d").to_string();
-            date_string.as_str()
-        } else {
-            "?"
-        }
+        let (year, month, day) = seconds_to_ymd(mtime);
+        date_string = format!("{}.{:02}.{:02}", year, month, day);
+        date_string.as_str()
     };
 
     eprintln!(
@@ -3767,6 +3764,41 @@ pub fn any2pgn(
     eprintln!("{}", tr!("Saving done."));
 
     Ok(())
+}
+
+// Helper function to convert seconds since UNIX Epoch to year.month.day format.
+// This function does not account for leap seconds and assumes a simplified 400-year
+// Georgian calendar.
+fn seconds_to_ymd(seconds: u64) -> (u32, u32, u32) {
+    let days = seconds / 86400; // number of days since 1970-01-01
+
+    let days_per_400_years = 365 * 400 + 97; // includes leap years
+    let years_400 = days / days_per_400_years;
+    let days = days % days_per_400_years;
+
+    let days_per_100_years = 365 * 100 + 24;
+    let years_100 = days / days_per_100_years;
+    let days = days % days_per_100_years;
+
+    let days_per_4_years = 365 * 4 + 1;
+    let years_4 = days / days_per_4_years;
+    let days = days % days_per_4_years;
+
+    let years_1 = days / 365;
+    let days = days % 365;
+
+    let year = 400 * years_400 + 100 * years_100 + 4 * years_4 + years_1;
+
+    let days_in_month = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30];
+    let mut month = 0;
+    let mut day = days as u32;
+    while month < 12 && day >= days_in_month[month] {
+        day -= days_in_month[month];
+        month += 1;
+    }
+
+    // months and days are 1-indexed
+    (year as u32 + 1970, month as u32 + 1, day + 1)
 }
 
 // Helper function to save user-submitted edits to the output file

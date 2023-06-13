@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- drop dependency on the unmaintained and insecure `chrono` crate
 - `PolyGlotBook` has two new public functions: `find_book_key`, and
   `read_book_entry`
 - hash learned `-x`, `--hex` to print hash as hexadecimal rather than decimal
