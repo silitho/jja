@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- hash learned `-x`, `--hex` to print hash as hexadecimal rather than decimal
 - upgrade `pgn-reader` crate from `0.24` to `0.25`
 - upgrade `shakmaty` crate from `0.25` to `0.26`
 - optimize various ctg functions

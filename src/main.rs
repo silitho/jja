@@ -891,6 +891,13 @@ Use a regex match if/when you can.
                         .action(ArgAction::SetTrue)
                         .help(tr!("Activate Chess960 (aka \"Fischer Random\") mode")),
                 )
+                .arg(
+                    Arg::new("hash-hex")
+                        .short('x')
+                        .long("hex")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Print hash as hexadecimal, rather than decimal"))
+                )
         )
         .subcommand(
             Command::new("open").about(tr!("Browse ECO classification")).arg(
@@ -982,12 +989,13 @@ Use a regex match if/when you can.
         }
         ("hash", matches) => {
             let chess960 = matches.get_flag("hash-chess960");
+            let hex = matches.get_flag("hash-hex");
             let bits = matches
                 .get_one::<String>("hash-bits")
                 .expect("hash bits")
                 .parse::<u8>()
                 .expect("hash bits convert");
-            command_hash(porcelain, bits, chess960, &epd.unwrap())?
+            command_hash(porcelain, hex, bits, chess960, &epd.unwrap())?
         }
         ("info", matches) => {
             let file = matches.get_one::<String>("input").expect("input file");
@@ -1504,6 +1512,7 @@ Use a regex match if/when you can.
 
 fn command_hash(
     _porcelain: bool,
+    hex: bool,
     bits: u8,
     chess960: bool,
     epd_str: &str,
@@ -1516,31 +1525,46 @@ fn command_hash(
     };
     let pos: Chess = epd.into_position(castling_mode)?;
     match bits {
-        8 => println!(
-            "{} id {}",
-            epd_str,
-            pos.zobrist_hash::<Zobrist8>(EnPassantMode::Legal).0
-        ),
-        16 => println!(
-            "{} id {}",
-            epd_str,
-            pos.zobrist_hash::<Zobrist16>(EnPassantMode::Legal).0
-        ),
-        32 => println!(
-            "{} id {}",
-            epd_str,
-            pos.zobrist_hash::<Zobrist32>(EnPassantMode::Legal).0
-        ),
-        64 => println!(
-            "{} id {}",
-            epd_str,
-            pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0
-        ),
-        128 => println!(
-            "{} id {}",
-            epd_str,
-            pos.zobrist_hash::<Zobrist128>(EnPassantMode::Legal).0
-        ),
+        8 => {
+            let hash = pos.zobrist_hash::<Zobrist8>(EnPassantMode::Legal).0;
+            if hex {
+                println!("{} id {:#x}", epd_str, hash)
+            } else {
+                println!("{} id {}", epd_str, hash)
+            }
+        }
+        16 => {
+            let hash = pos.zobrist_hash::<Zobrist16>(EnPassantMode::Legal).0;
+            if hex {
+                println!("{} id {:#x}", epd_str, hash)
+            } else {
+                println!("{} id {}", epd_str, hash)
+            }
+        }
+        32 => {
+            let hash = pos.zobrist_hash::<Zobrist32>(EnPassantMode::Legal).0;
+            if hex {
+                println!("{} id {:#x}", epd_str, hash)
+            } else {
+                println!("{} id {}", epd_str, hash)
+            }
+        }
+        64 => {
+            let hash = pos.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0;
+            if hex {
+                println!("{} id {:#x}", epd_str, hash)
+            } else {
+                println!("{} id {}", epd_str, hash)
+            }
+        }
+        128 => {
+            let hash = pos.zobrist_hash::<Zobrist128>(EnPassantMode::Legal).0;
+            if hex {
+                println!("{} id {:#x}", epd_str, hash)
+            } else {
+                println!("{} id {}", epd_str, hash)
+            }
+        }
         _ => unreachable!("{}", tr!("invalid Zobrist hash bits `{}'", bits)),
     };
     Ok(())
