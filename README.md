@@ -359,6 +359,8 @@ More on Wikipedia,
 - `PolyGlotBook` has two new public functions: `find_book_key`, and
   `read_book_entry`
 - hash learned `-x`, `--hex` to print hash as hexadecimal rather than decimal
+- upgrade `pgn-reader` crate from `0.24` to `0.25`
+- upgrade `shakmaty` crate from `0.25` to `0.26`
 - optimize various ctg functions
 - info learned to print the total number of positions for `ctg` opening books
 - **breaking change**: `CtgBook::num_entries` has been renamed to `total_positions`.
