@@ -3,7 +3,7 @@
 Swiss army knife for chess file formats
 =======================================
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
-[![msrv](https://img.shields.io/badge/rustc-1.64%2B-green?style=plastic)](https://blog.rust-lang.org/2022/09/22/Rust-1.64.0.html)
+[![msrv](https://img.shields.io/badge/rustc-1.70%2B-green?style=plastic)](https://blog.rust-lang.org/2023/06/01/Rust-1.70.0.html)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
 [![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
