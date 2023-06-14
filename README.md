@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- bump minimum supported Rust version (MSRV) from `1.64` to `1.70` due to `shakmaty` bump
 - drop dependency on the unmaintained and insecure `chrono` crate
 - `PolyGlotBook` has two new public functions: `find_book_key`, and
   `read_book_entry`
