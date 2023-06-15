@@ -2535,14 +2535,8 @@ fn polyglot_find(
                     tblent.push(Cell::new(&format!("{}", learn)));
                     table.add_row(Row::new(tblent));
                 } else {
-                    eprintln!(
-                        "{}",
-                        tr!(
-                            "Failed to convert entry `{}' to move in position `{}'",
-                            entry,
-                            epd
-                        )
-                    );
+                    // TODO: i18n
+                    eprintln!("Failed to convert entry `{entry:?}' to move in position `{epd}'.");
                 }
                 i += 1;
             }
@@ -3281,6 +3275,13 @@ fn ctg2bin(
                 continue;
             }
 
+            /*
+             * We need the board position to convert uci moves to PolyGlot entries,
+             * as we need the king position to encode castling moves.
+             */
+            let epd = Epd::from_ascii(epd.as_bytes())?;
+            let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+
             let mut moves = Vec::new();
             for entry in entries {
                 /* Weight calculation is very primitive:
@@ -3365,7 +3366,7 @@ fn ctg2bin(
                     learn,
                     weight,
                     key: hash,
-                    mov: from_uci(Uci::from_ascii(entry.uci.as_bytes())?),
+                    mov: from_uci(pos.board(), Uci::from_ascii(entry.uci.as_bytes())?),
                 });
             }
 
@@ -3510,7 +3511,7 @@ fn bin2bin(
 
         entries_edit.push(BookEntry {
             key: edit_key,
-            mov: from_uci(uci),
+            mov: from_uci(pos.board(), uci),
             weight: str::parse::<u16>(
                 columns
                     .next()

@@ -16,7 +16,7 @@ use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read, Write};
 
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{Board, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 use crate::tr;
 
@@ -204,12 +204,13 @@ pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
 ///
 /// # Arguments
 ///
+/// * `board` - The chess board.
 /// * `uci` - The UCI move to be converted.
 ///
 /// # Returns
 ///
 /// A `u16` representing the compact form of the UCI move.
-pub fn from_uci(uci: Uci) -> u16 {
+pub fn from_uci(board: &Board, uci: Uci) -> u16 {
     match uci {
         Uci::Null => 0,
         Uci::Normal {
@@ -219,8 +220,53 @@ pub fn from_uci(uci: Uci) -> u16 {
         } => {
             let ff = from.file() as u16;
             let fr = from.rank() as u16;
-            let tf = to.file() as u16;
-            let tr = to.rank() as u16;
+
+            /*
+             * Castling moves are encoded as e1h1, e1a1, e8h8, and e8a8 unlike e1g1, e1c1, e8g8, or
+             * e8c8 in UCI. To figure out whether the move is a castling we should check for the
+             * respective king position.
+             */
+            let tf: u16;
+            let tr: u16;
+            match from {
+                Square::E1 => {
+                    match board.king_of(Color::White) {
+                        Some(Square::E1) if to == Square::G1 => {
+                            tf = File::H as u16;
+                            tr = Rank::First as u16;
+                        }
+                        Some(Square::E1) if to == Square::C1 => {
+                            tf = File::A as u16;
+                            tr = Rank::First as u16;
+                        }
+                        _ => {
+                            tf = to.file() as u16;
+                            tr = to.rank() as u16;
+                        }
+                    };
+                }
+                Square::E8 => {
+                    match board.king_of(Color::Black) {
+                        Some(Square::E8) if to == Square::G8 => {
+                            tf = File::H as u16;
+                            tr = Rank::Eighth as u16;
+                        }
+                        Some(Square::E8) if to == Square::C8 => {
+                            tf = File::A as u16;
+                            tr = Rank::Eighth as u16;
+                        }
+                        _ => {
+                            tf = to.file() as u16;
+                            tr = to.rank() as u16;
+                        }
+                    };
+                }
+                _ => {
+                    tf = to.file() as u16;
+                    tr = to.rank() as u16;
+                }
+            };
+
             let p = match promotion {
                 Some(Role::Knight) => 1,
                 Some(Role::Bishop) => 2,
@@ -228,6 +274,7 @@ pub fn from_uci(uci: Uci) -> u16 {
                 Some(Role::Queen) => 4,
                 _ => 0,
             };
+
             (p << 12) + (fr << 9) + (ff << 6) + (tr << 3) + tf
         }
         _ => unreachable!(), /* No put moves */
@@ -356,14 +403,7 @@ pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
                 }
             }
             Move::Castle { king, rook } => {
-                if king == from_
-                    && (to_ == rook ||
-                    /* mmph */
-                    (rook == Square::H8 && to_ == Square::G8) ||
-                    (rook == Square::H1 && to_ == Square::G1) ||
-                    (rook == Square::A8 && to_ == Square::C8) ||
-                    (rook == Square::A1 && to_ == Square::C1))
-                {
+                if king == from_ && rook == to_ {
                     return Some(chess_move);
                 }
             }

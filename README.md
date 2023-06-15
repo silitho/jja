@@ -355,6 +355,10 @@ More on Wikipedia,
 
 ## ?
 
+- **important fix** for encoding castling moves during book conversions to the
+  PolyGlot format. See details in the [respective issue](https://todo.sr.ht/~alip/jja/13)
+- **breaking change**: `polyglot.from_uci` now expects a `shakmaty::Board` argument
+  to correctly encode castling positions by determining the respective king position
 - bump minimum supported Rust version (MSRV) from `1.64` to `1.70` due to `shakmaty` bump
 - drop dependency on the unmaintained and insecure `chrono` crate
 - `PolyGlotBook` has two new public functions: `find_book_key`, and

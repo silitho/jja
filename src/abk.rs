@@ -361,7 +361,7 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
                         continue;
                     }
                 };
-                let mov = from_uci(uci);
+                let mov = from_uci(pos.board(), uci);
 
                 let book_entry = BookEntry {
                     key,

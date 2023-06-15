@@ -249,7 +249,7 @@ impl ObkBook {
                         continue;
                     }
                 };
-                let mov = from_uci(uci);
+                let mov = from_uci(pos.board(), uci);
                 let weight = entry.weight as u16;
 
                 let book_entry = BookEntry {
