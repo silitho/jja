@@ -212,72 +212,55 @@ pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
 /// A `u16` representing the compact form of the UCI move.
 pub fn from_uci(board: &Board, uci: Uci) -> u16 {
     match uci {
+        // For a Null move, we return 0
         Uci::Null => 0,
+
+        // For a Normal move, we will convert it into a 16-bit integer
         Uci::Normal {
             from,
             to,
             promotion,
         } => {
+            // Get the file and rank of the 'from' square as 16-bit integers
             let ff = from.file() as u16;
             let fr = from.rank() as u16;
 
-            /*
-             * Castling moves are encoded as e1h1, e1a1, e8h8, and e8a8 unlike e1g1, e1c1, e8g8, or
-             * e8c8 in UCI. To figure out whether the move is a castling we should check for the
-             * respective king position.
-             */
-            let tf: u16;
-            let tr: u16;
-            match from {
-                Square::E1 => {
-                    match board.king_of(Color::White) {
-                        Some(Square::E1) if to == Square::G1 => {
-                            tf = File::H as u16;
-                            tr = Rank::First as u16;
-                        }
-                        Some(Square::E1) if to == Square::C1 => {
-                            tf = File::A as u16;
-                            tr = Rank::First as u16;
-                        }
-                        _ => {
-                            tf = to.file() as u16;
-                            tr = to.rank() as u16;
-                        }
-                    };
-                }
-                Square::E8 => {
-                    match board.king_of(Color::Black) {
-                        Some(Square::E8) if to == Square::G8 => {
-                            tf = File::H as u16;
-                            tr = Rank::Eighth as u16;
-                        }
-                        Some(Square::E8) if to == Square::C8 => {
-                            tf = File::A as u16;
-                            tr = Rank::Eighth as u16;
-                        }
-                        _ => {
-                            tf = to.file() as u16;
-                            tr = to.rank() as u16;
-                        }
-                    };
-                }
-                _ => {
-                    tf = to.file() as u16;
-                    tr = to.rank() as u16;
-                }
-            };
+            // Check if the move is a possible castling move for white or black
+            let is_white_castling = from == Square::E1 && (to == Square::G1 || to == Square::C1);
+            let is_black_castling = from == Square::E8 && (to == Square::G8 || to == Square::C8);
 
+            // Determine the file and rank of the 'to' square
+            let (tf, tr) =
+                // If it's a possible white castling move, and the king is indeed on the 'from' square
+                if is_white_castling && board.king_of(Color::White) == Some(from) {
+                    // If the 'to' square is G1, it's a kingside castling move
+                    // Otherwise, it's a queenside castling move
+                    if to == Square::G1 { (File::H as u16, Rank::First as u16) } else { (File::A as u16, Rank::First as u16) }
+                // If it's a possible black castling move, and the king is indeed on the 'from' square
+                } else if is_black_castling && board.king_of(Color::Black) == Some(from) {
+                    // If the 'to' square is G8, it's a kingside castling move
+                    // Otherwise, it's a queenside castling move
+                    if to == Square::G8 { (File::H as u16, Rank::Eighth as u16) } else { (File::A as u16, Rank::Eighth as u16) }
+                // For non-castling moves, we just use the file and rank of the 'to' square
+                } else {
+                    (to.file() as u16, to.rank() as u16)
+                };
+
+            // For the promotion piece, we convert each type to a unique integer
             let p = match promotion {
                 Some(Role::Knight) => 1,
                 Some(Role::Bishop) => 2,
                 Some(Role::Rook) => 3,
                 Some(Role::Queen) => 4,
+                // If there's no promotion, we use 0
                 _ => 0,
             };
 
+            // We now combine all the pieces of information into a single 16-bit integer
             (p << 12) + (fr << 9) + (ff << 6) + (tr << 3) + tf
         }
-        _ => unreachable!(), /* No put moves */
+        // We can't handle 'put' moves in this function
+        _ => unreachable!(),
     }
 }
 
