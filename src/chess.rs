@@ -339,7 +339,8 @@ pub fn edit_comment(position: Chess) -> String {
 ///
 /// A `Square` with the mirrored file.
 pub fn square_mirror_file(s: Square) -> Square {
-    Square::try_from(s as u8 ^ 0x07).expect("mirror file square")
+    // SAFETY: argument type guarantees the mirror index is within range 0..=63
+    unsafe { Square::new_unchecked((s as u8 ^ 0x07) as u32) }
 }
 
 /// Returns the file of the king for the side to move in the given position.
