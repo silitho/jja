@@ -355,6 +355,9 @@ More on Wikipedia,
 
 ## ?
 
+- hash learned `-e=<MODE>`, `--enpassant-mode=<MODE>` to select en-passant mode when
+  to include the en-passant square in Zobrist hash calculation. The default `always`
+  is compatible with PolyGlot.
 - **important fix** for calculating PolyGlot compatible Zobrist hashes wrt.
   en-passant legality. In PolyGlot format, the legality of en-passant is irrelevant,
   whereas previously the `jja::hash::polyglot_hash` function mistakenly checked for
