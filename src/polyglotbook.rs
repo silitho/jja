@@ -210,7 +210,6 @@ impl PolyGlotBook {
                         &mut new_visited_keys,
                     );
 
-                    visited_keys.remove(&key);
                     parent.push(new_tree);
                 }
             }

@@ -433,7 +433,9 @@ impl CtgBook {
                     if visited_keys.contains(&key) {
                         continue;
                     }
-                    visited_keys.insert(key);
+
+                    let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
+                    new_visited_keys.insert(key);
 
                     let mut new_tree = Tree::new(display_move(position, &entry, &m));
                     build_tree(
@@ -442,10 +444,9 @@ impl CtgBook {
                         &mut new_tree,
                         ply + 1,
                         max_ply,
-                        visited_keys,
+                        &mut new_visited_keys,
                     );
 
-                    //visited_keys.remove(&key);
                     parent.push(new_tree);
                 }
             }

@@ -321,7 +321,9 @@ impl ObkBook {
                 if visited_keys.contains(&key) {
                     continue;
                 }
-                visited_keys.insert(key);
+
+                let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
+                new_visited_keys.insert(key);
 
                 let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
                 build_tree(
@@ -333,7 +335,6 @@ impl ObkBook {
                     visited_keys,
                 );
 
-                //visited_keys.remove(&key);
                 parent.push(new_tree);
             }
         }
