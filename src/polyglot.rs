@@ -487,10 +487,12 @@ pub fn piece_index(piece: Piece) -> u8 {
 ///
 /// A `Result<(), io::Error>` indicating success or failure.
 fn int_to_file<W: Write>(mut f: W, l: usize, r: u64) -> io::Result<()> {
-    for i in 0..l {
-        let c = ((r >> (8 * (l - i - 1))) & 0xff) as u8;
-        f.write_all(&[c])?;
-    }
+    // Convert the integer to big endian bytes
+    let bytes = r.to_be_bytes();
+
+    // Write the relevant bytes to the file
+    f.write_all(&bytes[8 - l..])?;
+
     Ok(())
 }
 
@@ -510,12 +512,11 @@ fn int_to_file<W: Write>(mut f: W, l: usize, r: u64) -> io::Result<()> {
 /// A `Result<u64, io::Error>` containing the integer value read from the file or an error if
 /// reading fails.
 fn int_from_file<R: Read>(mut f: R, l: usize) -> io::Result<u64> {
-    let mut r: u64 = 0;
-    let mut buf = [0; 1];
-    for _i in 0..l {
-        f.read_exact(&mut buf)?;
-        let c = buf[0];
-        r = (r << 8) + u64::from(c);
-    }
-    Ok(r)
+    let mut bytes = [0u8; 8]; // Start with zero-filled bytes
+
+    // Read exactly the number of bytes we need into the end of our buffer
+    f.read_exact(&mut bytes[8 - l..])?;
+
+    // Convert bytes to a u64 integer in big endian format
+    Ok(u64::from_be_bytes(bytes))
 }
