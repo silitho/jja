@@ -355,6 +355,10 @@ More on Wikipedia,
 
 ## ?
 
+- **important fix** for calculating PolyGlot compatible Zobrist hashes wrt.
+  en-passant legality. In PolyGlot format, the legality of en-passant is irrelevant,
+  whereas previously the `jja::hash::polyglot_hash` function mistakenly checked for
+  legality.
 - **important fix** for encoding castling moves during book conversions to the
   PolyGlot format. See details in the [respective issue](https://todo.sr.ht/~alip/jja/13)
 - **breaking change**: `polyglot.from_uci` now expects a `shakmaty::Board` argument
