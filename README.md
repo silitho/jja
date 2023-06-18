@@ -340,7 +340,7 @@ Report bugs to ___jja___'s bug tracker at <https://todo.sr.ht/~alip/jja/>:
 
 I've started hacking this on International Women's Day 2023, a day to honor the
 achievements of women and advocate for their rights worldwide. As a person of
-Kurdish heritage, I am particularly moved by the slogan "Woman, Life, Freedom,"
+Kurdish heritage, I am particularly moved by the slogan "Woman, Life, Freedom",
 which has become a symbol of resistance against oppression and a call for
 equality. In the spirit of free software and free speech, I strive to
 contribute to the creation of a more just and inclusive society, where every
@@ -355,6 +355,9 @@ More on Wikipedia,
 
 ## ?
 
+- obk entries with zero weight, are now assigned weight `1` during PolyGlot
+  conversion to prevent skipping these entries. We plan to make this
+  user-configurable in the future.
 - use the standard `IsTerminal` trait, and drop the dependency on `is_terminal`
   crate
 - use the standard `to_le_bytes()`, `to_be_bytes()`, and drop the dependency on

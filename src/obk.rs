@@ -27,7 +27,7 @@ pub struct ObkMoveEntry {
     pub from_rank: u8,
     /// The move's from file (0..7 meaning A..H).
     pub from_file: u8,
-    /// The move's weight (0..3 meaning 0, 25, 50, 100).
+    /// The move's weight (0..3 meaning 1, 25, 50, 100).
     pub weight: u8,
     /// The move's to rank (0..7 meaning 1..8).
     pub to_rank: u8,
@@ -133,11 +133,11 @@ impl ObkMoveEntry {
         let to_rank = (byte2 >> 3) & 0b111;
 
         let weight = match (byte2 >> 6) & 0x03 {
-            0 => 0,
+            0 => 1,
             1 => 25,
             2 => 50,
             3 => 100,
-            _ => 0, /* TODO: warn? let user pick? */
+            _ => 1, /* TODO: Make these user-configurable */
         };
 
         ObkMoveEntry {
