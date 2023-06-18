@@ -355,8 +355,6 @@ More on Wikipedia,
 
 ## ?
 
-- fix `jja::pgn::pgn2epd` function to use `EnPassantMode::Always` during epd
-  generation to preserve PolyGlot compatibility for `-p`, `--pgn` argument.
 - obk entries with zero weight, are now assigned weight `1` during PolyGlot
   conversion to prevent skipping these entries. We plan to make this
   user-configurable in the future.

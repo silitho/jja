@@ -120,7 +120,7 @@ pub fn pgn2epd(pgn: &str) -> String {
         .expect("pgn")
         .expect("invalid pgn argument");
 
-    format!("{}", Epd::from_position(position, EnPassantMode::Always))
+    format!("{}", Epd::from_position(position, EnPassantMode::Legal))
 }
 
 #[cfg(test)]
