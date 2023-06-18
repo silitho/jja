@@ -31,4 +31,4 @@ tasks:
 - test: |
     source ~/.cargo/env
     cd jja
-    env RUST_BACKTRACE=1 RUSTFLAGS="-Ctarget-feature=-crt-static" cargo test --release -vv -j$(nproc)
+    env RUST_BACKTRACE=1 RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo test --release -vv -j$(nproc)
