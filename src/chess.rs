@@ -17,9 +17,7 @@ use std::io::Write;
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{
-    Board, CastlingMode, Chess, Color, EnPassantMode, File, Move, Piece, Position, Square,
-};
+use shakmaty::{Board, CastlingMode, Chess, Color, EnPassantMode, File, Piece, Position, Square};
 
 use console::style;
 
@@ -366,12 +364,7 @@ pub fn king_file(position: &dyn Position) -> File {
 ///
 /// A `bool` indicating if there is an en passant square in the position.
 pub fn has_en_passant(position: &dyn Position) -> bool {
-    for mv in position.en_passant_moves() {
-        if let Move::EnPassant { from: _, to: _ } = mv {
-            return true;
-        }
-    }
-    false
+    !position.en_passant_moves().is_empty()
 }
 
 /// Returns a vector of strings representing the board lines of the given chess position.
