@@ -18,7 +18,7 @@ use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{
-    Board, CastlingMode, Chess, Color, EnPassantMode, File, Move, Piece, Position, Role, Square,
+    Board, CastlingMode, Chess, Color, EnPassantMode, File, Move, Piece, Position, Square,
 };
 
 use console::style;
@@ -353,15 +353,7 @@ pub fn square_mirror_file(s: Square) -> Square {
 ///
 /// A `File` representing the file of the king for the side to move.
 pub fn king_file(position: &dyn Position) -> File {
-    position
-        .board()
-        .by_piece(Piece {
-            color: position.turn(),
-            role: Role::King,
-        })
-        .single_square()
-        .unwrap()
-        .file()
+    position.board().king_of(position.turn()).unwrap().file()
 }
 
 /// Checks if there is an en passant square in the given position.
