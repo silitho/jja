@@ -46,7 +46,7 @@ impl std::error::Error for EditTempfileError {}
 /* TTY handling */
 lazy_static! {
     /// A global boolean variable indicating whether stdout is a TTY.
-    /// Initialized lazily with `atty::is(atty::Stream::Stdout)`.
+    /// Initialized lazily with `std::io::stdout().is_terminal()`.
     /// The system call will be executed only once, when `IS_TTY` is accessed for the first time.
     pub static ref IS_TTY: bool = stdout().is_terminal();
 }
