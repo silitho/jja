@@ -96,7 +96,7 @@ impl Visitor for PositionTracker {
     /// # Returns
     /// The `Chess` instance representing the final position of
     fn end_game(&mut self) -> Self::Result {
-        std::mem::replace(&mut self.position, Chess::default())
+        std::mem::take(&mut self.position)
     }
 }
 
