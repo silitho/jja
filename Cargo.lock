@@ -820,7 +820,6 @@ dependencies = [
  "humansize",
  "i18n-embed",
  "indicatif",
- "is-terminal",
  "lazy_static",
  "lz4",
  "nix",
