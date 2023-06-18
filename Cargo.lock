@@ -809,7 +809,6 @@ name = "jja"
 version = "0.5.0"
 dependencies = [
  "built",
- "byteorder",
  "bzip2",
  "clap",
  "console",

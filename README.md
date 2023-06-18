@@ -355,6 +355,8 @@ More on Wikipedia,
 
 ## ?
 
+- use the standard `to_le_bytes()`, `to_be_bytes()`, and drop the dependency on
+  `byteorder` crate
 - hash learned `-e=<MODE>`, `--enpassant-mode=<MODE>` to select en-passant mode when
   to include the en-passant square in Zobrist hash calculation. The default `always`
   is compatible with PolyGlot.

@@ -12,8 +12,6 @@ use std::fs::File;
 use std::io::{self, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use byteorder::{LittleEndian, WriteBytesExt};
-
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
@@ -185,16 +183,19 @@ impl AbkBook {
 
         // Write the move entries
         for entry in self.moves.iter() {
-            file.write_u8(entry.from)?;
-            file.write_u8(entry.to)?;
-            file.write_i8(entry.promotion)?;
-            file.write_u8(entry.priority)?;
-            file.write_u32::<LittleEndian>(entry.ngames)?;
-            file.write_u32::<LittleEndian>(entry.nwon)?;
-            file.write_u32::<LittleEndian>(entry.nlost)?;
-            file.write_u32::<LittleEndian>(entry.flags)?;
-            file.write_u32::<LittleEndian>(entry.next_move)?;
-            file.write_u32::<LittleEndian>(entry.next_sibling)?;
+            file.write_all(&entry.from.to_le_bytes())?;
+            file.write_all(&entry.to.to_le_bytes())?;
+            file.write_all(&entry.promotion.to_le_bytes())?;
+            file.write_all(&entry.priority.to_le_bytes())?;
+
+            // Convert each u32 into little-endian bytes and write them to the file
+            file.write_all(&entry.ngames.to_le_bytes())?;
+            file.write_all(&entry.nwon.to_le_bytes())?;
+            file.write_all(&entry.nlost.to_le_bytes())?;
+            file.write_all(&entry.flags.to_le_bytes())?;
+            file.write_all(&entry.next_move.to_le_bytes())?;
+            file.write_all(&entry.next_sibling.to_le_bytes())?;
+
             if let Some(progress_bar) = &self.progress_bar {
                 progress_bar.inc(1);
             }
