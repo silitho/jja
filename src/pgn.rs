@@ -110,15 +110,6 @@ impl Visitor for PositionTracker {
 ///
 /// # Returns
 /// A `String` containing the final position of the game in EPD format.
-///
-/// # Examples
-///
-/// ```
-/// use jja::pgn::pgn2epd;
-///
-/// let pgn = "1. e4 e5 2. Nf3 Nc6 3. Bb5";
-/// let epd = pgn2epd(pgn);
-/// assert_eq!(epd, "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -");
 /// ```
 pub fn pgn2epd(pgn: &str) -> String {
     let mut reader = BufferedReader::new_cursor(pgn);
@@ -129,5 +120,17 @@ pub fn pgn2epd(pgn: &str) -> String {
         .expect("pgn")
         .expect("invalid pgn argument");
 
-    format!("{}", Epd::from_position(position, EnPassantMode::Legal))
+    format!("{}", Epd::from_position(position, EnPassantMode::Always))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_pgn2epd() {
+        let pgn = "1. e4 e5 2. Nf3 Nc6 3. Bb5";
+        let epd = pgn2epd(pgn);
+        assert_eq!(epd, "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -");
+    }
 }
