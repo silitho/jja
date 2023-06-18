@@ -3616,12 +3616,11 @@ fn bin2bin(
         }
 
         // Find the maximum weight in the group
-        let mut group_max_weight = 0;
-        for entry in &group_entries {
-            if entry.weight > group_max_weight {
-                group_max_weight = entry.weight;
-            }
-        }
+        let group_max_weight = group_entries
+            .iter()
+            .max_by_key(|entry| entry.weight)
+            .map(|entry| entry.weight)
+            .unwrap_or(0);
 
         // Compute the scaling factor for this group
         // Theoretically we prefer 0xffff but we stay on the safe side
@@ -3840,12 +3839,12 @@ fn save_user_submitted_edits(
 
     // rescaling
     pb.println(tr!("Rescaling user submitted move weights."));
-    let mut max_weight = 0;
-    for entry in entries_edit.iter() {
-        if entry.weight > max_weight {
-            max_weight = entry.weight;
-        }
-    }
+    let max_weight = entries_edit
+        .iter()
+        .max_by_key(|entry| entry.weight)
+        .map(|entry| entry.weight)
+        .unwrap_or(0);
+
     // theoretically we prefer 0xffff but we stay on the safe side
     let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
