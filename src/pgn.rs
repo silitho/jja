@@ -131,6 +131,9 @@ mod tests {
     fn test_pgn2epd() {
         let pgn = "1. e4 e5 2. Nf3 Nc6 3. Bb5";
         let epd = pgn2epd(pgn);
-        assert_eq!(epd, "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -");
+        assert_eq!(
+            epd,
+            "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -"
+        );
     }
 }
