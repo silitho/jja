@@ -341,7 +341,7 @@ impl ObkBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::Always)
+            Epd::from_position(position.clone(), EnPassantMode::Legal)
         );
         let mut root_tree = Tree::new(epd);
 
