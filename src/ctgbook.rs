@@ -17,7 +17,7 @@ use std::path::Path;
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position};
+use shakmaty::{Board, CastlingMode, Chess, EnPassantMode, Move, Position};
 
 use console::style;
 use indicatif::ProgressBar;
@@ -29,20 +29,20 @@ use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::tr;
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct CtgEntry {
     /// The move in UCI notation.
-    pub uci: String,
+    pub uci: Uci,
     /// The number of games won.
     pub win: u32,
     /// The number of games drawn.
     pub draw: u32,
     /// The number of games lost.
     pub loss: u32,
-    /// NAGs (Numeric Annotation Glyphs) for the move, if available.
-    pub nags: Option<String>,
-    /// A comment for the move, if available.
-    pub comment: Option<String>,
+    /// NAG (Numeric Annotation Glyph) for the move, if available.
+    pub nag: Option<Nag>,
+    // A comment for the move, if available.
+    // pub comment: Option<String>,
     /// The recommendation value for the move.
     pub recommendation: u8,
     /// The number of games used to calculate the average rating.
@@ -65,10 +65,12 @@ pub struct CtgBook {
     position: [i8; 32],
     pos_len: u8,
     bits_left: u8,
-    tree: BTreeMap<u64, String>,
     /// Progress bar to update
     pub progress_bar: Option<ProgressBar>,
 }
+
+/// A binary tree representing a CTG opening book tree.
+pub type CtgTree = BTreeMap<u64, (Board, Vec<CtgEntry>)>;
 
 impl CtgEntry {
     /// Calculate the average rating for the move.
@@ -103,15 +105,14 @@ impl CtgEntry {
 /// Returns a String with the move in SAN notation, including NAGs and colored recommendations.
 pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String {
     let mut san = San::from_move(position, move_).to_string();
-    if let Some(nags) = &entry.nags {
-        san.push_str(nags);
+    if let Some(nag) = &entry.nag {
+        san.push_str(&nag.to_string());
     }
 
-    let is_question_mark = entry.nags.as_ref().map_or(false, |s| s.contains('?'));
     match entry.recommendation {
         0xa4 => style(san).green().to_string(),
         0x80 => {
-            if is_question_mark {
+            if entry.nag.map(|nag| nag.is_question_mark()).unwrap_or(false) {
                 style(san).blue().to_string()
             } else {
                 style(san).green().to_string()
@@ -136,11 +137,15 @@ pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String 
 ///
 pub fn sort_ctg_moves(moves: &mut [CtgEntry]) {
     moves.sort_by(|a, b| {
+        let a_is_hard = a.nag.map(|nag| nag == Nag::Hard).unwrap_or(false);
+        let b_is_hard = b.nag.map(|nag| nag == Nag::Hard).unwrap_or(false);
+
         let a_color = if a.recommendation == 0xa4
-            || (a.recommendation == 0x80 && !a.nags.as_deref().unwrap_or("").contains('?'))
+            || (a.recommendation == 0x80
+                && !a.nag.map(|nag| nag.is_question_mark()).unwrap_or(false))
         {
             2
-        } else if a.nags.as_deref().unwrap_or("").contains("!!") {
+        } else if a_is_hard {
             1
         } else if a.recommendation == 0x80 {
             0
@@ -149,10 +154,11 @@ pub fn sort_ctg_moves(moves: &mut [CtgEntry]) {
         };
 
         let b_color = if b.recommendation == 0xa4
-            || (b.recommendation == 0x80 && !b.nags.as_deref().unwrap_or("").contains('?'))
+            || (b.recommendation == 0x80
+                && !b.nag.map(|nag| nag.is_question_mark()).unwrap_or(false))
         {
             2
-        } else if b.nags.as_deref().unwrap_or("").contains("!!") {
+        } else if b_is_hard {
             1
         } else if b.recommendation == 0x80 {
             0
@@ -163,18 +169,8 @@ pub fn sort_ctg_moves(moves: &mut [CtgEntry]) {
         let a_points = 2 * a.win + a.draw;
         let b_points = 2 * b.win + b.draw;
 
-        let a_priority = (
-            a_color,
-            a.nags.as_deref().unwrap_or("").contains("!!"),
-            a_points,
-            a.perf(),
-        );
-        let b_priority = (
-            b_color,
-            b.nags.as_deref().unwrap_or("").contains("!!"),
-            b_points,
-            b.perf(),
-        );
+        let a_priority = (a_color, a_is_hard, a_points, a.perf());
+        let b_priority = (b_color, b_is_hard, b_points, b.perf());
 
         b_priority
             .partial_cmp(&a_priority)
@@ -216,7 +212,6 @@ impl CtgBook {
             position: [0; 32],
             pos_len: 0,
             bits_left: 0,
-            tree: BTreeMap::new(),
             progress_bar: None,
         };
 
@@ -274,10 +269,7 @@ impl CtgBook {
     ///
     /// A `Result` containing a reference to a `BTreeMap` with positions if successful,
     /// or a `Box<dyn std::error::Error>` otherwise.
-    pub fn extract_all(
-        &mut self,
-        epd: &str,
-    ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
+    pub fn extract_all(&mut self, epd: &str) -> Result<CtgTree, Box<dyn std::error::Error>> {
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let root: Chess = epd.into_position(CastlingMode::Standard)?;
 
@@ -294,10 +286,8 @@ impl CtgBook {
     ///
     /// A Result containing a reference to a BTreeMap with positions if successful,
     /// or a Box<dyn std::error::Error> otherwise.
-    pub fn extract_all2(
-        &mut self,
-        root: Chess,
-    ) -> Result<&BTreeMap<u64, String>, Box<dyn std::error::Error>> {
+    pub fn extract_all2(&mut self, root: Chess) -> Result<CtgTree, Box<dyn std::error::Error>> {
+        let mut tree = BTreeMap::new();
         let mut stack: Vec<Chess> = Vec::new();
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
@@ -306,48 +296,21 @@ impl CtgBook {
         let hash = zobrist_hash(&root);
         visited.insert(hash);
 
-        self.tree.clear();
-
         while let Some(pos) = stack.pop() {
             let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
             match self.lookup_moves(&epd) {
                 Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => {}
                 Err(e) => return Err(Box::new(e)),
-                Ok(None) => {}
-                Ok(Some(moves)) => {
+                Ok(Some(moves)) if !moves.is_empty() => {
                     let hash = zobrist_hash(&pos);
-                    self.tree.insert(hash, epd.clone());
+                    tree.insert(hash, (pos.board().clone(), moves.clone()));
                     if let Some(progress_bar) = &self.progress_bar {
                         progress_bar.inc(1);
                     }
 
                     for entry in moves.iter() {
                         let mut child_pos = pos.clone();
-                        let uci = match Uci::from_ascii(entry.uci.as_bytes()) {
-                            Ok(uci) => uci,
-                            Err(err) => {
-                                if let Some(progress_bar) = &self.progress_bar {
-                                    progress_bar.println(tr!(
-                                        "Skipping invalid move with fen:{} uci:{} err:{}",
-                                        style(epd.to_string()).bold().green(),
-                                        style(entry.uci.to_string()).bold().magenta(),
-                                        style(err).bold().red()
-                                    ));
-                                } else {
-                                    eprintln!(
-                                        "{}",
-                                        tr!(
-                                            "Skipping invalid move with fen:{} uci:{} err:{:?}",
-                                            epd,
-                                            entry.uci,
-                                            err
-                                        )
-                                    );
-                                }
-                                continue;
-                            }
-                        };
-                        let mov = match uci.to_move(&child_pos) {
+                        let mov = match entry.uci.to_move(&child_pos) {
                             Ok(mov) => mov,
                             Err(err) => {
                                 if let Some(progress_bar) = &self.progress_bar {
@@ -379,10 +342,11 @@ impl CtgBook {
                         }
                     }
                 }
+                _ => { /*nothing*/ }
             };
         }
 
-        Ok(&self.tree)
+        Ok(tree)
     }
 
     /// Recursively build a tree of chess moves from the given position up to the maximum ply.
@@ -421,11 +385,7 @@ impl CtgBook {
             if let Some(mut book_entries) = moves {
                 sort_ctg_moves(book_entries.as_mut_slice());
                 for entry in book_entries {
-                    //TODO: Better error handling, too many unwrap.
-                    let m = Uci::from_ascii(entry.uci.as_bytes())
-                        .unwrap()
-                        .to_move(position)
-                        .unwrap();
+                    let m = entry.uci.to_move(position).expect("invalid UCI move");
                     let mut new_position = position.clone();
                     new_position.play_unchecked(&m);
 
@@ -1031,20 +991,12 @@ impl CtgBook {
             if movetable.piece == 'P' && (to_row == 0 || to_row == 7) {
                 uci.push('q');
             };
+            let uci = Uci::from_ascii(uci.as_bytes()).expect("invalid UCI move");
 
-            let nags = annotation & 31; /* NAGs */
-
-            let nags = match nags {
-                0x00 => None,
-                0x01 => Some("!".to_string()),
-                0x02 => Some("?".to_string()),
-                0x03 => Some("!!".to_string()),
-                0x04 => Some("??".to_string()),
-                0x05 => Some("!?".to_string()),
-                0x06 => Some("?!".to_string()),
-                0x08 => Some("□".to_string()),
-                0x16 => Some("⊙".to_string()),
-                _ => Some(format!("${}", nags)),
+            /* Numeric Annotation Glyphs */
+            let nag = match annotation & 31 {
+                0 => None,
+                n => Some(Nag::from(n)),
             };
 
             let mut entry = CtgEntry {
@@ -1052,8 +1004,8 @@ impl CtgBook {
                 win: 0,
                 draw: 0,
                 loss: 0,
-                nags,
-                comment: None,
+                nag,
+                // comment: None,
                 recommendation: 0,
                 avg_rating_games: 0,
                 avg_rating_score: 0,
@@ -1120,6 +1072,7 @@ impl CtgBook {
             offset += 4;
 
             entry.recommendation = result[offset];
+            /*
             offset += 1;
 
             offset += 1; /* another unknown byte */
@@ -1127,6 +1080,7 @@ impl CtgBook {
                 0 => None,
                 n => Some(char::from(n).to_string()),
             };
+            */
 
             return Ok(Some(entry));
         }

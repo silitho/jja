@@ -355,6 +355,22 @@ More on Wikipedia,
 
 ## ?
 
+- **breaking change**: new type `ctgbook::CtgTree` which holds the new return value
+  of the functions `CtgBook::extract_all`, and `CtgBook::extract_all2`. The `tree`
+  element of `CtgEntry` which were used by these functions has also been dropped and
+  the functions have been implemented in a much more performant way using
+  considerably less memory. As a result, most ctg to abk/polyglot conversions are
+  almost double as fast.
+- **breaking change**: `ctgbook::CtgEntry` member uci's type has been changed from
+  `String` to `shakmaty::uci::Uci`, and the `nags` member has been renamed to `nag`
+  and its type has been changed from `Option<String>` to `Option<Nag>`.
+- ctg move comment entries were parsed and silently discarded, they're no longer
+  parsed. Moreover, `ctgbook::CtgEntry` no longer has a `comment` member which is a
+  **breaking change**.
+- **breaking change**: `ctg::colored_uci` function now accepts a
+  `shakmaty::uci::Uci` rather than a UCI string. The order of the function arguments
+  is also changed.
+- ctg: new type `Ctg::Nag` to abstract CTG NAG (Numeric Annotation Glyph) entries
 - obk entries with zero weight, are now assigned weight `1` during PolyGlot
   conversion to prevent skipping these entries. We plan to make this
   user-configurable in the future.

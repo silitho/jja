@@ -38,7 +38,7 @@ use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, A
 use jja::abkbook::AbkBook;
 use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
-use jja::ctg::colored_uci;
+use jja::ctg::{colored_uci, Nag};
 use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
@@ -1508,7 +1508,7 @@ Use a regex match if/when you can.
                     let mut candidate_moves = Vec::new();
                     if let Some(entries) = db.lookup_moves(&epd)? {
                         for entry in &entries {
-                            candidate_moves.push(Uci::from_ascii(entry.uci.as_bytes())?);
+                            candidate_moves.push(entry.uci.clone());
                         }
                     }
                     if candidate_moves.is_empty() {
@@ -2423,8 +2423,8 @@ fn ctg_find(
             sort_ctg_moves(&mut moves);
             for entry in &moves {
                 let mut display = format!("{},{},", i, entry.uci);
-                if let Some(nags) = &entry.nags {
-                    display.push_str(nags);
+                if let Some(nag) = &entry.nag {
+                    display.push_str(&nag.to_string());
                 }
                 println!(
                     "{},{},{},{},{:.2},{:.2},{:#02x}",
@@ -2459,12 +2459,12 @@ fn ctg_find(
                 let mut tblent = Vec::new();
                 tblent.push(Cell::new(&format!("{}", i)));
                 tblent.push(Cell::new(&colored_uci(
-                    entry.recommendation,
-                    &entry.nags,
                     &entry.uci,
+                    &entry.nag,
+                    entry.recommendation,
                 )));
-                if let Some(nags) = &entry.nags {
-                    tblent.push(Cell::new(nags));
+                if let Some(nag) = &entry.nag {
+                    tblent.push(Cell::new(&nag.to_string()));
                 } else {
                     tblent.push(Cell::new(""));
                 }
@@ -3004,68 +3004,59 @@ fn ctg2abk(
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
 
     let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
-    for (hash, epd_str) in tree.clone() {
+    for (hash, (_, entries)) in tree {
         pb.inc(1);
 
-        if let Some(entries) = db.lookup_moves(&epd_str)? {
-            if entries.is_empty() {
-                continue;
-            }
+        let mut moves = Vec::new();
+        for entry in entries {
+            let priority = match entry.nag {
+                Some(Nag::Good) => nag_priorities.good,
+                Some(Nag::Mistake) => nag_priorities.mistake,
+                Some(Nag::Hard) => nag_priorities.hard,
+                Some(Nag::Blunder) => nag_priorities.blunder,
+                Some(Nag::Interesting) => nag_priorities.interesting,
+                Some(Nag::Dubious) => nag_priorities.dubious,
+                Some(Nag::Forced) => nag_priorities.forced,
+                _ => 0,
+            };
 
-            let mut moves = Vec::new();
-            for entry in entries {
-                let priority = match entry.nags {
-                    Some(nag) if nag == "!" => nag_priorities.good,
-                    Some(nag) if nag == "?" => nag_priorities.mistake,
-                    Some(nag) if nag == "!!" => nag_priorities.hard,
-                    Some(nag) if nag == "??" => nag_priorities.blunder,
-                    Some(nag) if nag == "!?" => nag_priorities.interesting,
-                    Some(nag) if nag == "?!" => nag_priorities.dubious,
-                    Some(nag) if nag == "□" => nag_priorities.forced,
-                    _ => 0,
-                };
-
-                let (from, to, promotion) = match Uci::from_ascii(entry.uci.as_bytes()) {
-                    Ok(Uci::Normal {
-                        from,
-                        to,
-                        promotion,
-                    }) => (
-                        from as u8,
-                        to as u8,
-                        match promotion {
-                            Some(Role::Rook) => 1,
-                            Some(Role::Knight) => 2,
-                            Some(Role::Bishop) => 3,
-                            Some(Role::Queen) => 4,
-                            _ => 0,
-                        },
-                    ),
-                    Ok(uci) => unreachable!("{}", tr!("Unexpected UCI `{}' in CTG entry", uci)),
-                    Err(_) => continue, // invalid move, skip it.
-                };
-
-                moves.push(SBookMoveEntry {
+            let (from, to, promotion) = match entry.uci {
+                Uci::Normal {
                     from,
                     to,
                     promotion,
-                    priority,
-                    ngames: entry.win + entry.draw + entry.loss,
-                    nwon: entry.win,
-                    nlost: entry.loss,
-                    flags: 0,
-                    next_move: 0,
-                    next_sibling: 0,
-                });
-            }
+                } => (
+                    from as u8,
+                    to as u8,
+                    match promotion {
+                        Some(Role::Rook) => 1,
+                        Some(Role::Knight) => 2,
+                        Some(Role::Bishop) => 3,
+                        Some(Role::Queen) => 4,
+                        _ => 0,
+                    },
+                ),
+                _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", entry.uci)),
+            };
 
-            // Sort highest priority first
-            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.priority));
-
-            book.insert(hash, moves);
-        } else {
-            unreachable!();
+            moves.push(SBookMoveEntry {
+                from,
+                to,
+                promotion,
+                priority,
+                ngames: entry.win + entry.draw + entry.loss,
+                nwon: entry.win,
+                nlost: entry.loss,
+                flags: 0,
+                next_move: 0,
+                next_sibling: 0,
+            });
         }
+
+        // Sort highest priority first
+        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.priority));
+
+        book.insert(hash, moves);
     }
 
     pb.println(tr!(
@@ -3279,141 +3270,132 @@ fn ctg2bin(
 
     db.progress_bar = Some(pb.clone());
     let tree = db.extract_all(epd)?;
+    let tlen = tree.len();
 
     pb.println(tr!(
-        "Found {} move entries in the CTG input file.",
-        style(tree.len()).bold().cyan()
+        "Found {} positions in the CTG input file.",
+        style(tlen).bold().cyan()
     ));
 
     pb.set_position(0);
-    pb.set_length(tree.len() as u64);
+    pb.set_length(tlen as u64);
 
     pb.println(tr!(
-        "Saving {} entries from input book to the output book...",
-        style(tree.len()).bold().cyan()
+        "Saving {} positions from input book to the output book...",
+        style(tlen).bold().cyan()
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (hash, epd) in tree.clone() {
+    for (hash, (board, entries)) in tree {
         pb.inc(1);
-        if let Some(entries) = db.lookup_moves(&epd)? {
-            if entries.is_empty() {
+
+        /*
+         * We need the board position to convert uci moves to PolyGlot entries,
+         * as we need the king position to encode castling moves.
+         */
+        let mut moves = Vec::new();
+        for entry in entries {
+            /* Weight calculation is very primitive:
+             * Use performance but override if the move is either
+             * a brilliant, good or only move.
+             */
+            let weight;
+            let mut learn;
+            match entry.nag {
+                Some(Nag::Good) => {
+                    learn = 1;
+                    weight = nag_weights.good;
+                }
+                Some(Nag::Mistake) => {
+                    learn = 2;
+                    weight = nag_weights.mistake;
+                }
+                Some(Nag::Hard) => {
+                    learn = 3;
+                    weight = nag_weights.hard;
+                }
+                Some(Nag::Blunder) => {
+                    learn = 4;
+                    weight = nag_weights.blunder;
+                }
+                Some(Nag::Interesting) => {
+                    learn = 5;
+                    weight = nag_weights.interesting;
+                }
+                Some(Nag::Dubious) => {
+                    learn = 6;
+                    weight = nag_weights.dubious;
+                }
+                Some(Nag::Forced) => {
+                    learn = 7;
+                    weight = nag_weights.forced;
+                }
+                _ => {
+                    learn = 0;
+                    /*
+                     * It is common for a CTG book to have no performance rating information.
+                     * It is less common but still possible for a CTG book to have no average
+                     * rating information as well.
+                     * To figure out a weight for CTG entries without NAGs, we use the
+                     * following information in order:
+                     * 1. Win / Draw / Loss information
+                     * 2. Performance rating score
+                     * 3. Average rating score
+                     * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
+                     * This way we avoid skipping entries with zero weights at all costs,
+                     * unless the user explicitly specifies `0' as the blunder NAG weight.
+                     */
+                    weight = match entry {
+                        CtgEntry {
+                            win, draw, loss, ..
+                        } if win + draw + loss > 0 => {
+                            // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
+                            win * 2 + draw
+                        }
+                        CtgEntry {
+                            perf_rating_games,
+                            perf_rating_score,
+                            ..
+                        } if perf_rating_games > 0 => perf_rating_score / perf_rating_games,
+                        CtgEntry {
+                            avg_rating_games,
+                            avg_rating_score,
+                            ..
+                        } if avg_rating_games > 0 => avg_rating_score / avg_rating_games,
+                        _ => nag_weights.blunder as u32,
+                    }
+                    .try_into()
+                    .unwrap_or(u16::MAX); // SAFETY: CTG entries are unsigned, can only overflow positively.
+                }
+            };
+
+            if !edit_learn {
+                learn = 0;
+            }
+
+            moves.push(BookEntry {
+                learn,
+                weight,
+                key: hash,
+                mov: from_uci(&board, entry.uci),
+            });
+        }
+
+        // rescaling
+        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
+        let max_weight = moves[0].weight;
+        // theoretically we prefer 0xffff but we stay on the safe side
+        let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+        /* Enter the edited entries */
+        for entry in moves.iter_mut() {
+            if !preserve_null && entry.weight == 0 {
                 continue;
             }
-
-            /*
-             * We need the board position to convert uci moves to PolyGlot entries,
-             * as we need the king position to encode castling moves.
-             */
-            let epd = Epd::from_ascii(epd.as_bytes())?;
-            let pos: Chess = epd.into_position(CastlingMode::Standard)?;
-
-            let mut moves = Vec::new();
-            for entry in entries {
-                /* Weight calculation is very primitive:
-                 * Use performance but override if the move is either
-                 * a brilliant, good or only move.
-                 */
-                let weight;
-                let mut learn;
-                match entry.nags {
-                    Some(nag) if nag == "!" => {
-                        learn = 1;
-                        weight = nag_weights.good;
-                    }
-                    Some(nag) if nag == "?" => {
-                        learn = 2;
-                        weight = nag_weights.mistake;
-                    }
-                    Some(nag) if nag == "!!" => {
-                        learn = 3;
-                        weight = nag_weights.hard;
-                    }
-                    Some(nag) if nag == "??" => {
-                        learn = 4;
-                        weight = nag_weights.blunder;
-                    }
-                    Some(nag) if nag == "!?" => {
-                        learn = 5;
-                        weight = nag_weights.interesting;
-                    }
-                    Some(nag) if nag == "?!" => {
-                        learn = 6;
-                        weight = nag_weights.dubious;
-                    }
-                    Some(nag) if nag == "□" => {
-                        learn = 7;
-                        weight = nag_weights.forced;
-                    }
-                    _ => {
-                        learn = 0;
-                        /*
-                         * It is common for a CTG book to have no performance rating information.
-                         * It is less common but still possible for a CTG book to have no average
-                         * rating information as well.
-                         * To figure out a weight for CTG entries without NAGs, we use the
-                         * following information in order:
-                         * 1. Win / Draw / Loss information
-                         * 2. Performance rating score
-                         * 3. Average rating score
-                         * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
-                         * This way we avoid skipping entries with zero weights at all costs,
-                         * unless the user explicitly specifies `0' as the blunder NAG weight.
-                         */
-                        weight = match entry {
-                            CtgEntry {
-                                win, draw, loss, ..
-                            } if win + draw + loss > 0 => {
-                                // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
-                                win * 2 + draw
-                            }
-                            CtgEntry {
-                                perf_rating_games,
-                                perf_rating_score,
-                                ..
-                            } if perf_rating_games > 0 => perf_rating_score / perf_rating_games,
-                            CtgEntry {
-                                avg_rating_games,
-                                avg_rating_score,
-                                ..
-                            } if avg_rating_games > 0 => avg_rating_score / avg_rating_games,
-                            _ => nag_weights.blunder as u32,
-                        }
-                        .try_into()
-                        .unwrap_or(u16::MAX); // SAFETY: CTG entries are unsigned, can only overflow positively.
-                    }
-                };
-
-                if !edit_learn {
-                    learn = 0;
-                }
-
-                moves.push(BookEntry {
-                    learn,
-                    weight,
-                    key: hash,
-                    mov: from_uci(pos.board(), Uci::from_ascii(entry.uci.as_bytes())?),
-                });
+            if scale_weights {
+                entry.weight = (scale * entry.weight as f64) as u16;
             }
-
-            // rescaling
-            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
-            let max_weight = moves[0].weight;
-            // theoretically we prefer 0xffff but we stay on the safe side
-            let scale: f64 = 0xfff0 as f64 / max_weight as f64;
-
-            /* Enter the edited entries */
-            for entry in moves.iter_mut() {
-                if !preserve_null && entry.weight == 0 {
-                    continue;
-                }
-                if scale_weights {
-                    entry.weight = (scale * entry.weight as f64) as u16;
-                }
-                entry_to_file(&output_file, entry)?;
-            }
-        } else {
-            unreachable!();
+            entry_to_file(&output_file, entry)?;
         }
     }
 

@@ -9,9 +9,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::fmt::{self, Display, Formatter};
 use std::io::{Error, ErrorKind};
 
 use console::style;
+use shakmaty::uci::Uci;
 use shakmaty::{File, Position, Rank, Square};
 
 /// A structure representing page boundaries.
@@ -30,6 +32,84 @@ pub struct PageBounds {
 pub struct ByteBoard {
     /// Chess board represented as a set of bytes.
     pub bytes: [u8; 64],
+}
+
+/// An enumeration representing Numeric Annotation Glyphs (NAGs)
+#[derive(Debug, Eq, PartialEq, Copy, Clone)]
+pub enum Nag {
+    /// A good move, commonly known as "!"
+    Good,
+    /// A mistake, commonly known as "?"
+    Mistake,
+    /// A hard move, commonly known as "!!"
+    Hard,
+    /// A blunder, commonly known as "??"
+    Blunder,
+    /// An interesting move, commonly known as "!?"
+    Interesting,
+    /// A dubious move, commonly known as "?!"
+    Dubious,
+    /// A forced move, also known as "□"
+    Forced,
+    /// A zugzwang, also known as "⊙"
+    Zugzwang,
+}
+
+impl From<u8> for Nag {
+    fn from(num: u8) -> Self {
+        match num {
+            0x01 => Nag::Good,
+            0x02 => Nag::Mistake,
+            0x03 => Nag::Hard,
+            0x04 => Nag::Blunder,
+            0x05 => Nag::Interesting,
+            0x06 => Nag::Dubious,
+            0x08 => Nag::Forced,
+            0x16 => Nag::Zugzwang,
+            _ => panic!("Invalid CTG NAG value `{}', please file a bug report", num),
+        }
+    }
+}
+
+impl From<Nag> for u8 {
+    fn from(nag: Nag) -> Self {
+        match nag {
+            Nag::Good => 0x01,
+            Nag::Mistake => 0x02,
+            Nag::Hard => 0x03,
+            Nag::Blunder => 0x04,
+            Nag::Interesting => 0x05,
+            Nag::Dubious => 0x06,
+            Nag::Forced => 0x08,
+            Nag::Zugzwang => 0x16,
+        }
+    }
+}
+
+impl Display for Nag {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        match self {
+            Nag::Hard => write!(f, "!!"),
+            Nag::Good => write!(f, "!"),
+            Nag::Mistake => write!(f, "?"),
+            Nag::Blunder => write!(f, "??"),
+            Nag::Interesting => write!(f, "!?"),
+            Nag::Dubious => write!(f, "?!"),
+            Nag::Forced => write!(f, "□"),
+            Nag::Zugzwang => write!(f, "⊙"),
+        }
+    }
+}
+
+impl Nag {
+    /// Returns `true' if the Nag is `Interesting`, `Dubious`, `Mistake`, or `Blunder`, `false`
+    /// otherwise.
+    pub fn is_question_mark(&self) -> bool {
+        matches!(
+            self,
+            Nag::Interesting | Nag::Dubious | Nag::Mistake | Nag::Blunder
+        )
+    }
 }
 
 impl ByteBoard {
@@ -351,22 +431,22 @@ const TBL2: [u32; 64] = [
 ///
 /// # Arguments
 ///
+/// * `uci` - A `shakmaty::uci::Uci` representing the UCI move.
+/// * `nag` - An `Option<Nag>` containing the NAG for the move.
 /// * `recommendation` - An unsigned 8-bit integer representing the recommendation value.
-/// * `nags` - An `Option<String>` containing the NAGs for the move.
-/// * `uci` - A string slice containing the UCI move.
-pub fn colored_uci(recommendation: u8, nags: &Option<String>, uci: &str) -> String {
-    let is_question_mark = nags.as_ref().map_or(false, |s| s.contains('?'));
+pub fn colored_uci(uci: &Uci, nag: &Option<Nag>, recommendation: u8) -> String {
+    let is_question_mark = nag.map(|n| n.is_question_mark()).unwrap_or(false);
 
     match recommendation {
-        0xa4 => style(uci).green().to_string(),
+        0xa4 => style(uci.to_string()).green().to_string(),
         0x80 => {
             if is_question_mark {
-                style(uci).blue().to_string()
+                style(uci.to_string()).blue().to_string()
             } else {
-                style(uci).green().to_string()
+                style(uci.to_string()).green().to_string()
             }
         }
-        0x40 => style(uci).red().to_string(),
+        0x40 => style(uci.to_string()).red().to_string(),
         _ => uci.to_string(),
     }
 }
