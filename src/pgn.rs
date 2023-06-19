@@ -63,7 +63,7 @@ impl Visitor for PositionTracker {
             Err(err) => {
                 let epd = format!(
                     "{}",
-                    Epd::from_position(self.position.clone(), EnPassantMode::Legal)
+                    Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal)
                 );
                 eprintln!(
                     "{}",
@@ -120,7 +120,10 @@ pub fn pgn2epd(pgn: &str) -> String {
         .expect("pgn")
         .expect("invalid pgn argument");
 
-    format!("{}", Epd::from_position(position, EnPassantMode::Legal))
+    format!(
+        "{}",
+        Epd::from_position(position, EnPassantMode::PseudoLegal)
+    )
 }
 
 #[cfg(test)]

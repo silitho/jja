@@ -435,7 +435,7 @@ impl Visitor for OpeningBookMaker {
                 Err(err) => {
                     let epd = format!(
                         "{}",
-                        Epd::from_position(self.game.position.clone(), EnPassantMode::Legal)
+                        Epd::from_position(self.game.position.clone(), EnPassantMode::PseudoLegal)
                     );
                     let msg = format!(
                         "illegal SAN move `{}' in position `{}': {}",

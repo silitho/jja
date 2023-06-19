@@ -102,8 +102,10 @@ pub fn play_random_book_game(
                         }
                     };
                     to_move(&pos, chosen.mov).ok_or_else(|| {
-                        let epd =
-                            format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+                        let epd = format!(
+                            "{}",
+                            Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                        );
                         std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
                             tr!(

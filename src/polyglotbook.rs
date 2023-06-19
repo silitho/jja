@@ -217,7 +217,7 @@ impl PolyGlotBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::Legal)
+            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 

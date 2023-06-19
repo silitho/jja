@@ -297,7 +297,10 @@ impl CtgBook {
         visited.insert(hash);
 
         while let Some(pos) = stack.pop() {
-            let epd = format!("{}", Epd::from_position(pos.clone(), EnPassantMode::Legal));
+            let epd = format!(
+                "{}",
+                Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+            );
             match self.lookup_moves(&epd) {
                 Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => {}
                 Err(e) => return Err(Box::new(e)),
@@ -375,7 +378,7 @@ impl CtgBook {
 
             let epd = format!(
                 "{}",
-                Epd::from_position(position.clone(), EnPassantMode::Legal)
+                Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
             );
             let moves = match book.lookup_moves(&epd) {
                 Ok(moves) => moves,
@@ -414,7 +417,7 @@ impl CtgBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::Legal)
+            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 

@@ -297,7 +297,7 @@ pub fn edit_comment(position: Chess) -> String {
     let hash = zobrist_hash(&position);
     let epd = format!(
         "{}",
-        Epd::from_position(position.clone(), EnPassantMode::Legal)
+        Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
     );
     let mut moves = BTreeMap::new();
     for move_ in position.legal_moves() {

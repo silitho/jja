@@ -896,7 +896,7 @@ Use a regex match if/when you can.
                         .short('e')
                         .long("enpassant-mode")
                         .value_parser(["legal", "pseudolegal", "always"])
-                        .default_value("legal")
+                        .default_value("pseudolegal")
                         .help(tr!("Set when to include the en passant square in hash calculation"))
                 )
                 .arg(

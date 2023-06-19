@@ -355,6 +355,10 @@ More on Wikipedia,
 
 ## ?
 
+- **important fix** for calculating PolyGlot compatible Zobrist hashes wrt.
+en-passant legality. In PolyGlot format, en-passant moves are only pseudo-legal
+whereas previously the `jja::hash::zobrist_hash` function mistakenly checked
+for full legality.
 - **breaking change**: new type `ctgbook::CtgTree` which holds the new return value
   of the functions `CtgBook::extract_all`, and `CtgBook::extract_all2`. The `tree`
   element of `CtgEntry` which were used by these functions has also been dropped and

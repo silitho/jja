@@ -281,7 +281,7 @@ impl AbkBook {
                             "{}",
                             shakmaty::fen::Epd::from_position(
                                 new_board,
-                                shakmaty::EnPassantMode::Legal
+                                shakmaty::EnPassantMode::PseudoLegal
                             )
                         );
                         eprintln!(
@@ -394,7 +394,7 @@ impl AbkBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::Legal)
+            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 
@@ -479,7 +479,7 @@ impl AbkBook {
                                 "{}",
                                 shakmaty::fen::Epd::from_position(
                                     pos.clone(),
-                                    shakmaty::EnPassantMode::Legal
+                                    shakmaty::EnPassantMode::PseudoLegal
                                 )
                             );
                             eprintln!(
@@ -594,7 +594,7 @@ impl AbkBook {
                             "{}",
                             shakmaty::fen::Epd::from_position(
                                 new_position,
-                                shakmaty::EnPassantMode::Legal
+                                shakmaty::EnPassantMode::PseudoLegal
                             )
                         );
                         eprintln!(
