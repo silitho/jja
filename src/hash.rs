@@ -17,13 +17,12 @@ use crate::polyglot::BookEntry;
 use crate::tr;
 
 /// Calculate the Zobrist hash of the given chess position.
-/// The calculated hash is PolyGlot compatible.
 ///
 /// position: A reference to the Chess position.
 ///
 /// Returns a u64 value representing the Zobrist hash.
 pub fn zobrist_hash(position: &Chess) -> u64 {
-    position.zobrist_hash::<Zobrist64>(EnPassantMode::Always).0
+    position.zobrist_hash::<Zobrist64>(EnPassantMode::Legal).0
 }
 
 /// Avoid duplicate hashing while using HashMap with Zobrist hashes.
