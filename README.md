@@ -363,8 +363,7 @@ More on Wikipedia,
 - use the standard `to_le_bytes()`, `to_be_bytes()`, and drop the dependency on
   `byteorder` crate
 - hash learned `-e=<MODE>`, `--enpassant-mode=<MODE>` to select en-passant mode when
-  to include the en-passant square in Zobrist hash calculation. The default `always`
-  is compatible with PolyGlot.
+  to include the en-passant square in Zobrist hash calculation.
 - **important fix** for encoding castling moves during book conversions to the
   PolyGlot format. See details in the [respective issue](https://todo.sr.ht/~alip/jja/13)
 - **breaking change**: `polyglot.from_uci` now expects a `shakmaty::Board` argument
