@@ -20,7 +20,7 @@ use crate::abkbook::AbkBook;
 use crate::hash::{
     zobrist_hash, BookEntryHashMap, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
 };
-use crate::polyglot::{from_uci, BookEntry};
+use crate::polyglot::{from_uci, is_king_on_start_square, BookEntry};
 use crate::tr;
 
 /// Offset of Arena Book move entries in Arena opening books
@@ -361,7 +361,7 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
                         continue;
                     }
                 };
-                let mov = from_uci(pos.board(), uci);
+                let mov = from_uci(uci, is_king_on_start_square(&pos));
 
                 let book_entry = BookEntry {
                     key,

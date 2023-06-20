@@ -17,7 +17,7 @@ use std::path::Path;
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{Board, CastlingMode, Chess, EnPassantMode, Move, Position};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position};
 
 use console::style;
 use indicatif::ProgressBar;
@@ -26,6 +26,7 @@ use termtree::Tree;
 
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
+use crate::polyglot::is_king_on_start_square;
 use crate::tr;
 
 /// A structure representing a ChessBase CTG entry with data on the move and game statistics.
@@ -70,7 +71,9 @@ pub struct CtgBook {
 }
 
 /// A binary tree representing a CTG opening book tree.
-pub type CtgTree = BTreeMap<u64, (Board, Vec<CtgEntry>)>;
+/// The `bool` in the tuple represents whether the side to move have their king on the starting
+/// square, E1 or E8 respectively.
+pub type CtgTree = BTreeMap<u64, (Vec<CtgEntry>, bool)>;
 
 impl CtgEntry {
     /// Calculate the average rating for the move.
@@ -306,7 +309,7 @@ impl CtgBook {
                 Err(e) => return Err(Box::new(e)),
                 Ok(Some(moves)) if !moves.is_empty() => {
                     let hash = zobrist_hash(&pos);
-                    tree.insert(hash, (pos.board().clone(), moves.clone()));
+                    tree.insert(hash, (moves.clone(), is_king_on_start_square(&pos)));
                     if let Some(progress_bar) = &self.progress_bar {
                         progress_bar.inc(1);
                     }

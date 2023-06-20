@@ -48,8 +48,8 @@ use jja::obkbook::ObkBook;
 use jja::pgn::pgn2epd;
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
-    entry_from_file, entry_to_file, format_bin_entries, from_uci, to_move, BookEntry, NagWeight,
-    POLYGLOT_EDIT_COMMENT,
+    entry_from_file, entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, to_move,
+    BookEntry, NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
@@ -3004,7 +3004,7 @@ fn ctg2abk(
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
 
     let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
-    for (hash, (_, entries)) in tree {
+    for (hash, (entries, _)) in tree {
         pb.inc(1);
 
         let mut moves = Vec::new();
@@ -3286,7 +3286,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (hash, (board, entries)) in tree {
+    for (hash, (entries, king_on_start_square)) in tree {
         pb.inc(1);
 
         /*
@@ -3377,7 +3377,7 @@ fn ctg2bin(
                 learn,
                 weight,
                 key: hash,
-                mov: from_uci(&board, entry.uci),
+                mov: from_uci(entry.uci, king_on_start_square),
             });
         }
 
@@ -3519,7 +3519,7 @@ fn bin2bin(
 
         entries_edit.push(BookEntry {
             key: edit_key,
-            mov: from_uci(pos.board(), uci),
+            mov: from_uci(uci, is_king_on_start_square(&pos)),
             weight: str::parse::<u16>(
                 columns
                     .next()

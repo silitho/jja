@@ -22,7 +22,7 @@ use termtree::Tree;
 
 use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
 use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
-use crate::polyglot::{from_uci, BookEntry};
+use crate::polyglot::{from_uci, is_king_on_start_square, BookEntry};
 use crate::tr;
 
 /// A structure representing a Chessmaster OBK opening book with associated files and metadata.
@@ -252,7 +252,7 @@ impl ObkBook {
                         continue;
                     }
                 };
-                let mov = from_uci(pos.board(), uci);
+                let mov = from_uci(uci, is_king_on_start_square(&pos));
                 let weight = entry.weight as u16;
 
                 let book_entry = BookEntry {

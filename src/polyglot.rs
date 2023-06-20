@@ -16,7 +16,7 @@ use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read, Write};
 
 use shakmaty::uci::Uci;
-use shakmaty::{Board, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 use crate::tr;
 
@@ -201,16 +201,19 @@ pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
 /// Converts a UCI move to its compact 16-bit representation.
 ///
 /// This function takes a `Uci` object and converts it to a 16-bit integer representation.
+/// The `king_on_start_square` argument is used to distinguish between castling and non-castling
+/// moves.
 ///
 /// # Arguments
 ///
-/// * `board` - The chess board.
 /// * `uci` - The UCI move to be converted.
+/// * `king_on_start_square` - `true` if the side to move has their king on the starting square,
+/// E1, or E8 respectively.
 ///
 /// # Returns
 ///
 /// A `u16` representing the compact form of the UCI move.
-pub fn from_uci(board: &Board, uci: Uci) -> u16 {
+pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
     match uci {
         // For a Null move, we return 0
         Uci::Null => 0,
@@ -225,19 +228,15 @@ pub fn from_uci(board: &Board, uci: Uci) -> u16 {
             let ff = from.file() as u16;
             let fr = from.rank() as u16;
 
-            // Check if the move is a possible castling move for white or black
-            let is_white_castling = from == Square::E1 && (to == Square::G1 || to == Square::C1);
-            let is_black_castling = from == Square::E8 && (to == Square::G8 || to == Square::C8);
-
             // Determine the file and rank of the 'to' square
             let (tf, tr) =
                 // If it's a possible white castling move, and the king is indeed on the 'from' square
-                if is_white_castling && board.king_of(Color::White) == Some(from) {
+                if king_on_start_square && from == Square::E1 && (to == Square::G1 || to == Square::C1) {
                     // If the 'to' square is G1, it's a kingside castling move
                     // Otherwise, it's a queenside castling move
                     if to == Square::G1 { (File::H as u16, Rank::First as u16) } else { (File::A as u16, Rank::First as u16) }
                 // If it's a possible black castling move, and the king is indeed on the 'from' square
-                } else if is_black_castling && board.king_of(Color::Black) == Some(from) {
+                } else if king_on_start_square && from == Square::E8 && (to == Square::G8 || to == Square::C8) {
                     // If the 'to' square is G8, it's a kingside castling move
                     // Otherwise, it's a queenside castling move
                     if to == Square::G8 { (File::H as u16, Rank::Eighth as u16) } else { (File::A as u16, Rank::Eighth as u16) }
@@ -469,6 +468,17 @@ pub fn piece_index(piece: Piece) -> u8 {
             role: Role::King,
         } => 11,
     }
+}
+
+/// Takes a `shakmaty::Chess` position as argument and returns `true` if the side to move has their
+/// king on the starting square, `false` otherwise.
+pub fn is_king_on_start_square(position: &Chess) -> bool {
+    let turn = position.turn();
+    position
+        .board()
+        .king_of(turn)
+        .map(|square| square == turn.fold_wb(Square::E1, Square::E8))
+        .unwrap_or(false)
 }
 
 /// Writes an integer to a file using a specified number of bytes.
