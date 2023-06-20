@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsString;
 use std::fs;
-use std::io::{self, BufRead, Seek, Write};
+use std::io::{self, BufRead, BufWriter, Seek, Write};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -2611,10 +2611,12 @@ fn abk2bin(
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Traverse the input file */
@@ -2683,7 +2685,7 @@ fn abk2bin(
             if !edit_learn {
                 entry.learn = 0;
             }
-            entry_to_file(&output_file, entry)?;
+            entry_to_file(&mut output_file, entry)?;
         }
         pb.inc(1);
     }
@@ -3132,10 +3134,12 @@ fn obk2bin(
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Traverse the input file */
@@ -3212,7 +3216,7 @@ fn obk2bin(
             if !edit_learn {
                 entry.learn = 0;
             }
-            entry_to_file(&output_file, entry)?;
+            entry_to_file(&mut output_file, entry)?;
         }
         pb.inc(1);
     }
@@ -3257,10 +3261,12 @@ fn ctg2bin(
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     pb.println(tr!(
@@ -3395,7 +3401,7 @@ fn ctg2bin(
             if scale_weights {
                 entry.weight = (scale * entry.weight as f64) as u16;
             }
-            entry_to_file(&output_file, entry)?;
+            entry_to_file(&mut output_file, entry)?;
         }
     }
 
@@ -3547,7 +3553,7 @@ fn bin2bin(
          * and drop it on interruption. */
         output_file = output_file.create_new(true);
     }
-    let output_file = output_file.open(output_filename)?;
+    let mut output_file = BufWriter::new(output_file.open(output_filename)?);
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     pb.println(tr!(
@@ -3577,7 +3583,7 @@ fn bin2bin(
                     &mut entries_edit,
                     preserve_null,
                     scale_weights,
-                    &output_file,
+                    &mut output_file,
                     &pb,
                 )?;
                 edit_saved = true;
@@ -3589,7 +3595,7 @@ fn bin2bin(
                     &mut entries_edit,
                     preserve_null,
                     scale_weights,
-                    &output_file,
+                    &mut output_file,
                     &pb,
                 )?;
                 edit_saved = true;
@@ -3621,7 +3627,7 @@ fn bin2bin(
             // Rescale the weight of the entry if needed
             entry.weight = (scale * entry.weight as f64) as u16;
 
-            entry_to_file(&output_file, &entry)?;
+            entry_to_file(&mut output_file, &entry)?;
             pb.inc(1);
         }
     }
@@ -3635,7 +3641,7 @@ fn bin2bin(
             &mut entries_edit,
             preserve_null,
             scale_weights,
-            &output_file,
+            &mut output_file,
             &pb,
         )?;
     }
@@ -3810,11 +3816,11 @@ fn seconds_to_ymd(seconds: u64) -> (u32, u32, u32) {
 }
 
 // Helper function to save user-submitted edits to the output file
-fn save_user_submitted_edits(
+fn save_user_submitted_edits<W: Write>(
     entries_edit: &mut Vec<BookEntry>,
     preserve_null: bool,
     scale_weights: bool,
-    output_file: &fs::File,
+    output_file: &mut BufWriter<W>,
     pb: &ProgressBar,
 ) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Saving user submitted edits to the output file."));
@@ -3838,7 +3844,7 @@ fn save_user_submitted_edits(
         if scale_weights {
             entry.weight = (scale * entry.weight as f64) as u16;
         }
-        entry_to_file(output_file, entry)?;
+        entry_to_file(&mut *output_file, entry)?;
         pb.inc(1);
     }
     pb.println(tr!(
@@ -3876,10 +3882,12 @@ pub fn polyglot_make(
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Parse the input files */
@@ -4027,7 +4035,7 @@ pub fn polyglot_make(
                 },
                 learn: 0,
             };
-            entry_to_file(&output_file, &entry)?;
+            entry_to_file(&mut output_file, &entry)?;
             pb.inc(1);
         }
     }
@@ -4062,13 +4070,15 @@ fn polyglot_merge(
     strategy: MergeStrategy,
     weight_cutoff: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let input1 = PolyGlotBook::open(input1_filename)?;
-    let input2 = PolyGlotBook::open(input2_filename)?;
+    let mut input1 = PolyGlotBook::open(input1_filename)?;
+    let mut input2 = PolyGlotBook::open(input2_filename)?;
 
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
 
     let mut map1: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
     let mut map2: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
@@ -4079,7 +4089,7 @@ fn polyglot_merge(
 
     /* Read the first input file */
     loop {
-        let entry = match entry_from_file(&input1.book) {
+        let entry = match entry_from_file(&mut input1.book) {
             Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                 break;
             }
@@ -4106,7 +4116,7 @@ fn polyglot_merge(
 
     /* Read the second input file */
     loop {
-        let entry = match entry_from_file(&input2.book) {
+        let entry = match entry_from_file(&mut input2.book) {
             Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                 break;
             }
@@ -4186,7 +4196,7 @@ fn polyglot_merge(
     for entries in map1.values_mut() {
         entries.sort_unstable_by_key(|entry| entry.weight);
         for entry in entries.iter().rev() {
-            entry_to_file(&output_file, entry)?;
+            entry_to_file(&mut output_file, entry)?;
             pb.inc(1);
         }
     }

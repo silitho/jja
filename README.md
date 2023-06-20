@@ -355,6 +355,10 @@ More on Wikipedia,
 
 ## ?
 
+- use buffered read/write in interacting with PolyGlot books which reduces the
+  read/write system calls by a huge margin and thereby improves performance. The
+  `book` member of `PolyGlotBook` is now a `BufReader<File>` rather than a `File`
+  which is a **breaking change**.
 - **important fix** for calculating PolyGlot compatible Zobrist hashes wrt.
 en-passant legality. In PolyGlot format, en-passant moves are only pseudo-legal
 whereas previously the `jja::hash::zobrist_hash` function mistakenly checked

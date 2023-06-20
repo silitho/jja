@@ -11,7 +11,7 @@
 
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{self, Error, Read, Seek, SeekFrom};
+use std::io::{self, BufReader, Error, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use shakmaty::fen::Epd;
@@ -28,7 +28,7 @@ pub struct PolyGlotBook {
     /// The number of entries in the PolyGlot opening book.
     pub num_entries: usize,
     /// The `File` handle to the PolyGlot opening book file.
-    pub book: File,
+    pub book: BufReader<File>,
 }
 
 /// `PolyGlotBookIter` is an iterator to iterate through the entries grouped by key.
@@ -106,15 +106,18 @@ impl PolyGlotBook {
         let num_bytes = book.metadata()?.len();
         let num_entries = (num_bytes / BOOK_ENTRY_SIZE as u64) as usize;
 
-        Ok(Self { num_entries, book })
+        Ok(Self {
+            num_entries,
+            book: BufReader::new(book),
+        })
     }
 
     /// Clones the PolyGlotBook by duplicating the underlying file descriptor.
     pub fn try_clone(&self) -> io::Result<PolyGlotBook> {
-        let cloned_file = self.book.try_clone()?;
+        let cloned_file = self.book.get_ref().try_clone()?;
         Ok(PolyGlotBook {
             num_entries: self.num_entries,
-            book: cloned_file,
+            book: BufReader::new(cloned_file),
         })
     }
 
