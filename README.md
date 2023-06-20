@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix match command from panicing on certain cases when there is a book lookup miss.
 - Print more detailed build information on long version, `--version` output.
 - Memory map CTG files to speed up random access in return for increased memory
   usage. This brings a new dependency upon the crate `memmap`.

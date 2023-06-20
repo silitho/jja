@@ -85,8 +85,8 @@ pub fn play_random_book_game(
     loop {
         let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
         let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
-            match book.lookup_moves(&pos)? {
-                Some(mut entries) => {
+            match book.lookup_moves(&pos) {
+                Ok(Some(mut entries)) => {
                     let chosen = match move_selection {
                         MoveSelection::BestMove => {
                             entries.sort_by(|a, b| {
@@ -116,7 +116,7 @@ pub fn play_random_book_game(
                         )
                     })?
                 }
-                None => {
+                _ => { // Note, we skillfully ignore valid, non-EOF book lookup errors here.
                     if is_book1_turn {
                         book1_miss = true;
                     } else {
