@@ -355,6 +355,9 @@ More on Wikipedia,
 
 ## ?
 
+- use the [`XorShift`](https://www.jstatsoft.org/v08/i14/paper) random number
+  generator to randomly pick moves during book matches using the match command. This
+  algorithm is cryptographically insecure but is very fast.
 - fix match command from panicing on certain cases when there is a book lookup miss.
 - Print more detailed build information on long version, `--version` output.
 - Memory map CTG files to speed up random access in return for increased memory

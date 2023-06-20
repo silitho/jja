@@ -7,6 +7,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use rand::seq::SliceRandom;
+use rand::SeedableRng;
+use rand_xorshift::XorShiftRng;
+
 use shakmaty::fen::Epd;
 use shakmaty::{Chess, EnPassantMode, Move, Outcome, Position};
 
@@ -80,7 +83,7 @@ pub fn play_random_book_game(
     let mut is_book1_turn = true;
     let mut book1_miss = false;
     let mut book2_miss = false;
-    let mut rng = rand::thread_rng();
+    let mut rng = XorShiftRng::from_entropy();
 
     loop {
         let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
@@ -98,7 +101,8 @@ pub fn play_random_book_game(
                         }
                         MoveSelection::UniformRandom => entries.choose(&mut rng).unwrap(),
                         MoveSelection::WeightedRandom => {
-                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32)?
+                            // We add +1 to the weight here to avoid AllWeightsZero errors.
+                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32 + 1)?
                         }
                     };
                     to_move(&pos, chosen.mov).ok_or_else(|| {
@@ -116,7 +120,8 @@ pub fn play_random_book_game(
                         )
                     })?
                 }
-                _ => { // Note, we skillfully ignore valid, non-EOF book lookup errors here.
+                _ => {
+                    // Note, we skillfully ignore valid, non-EOF book lookup errors here.
                     if is_book1_turn {
                         book1_miss = true;
                     } else {
