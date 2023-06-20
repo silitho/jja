@@ -93,10 +93,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Command line parsing
+    let version_s = style(built_info::GIT_VERSION.unwrap_or(built_info::PKG_VERSION))
+        .bold()
+        .magenta()
+        .to_string();
+    let version_l = format!(
+        "{} by {}\nFeatures: {}\nGit: {}\nHost: {}\nTarget: {}\nRustc: {}",
+        version_s,
+        style(built_info::PKG_AUTHORS).bold().red(),
+        style(built_info::FEATURES_LOWERCASE_STR).bold().yellow(),
+        style(built_info::GIT_COMMIT_HASH.unwrap_or("?"))
+            .bold()
+            .green(),
+        style(built_info::HOST).bold().blue(),
+        style(built_info::TARGET).bold().blue(),
+        style(built_info::RUSTC_VERSION).bold().cyan(),
+    );
+    let version_s = Box::leak(version_s.into_boxed_str());
+    let version_l = Box::leak(version_l.into_boxed_str());
     let mut cmd = Command::new(built_info::PKG_NAME)
-        .version(built_info::GIT_VERSION.unwrap_or(built_info::PKG_VERSION))
-        .author(built_info::PKG_AUTHORS)
         .about(tr!("jja: swiss army knife for chess file formats"))
+        .author(built_info::PKG_AUTHORS)
+        .version(&*version_s)
+        .long_version(&*version_l)
         .help_template(r#"
 {before-help}{name} {version}
 {about}

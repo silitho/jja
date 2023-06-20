@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- Print more detailed build information on long version, `--version` output.
 - Memory map CTG files to speed up random access in return for increased memory
   usage. This brings a new dependency upon the crate `memmap`.
 - use buffered read/write in interacting with PolyGlot books which reduces the
