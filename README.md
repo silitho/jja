@@ -355,6 +355,8 @@ More on Wikipedia,
 
 ## ?
 
+- Memory map CTG files to speed up random access in return for increased memory
+  usage. This brings a new dependency upon the crate `memmap`.
 - use buffered read/write in interacting with PolyGlot books which reduces the
   read/write system calls by a huge margin and thereby improves performance. The
   `book` member of `PolyGlotBook` is now a `BufReader<File>` rather than a `File`

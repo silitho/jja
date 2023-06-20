@@ -11,8 +11,10 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
-use std::io::{Error, ErrorKind, Read, Seek, SeekFrom};
+use std::io::{Error, ErrorKind, Read};
 use std::path::Path;
+
+use memmap::Mmap;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -59,8 +61,8 @@ pub struct CtgEntry {
 /// A structure representing a ChessBase CTG opening book with associated files and metadata.
 pub struct CtgBook {
     /* ctg */
-    ctg_file: std::fs::File,
-    cto_file: std::fs::File,
+    ctg_file: Mmap,
+    cto_file: Mmap,
     page_bounds: PageBounds,
     /* position encoder */
     position: [i8; 32],
@@ -204,9 +206,12 @@ impl CtgBook {
         let file_cto = std::fs::File::open(filename_cto)?;
         let mut file_ctb = std::fs::File::open(filename_ctb)?;
 
+        let ctg_file = unsafe { Mmap::map(&file)? };
+        let cto_file = unsafe { Mmap::map(&file_cto)? };
+
         let mut db = CtgBook {
-            ctg_file: file,
-            cto_file: file_cto,
+            ctg_file,
+            cto_file,
             page_bounds: PageBounds {
                 pad: 0,
                 low: 0,
@@ -242,21 +247,19 @@ impl CtgBook {
     /// A `Result` containing the number of positions as `usize` if successful, or an `Error` otherwise.
     pub fn total_positions(&mut self) -> Result<usize, Error> {
         let mut total_positions: usize = 0;
-        let mut buf = [0u8; 2]; // Buffer to read the header of each page.
 
         for page_index in self.page_bounds.low..=self.page_bounds.high {
-            // Seek to the beginning of the page.
-            self.ctg_file
-                .seek(SeekFrom::Start(4096 * (page_index + 1) as u64))?;
-            // Read the first four bytes (the page header).
-            match self.ctg_file.read_exact(&mut buf) {
-                Ok(_) => {}
-                Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => break,
-                Err(err) => return Err(err),
-            };
+            // Calculate the offset to the beginning of the page.
+            let offset: usize = 4096usize * (page_index as usize + 1);
+
+            // Ensure we don't read past the end of the file
+            if offset >= self.ctg_file.len() {
+                break;
+            }
 
             // Extract the number of entries from the first two bytes of the page header.
-            total_positions += u16::from_be_bytes(buf) as usize;
+            let buf = &self.ctg_file[offset..offset + 2];
+            total_positions += u16::from_be_bytes([buf[0], buf[1]]) as usize;
         }
 
         Ok(total_positions)
@@ -452,11 +455,20 @@ impl CtgBook {
     /// A `Result` containing a boolean value indicating whether the position is found if successful,
     /// or an `Error` otherwise.
     fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {
-        let mut buf = [0u8; 4];
-        self.cto_file.seek(SeekFrom::Start((c * 4 + 16) as u64))?;
-        self.cto_file.read_exact(&mut buf)?;
+        // Calculate the offset in the file.
+        let offset = (c * 4 + 16) as usize;
 
-        let page = u32::from_be_bytes(buf) as i32;
+        // Check we don't read past the end of the file.
+        if offset >= self.cto_file.len() {
+            return Err(Error::new(
+                ErrorKind::UnexpectedEof,
+                "Attempted to read past end of file",
+            ));
+        }
+
+        // Extract the four bytes.
+        let buf = &self.cto_file[offset..offset + 4];
+        let page = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]) as i32;
         if page < 0 {
             return Ok(false);
         }
@@ -476,10 +488,14 @@ impl CtgBook {
     /// A `Result` containing a boolean value indicating whether the position is found if successful,
     /// or an `Error` otherwise.
     fn read_page(&mut self, page: i32, result: &mut [u8]) -> Result<bool, Error> {
-        let mut pagebuf = [0u8; 4096];
-        self.ctg_file
-            .seek(SeekFrom::Start((page * 4096 + 4096) as u64))?;
-        self.ctg_file.read_exact(&mut pagebuf)?;
+        let page_start = (page * 4096 + 4096) as usize;
+        let page_end = page_start + 4096;
+
+        if page_end > self.ctg_file.len() {
+            return Err(Error::new(ErrorKind::UnexpectedEof, "Reached end of file"));
+        }
+
+        let pagebuf = &self.ctg_file[page_start..page_end];
 
         let mut pos = 4;
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
