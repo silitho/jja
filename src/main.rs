@@ -539,8 +539,8 @@ Use a regex match if/when you can.
                         .value_parser(clap::value_parser!(f64))
                         .value_name("score")
                         .help(tr!("Specifies the minimum score (or weight) this move should have \
-                            received for it to be included in the book. The score is 2*(wins)+(draws) \
-                            , globally scaled to fit into 16 bits"))
+                            received for it to be included in the book. The score is 2*(wins)+(draws), \
+                            globally scaled to fit into 16 bits"))
                 )
                 .arg(
                     Arg::new("make-min-pieces")
