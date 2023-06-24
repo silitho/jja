@@ -355,6 +355,8 @@ More on Wikipedia,
 
 ## ?
 
+- **breaking change**: `jja::polyglot::entry_{from,to}_file` have been renamed to
+`jja::polyglot::bin_entry_{from,to}_file`.
 - use the [`XorShift`](https://www.jstatsoft.org/v08/i14/paper) random number
   generator to randomly pick moves during book matches using the match command. This
   algorithm is cryptographically insecure but is very fast.

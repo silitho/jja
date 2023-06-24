@@ -164,7 +164,7 @@ pub fn format_bin_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
 /// # Returns
 ///
 /// A `Result<(), io::Error>` indicating success or failure.
-pub fn entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
+pub fn bin_entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
     int_to_file(&mut f, 8, entry.key)?;
     int_to_file(&mut f, 2, entry.mov as u64)?;
     int_to_file(&mut f, 2, entry.weight as u64)?;
@@ -185,7 +185,7 @@ pub fn entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
 ///
 /// A `Result<BookEntry, io::Error>` containing the `BookEntry` object read from the file or an
 /// error if reading fails.
-pub fn entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
+pub fn bin_entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
     let key = int_from_file(&mut f, 8)?;
     let mov = int_from_file(&mut f, 2)? as u16;
     let weight = int_from_file(&mut f, 2)? as u16;

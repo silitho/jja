@@ -48,8 +48,8 @@ use jja::obkbook::ObkBook;
 use jja::pgn::pgn2epd;
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
-    entry_from_file, entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, to_move,
-    BookEntry, NagWeight, POLYGLOT_EDIT_COMMENT,
+    bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square,
+    to_move, BookEntry, NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
@@ -2704,7 +2704,7 @@ fn abk2bin(
             if !edit_learn {
                 entry.learn = 0;
             }
-            entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry)?;
         }
         pb.inc(1);
     }
@@ -3235,7 +3235,7 @@ fn obk2bin(
             if !edit_learn {
                 entry.learn = 0;
             }
-            entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry)?;
         }
         pb.inc(1);
     }
@@ -3420,7 +3420,7 @@ fn ctg2bin(
             if scale_weights {
                 entry.weight = (scale * entry.weight as f64) as u16;
             }
-            entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry)?;
         }
     }
 
@@ -3646,7 +3646,7 @@ fn bin2bin(
             // Rescale the weight of the entry if needed
             entry.weight = (scale * entry.weight as f64) as u16;
 
-            entry_to_file(&mut output_file, &entry)?;
+            bin_entry_to_file(&mut output_file, &entry)?;
             pb.inc(1);
         }
     }
@@ -3863,7 +3863,7 @@ fn save_user_submitted_edits<W: Write>(
         if scale_weights {
             entry.weight = (scale * entry.weight as f64) as u16;
         }
-        entry_to_file(&mut *output_file, entry)?;
+        bin_entry_to_file(&mut *output_file, entry)?;
         pb.inc(1);
     }
     pb.println(tr!(
@@ -4054,7 +4054,7 @@ pub fn polyglot_make(
                 },
                 learn: 0,
             };
-            entry_to_file(&mut output_file, &entry)?;
+            bin_entry_to_file(&mut output_file, &entry)?;
             pb.inc(1);
         }
     }
@@ -4108,7 +4108,7 @@ fn polyglot_merge(
 
     /* Read the first input file */
     loop {
-        let entry = match entry_from_file(&mut input1.book) {
+        let entry = match bin_entry_from_file(&mut input1.book) {
             Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                 break;
             }
@@ -4135,7 +4135,7 @@ fn polyglot_merge(
 
     /* Read the second input file */
     loop {
-        let entry = match entry_from_file(&mut input2.book) {
+        let entry = match bin_entry_from_file(&mut input2.book) {
             Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                 break;
             }
@@ -4215,7 +4215,7 @@ fn polyglot_merge(
     for entries in map1.values_mut() {
         entries.sort_unstable_by_key(|entry| entry.weight);
         for entry in entries.iter().rev() {
-            entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry)?;
             pb.inc(1);
         }
     }
