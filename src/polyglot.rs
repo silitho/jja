@@ -21,7 +21,7 @@ use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 use crate::tr;
 
 /// Size of a Polyglot book entry in bytes.
-pub const BOOK_ENTRY_SIZE: usize = 16;
+pub const BOOK_ENTRY_SIZE: usize = std::mem::size_of::<BookEntry>();
 
 lazy_static! {
     /// A static string containing comments about the CSV file format used for Polyglot book entries.

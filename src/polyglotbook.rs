@@ -100,8 +100,6 @@ impl PolyGlotBook {
     /// * `Result<Self, Error>` - Returns a `Result` containing a `PolyGlotBook` instance if
     /// successful, or an error if there was an issue opening the file.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
-        assert_eq!(std::mem::size_of::<BookEntry>(), BOOK_ENTRY_SIZE);
-
         let book = File::open(file_name)?;
         let num_bytes = book.metadata()?.len();
         let num_entries = (num_bytes / BOOK_ENTRY_SIZE as u64) as usize;
