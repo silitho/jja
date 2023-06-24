@@ -46,6 +46,8 @@ pub mod ctg;
 pub mod ctgbook;
 /// ECO classification
 pub mod eco;
+/// Utilities for binary file I/O
+pub mod file;
 /// Utilities for Zobrist Hashing
 pub mod hash;
 /// PolyGlot Book Merging

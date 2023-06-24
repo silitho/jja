@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- new module `jja::file` which exports utilities for binary file i/o.
 - **breaking change**: `jja::polyglot::entry_{from,to}_file` have been renamed to
 `jja::polyglot::bin_entry_{from,to}_file`.
 - use the [`XorShift`](https://www.jstatsoft.org/v08/i14/paper) random number
