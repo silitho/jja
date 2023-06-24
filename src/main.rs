@@ -2391,17 +2391,17 @@ fn obk_find(
     Ok(())
 }
 
-/// Find moves in a CTG database and print them in a table or porcelain format.
+/// Find moves in a CTG opening book and print them in a table or porcelain format.
 ///
 /// # Arguments
 ///
 /// * `porcelain` - If true, output moves in a machine-readable format.
-/// * `filename` - The CTG database file to search.
+/// * `filename` - The CTG opening book file to search.
 /// * `epd` - The EPD position to look up.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the CTG database.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the CTG opening book.
 fn ctg_find(
     porcelain: bool,
     filename: &str,
@@ -2515,12 +2515,12 @@ fn ctg_find(
 /// # Arguments
 ///
 /// * `porcelain` - If true, output moves in a machine-readable format.
-/// * `filename` - The PolyGlot database file to search.
+/// * `filename` - The PolyGlot opening file file to search.
 /// * `epd` - The EPD position to look up.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the PolyGlot database.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the PolyGlot opening book.
 fn polyglot_find(
     porcelain: bool,
     filename: &str,
@@ -3245,7 +3245,7 @@ fn obk2bin(
     Ok(())
 }
 
-/// Edit a CTG database, preserving or discarding null moves, and save the results to an output file.
+/// Edit a CTG opening book, preserving or discarding null moves, and save the results to an output file.
 ///
 /// # Arguments
 ///
@@ -3254,13 +3254,13 @@ fn obk2bin(
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `edit_learn` - If true, preserve CTG nags and ABK priorities in the learn field.
 /// * `nag_weights: NagWeight` - Convert CTG nags to weights
-/// * `input_filename` - The CTG database file to edit.
-/// * `output_filename` - The output file to save the edited database to.
+/// * `input_filename` - The CTG opening book file to edit.
+/// * `output_filename` - The output file to save the edited opening book to.
 /// * `epd` - The EPD position to edit.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the CTG database.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the CTG opening book.
 #[allow(clippy::too_many_arguments)]
 fn ctg2bin(
     _porcelain: bool,
@@ -3432,7 +3432,7 @@ fn ctg2bin(
     Ok(())
 }
 
-/// Edit a PolyGlot database, preserving or discarding null moves, and save the results to an output file.
+/// Edit a PolyGlot opening book, preserving or discarding null moves, and save the results to an output file.
 ///
 /// # Arguments
 ///
@@ -3441,13 +3441,13 @@ fn ctg2bin(
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `suffix` - An optional backup file extension for in-place editing.
-/// * `input_filename` - The PolyGlot database file to edit.
-/// * `output_filename` - The output file to save the edited database to.
+/// * `input_filename` - The PolyGlot opening book file to edit.
+/// * `output_filename` - The output file to save the edited opening book to.
 /// * `epd` - The EPD position to edit.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the PolyGlot database.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the PolyGlot opening book.
 #[allow(clippy::too_many_arguments)]
 fn bin2bin(
     _porcelain: bool,
