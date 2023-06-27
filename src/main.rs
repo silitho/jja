@@ -1520,7 +1520,7 @@ Use a regex match if/when you can.
                     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
                     let mut candidate_moves = Vec::new();
-                    if let Some(entries) = db.lookup_moves(&pos)? {
+                    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos))? {
                         for entry in &entries {
                             if let Some(mv) = to_move(&pos, entry.mov) {
                                 candidate_moves.push(Uci::from_standard(&mv));
@@ -2578,7 +2578,7 @@ fn polyglot_find(
         };
     }
 
-    if let Some(entries) = db.lookup_moves(&pos)? {
+    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos))? {
         if porcelain {
             print!("{}", format_bin_entries(&pos, entries));
         } else {
@@ -3495,7 +3495,7 @@ fn bin2bin(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let edit_key = zobrist_hash(&pos);
-    let entries = db.lookup_moves(&pos)?.unwrap_or(Vec::new());
+    let entries = db.lookup_moves(edit_key)?.unwrap_or(Vec::new());
 
     /* Input */
     let board_display = get_board_lines(&pos, false)

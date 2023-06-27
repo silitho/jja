@@ -123,15 +123,14 @@ impl PolyGlotBook {
     ///
     /// # Arguments
     ///
-    /// * `position: &dyn Position` - A reference to a chess position.
+    /// * `key: u64` - Zobrist hash of the chess position to look up.
     ///
     /// # Returns
     ///
     /// * `Result<Option<Vec<BookEntry>>, Error>` - Returns a `Result` containing an `Option` with
     /// a vector of `BookEntry` instances representing the possible moves if found, or `None` if no
     /// moves are found, or an error if there was an issue reading the book.
-    pub fn lookup_moves(&mut self, position: &Chess) -> Result<Option<Vec<BookEntry>>, Error> {
-        let key = zobrist_hash(position);
+    pub fn lookup_moves(&mut self, key: u64) -> Result<Option<Vec<BookEntry>>, Error> {
         let offset = match self.find_book_key(key)? {
             None => return Ok(None),
             Some(n) => n,
@@ -177,7 +176,7 @@ impl PolyGlotBook {
                 return;
             }
 
-            let moves = match book.lookup_moves(position) {
+            let moves = match book.lookup_moves(zobrist_hash(position)) {
                 Ok(moves) => moves,
                 Err(_) => return,
             };

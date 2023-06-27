@@ -355,6 +355,9 @@ More on Wikipedia,
 
 ## ?
 
+- **breaking change**: `polyglotbook::PolyglotBook::lookup_moves` has been changed
+  to take a zobrist hash of a chess position as an argument rather than the
+  `shakmaty::Chess` position itself.
 - hash learned `--signed` to print Zobrist hashes as signed decimal numbers.
 - new module `jja::file` which exports utilities for binary file i/o.
 - **breaking change**: `jja::polyglot::entry_{from,to}_file` have been renamed to

@@ -13,6 +13,7 @@ use rand_xorshift::XorShiftRng;
 use shakmaty::fen::Epd;
 use shakmaty::{Chess, EnPassantMode, Move, Outcome, Position};
 
+use crate::hash::zobrist_hash;
 use crate::polyglot::to_move;
 use crate::polyglotbook::PolyGlotBook;
 use crate::tr;
@@ -70,7 +71,7 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::
 ///
 /// # Returns
 ///
-/// * Result<Outcome, Box<dyn std::error::Error>>: The outcome of the game or an error if the
+/// * `Result<Outcome, Box<dyn std::error::Error>>`: The outcome of the game or an error if the
 /// chosen move cannot be converted.
 pub fn play_random_book_game(
     position: &Chess,
@@ -88,7 +89,7 @@ pub fn play_random_book_game(
     loop {
         let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
         let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
-            match book.lookup_moves(&pos) {
+            match book.lookup_moves(zobrist_hash(&pos)) {
                 Ok(Some(mut entries)) => {
                     let chosen = match move_selection {
                         MoveSelection::BestMove => {
