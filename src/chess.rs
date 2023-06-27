@@ -90,7 +90,7 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 
 /// Generates a table containing opening lines from a given tree of opening moves.
 ///
-/// The tree parameter is a Tree<String> representing the opening moves, where
+/// The tree parameter is a `Tree<String>` representing the opening moves, where
 /// each node in the tree corresponds to a single move.
 ///
 /// The max_ply parameter determines the maximum number of plies (half-moves) to include
@@ -98,7 +98,7 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 ///
 /// # Returns
 ///
-/// * Result<Table, Box<dyn std::error::Error>> - Returns a Result containing a
+/// * `Result<Table, Box<dyn std::error::Error>>` - Returns a Result containing a
 ///   a table if successful, or an error if there was an issue.
 pub fn lines_from_tree(
     tree: &Tree<String>,
