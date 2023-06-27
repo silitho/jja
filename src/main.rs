@@ -1870,6 +1870,8 @@ fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
 
     if ext == "bin" {
         return polyglot_dump(path);
+    } else if ext == "exp" {
+        return brainlearn_dump(path);
     } else if ext == "pgn"
         || ext == "zst"
         || ext == "bz2"
@@ -1882,6 +1884,26 @@ fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
 
     eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+}
+
+/// `brainlearn_dump` function takes a filename and dumps all entries in the given BrainLearn
+/// experience file.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the BrainLearn experience file.
+fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let pb = get_progress_bar(0)?;
+
+    let mut db = BrainLearnFile::open(filename)?;
+    db.load(Some(&pb))?;
+
+    for (_, entries) in db.data {
+        for entry in entries {
+            println!("{}", entry);
+        }
+    }
+
+    Ok(())
 }
 
 /// `polyglot_dump` function takes a filename and dumps all entries in the given PolyGlot opening
