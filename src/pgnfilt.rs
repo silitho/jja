@@ -107,7 +107,7 @@ pub enum Operator {
 /// - field: Field: The game field to be compared (e.g., WhiteElo, Result, Date, etc.).
 /// - operator: Operator: The comparison operator to be used (e.g., Eq, Gt, Re, etc.).
 /// - value: String: The value to be compared against the game field's value.
-/// - regex: Option<Regex>: The compiled regex expression for Operator::Re, None otherwise.
+/// - regex: `Option<Regex>`: The compiled regex expression for Operator::Re, None otherwise.
 #[derive(Clone, Debug)]
 pub struct FilterExpression {
     field: Field,
