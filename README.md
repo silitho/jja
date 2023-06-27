@@ -355,6 +355,9 @@ More on Wikipedia,
 
 ## ?
 
+- new `dump` command to dump the full contents of a PolyGlot opening book or a PGN
+  file. The dump format of the PolyGlot opening book is JSON, whereas for PGN files
+  this is CSV.
 - **breaking change**: `polyglotbook::PolyglotBook::lookup_moves` has been changed
   to take a zobrist hash of a chess position as an argument rather than the
   `shakmaty::Chess` position itself.

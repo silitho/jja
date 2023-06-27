@@ -45,7 +45,7 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::pgn2epd;
+use jja::pgn::{pgn2epd, pgn2csv};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square,
@@ -175,6 +175,17 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .value_name("input-file")
                         .num_args(1),
                 ),
+        )
+        .subcommand(
+            Command::new("dump")
+                .about(tr!("Dump all entries in an opening book"))
+                .arg(
+                    Arg::new("dump-input")
+                        .required(true)
+                        .num_args(1)
+                        .value_name("input-file")
+                        .help(tr!("Path to the chess file")),
+                )
         )
         .subcommand(
             Command::new("edit")
@@ -1061,6 +1072,11 @@ Use a regex match if/when you can.
             let eco = matches.get_one::<String>("open-eco").expect("ECO code");
             command_open(porcelain, eco)?;
         }
+        ("dump", matches) => {
+            let file = matches.get_one::<String>("dump-input").expect("input file");
+            let path = Path::new(file);
+            command_dump(porcelain, path)?
+        }
         ("edit", matches) => {
             let file = matches.get_one::<String>("edit-input").expect("input file");
             let input = Path::new(file);
@@ -1809,6 +1825,52 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
             table.add_row(Row::new(vec![Cell::new(eco_), Cell::new(&wrapped_moves)]));
         }
         table.printstd();
+    }
+
+    Ok(())
+}
+
+/// `command_dump` function takes a `Path` reference and dumps all entries
+/// in the opening book.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `path: &Path` - Reference to the path of the file.
+fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    /* No filetype detection, we rely on file extension,
+     * we also do not handle invalid UTF-8 in file extensions.
+     */
+    let ext = path
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
+    let path = path
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    if ext == "bin" {
+        return polyglot_dump(path);
+    } else if ext.starts_with("pgn") {
+        return pgn2csv(path);
+    }
+
+    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
+    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+}
+
+/// `polyglot_dump` function takes a filename and dumps all entries in the given PolyGlot opening
+/// book file.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the PolyGlot file.
+fn polyglot_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = PolyGlotBook::open(filename)?;
+
+    for i in 0..db.num_entries {
+        let entry = db.read_book_entry(i)?;
+        println!("{}", entry);
     }
 
     Ok(())
