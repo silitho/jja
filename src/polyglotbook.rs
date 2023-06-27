@@ -255,7 +255,7 @@ impl PolyGlotBook {
         // Since the positions are all in sorted order, we use a binary search to find the target key.
         while low < high {
             let mid = low + (high - low) / 2;
-            let entry_key = self.read_book_entry(mid)?.key;
+            let entry_key = self.read_book_key(mid)?;
 
             if target_key <= entry_key {
                 high = mid;
@@ -265,7 +265,7 @@ impl PolyGlotBook {
         }
 
         // If the key at the low index matches the target key, we've found a match.
-        if low < self.num_entries && self.read_book_entry(low)?.key == target_key {
+        if low < self.num_entries && self.read_book_key(low)? == target_key {
             Ok(Some(low))
         } else {
             Ok(None)
@@ -309,5 +309,34 @@ impl PolyGlotBook {
             weight,
             learn,
         })
+    }
+
+    /// Helper function to read a book entry key from the opening book file.
+    ///
+    /// # Arguments
+    ///
+    /// * `index: usize` - The index of the book entry to read.
+    ///
+    /// # Panics
+    ///
+    /// This function panics if the index argument is not smaller than the total number of entries
+    /// in the book.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<BookEntry, Error>` - Returns a `Result` containing a `BookEntry` instance if
+    /// the read operation is successful, or an error if there was an issue reading the book.
+    pub fn read_book_key(&mut self, index: usize) -> Result<u64, Error> {
+        assert!(index < self.num_entries, "index out of bounds");
+
+        let offset = (index * BOOK_ENTRY_SIZE) as u64;
+        self.book.seek(SeekFrom::Start(offset))?;
+
+        let mut buf = [0; 8];
+        self.book.read_exact(&mut buf)?;
+
+        Ok(u64::from_be_bytes([
+            buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
+        ]))
     }
 }

@@ -355,6 +355,9 @@ More on Wikipedia,
 
 ## ?
 
+- improve polyglot key lookup by reading only the key rather than the whole entry
+  from file. The new public function `polyglotbook::PolyGlotBook::read_book_key` is
+  used for that.
 - new `dump` command to dump the full contents of a PolyGlot opening book or a PGN
   file. The dump format of the PolyGlot opening book is JSON, whereas for PGN files
   this is CSV.
