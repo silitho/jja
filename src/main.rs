@@ -36,6 +36,8 @@ use humansize::{format_size, DECIMAL};
 
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
+use jja::brainlearn::{self, format_exp_entries};
+use jja::brainlearnfile::BrainLearnFile;
 use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
 use jja::ctg::{colored_uci, Nag};
@@ -45,11 +47,11 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::{pgn2epd, pgn2csv};
+use jja::pgn::{pgn2csv, pgn2epd};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
-    bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square,
-    to_move, BookEntry, NagWeight, POLYGLOT_EDIT_COMMENT,
+    self, bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci,
+    is_king_on_start_square, BookEntry, NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
@@ -1538,7 +1540,7 @@ Use a regex match if/when you can.
                     let mut candidate_moves = Vec::new();
                     if let Some(entries) = db.lookup_moves(zobrist_hash(&pos))? {
                         for entry in &entries {
-                            if let Some(mv) = to_move(&pos, entry.mov) {
+                            if let Some(mv) = polyglot::to_move(&pos, entry.mov) {
                                 candidate_moves.push(Uci::from_standard(&mv));
                             }
                         }
@@ -1693,6 +1695,8 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         return obk_info(path);
     } else if ext == "bin" {
         return polyglot_info(path);
+    } else if ext == "exp" {
+        return brainlearn_info(path);
     } else if ext == "ctg" {
         return ctg_info(path);
     }
@@ -1773,6 +1777,20 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     let num = db.total_positions()? as u64;
     println!("{}", tr!("Number of positions: {}", num));
+
+    Ok(())
+}
+
+/// `brainlearn_info` function takes a filename and prints information
+/// about the given BrainLearn file, such as the number of entries.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the BrainLearn file.
+fn brainlearn_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let db = BrainLearnFile::open(filename)?;
+
+    println!("{}", tr!("## jja BrainLearn File Information"));
+    println!("{}", tr!("Number of entries: {}", db.num_entries));
 
     Ok(())
 }
@@ -2659,7 +2677,7 @@ fn polyglot_find(
             ]));
             let mut i = 1;
             for entry in &entries {
-                if let Some(mv) = to_move(&pos, entry.mov) {
+                if let Some(mv) = polyglot::to_move(&pos, entry.mov) {
                     let uci = Uci::from_standard(&mv);
                     let weight = entry.weight;
                     let learn = entry.learn;
