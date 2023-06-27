@@ -29,13 +29,14 @@ ve benzeri).
 
 ## Formatlar
 
-0.3.1 sürümü itibariyle, ___jja___ şu formatları okuma/sorgulama için destekler:
+0.6.0 sürümü itibariyle, ___jja___ şu formatları okuma/sorgulama için destekler:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), yani `bin`
 - [Arena](https://www.chessprogramming.org/ABK), yani `abk`
 - [ChessBase](https://www.chessprogramming.org/CTG), yani `ctg`
 - [ChessMaster](https://www.chessprogramming.org/Chessmaster), yani `obk`
 (1. ve 2. sürüm, metin notları olan ve olmayan)
+- [BrainLearn](https://github.com/amchess/BrainLearn), yani `exp`
 
 Buna karşılık yazma/dönüştürme için şu formatları destekler:
 

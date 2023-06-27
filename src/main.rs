@@ -456,6 +456,20 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .help(tr!("Query the leaf node of the given PGN line")),
                 )
                 .arg(
+                    Arg::new("find-hash")
+                        .short('z')
+                        .long("hash")
+                        .num_args(1)
+                        .conflicts_with("find-fen")
+                        .conflicts_with("find-pgn")
+                        .conflicts_with("find-line")
+                        .conflicts_with("find-tree")
+                        .value_name("ZOBRIST-HASH")
+                        .value_parser(clap::value_parser!(u64))
+                        .help(tr!("Query the given position using its Zobrist hash \
+                        (supported for bin, and exp books only)"))
+                )
+                .arg(
                     Arg::new("find-line")
                         .short('l')
                         .long("line")
@@ -1243,6 +1257,7 @@ Use a regex match if/when you can.
         ("find", matches) => {
             let file = matches.get_one::<String>("find-input").expect("input file");
             let path = Path::new(file);
+            let hash = matches.get_one::<u64>("find-hash");
 
             let line_ply = if matches.contains_id("find-line") {
                 Some(
@@ -1268,7 +1283,14 @@ Use a regex match if/when you can.
                 None
             };
 
-            command_find(porcelain, path, &epd.unwrap(), line_ply, tree_ply)?
+            command_find(
+                porcelain,
+                path,
+                &epd.unwrap(),
+                hash.copied(),
+                line_ply,
+                tree_ply,
+            )?
         }
         ("make", matches) => {
             let input_files = matches
@@ -2264,10 +2286,12 @@ fn command_merge(
 /// * `porcelain: bool` - If true, prints output in a machine-readable format.
 /// * `path: &Path` - Reference to the path of the file.
 /// * `epd: &str` - The EPD to search for in the file.
+/// * `hash: Option<u64>` - The Zobrist Hash to search in the file.
 fn command_find(
     porcelain: bool,
     path: &Path,
     epd: &str,
+    hash: Option<u64>,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -2284,12 +2308,22 @@ fn command_find(
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
+    if hash.is_some() && ext != "bin" && ext != "exp" {
+        eprintln!(
+            "{}",
+            tr!("Search by Zobrist hash is only supported for `bin', and `exp' books.")
+        );
+        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+    }
+
     if ext == "abk" {
         return abk_find(porcelain, path, epd, line_ply, tree_ply);
     } else if ext == "obk" {
         return obk_find(porcelain, path, epd, line_ply, tree_ply);
     } else if ext == "bin" {
-        return polyglot_find(porcelain, path, epd, line_ply, tree_ply);
+        return polyglot_find(porcelain, path, epd, hash, line_ply, tree_ply);
+    } else if ext == "exp" {
+        return brainlearn_find(porcelain, path, epd, hash, line_ply, tree_ply);
     } else if ext == "ctg" {
         return ctg_find(porcelain, path, epd, line_ply, tree_ply);
     }
@@ -2640,13 +2674,123 @@ fn ctg_find(
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
-/// Find moves in a PolyGlot database and print them in a table or porcelain format.
+/// Find moves in a BrainLearn experience file and print them in a table or porcelain format.
+///
+/// # Arguments
+///
+/// * `porcelain` - If true, output moves in a machine-readable format.
+/// * `filename` - The BrainLearn experience file to search.
+/// * `epd` - The EPD position to look up.
+/// * `hash` - The Zobrist hash of the position to look up.
+///
+/// # Returns
+///
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the BrainLearn experience file.
+fn brainlearn_find(
+    porcelain: bool,
+    filename: &str,
+    epd: &str,
+    hash: Option<u64>,
+    line_ply: Option<u16>,
+    tree_ply: Option<u16>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let pb = get_progress_bar(0)?;
+
+    let mut db = BrainLearnFile::open(filename)?;
+    db.load(Some(&pb))?;
+
+    /* Handle find --hash=<ZOBRIST-HASH> */
+    if let Some(hash) = hash {
+        if let Some(entries) = db.lookup_moves(hash) {
+            for entry in entries {
+                println!("{}", entry);
+            }
+            return Ok(());
+        } else {
+            return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
+        }
+    }
+
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+
+    /* We use write! here to avoid SIGPIPE when this is piped to a
+     * pager, which is often the case.
+     * See: https://github.com/rust-lang/rust/issues/46016
+     * TODO: Use #[unix_sigpipe = "sig_dfl"] instead when it's stable.
+     */
+    if let Some(line_ply) = line_ply {
+        let tree = db.tree(&pos, line_ply)?;
+        let table = lines_from_tree(&tree, line_ply)?;
+        let mut stdout = io::stdout();
+        return match write!(&mut stdout, "{table}") {
+            Ok(()) => Ok(()),
+            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            Err(err) => Err(Box::new(err)),
+        };
+    } else if let Some(tree_ply) = tree_ply {
+        let tree = db.tree(&pos, tree_ply)?;
+        let mut stdout = io::stdout();
+        return match write!(&mut stdout, "{tree}") {
+            Ok(()) => Ok(()),
+            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            Err(err) => Err(Box::new(err)),
+        };
+    }
+
+    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
+        if porcelain {
+            print!("{}", format_exp_entries(&pos, entries));
+        } else {
+            let mut table = Table::new();
+            table.add_row(Row::new(vec![
+                Cell::new("*").with_style(Attr::Bold),
+                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Depth").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Score").as_str()).with_style(Attr::Bold),
+                Cell::new(tr!("Performance").as_str()).with_style(Attr::Bold),
+            ]));
+            let mut i = 1;
+            for entry in &entries {
+                if let Some(mv) = brainlearn::to_move(&pos, entry.mov) {
+                    let uci = Uci::from_standard(&mv);
+                    let depth = entry.depth;
+                    let score = entry.score;
+                    let perf = entry.perf;
+                    let mut tblent = Vec::new();
+                    tblent.push(Cell::new(&format!("{}", i)));
+                    tblent.push(Cell::new(&format!("{}", uci)));
+                    tblent.push(Cell::new(&format!("{}", depth)));
+                    tblent.push(Cell::new(&format!("{}", score)));
+                    tblent.push(Cell::new(&format!("{}", perf)));
+                    table.add_row(Row::new(tblent));
+                } else {
+                    // TODO: i18n
+                    eprintln!("Failed to convert entry `{entry:?}' to move in position `{epd}'.");
+                }
+                i += 1;
+            }
+            table.printstd();
+        }
+
+        return Ok(());
+    }
+
+    eprintln!(
+        "{}",
+        tr!("Position `{}' not found in file `{}'.", epd, filename)
+    );
+    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
+}
+
+/// Find moves in a PolyGlot opening book and print them in a table or porcelain format.
 ///
 /// # Arguments
 ///
 /// * `porcelain` - If true, output moves in a machine-readable format.
 /// * `filename` - The PolyGlot opening file file to search.
 /// * `epd` - The EPD position to look up.
+/// * `hash` - The Zobrist hash of the position to look up.
 ///
 /// # Returns
 ///
@@ -2655,10 +2799,24 @@ fn polyglot_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
+    hash: Option<u64>,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotBook::open(filename)?;
+
+    /* Handle find --hash=<ZOBRIST-HASH> */
+    if let Some(hash) = hash {
+        if let Some(entries) = db.lookup_moves(hash)? {
+            for entry in entries {
+                println!("{}", entry);
+            }
+            return Ok(());
+        } else {
+            return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
+        }
+    }
+
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
@@ -3092,7 +3250,7 @@ fn abk2abk(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)?;
     Ok(())
 }
 
@@ -3811,7 +3969,7 @@ fn bin2bin(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)?;
     Ok(())
 }
 

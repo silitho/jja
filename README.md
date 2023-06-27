@@ -28,13 +28,14 @@ and so on).
 
 # Formats
 
-As of version 0.3.1, ___jja___ supports reading/querying:
+As of version 0.6.0, ___jja___ supports reading/querying:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`
 - [Arena](https://www.chessprogramming.org/ABK), aka `abk`
 - [ChessBase](https://www.chessprogramming.org/CTG), aka `ctg`
 - [ChessMaster](https://www.chessprogramming.org/Chessmaster), aka `obk`
   (version 1 and 2, w\o,with text notes)
+- [BrainLearn](https://github.com/amchess/BrainLearn), aka `exp`
 
 opening book files, whereas it supports writing/converting to:
 
@@ -355,6 +356,11 @@ More on Wikipedia,
 
 ## ?
 
+- find learned `-z <HASH>, --hash=<HASH>` to query PolyGlot opening books and
+  BrainLearn experience files by Zobrist hash.
+- readonly support for BrainLearn experince file format. The subcommands `info`,
+  `dump`, and `find` are able to handle files in BrainLearn experience file format
+  with the extension `.exp`.
 - improve polyglot key lookup by reading only the key rather than the whole entry
   from file. The new public function `polyglotbook::PolyGlotBook::read_book_key` is
   used for that.

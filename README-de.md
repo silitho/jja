@@ -31,13 +31,14 @@ und so weiter).
 
 # Formate
 
-In der Version 0.3.1 unterstützt jja das Lesen/Abfragen von:
+In der Version 0.6.0 unterstützt jja das Lesen/Abfragen von:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), auch bekannt als `bin`
 - [Arena](https://www.chessprogramming.org/ABK), auch bekannt als `abk`
 - [ChessBase](https://www.chessprogramming.org/CTG), auch bekannt als `ctg`
 - [ChessMaster](https://www.chessprogramming.org/Chessmaster), auch bekannt als
 `obk` (Version 1 und 2, ohne/mit Textnotizen)
+- [BrainLearn](https://github.com/amchess/BrainLearn), auch bekannt als `exp`
 
 Eröffnungsbuchdateien, während des Schreibens/Konvertierens unterstützt in:
 
