@@ -919,10 +919,19 @@ Use a regex match if/when you can.
                         .help(tr!("Set when to include the en passant square in hash calculation"))
                 )
                 .arg(
+                    Arg::new("hash-signed")
+                        .short('s')
+                        .long("signed")
+                        .action(ArgAction::SetTrue)
+                        .conflicts_with("hash-hex")
+                        .help(tr!("Print hash as a signed decimal number"))
+                )
+                .arg(
                     Arg::new("hash-hex")
                         .short('x')
                         .long("hex")
                         .action(ArgAction::SetTrue)
+                        .conflicts_with("hash-signed")
                         .help(tr!("Print hash as hexadecimal, rather than decimal"))
                 )
         )
@@ -1017,6 +1026,7 @@ Use a regex match if/when you can.
         ("hash", matches) => {
             let chess960 = matches.get_flag("hash-chess960");
             let hex = matches.get_flag("hash-hex");
+            let signed = matches.get_flag("hash-signed");
             let bits = matches
                 .get_one::<String>("hash-bits")
                 .expect("hash bits")
@@ -1035,6 +1045,7 @@ Use a regex match if/when you can.
             command_hash(
                 porcelain,
                 hex,
+                signed,
                 bits,
                 enpassant_mode,
                 chess960,
@@ -1557,6 +1568,7 @@ Use a regex match if/when you can.
 fn command_hash(
     _porcelain: bool,
     hex: bool,
+    signed: bool,
     bits: u8,
     enpassant_mode: EnPassantMode,
     chess960: bool,
@@ -1574,6 +1586,8 @@ fn command_hash(
             let hash = pos.zobrist_hash::<Zobrist8>(enpassant_mode).0;
             if hex {
                 println!("{} id {:#x}", epd_str, hash)
+            } else if signed {
+                println!("{} id {}", epd_str, hash as i8)
             } else {
                 println!("{} id {}", epd_str, hash)
             }
@@ -1582,6 +1596,8 @@ fn command_hash(
             let hash = pos.zobrist_hash::<Zobrist16>(enpassant_mode).0;
             if hex {
                 println!("{} id {:#x}", epd_str, hash)
+            } else if signed {
+                println!("{} id {}", epd_str, hash as i16)
             } else {
                 println!("{} id {}", epd_str, hash)
             }
@@ -1590,6 +1606,8 @@ fn command_hash(
             let hash = pos.zobrist_hash::<Zobrist32>(enpassant_mode).0;
             if hex {
                 println!("{} id {:#x}", epd_str, hash)
+            } else if signed {
+                println!("{} id {}", epd_str, hash as i32)
             } else {
                 println!("{} id {}", epd_str, hash)
             }
@@ -1598,6 +1616,8 @@ fn command_hash(
             let hash = pos.zobrist_hash::<Zobrist64>(enpassant_mode).0;
             if hex {
                 println!("{} id {:#x}", epd_str, hash)
+            } else if signed {
+                println!("{} id {}", epd_str, hash as i64)
             } else {
                 println!("{} id {}", epd_str, hash)
             }
@@ -1606,6 +1626,8 @@ fn command_hash(
             let hash = pos.zobrist_hash::<Zobrist128>(enpassant_mode).0;
             if hex {
                 println!("{} id {:#x}", epd_str, hash)
+            } else if signed {
+                println!("{} id {}", epd_str, hash as i128)
             } else {
                 println!("{} id {}", epd_str, hash)
             }

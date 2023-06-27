@@ -355,6 +355,7 @@ More on Wikipedia,
 
 ## ?
 
+- hash learned `--signed` to print Zobrist hashes as signed decimal numbers.
 - new module `jja::file` which exports utilities for binary file i/o.
 - **breaking change**: `jja::polyglot::entry_{from,to}_file` have been renamed to
 `jja::polyglot::bin_entry_{from,to}_file`.
