@@ -1852,7 +1852,13 @@ fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
 
     if ext == "bin" {
         return polyglot_dump(path);
-    } else if ext.starts_with("pgn") {
+    } else if ext == "pgn"
+        || ext == "zst"
+        || ext == "bz2"
+        || ext == "xz"
+        || ext == "gz"
+        || ext == "lz4"
+    {
         return pgn2csv(path);
     }
 
