@@ -358,7 +358,7 @@ More on Wikipedia,
 
 - find learned `-z <HASH>, --hash=<HASH>` to query PolyGlot opening books and
   BrainLearn experience files by Zobrist hash.
-- readonly support for BrainLearn experince file format. The subcommands `info`,
+- readonly support for BrainLearn experience file format. The subcommands `info`,
   `dump`, and `find` are able to handle files in BrainLearn experience file format
   with the extension `.exp`.
 - improve polyglot key lookup by reading only the key rather than the whole entry
