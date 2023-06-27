@@ -291,7 +291,7 @@ impl CtgBook {
     /// # Returns
     ///
     /// A Result containing a reference to a BTreeMap with positions if successful,
-    /// or a Box<dyn std::error::Error> otherwise.
+    /// or a `Box<dyn std::error::Error>` otherwise.
     pub fn extract_all2(&mut self, root: Chess) -> Result<CtgTree, Box<dyn std::error::Error>> {
         let mut tree = BTreeMap::new();
         let mut stack: Vec<Chess> = Vec::new();
@@ -363,7 +363,7 @@ impl CtgBook {
     /// position: A reference to the current Chess position.
     /// max_ply: The maximum ply depth for the tree.
     ///
-    /// Returns a Result containing a Tree<String> of moves and variations, or an Error if the
+    /// Returns a Result containing a `Tree<String>` of moves and variations, or an Error if the
     /// operation fails.
     pub fn tree(
         &mut self,
