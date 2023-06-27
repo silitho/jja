@@ -1,0 +1,204 @@
+//
+// jja: swiss army knife for chess file formats
+// src/brainlearnbook.rs: BrainLearn experience file interface
+//
+// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use std::collections::{HashMap, HashSet};
+use std::fs::File;
+use std::io::Error;
+use std::path::Path;
+
+use indicatif::ProgressBar;
+
+use memmap::Mmap;
+
+use shakmaty::fen::Epd;
+use shakmaty::san::San;
+use shakmaty::{Chess, EnPassantMode, Position};
+
+use termtree::Tree;
+
+use crate::brainlearn::*;
+use crate::hash::{zobrist_hash, ExperienceEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::tr;
+
+/// `BrainLearnFile` is a struct that represents a BrainLearn experience file.
+pub struct BrainLearnFile {
+    /// The number of entries in the PolyGlot opening book.
+    pub num_entries: usize,
+    /// The experience data
+    pub data: ExperienceEntryHashMap,
+    /// The `Mmap` handle to the BrainLearn experience file.
+    book: Mmap,
+}
+
+impl BrainLearnFile {
+    /// Opens a BrainLearn experience file.
+    ///
+    /// # Arguments
+    ///
+    /// * `file_name` - The path to the experience file.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Self, Error>` - Returns a `Result` containing a `BrainLearnFile` instance if
+    /// successful, or an error if there was an issue opening the file.
+    pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
+        let book = File::open(file_name)?;
+        let num_bytes = book.metadata()?.len();
+        let num_entries = (num_bytes / EXPERIENCE_ENTRY_SIZE as u64) as usize;
+
+        Ok(Self {
+            num_entries,
+            book: unsafe { Mmap::map(&book)? },
+            data: HashMap::with_capacity_and_hasher(num_entries, ZobristHasherBuilder),
+        })
+    }
+
+    /// Loads a BrainLearn experience file into memory.
+    ///
+    /// # Arguments
+    ///
+    /// * `progress_bar` - An optional progress bar to report progress.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<(), Error>` - Returns a `Result` containing an empty tuple if successful, or an
+    /// error if there was an issue opening the file.
+    pub fn load(&mut self, progress_bar: Option<&ProgressBar>) -> Result<(), Error> {
+        if let Some(pb) = progress_bar {
+            pb.println(tr!(
+                "Parsing and loading BrainLearn file entries into memory."
+            ));
+            pb.set_message(tr!("Loading:"));
+            pb.set_length(self.num_entries as u64);
+        }
+
+        for i in 0..self.num_entries {
+            let offset = i * EXPERIENCE_ENTRY_SIZE;
+            let slice = &self.book[offset..offset + EXPERIENCE_ENTRY_SIZE];
+
+            let key = u64::from_le_bytes(slice[0..8].try_into().unwrap());
+            let depth = i32::from_le_bytes(slice[8..12].try_into().unwrap());
+            let score = i32::from_le_bytes(slice[12..16].try_into().unwrap());
+            let mov = i32::from_le_bytes(slice[16..20].try_into().unwrap());
+            let perf = i32::from_le_bytes(slice[20..24].try_into().unwrap());
+
+            let entry = ExperienceEntry {
+                key,
+                depth,
+                score,
+                mov,
+                perf,
+            };
+
+            self.data.entry(key).or_insert_with(Vec::new).push(entry);
+
+            if let Some(pb) = progress_bar {
+                pb.inc(1);
+            }
+        }
+
+        if let Some(pb) = progress_bar {
+            pb.println(tr!(
+                "Success loading {} BrainLearn file entries into memory.",
+                self.num_entries
+            ));
+            pb.finish_with_message(tr!("Loading done."));
+        }
+
+        Ok(())
+    }
+
+    /// Looks up the moves available in the opening book for the given chess position.
+    ///
+    /// # Arguments
+    ///
+    /// * `key: u64` - Zobrist hash of the chess position to look up.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<Vec<ExperienceEntry>>` - Returns an `Option` with a vector of `ExperienceEntry`
+    /// instances representing the possible moves if found, or `None` if no moves are found.
+    pub fn lookup_moves(&self, key: u64) -> Option<Vec<ExperienceEntry>> {
+        self.data.get(&key).cloned()
+    }
+
+    /// A method that generates a tree of moves from a given position using an opening book.
+    pub fn tree(
+        &mut self,
+        position: &Chess,
+        max_ply: u16,
+    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+        fn build_tree(
+            book: &mut BrainLearnFile,
+            position: &Chess,
+            parent: &mut Tree<String>,
+            ply: u16,
+            max_ply: u16,
+            visited_keys: &mut ZobristHashSet,
+        ) {
+            if ply >= max_ply {
+                return;
+            }
+
+            let moves = book.lookup_moves(zobrist_hash(position));
+            if let Some(mut book_entries) = moves {
+                book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.perf));
+                for entry in book_entries {
+                    let mov = entry.mov;
+                    let m = match to_move(position, mov) {
+                        Some(m) => m,
+                        None => continue,
+                    };
+                    let mut new_position = position.clone();
+                    new_position.play_unchecked(&m);
+
+                    let key = zobrist_hash(&new_position);
+                    if visited_keys.contains(&key) {
+                        continue;
+                    }
+
+                    let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
+                    new_visited_keys.insert(key);
+
+                    let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                    build_tree(
+                        book,
+                        &new_position,
+                        &mut new_tree,
+                        ply + 1,
+                        max_ply,
+                        &mut new_visited_keys,
+                    );
+
+                    parent.push(new_tree);
+                }
+            }
+        }
+
+        let epd = format!(
+            "{}",
+            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+        );
+        let mut root_tree = Tree::new(epd);
+
+        let key = zobrist_hash(position);
+        let mut visited_keys: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
+        visited_keys.insert(key);
+
+        build_tree(
+            self,
+            position,
+            &mut root_tree,
+            0,
+            max_ply,
+            &mut visited_keys,
+        );
+
+        Ok(root_tree)
+    }
+}
