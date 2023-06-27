@@ -336,8 +336,8 @@ impl AbkBook {
     ///
     /// # Returns
     ///
-    /// * Result<Tree<String>, Box<dyn std::error::Error>> - Returns a
-    /// Result containing a Tree<String> if successful, or an error if
+    /// * `Result<Tree<String>, Box<dyn std::error::Error>>` - Returns a
+    /// Result containing a `Tree<String>` if successful, or an error if
     /// there was an issue.
     pub fn tree(
         &mut self,
@@ -423,7 +423,7 @@ impl AbkBook {
     ///
     /// # Returns
     ///
-    /// * Result<(), Box<dyn std::error::Error>> - Returns a Result
+    /// * `Result<(), Box<dyn std::error::Error>>` - Returns a Result
     /// containing an empty tuple if successful, or an error if there
     /// was an issue.
     pub fn traverse_book_and_merge(
