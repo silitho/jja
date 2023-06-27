@@ -6,11 +6,15 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use pgn_reader::{BufferedReader, SanPlus, Skip, Visitor};
+use std::fs::File;
+use std::io::Read;
 
-use shakmaty::fen::Epd;
-use shakmaty::{Chess, EnPassantMode, Position};
+use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 
+use shakmaty::fen::{Epd, Fen};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
+
+use crate::hash::zobrist_hash;
 use crate::tr;
 
 /// `PositionTracker` is a struct that represents a chess position and tracks its validity.
@@ -18,10 +22,12 @@ use crate::tr;
 /// # Fields
 /// * `position`: A `Chess` struct representing the current chess position.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
+/// * `tocsv`: A boolean that indicates whether the output should be in CSV format.
 ///
 struct PositionTracker {
     position: Chess,
     valid: bool,
+    tocsv: bool,
 }
 
 impl PositionTracker {
@@ -34,6 +40,7 @@ impl PositionTracker {
         PositionTracker {
             position: Chess::default(),
             valid: true,
+            tocsv: false,
         }
     }
 }
@@ -45,6 +52,47 @@ impl PositionTracker {
 /// The `Result` type is set to `Chess`.
 impl Visitor for PositionTracker {
     type Result = Chess;
+
+    fn header(&mut self, key: &[u8], value: RawHeader<'_>) {
+        if key != b"FEN" {
+            return;
+        }
+
+        // Support games from a non-standard starting position.
+        let fen = match Fen::from_ascii(value.as_bytes()) {
+            Ok(fen) => fen,
+            Err(err) => {
+                eprintln!("{}", tr!(
+                    "Skipping invalid FEN header: {} ({}).",
+                    err,
+                    format!("{:?}", value)));
+                self.valid = false;
+                return;
+            }
+        };
+
+        self.position = match fen.into_position(CastlingMode::Chess960) {
+            Ok(pos) => pos,
+            Err(err) => {
+                eprintln!("{}", tr!(
+                    "Skipping illegal FEN header: {} ({}).",
+                    err,
+                    format!("{:?}", value)));
+                self.valid = false;
+                return;
+            }
+        };
+
+        if self.tocsv {
+            let key = zobrist_hash(&self.position);
+            let epd = Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal);
+            println!("{},\"{}\"", key as i64, epd);
+        }
+    }
+
+    fn end_headers(&mut self) -> Skip {
+        Skip(!self.valid)
+    }
 
     /// Processes a move in SAN notation and updates the position.
     ///
@@ -75,6 +123,12 @@ impl Visitor for PositionTracker {
         };
 
         self.position.play_unchecked(&mov);
+
+        if self.tocsv {
+            let key = zobrist_hash(&self.position);
+            let epd = Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal);
+            println!("{},\"{}\"", key as i64, epd);
+        }
     }
 
     /// Handles the beginning of a variation.
@@ -110,7 +164,6 @@ impl Visitor for PositionTracker {
 ///
 /// # Returns
 /// A `String` containing the final position of the game in EPD format.
-/// ```
 pub fn pgn2epd(pgn: &str) -> String {
     let mut reader = BufferedReader::new_cursor(pgn);
 
@@ -124,6 +177,46 @@ pub fn pgn2epd(pgn: &str) -> String {
         "{}",
         Epd::from_position(position, EnPassantMode::PseudoLegal)
     )
+}
+
+/// Converts a PGN file into a CSV file with columns for Zobrist hash and EPD.
+/// Compressed PGN files are supported.
+pub fn pgn2csv(file_name: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let file = match File::open(file_name) {
+        Ok(file) => file,
+        Err(err) => {
+            return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+        }
+    };
+
+    let uncompressed: Box<dyn Read + Send> = if file_name.ends_with(".zst") {
+        Box::new(match zstd::Decoder::new(file) {
+            Ok(decoder) => decoder,
+            Err(err) => {
+                return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+            }
+        })
+    } else if file_name.ends_with(".bz2") {
+        Box::new(bzip2::read::MultiBzDecoder::new(file))
+    } else if file_name.ends_with(".xz") {
+        Box::new(xz2::read::XzDecoder::new(file))
+    } else if file_name.ends_with(".gz") {
+        Box::new(flate2::read::GzDecoder::new(file))
+    } else if file_name.ends_with(".lz4") {
+        Box::new(match lz4::Decoder::new(file) {
+            Ok(decoder) => decoder,
+            Err(err) => {
+                return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+            }
+        })
+    } else {
+        Box::new(file)
+    };
+
+    let mut tracker = PositionTracker::new();
+    tracker.tocsv = true;
+
+    Ok(BufferedReader::new(uncompressed).read_all(&mut tracker)?)
 }
 
 #[cfg(test)]
