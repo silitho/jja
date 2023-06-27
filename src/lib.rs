@@ -38,6 +38,10 @@ macro_rules! tr {
 pub mod abk;
 /// Interface to Arena book files (aka `abk')
 pub mod abkbook;
+/// BrainLearn experience file constants and utilities
+pub mod brainlearn;
+/// BrainLearn experience file interface
+pub mod brainlearnfile;
 /// Chess logic
 pub mod chess;
 /// CTG constants and utilities
