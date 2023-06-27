@@ -52,6 +52,8 @@ rayon = "1.7"
 regex = { version = "1.8", default-features = false, features = ["aho-corasick", "memchr", "std", "unicode"] }
 rocksdb = { version = "0.21", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
 rust-embed = { version = "6.7", default-features = false, features = ["debug-embed"], optional = true }
+serde = "1.0.164"
+serde_json = "1.0.99"
 sha2 = "0.10"
 shakmaty = "0.26"
 shell-escape = "0.1"

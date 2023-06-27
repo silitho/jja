@@ -15,6 +15,9 @@
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read, Write};
 
+use serde::de::{self, Deserialize, Deserializer, SeqAccess, Visitor};
+use serde::ser::{Serialize, SerializeTuple, Serializer};
+
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
@@ -79,21 +82,77 @@ pub struct BookEntry {
 
 impl Display for BookEntry {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        let key = self.key;
-        let mov = self.mov;
-        let weight = self.weight;
-        let learn = self.learn;
         write!(
             f,
             "{}",
-            tr!(
-                "BookEntry {{ key: {:X}, mov: {:X}, weight: {:X}, learn: {:X} }}",
-                key,
-                mov,
-                weight,
-                learn
-            )
+            serde_json::to_string(&self).map_err(|_| std::fmt::Error)?
         )
+    }
+}
+
+impl Serialize for BookEntry {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut tup = serializer.serialize_tuple(4)?;
+
+        let key = self.key;
+        tup.serialize_element(&key)?;
+
+        let mov = self.mov;
+        tup.serialize_element(&mov)?;
+
+        let weight = self.weight;
+        tup.serialize_element(&weight)?;
+
+        let learn = self.learn;
+        tup.serialize_element(&learn)?;
+
+        tup.end()
+    }
+}
+
+struct BookEntryVisitor;
+
+impl<'de> Visitor<'de> for BookEntryVisitor {
+    type Value = BookEntry;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("a four-element tuple")
+    }
+
+    fn visit_seq<A>(self, mut seq: A) -> Result<BookEntry, A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        let key = seq
+            .next_element()?
+            .ok_or_else(|| de::Error::invalid_length(0, &self))?;
+        let mov = seq
+            .next_element()?
+            .ok_or_else(|| de::Error::invalid_length(1, &self))?;
+        let weight = seq
+            .next_element()?
+            .ok_or_else(|| de::Error::invalid_length(2, &self))?;
+        let learn = seq
+            .next_element()?
+            .ok_or_else(|| de::Error::invalid_length(3, &self))?;
+        Ok(BookEntry {
+            key,
+            mov,
+            weight,
+            learn,
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for BookEntry {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_tuple(4, BookEntryVisitor)
     }
 }
 
