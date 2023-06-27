@@ -62,10 +62,14 @@ impl Visitor for PositionTracker {
         let fen = match Fen::from_ascii(value.as_bytes()) {
             Ok(fen) => fen,
             Err(err) => {
-                eprintln!("{}", tr!(
-                    "Skipping invalid FEN header: {} ({}).",
-                    err,
-                    format!("{:?}", value)));
+                eprintln!(
+                    "{}",
+                    tr!(
+                        "Skipping invalid FEN header: {} ({}).",
+                        err,
+                        format!("{:?}", value)
+                    )
+                );
                 self.valid = false;
                 return;
             }
@@ -74,10 +78,14 @@ impl Visitor for PositionTracker {
         self.position = match fen.into_position(CastlingMode::Chess960) {
             Ok(pos) => pos,
             Err(err) => {
-                eprintln!("{}", tr!(
-                    "Skipping illegal FEN header: {} ({}).",
-                    err,
-                    format!("{:?}", value)));
+                eprintln!(
+                    "{}",
+                    tr!(
+                        "Skipping illegal FEN header: {} ({}).",
+                        err,
+                        format!("{:?}", value)
+                    )
+                );
                 self.valid = false;
                 return;
             }
@@ -150,6 +158,7 @@ impl Visitor for PositionTracker {
     /// # Returns
     /// The `Chess` instance representing the final position of
     fn end_game(&mut self) -> Self::Result {
+        self.valid = true;
         std::mem::take(&mut self.position)
     }
 }
