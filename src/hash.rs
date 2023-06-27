@@ -13,6 +13,7 @@ use shakmaty::zobrist::{Zobrist64, ZobristHash};
 use shakmaty::{Chess, EnPassantMode};
 
 use crate::abk::SBookMoveEntry;
+use crate::brainlearn::ExperienceEntry;
 use crate::polyglot::BookEntry;
 use crate::tr;
 
@@ -73,6 +74,9 @@ pub type EpdHashMap = HashMap<u64, String, ZobristHasherBuilder>;
 
 /// A HashMap with Zobrist hashers for BookEntry data.
 pub type BookEntryHashMap = HashMap<u64, Vec<BookEntry>, ZobristHasherBuilder>;
+
+/// A HashMap with Zobrist hashers for ExperienceEntry data.
+pub type ExperienceEntryHashMap = HashMap<u64, Vec<ExperienceEntry>, ZobristHasherBuilder>;
 
 /// A HashMap with Zobrist hashers for SBookMoveEntry data.
 pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;
