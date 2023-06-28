@@ -128,8 +128,11 @@ impl AbkBook {
         let comment_len = header[12] as usize;
         let author_len = header[133] as usize;
 
-        let comment = String::from_utf8_lossy(&header[13..13 + comment_len]).to_string();
-        let author = String::from_utf8_lossy(&header[134..134 + author_len]).to_string();
+        let comment_end = std::cmp::min(13usize.saturating_add(comment_len), header.len());
+        let author_end = std::cmp::min(134usize.saturating_add(author_len), header.len());
+
+        let comment = String::from_utf8_lossy(&header[13..comment_end]).to_string();
+        let author = String::from_utf8_lossy(&header[134..author_end]).to_string();
 
         let book_depth = u32::from_le_bytes(header[214..218].try_into().unwrap());
         let book_moves = u32::from_le_bytes(header[218..222].try_into().unwrap());
@@ -225,11 +228,14 @@ impl AbkBook {
         // Write the magic number
         header[0..4].copy_from_slice(b"\x03ABK");
 
-        header[12] = comment_bytes.len() as u8;
-        header[133] = author_bytes.len() as u8;
+        header[12] = comment_bytes.len().try_into().unwrap_or(u8::MAX);
+        header[133] = author_bytes.len().try_into().unwrap_or(u8::MAX);
 
-        header[13..13 + comment_bytes.len()].copy_from_slice(comment_bytes);
-        header[134..134 + author_bytes.len()].copy_from_slice(author_bytes);
+        let comment_end = std::cmp::min(13usize.saturating_add(comment_bytes.len()), header.len());
+        let author_end = std::cmp::min(134usize.saturating_add(author_bytes.len()), header.len());
+
+        header[13..comment_end].copy_from_slice(comment_bytes);
+        header[134..author_end].copy_from_slice(author_bytes);
 
         header[214..218].copy_from_slice(&self.book_depth.to_le_bytes());
         header[218..222].copy_from_slice(&self.book_moves.to_le_bytes());
