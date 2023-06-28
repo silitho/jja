@@ -356,6 +356,8 @@ More on Wikipedia,
 
 ## ?
 
+- `jja::pgnfilt::Operator` and `jja::pgnfilt::LogicalOperator` implements `Eq` as
+  well as `PartialEq` now.
 - new `restore` command to accompany the `dump` command which restores JSON
   serialized PolyGlot or BrainLearn file entries into the given output file.
 - fix `SIGPIPE` handling on UNIX systems so that `jja` does not panic when the

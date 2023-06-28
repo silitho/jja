@@ -72,7 +72,7 @@ pub enum Field {
 ///
 /// The Operator enumeration can be used to build complex filter expressions, allowing
 /// the selection of games based on the comparison of field values with specific criteria.
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum Operator {
     /// Equals. The field value is equal to the specified value.
     Eq,
@@ -123,7 +123,7 @@ pub struct FilterExpression {
 ///
 /// By using logical operators, it is possible to create complex filters that can select games
 /// based on various combinations of field values.
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum LogicalOperator {
     /// Represents the logical AND operator. When used between two filter expressions,
     /// both expressions must be true for a game to match the filter.
