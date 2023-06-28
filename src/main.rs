@@ -3460,7 +3460,7 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Converting:"));
 
-    let mut outbook: AbkBook = Default::default();
+    let mut outbook = AbkBook::default();
     /* Edit metadata as necessary */
     outbook.author = author.unwrap_or(get_username().unwrap_or("".to_string()));
     outbook.comment = comment.unwrap_or(format!(
