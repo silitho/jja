@@ -712,7 +712,8 @@ pub fn create_opening_book(
                     }
                 };
 
-                let uncompressed: Box<dyn Read + Send> = if arg.ends_with(".zst") {
+                let ext = std::path::Path::new(arg).extension();
+                let uncompressed: Box<dyn Read + Send> = if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(match zstd::Decoder::new(file) {
                         Ok(decoder) => decoder,
                         Err(err) => {
@@ -720,13 +721,13 @@ pub fn create_opening_book(
                             return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                         }
                     })
-                } else if arg.ends_with(".bz2") {
+                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(bzip2::read::MultiBzDecoder::new(file))
-                } else if arg.ends_with(".xz") {
+                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(xz2::read::XzDecoder::new(file))
-                } else if arg.ends_with(".gz") {
+                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(flate2::read::GzDecoder::new(file))
-                } else if arg.ends_with(".lz4") {
+                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(match lz4::Decoder::new(file) {
                         Ok(decoder) => decoder,
                         Err(err) => {
