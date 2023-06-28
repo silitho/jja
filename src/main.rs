@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // We like clean and simple code with documentation.
+// Keep in sync with lib.rs.
+// See: https://rust-lang.github.io/rust-clippy/master/index.html for documentation.
 #![deny(missing_docs)]
 #![deny(clippy::allow_attributes_without_reason)]
 // TODO: Make the code free of arithmetic side effects.
@@ -40,8 +42,10 @@
 #![deny(clippy::derive_partial_eq_without_eq)]
 #![deny(clippy::doc_link_with_quotes)]
 #![deny(clippy::doc_markdown)]
+#![deny(clippy::explicit_into_iter_loop)]
 #![deny(clippy::missing_safety_doc)]
 #![deny(clippy::undocumented_unsafe_blocks)]
+
 
 //! JJA: Swiss army knife for chess file formats.
 //! Main entry point.

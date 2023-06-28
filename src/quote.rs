@@ -39,7 +39,7 @@ pub fn print_quote(idx: Option<usize>) {
     let (quote, author) = QUOTE[idx];
 
     print!("{}: ", style(idx).bold());
-    for line in wrap_text(quote, 72).into_iter() {
+    for line in wrap_text(quote, 72) {
         println!("{}", style(line).bold().magenta());
     }
     println!("\t-- {}", style(author).bold().green());

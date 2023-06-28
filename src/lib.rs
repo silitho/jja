@@ -23,7 +23,7 @@
 // TODO: Make the code free of possible cast truncations.
 // #![deny(clippy::cast_possible_truncation)]
 // #![deny(clippy::cast_possible_wrap)]
-#![deny(clippy::cast_precision_loss)]
+// #![deny(clippy::cast_precision_loss)]
 #![deny(clippy::cast_ptr_alignment)]
 // TODO: #![deny(clippy::cast_sign_loss)]
 #![deny(clippy::checked_conversions)]
@@ -42,6 +42,7 @@
 #![deny(clippy::derive_partial_eq_without_eq)]
 #![deny(clippy::doc_link_with_quotes)]
 #![deny(clippy::doc_markdown)]
+#![deny(clippy::explicit_into_iter_loop)]
 #![deny(clippy::missing_safety_doc)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 

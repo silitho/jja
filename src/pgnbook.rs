@@ -619,7 +619,7 @@ pub fn create_opening_book(
                         break;
                     }
 
-                    for (hash, mov, wtm) in game_data.moves.into_iter() {
+                    for (hash, mov, wtm) in game_data.moves {
                         let new_entry = GameEntry {
                             mov,
                             ngames: 1,

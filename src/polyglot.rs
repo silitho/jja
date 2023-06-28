@@ -432,7 +432,7 @@ pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
 
     let moves = position.legal_moves();
 
-    for chess_move in moves.into_iter() {
+    for chess_move in moves {
         match chess_move {
             Move::Normal {
                 from,
