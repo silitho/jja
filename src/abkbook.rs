@@ -538,12 +538,12 @@ impl AbkBook {
 
         /* Calculate and update ABK header statistics */
         self.win_percent_white = if total_games > 0 {
-            ((total_white_wins as f64 / total_games as f64) * 100.0).round() as u32
+            (f64::from(total_white_wins) / f64::from(total_games) * 100.0).round() as u32
         } else {
             0
         };
         self.win_percent_black = if total_games > 0 {
-            ((total_black_wins as f64 / total_games as f64) * 100.0).round() as u32
+            (f64::from(total_black_wins) / f64::from(total_games) * 100.0).round() as u32
         } else {
             0
         };
@@ -728,12 +728,8 @@ impl AbkBook {
             (
                 std::cmp::Reverse(entry.priority),
                 std::cmp::Reverse(
-                    (entry.nwon as f64
-                        + ((entry
-                            .ngames
-                            .saturating_sub(entry.nwon)
-                            .saturating_sub(entry.nlost)) as f64
-                            * 0.5))
+                    (f64::from(entry.nwon)
+                        + f64::from(entry.ngames.saturating_sub(entry.nwon).saturating_sub(entry.nlost)) * 0.5)
                         .round() as u64,
                 ),
             )

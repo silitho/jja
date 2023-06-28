@@ -145,8 +145,8 @@ impl From<SBookMoveEntry> for Uci {
          */
         let (from, to) = unsafe {
             (
-                Square::new_unchecked(entry.from as u32),
-                Square::new_unchecked(entry.to as u32),
+                Square::new_unchecked(u32::from(entry.from)),
+                Square::new_unchecked(u32::from(entry.to)),
             )
         };
         let promotion = match entry.promotion {
@@ -210,11 +210,11 @@ impl SBookMoveEntry {
     /// the number of lost games, limited by the minimum and maximum values representable by a u16.
     pub fn weight(&self) -> u16 {
         if self.priority > 0 {
-            (self.priority as u16).saturating_mul(2500)
+            u16::from(self.priority).saturating_mul(2500)
         } else if self.nwon > 0 {
-            (self.nwon as u16).saturating_sub(self.nlost as u16)
+            self.nwon.try_into().unwrap_or(u16::MAX).saturating_sub(self.nlost.try_into().unwrap_or(u16::MAX))
         } else {
-            self.ngames as u16
+            self.ngames.try_into().unwrap_or(u16::MAX)
         }
     }
 
@@ -278,7 +278,7 @@ impl SBookMoveEntry {
 
         if book.probability_win_percent > 0 {
             let win_percent = if self.ngames > 0 {
-                (self.nwon as f64 / self.ngames as f64) * 100.0
+                (f64::from(self.nwon) / f64::from(self.ngames)) * 100.0
             } else {
                 0.0
             };
@@ -371,7 +371,7 @@ pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashM
                     key,
                     mov,
                     weight: entry.weight(),
-                    learn: entry.priority as u32,
+                    learn: u32::from(entry.priority),
                 };
 
                 book_entries.push(book_entry);
