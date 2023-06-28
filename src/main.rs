@@ -81,6 +81,17 @@ use jja::tr;
 
 // The main function for the application.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Reset SIGPIPE to default.
+    // TODO: use unix_sigpipe macro when it's stable:
+    // https://doc.rust-lang.org/beta/unstable-book/language-features/unix-sigpipe.html
+    #[cfg(unix)]
+    unsafe {
+        nix::sys::signal::signal(
+            nix::sys::signal::Signal::SIGPIPE,
+            nix::sys::signal::SigHandler::SigDfl,
+        )?
+    };
+
     // I18n
     #[cfg(feature = "i18n")]
     {
@@ -2714,28 +2725,15 @@ fn brainlearn_find(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    /* We use write! here to avoid SIGPIPE when this is piped to a
-     * pager, which is often the case.
-     * See: https://github.com/rust-lang/rust/issues/46016
-     * TODO: Use #[unix_sigpipe = "sig_dfl"] instead when it's stable.
-     */
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply)?;
         let table = lines_from_tree(&tree, line_ply)?;
         let mut stdout = io::stdout();
-        return match write!(&mut stdout, "{table}") {
-            Ok(()) => Ok(()),
-            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-            Err(err) => Err(Box::new(err)),
-        };
+        return Ok(write!(&mut stdout, "{table}")?);
     } else if let Some(tree_ply) = tree_ply {
         let tree = db.tree(&pos, tree_ply)?;
         let mut stdout = io::stdout();
-        return match write!(&mut stdout, "{tree}") {
-            Ok(()) => Ok(()),
-            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-            Err(err) => Err(Box::new(err)),
-        };
+        return Ok(write!(&mut stdout, "{tree}")?);
     }
 
     if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
@@ -2820,28 +2818,15 @@ fn polyglot_find(
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
-    /* We use write! here to avoid SIGPIPE when this is piped to a
-     * pager, which is often the case.
-     * See: https://github.com/rust-lang/rust/issues/46016
-     * TODO: Use #[unix_sigpipe = "sig_dfl"] instead when it's stable.
-     */
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply)?;
         let table = lines_from_tree(&tree, line_ply)?;
         let mut stdout = io::stdout();
-        return match write!(&mut stdout, "{table}") {
-            Ok(()) => Ok(()),
-            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-            Err(err) => Err(Box::new(err)),
-        };
+        return Ok(write!(&mut stdout, "{table}")?);
     } else if let Some(tree_ply) = tree_ply {
         let tree = db.tree(&pos, tree_ply)?;
         let mut stdout = io::stdout();
-        return match write!(&mut stdout, "{tree}") {
-            Ok(()) => Ok(()),
-            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-            Err(err) => Err(Box::new(err)),
-        };
+        return Ok(write!(&mut stdout, "{tree}")?);
     }
 
     if let Some(entries) = db.lookup_moves(zobrist_hash(&pos))? {

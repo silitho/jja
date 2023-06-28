@@ -356,6 +356,8 @@ More on Wikipedia,
 
 ## ?
 
+- fix `SIGPIPE` handling on UNIX systems so that `jja` does not panic when the
+  output is piped to another program such as a pager.
 - find learned `-z <HASH>, --hash=<HASH>` to query PolyGlot opening books and
   BrainLearn experience files by Zobrist hash.
 - readonly support for BrainLearn experience file format. The subcommands `info`,
