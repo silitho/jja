@@ -356,6 +356,8 @@ More on Wikipedia,
 
 ## ?
 
+- new `restore` command to accompany the `dump` command which restores JSON
+  serialized PolyGlot or BrainLearn file entries into the given output file.
 - fix `SIGPIPE` handling on UNIX systems so that `jja` does not panic when the
   output is piped to another program such as a pager.
 - find learned `-z <HASH>, --hash=<HASH>` to query PolyGlot opening books and

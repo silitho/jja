@@ -36,7 +36,7 @@ use humansize::{format_size, DECIMAL};
 
 use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
 use jja::abkbook::AbkBook;
-use jja::brainlearn::{self, format_exp_entries};
+use jja::brainlearn::{self, exp_entry_to_file, format_exp_entries, ExperienceEntry};
 use jja::brainlearnfile::BrainLearnFile;
 use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
@@ -197,6 +197,17 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .required(true)
                         .num_args(1)
                         .value_name("input-file")
+                        .help(tr!("Path to the chess file")),
+                )
+        )
+        .subcommand(
+            Command::new("restore")
+                .about(tr!("Restore entries from a previous dump into a new opening book"))
+                .arg(
+                    Arg::new("restore-output")
+                        .required(true)
+                        .num_args(1)
+                        .value_name("output-file")
                         .help(tr!("Path to the chess file")),
                 )
         )
@@ -1104,6 +1115,13 @@ Use a regex match if/when you can.
             let path = Path::new(file);
             command_dump(porcelain, path)?
         }
+        ("restore", matches) => {
+            let file = matches
+                .get_one::<String>("restore-output")
+                .expect("output file");
+            let path = Path::new(file);
+            command_restore(porcelain, path)?
+        }
         ("edit", matches) => {
             let file = matches.get_one::<String>("edit-input").expect("input file");
             let input = Path::new(file);
@@ -1950,6 +1968,147 @@ fn polyglot_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     for i in 0..db.num_entries {
         let entry = db.read_book_entry(i)?;
         println!("{}", entry);
+    }
+
+    Ok(())
+}
+
+/// `command_restore` function takes a `Path` reference and saves all entries
+/// read from standard input into the new opening book.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `path: &Path` - Reference to the path of the file.
+fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    /* No filetype detection, we rely on file extension,
+     * we also do not handle invalid UTF-8 in file extensions.
+     */
+    let ext = path
+        .extension()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .to_ascii_lowercase();
+    let path = path
+        .to_str()
+        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+
+    if ext == "bin" {
+        return polyglot_restore(path);
+    } else if ext == "exp" {
+        return brainlearn_restore(path);
+    }
+
+    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
+    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+}
+
+/// `brainlearn_restore` function takes a filename and saves all entries read from the standard
+/// input into the given BrainLearn experience file.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the BrainLearn experience file.
+fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    /* Progress bar */
+    let pb = get_progress_bar(0)?;
+
+    /* Output */
+    pb.println(tr!("Creating output BrainLearn experience file..."));
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(filename)?,
+    );
+    pb.println(tr!("Success creating output BrainLearn experience file."));
+
+    /*
+     * Read and parse ExperienceEntry instances from standard input, and write them directly to the
+     * output book. We apply no processing, such as sorting, here as BrainLearn experience file
+     * entries are not sorted.
+     */
+    pb.println(tr!(
+        "Parsing BrainLearn file dump from standard input, and writing them to the output book..."
+    ));
+    pb.set_message(tr!("Writing:"));
+    let mut count = 0;
+    let stdin = io::stdin();
+    for line in stdin.lock().lines() {
+        let line = line?;
+        let entry: ExperienceEntry = serde_json::from_str(&line)?;
+        exp_entry_to_file(&mut output_file, &entry)?;
+        count += 1;
+        pb.inc(1);
+    }
+    pb.println(tr!(
+        "Success restoring {} BrainLearn experience file entries from standard input.",
+        count
+    ));
+
+    Ok(())
+}
+
+/// `polyglot_restore` function takes a filename and saves all entries read from standard input
+/// into the given PolyGlot opening book file.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the PolyGlot file.
+fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    /* Progress bar */
+    let pb = get_progress_bar(0)?;
+
+    /* Output */
+    pb.println(tr!("Creating output PolyGlot opening book..."));
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(filename)?,
+    );
+    pb.println(tr!("Success creating output PolyGlot opening book."));
+
+    /*
+     * Read from standard input, and save to a BTreeMap so we also handle
+     * unsorted entries gracefully.
+     */
+    pb.println(tr!("Reading PolyGlot dump from standard input..."));
+    pb.set_message(tr!("Reading:"));
+    let stdin = io::stdin();
+    let mut entries = BTreeMap::new();
+    let mut count = 0;
+    for line in stdin.lock().lines() {
+        let line = line?;
+        let entry: BookEntry = serde_json::from_str(&line)?;
+        entries
+            .entry(entry.key)
+            .or_insert_with(Vec::new)
+            .push(entry);
+        count += 1;
+        pb.inc(1);
+    }
+    pb.println(tr!(
+        "Success reading {} PolyGlot book entries from standard input into memory.",
+        count
+    ));
+    pb.finish_and_clear();
+    let pb = get_progress_bar(count)?;
+
+    /*
+     * Write entries to the output book, we do no processing other than reverse
+     * sorting by weight per position, so unsorted data is processed gracefully.
+     */
+    pb.println(tr!("Writing output PolyGlot opening book..."));
+    pb.set_message(tr!("Writing:"));
+
+    for (_, moves) in entries.iter_mut() {
+        if moves.is_empty() {
+            continue;
+        }
+        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
+        for entry in moves.iter() {
+            bin_entry_to_file(&mut output_file, entry)?;
+            pb.inc(1);
+        }
     }
 
     Ok(())
