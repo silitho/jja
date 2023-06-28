@@ -3110,7 +3110,7 @@ fn abk2bin(
      * use a custom hasher with a BTreeMap.
      */
     let mut book = traverse_tree(&tree, pos);
-    let mut keys: Vec<u64> = book.keys().cloned().collect();
+    let mut keys: Vec<u64> = book.keys().copied().collect();
     keys.sort();
     let mut book: Vec<(u64, Vec<BookEntry>)> = keys
         .into_iter()
@@ -3640,7 +3640,7 @@ fn obk2bin(
      * use a custom hasher with a BTreeMap.
      */
     let mut book = db.traverse_tree(pos);
-    let mut keys: Vec<u64> = book.keys().cloned().collect();
+    let mut keys: Vec<u64> = book.keys().copied().collect();
     keys.sort();
     let mut book: Vec<(u64, Vec<BookEntry>)> = keys
         .into_iter()
