@@ -2214,7 +2214,7 @@ fn command_edit(
         let tmp = Arc::new(Mutex::new(
             output_temp.path().to_string_lossy().into_owned(),
         ));
-        let tmp_clone = tmp.clone();
+        let tmp_clone = Arc::clone(&tmp);
 
         ctrlc::set_handler(move || {
             let tmp = tmp_clone.lock().unwrap();
@@ -4403,7 +4403,7 @@ fn polyglot_make(
     )?;
     pb.finish_with_message(tr!("Parsing done."));
 
-    let book_cf = base.book.cf_handle("opening_book").unwrap().clone();
+    let book_cf = Arc::clone(&base.book.cf_handle("opening_book").unwrap());
     let book_len = (*base.book)
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
         .count();
@@ -4720,7 +4720,7 @@ fn command_play(
 
     // Create an Arc<AtomicBool> to share between the main thread and the Ctrl+C handler
     let interrupted = Arc::new(AtomicBool::new(false));
-    let interrupted_clone = interrupted.clone();
+    let interrupted_clone = Arc::clone(&interrupted);
 
     // Set the Ctrl+C handler
     ctrlc::set_handler(move || {
@@ -4854,7 +4854,7 @@ fn command_play_book_match(
     let position: Chess = epd.into_position(castling_mode)?;
 
     let interrupted = Arc::new(AtomicBool::new(false));
-    let interrupted_clone = interrupted.clone();
+    let interrupted_clone = Arc::clone(&interrupted);
 
     ctrlc::set_handler(move || {
         interrupted_clone.store(true, Ordering::SeqCst);

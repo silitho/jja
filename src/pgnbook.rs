@@ -578,13 +578,13 @@ pub fn create_opening_book(
     let opening_book = Arc::new(opening_book);
     let opening_base = GameBase {
         path: db_path.into(),
-        book: opening_book.clone(),
+        book: Arc::clone(&opening_book),
     };
 
     /* Handle interruptions */
     let interrupted = Arc::new(AtomicBool::new(false));
 
-    let interrupted_clone = interrupted.clone();
+    let interrupted_clone = Arc::clone(&interrupted);
     ctrlc::set_handler(move || {
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
@@ -605,8 +605,8 @@ pub fn create_opening_book(
     let mut book_threads = Vec::new();
     for i in 0..thread_count_book {
         let recv = recv.clone();
-        let opening_book = opening_book.clone();
-        let interrupted_clone = interrupted.clone();
+        let opening_book = Arc::clone(&opening_book);
+        let interrupted_clone = Arc::clone(&interrupted);
         let book_thread = std::thread::Builder::new()
             .name(format!("jja-book-{}", i))
             .spawn(move || {
