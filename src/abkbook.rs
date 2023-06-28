@@ -185,7 +185,7 @@ impl AbkBook {
         ))?;
 
         // Write the move entries
-        for entry in self.moves.iter() {
+        for entry in &self.moves {
             file.write_all(&entry.from.to_le_bytes())?;
             file.write_all(&entry.to.to_le_bytes())?;
             file.write_all(&entry.promotion.to_le_bytes())?;

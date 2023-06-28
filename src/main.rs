@@ -43,6 +43,8 @@
 #![deny(clippy::doc_link_with_quotes)]
 #![deny(clippy::doc_markdown)]
 #![deny(clippy::explicit_into_iter_loop)]
+#![deny(clippy::explicit_iter_loop)]
+// TODO: #![deny(clippy::fallible_impl_from)]
 #![deny(clippy::missing_safety_doc)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
@@ -2149,7 +2151,7 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Writing output PolyGlot opening book..."));
     pb.set_message(tr!("Writing:"));
 
-    for (_, moves) in entries.iter_mut() {
+    for moves in entries.values_mut() {
         if moves.is_empty() {
             continue;
         }
@@ -3165,7 +3167,7 @@ fn abk2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (_, moves) in book.iter_mut() {
+    for (_, moves) in &mut book {
         if moves.is_empty() {
             continue;
         }
@@ -3696,7 +3698,7 @@ fn obk2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (_, moves) in book.iter_mut() {
+    for (_, moves) in &mut book {
         if moves.is_empty() {
             continue;
         }
@@ -3896,7 +3898,7 @@ fn ctg2bin(
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for entry in moves.iter_mut() {
+        for entry in &mut moves {
             if !preserve_null && entry.weight == 0 {
                 continue;
             }
@@ -4504,7 +4506,7 @@ fn polyglot_make(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (key, moves) in book.iter_mut() {
+    for (key, moves) in &mut book {
         if moves.is_empty() {
             continue;
         }

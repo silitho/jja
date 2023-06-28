@@ -43,6 +43,8 @@
 #![deny(clippy::doc_link_with_quotes)]
 #![deny(clippy::doc_markdown)]
 #![deny(clippy::explicit_into_iter_loop)]
+#![deny(clippy::explicit_iter_loop)]
+// TODO: #![deny(clippy::fallible_impl_from)]
 #![deny(clippy::missing_safety_doc)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 

@@ -320,7 +320,7 @@ impl CtgBook {
                         progress_bar.inc(1);
                     }
 
-                    for entry in moves.iter() {
+                    for entry in &moves {
                         let mut child_pos = pos.clone();
                         let mov = match entry.uci.to_move(&child_pos) {
                             Ok(mov) => mov,
