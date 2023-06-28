@@ -335,7 +335,7 @@ impl ObkBook {
                     &mut new_tree,
                     ply + 1,
                     max_ply,
-                    visited_keys,
+                    &mut new_visited_keys,
                 );
 
                 parent.push(new_tree);
