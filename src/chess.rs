@@ -90,16 +90,16 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 
 /// Generates a table containing opening lines from a given tree of opening moves.
 ///
-/// The tree parameter is a `Tree<String>` representing the opening moves, where
+/// The `tree` parameter is a `Tree<String>` representing the opening moves, where
 /// each node in the tree corresponds to a single move.
 ///
-/// The max_ply parameter determines the maximum number of plies (half-moves) to include
+/// The `max_ply` parameter determines the maximum number of plies (half-moves) to include
 /// in the opening lines.
 ///
 /// # Returns
 ///
-/// * `Result<Table, Box<dyn std::error::Error>>` - Returns a Result containing a
-///   a table if successful, or an error if there was an issue.
+/// * `Result<Table, Box<dyn std::error::Error>>` - Returns a `Result` containing a
+///   a `Table` if successful, or an `Error` if there was an issue.
 pub fn lines_from_tree(
     tree: &Tree<String>,
     max_ply: u16,
@@ -151,13 +151,13 @@ pub fn lines_from_tree(
 
 /// Generates a PGN file from the given opening tree.
 ///
-/// The tree argument is the tree containing opening variations.
-/// The output argument is a mutable reference to a boxed Write trait object where the generated PGN will be written.
-/// The event, site, date, white, black, and result arguments are used to fill in the corresponding PGN tags for each game.
-/// The max_ply argument limits the depth of variations to be considered.
+/// The `tree` argument is the tree containing opening variations.
+/// The `output` argument is a mutable reference to a boxed `Write` trait object where the generated PGN will be written.
+/// The `event`, `site`, `date`, `white`, `black`, and `result` arguments are used to fill in the corresponding PGN tags for each game.
+/// The `max_ply` argument limits the depth of variations to be considered.
 ///
-/// If tree.root is equal to chess::ROOT, which is the starting position, the FEN header will not be printed.
-/// In other cases, a [SetUp "1"] tag will be added along with the FEN and other tags.
+/// If `tree.root` is equal to `chess::ROOT`, which is the starting position, the FEN header will not be printed.
+/// In other cases, a `[SetUp "1"]` tag will be added along with the FEN and other tags.
 #[allow(clippy::too_many_arguments)]
 pub fn pgn_from_tree(
     tree: &Tree<String>,

@@ -31,7 +31,7 @@ use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::is_king_on_start_square;
 use crate::tr;
 
-/// A structure representing a ChessBase CTG entry with data on the move and game statistics.
+/// A structure representing a Chessbase CTG entry with data on the move and game statistics.
 #[derive(Debug, Clone)]
 pub struct CtgEntry {
     /// The move in UCI notation.
@@ -58,7 +58,7 @@ pub struct CtgEntry {
     pub perf_rating_score: u32,
 }
 
-/// A structure representing a ChessBase CTG opening book with associated files and metadata.
+/// A structure representing a Chessbase CTG opening book with associated files and metadata.
 pub struct CtgBook {
     /* ctg */
     ctg_file: Mmap,
@@ -103,11 +103,11 @@ impl CtgEntry {
 
 /// Generate a display string for the move including annotations and colored recommendations.
 ///
-/// position: A reference to the current Chess position.
-/// entry: A reference to the CtgEntry with move information.
-/// move_: A reference to the Move being displayed.
+/// `position`: A reference to the current `Chess` position.
+/// `entry`: A reference to the `CtgEntry` with move information.
+/// `move_`: A reference to the `Move` being displayed.
 ///
-/// Returns a String with the move in SAN notation, including NAGs and colored recommendations.
+/// Returns a `String` with the move in SAN notation, including NAGs and colored recommendations.
 pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String {
     let mut san = San::from_move(position, move_).to_string();
     if let Some(nag) = &entry.nag {
@@ -128,7 +128,7 @@ pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String 
     }
 }
 
-/// Sorts a list of CtgEntry moves according to the following criteria:
+/// Sorts a list of `CtgEntry` moves according to the following criteria:
 ///
 /// 1. Moves with NAG "!!" are prioritized.
 /// 2. Moves with recommendation 0xa4 or 0x80 (without "?") are prioritized.
@@ -138,7 +138,7 @@ pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String 
 ///
 /// # Arguments
 ///
-/// * `moves` - A mutable slice of CtgEntry that needs to be sorted.
+/// * `moves` - A mutable slice of `CtgEntry` that needs to be sorted.
 ///
 pub fn sort_ctg_moves(moves: &mut [CtgEntry]) {
     moves.sort_by(|a, b| {
@@ -293,7 +293,7 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A Result containing a reference to a BTreeMap with positions if successful,
+    /// A Result containing a reference to a `CtgTree` with positions if successful,
     /// or a `Box<dyn std::error::Error>` otherwise.
     pub fn extract_all2(&mut self, root: Chess) -> Result<CtgTree, Box<dyn std::error::Error>> {
         let mut tree = BTreeMap::new();
@@ -363,10 +363,10 @@ impl CtgBook {
 
     /// Recursively build a tree of chess moves from the given position up to the maximum ply.
     ///
-    /// position: A reference to the current Chess position.
-    /// max_ply: The maximum ply depth for the tree.
+    /// `position`: A reference to the current `Chess` position.
+    /// `max_ply`: The maximum ply depth for the tree.
     ///
-    /// Returns a Result containing a `Tree<String>` of moves and variations, or an Error if the
+    /// Returns a `Result` containing a `Tree<String>` of moves and variations, or an `Error` if the
     /// operation fails.
     pub fn tree(
         &mut self,
@@ -579,7 +579,7 @@ impl CtgBook {
     /// Encodes the position into a CTG format.
     ///
     /// This method encodes a chess position into the CTG format used by the
-    /// ChessBase game database. The position is represented using a `Board` object,
+    /// Chessbase game database. The position is represented using a `Board` object,
     /// and additional information such as castling rights and en passant column
     /// is provided through separate arguments.
     ///

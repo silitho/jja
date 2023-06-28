@@ -8,7 +8,7 @@
 
 use crate::polyglot::BookEntry;
 
-/// Represents various strategies for merging two PolyGlot opening books.
+/// Represents various strategies for merging two Polyglot opening books.
 ///
 /// When merging two opening books, different strategies can be used to determine
 /// how to combine the weights of the same moves in different books.

@@ -37,11 +37,11 @@ macro_rules! tr {
 
 /// Arena book constants and utilities
 pub mod abk;
-/// Interface to Arena book files (aka `abk')
+/// Interface to Arena book files (aka 'abk')
 pub mod abkbook;
-/// BrainLearn experience file constants and utilities
+/// Brainlearn experience file constants and utilities
 pub mod brainlearn;
-/// BrainLearn experience file interface
+/// Brainlearn experience file interface
 pub mod brainlearnfile;
 /// Chess logic
 pub mod chess;
@@ -55,11 +55,11 @@ pub mod eco;
 pub mod file;
 /// Utilities for Zobrist Hashing
 pub mod hash;
-/// PolyGlot Book Merging
+/// Polyglot Book Merging
 pub mod merge;
 /// Chessmaster book constants and utilities
 pub mod obk;
-/// Interface to Chessmaster book files (aka `obk')
+/// Interface to Chessmaster book files (aka 'obk')
 pub mod obkbook;
 /// Portable Game Notation utilities
 pub mod pgn;
@@ -67,9 +67,9 @@ pub mod pgn;
 pub mod pgnbook;
 /// Portable Game Notation header filtering
 pub mod pgnfilt;
-/// PolyGlot constants and utilities
+/// Polyglot constants and utilities
 pub mod polyglot;
-/// PolyGlot book file interface
+/// Polyglot book file interface
 pub mod polyglotbook;
 /// Chess Quotes
 pub mod quote;

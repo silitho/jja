@@ -64,7 +64,7 @@ impl Drop for GameBase {
 }
 
 impl GameEntry {
-    /// The constant size of the serialized representation of a GameEntry.
+    /// The constant size of the serialized representation of a `GameEntry`.
     pub const SERIALIZED_SIZE: usize = mem::size_of::<u16>() + 3 * mem::size_of::<u64>();
 
     /// Calculates the weight of a move, considering both won and drawn games.
@@ -199,7 +199,7 @@ fn game_entry_partial_merge(
     Some(merged_entry_bytes)
 }
 
-/// Deserialize game entries from binary data into a SmallVec of GameEntry objects.
+/// Deserialize game entries from binary data into a `SmallVec` of `GameEntry` objects.
 pub fn deserialize_game_entries(
     data: &[u8],
 ) -> smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> {
@@ -488,23 +488,23 @@ impl Visitor for OpeningBookMaker {
 /// Create an opening book from a set of PGN files.
 ///
 /// # Arguments
-/// * pgn_files: A list of PGN file paths.
-/// * db_path: Path to the output PolyGlot opening book.
-/// * verbose: Level of verbosity
-/// * max_ply: Maximum number of plies to include in the opening book.
-/// * min_pieces: Minimum number of pieces on the board for the position
+/// * `pgn_files`: A list of PGN file paths.
+/// * `db_path`: Path to the output Polyglot opening book.
+/// * `verbose`: Level of verbosity
+/// * `max_ply`: Maximum number of plies to include in the opening book.
+/// * `min_pieces`: Minimum number of pieces on the board for the position
 /// to be included in the book.
-/// * filter_side: Given a colour, only includes only moves with that colour to move.
-/// * hashcode: Deduplicate games using the HashCode PGN tag
-/// * threads: Number of threads to use for parallel processing.
-/// * batch_size: Write batch size in number of games.
-/// * compression_which: Compression type to use for the rocksdb database.
-/// * compression_level: The compression level to use for the rocksdb database.
-/// * max_open_files: Maximum number of open files for the rocksdb database.
-/// * parsed_filter_expr: Optional filter expression to filter headers.
+/// * `filter_side`: Given a colour, only includes only moves with that colour to move.
+/// * `hashcode`: Deduplicate games using the `HashCode` PGN tag
+/// * `threads`: Number of threads to use for parallel processing.
+/// * `batch_size`: Write batch size in number of games.
+/// * `compression_which`: Compression type to use for the rocksdb database.
+/// * `compression_level`: The compression level to use for the rocksdb database.
+/// * `max_open_files`: Maximum number of open files for the rocksdb database.
+/// * `parsed_filter_expr`: Optional filter expression to filter headers.
 ///
 /// # Returns
-/// A Result containing a GameBase representing the opening book, or an error if there was a
+/// A `Result` containing a `GameBase` representing the opening book, or an error if there was a
 /// problem creating the book.
 #[allow(clippy::too_many_arguments)]
 pub fn create_opening_book(

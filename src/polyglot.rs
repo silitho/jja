@@ -156,7 +156,7 @@ impl<'de> Deserialize<'de> for BookEntry {
     }
 }
 
-/// NagWeight is a structure to store weights associated with
+/// `NagWeight` is a structure to store weights associated with
 /// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).
 ///
 /// Each field is a u16 representing the weight associated with the corresponding move type.
@@ -323,7 +323,7 @@ pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
     }
 }
 
-/// Converts a shakmaty::Move to a compact 16-bit representation.
+/// Converts a `shakmaty::Move` to a compact 16-bit representation.
 ///
 /// This function takes a `shakmaty::Move` object and converts it to a 16-bit integer representation.
 /// It supports normal moves, en passant, and castling moves. The `Move::Put` variant is not supported
@@ -331,11 +331,11 @@ pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
 ///
 /// # Arguments
 ///
-/// * `mov` - The shakmaty::Move to be converted.
+/// * `mov` - The `shakmaty::Move` to be converted.
 ///
 /// # Returns
 ///
-/// A `u16` representing the compact form of the shakmaty::Move.
+/// A `u16` representing the compact form of the `shakmaty::Move`.
 pub fn from_move(mov: Move) -> u16 {
     // Match the shakmaty::Move variant
     match mov {

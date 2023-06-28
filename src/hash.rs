@@ -18,7 +18,7 @@ use crate::polyglot::BookEntry;
 use crate::tr;
 
 /// Calculate the Zobrist hash of the given chess position.
-/// The calculated hash is PolyGlot compatible.
+/// The calculated hash is Polyglot compatible.
 ///
 /// position: A reference to the Chess position.
 ///
@@ -29,7 +29,7 @@ pub fn zobrist_hash(position: &Chess) -> u64 {
         .0
 }
 
-/// Avoid duplicate hashing while using HashMap with Zobrist hashes.
+/// Avoid duplicate hashing while using `HashMap` with Zobrist hashes.
 pub struct ZobristHasher {
     value: u64,
 }
@@ -48,7 +48,7 @@ impl Hasher for ZobristHasher {
     }
 }
 
-/// A builder for creating instances of ZobristHasher.
+/// A builder for creating instances of `ZobristHasher`.
 #[derive(Clone)]
 pub struct ZobristHasherBuilder;
 
@@ -66,17 +66,17 @@ impl BuildHasher for ZobristHasherBuilder {
     }
 }
 
-/// A HashSet with Zobrist hashers.
+/// A `HashSet` with Zobrist hashers.
 pub type ZobristHashSet = HashSet<u64, ZobristHasherBuilder>;
 
-/// A HashMap with Zobrist hashers for EPD data.
+/// A `HashMap` with Zobrist hashers for EPD data.
 pub type EpdHashMap = HashMap<u64, String, ZobristHasherBuilder>;
 
-/// A HashMap with Zobrist hashers for BookEntry data.
+/// A `HashMap` with Zobrist hashers for `BookEntry` data.
 pub type BookEntryHashMap = HashMap<u64, Vec<BookEntry>, ZobristHasherBuilder>;
 
-/// A HashMap with Zobrist hashers for ExperienceEntry data.
+/// A `HashMap` with Zobrist hashers for `ExperienceEntry` data.
 pub type ExperienceEntryHashMap = HashMap<u64, Vec<ExperienceEntry>, ZobristHasherBuilder>;
 
-/// A HashMap with Zobrist hashers for SBookMoveEntry data.
+/// A `HashMap` with Zobrist hashers for `SBookMoveEntry` data.
 pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;

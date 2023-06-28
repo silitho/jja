@@ -102,7 +102,7 @@ impl Display for Nag {
 }
 
 impl Nag {
-    /// Returns `true' if the Nag is `Interesting`, `Dubious`, `Mistake`, or `Blunder`, `false`
+    /// Returns `true` if the Nag is `Interesting`, `Dubious`, `Mistake`, or `Blunder`, `false`
     /// otherwise.
     pub fn is_question_mark(&self) -> bool {
         matches!(
@@ -126,20 +126,20 @@ impl ByteBoard {
         Self { bytes }
     }
 
-    /// Creates a new ByteBoard from the given byte slice.
+    /// Creates a new `ByteBoard` from the given byte slice.
     ///
-    /// This method creates a new ByteBoard object using the given byte
+    /// This method creates a new `ByteBoard` object using the given byte
     /// slice. The slice should have exactly 64 elements representing
     /// the pieces on the chessboard.
     ///
     /// # Arguments
     ///
-    /// * slice: &[u8; 64] - A byte slice containing the board
+    /// * `slice: &[u8; 64]` - A byte slice containing the board
     /// representation.
     ///
     /// # Returns
     ///
-    /// * ByteBoard - A new ByteBoard
+    /// * `ByteBoard` - A new `ByteBoard`
     pub fn from_bytes(slice: &[u8; 64]) -> Self {
         let mut bytes: [u8; 64] = [0; 64];
         bytes.copy_from_slice(slice);

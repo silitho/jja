@@ -25,7 +25,7 @@ use crate::brainlearn::*;
 use crate::hash::{zobrist_hash, ExperienceEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
 use crate::tr;
 
-/// `BrainLearnFile` is a struct that represents a BrainLearn experience file.
+/// `BrainLearnFile` is a struct that represents a Brainlearn experience file.
 pub struct BrainLearnFile {
     /// The number of entries in the PolyGlot opening book.
     pub num_entries: usize,
@@ -36,7 +36,7 @@ pub struct BrainLearnFile {
 }
 
 impl BrainLearnFile {
-    /// Opens a BrainLearn experience file.
+    /// Opens a Brainlearn experience file.
     ///
     /// # Arguments
     ///
@@ -62,7 +62,7 @@ impl BrainLearnFile {
         })
     }
 
-    /// Loads a BrainLearn experience file into memory.
+    /// Loads a Brainlearn experience file into memory.
     ///
     /// # Arguments
     ///

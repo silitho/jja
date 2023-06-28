@@ -44,7 +44,7 @@ pub struct ObkBook {
 }
 
 impl ObkBook {
-    /// Reads an OBK file into the current ObkBook instance.
+    /// Reads an OBK file into the current `ObkBook` instance.
     ///
     /// This function will validate if the file is a valid Chessmaster book by
     /// checking the header bytes and verifying that the book has moves.
@@ -221,7 +221,7 @@ impl ObkBook {
     /// Traverse the tree of possible moves from the given position, building a hashmap of book
     /// entries.
     ///
-    /// The function takes a Chess position as input and returns a BookEntryHashMap, which maps
+    /// The function takes a Chess position as input and returns a `BookEntryHashMap`, which maps
     /// Zobrist hashes to their corresponding book entries.
     pub fn traverse_tree(&mut self, pos: Chess) -> BookEntryHashMap {
         let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);

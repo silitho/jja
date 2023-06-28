@@ -71,16 +71,16 @@ impl Default for AbkBook {
 }
 
 impl AbkBook {
-    /// Creates a new AbkBook instance.
+    /// Creates a new `AbkBook` instance.
     ///
-    /// Initializes an AbkBook with default values, such as empty author
+    /// Initializes an `AbkBook` with default values, such as empty author
     /// and comment strings, zero book depth, zero book moves, empty
     /// book and moves vectors, zero minimum games, zero minimum wins,
     /// and zero win percentages for both white and black players.
     ///
     /// # Returns
     ///
-    /// * AbkBook - A new AbkBook instance with default values.
+    /// * `AbkBook` - A new `AbkBook` instance with default values.
     pub fn new() -> Self {
         AbkBook {
             author: String::new(),
@@ -326,18 +326,18 @@ impl AbkBook {
         }
     }
 
-    /// Constructs a tree from the AbkBook instance, starting from the
-    /// given position and up to the specified max_ply.
+    /// Constructs a tree from the `AbkBook` instance, starting from the
+    /// given position and up to the specified `max_ply`.
     ///
     /// # Arguments
     ///
-    /// * position: &Chess - The starting position for the tree.
-    /// * max_ply: u16 - The maximum depth of the tree.
+    /// * `position: &Chess` - The starting position for the tree.
+    /// * `max_ply: u16` - The maximum depth of the tree.
     ///
     /// # Returns
     ///
     /// * `Result<Tree<String>, Box<dyn std::error::Error>>` - Returns a
-    /// Result containing a `Tree<String>` if successful, or an error if
+    /// `Result` containing a `Tree<String>` if successful, or an `Error` if
     /// there was an issue.
     pub fn tree(
         &mut self,
@@ -414,17 +414,17 @@ impl AbkBook {
         Ok(root_tree)
     }
 
-    /// Traverses the book and merges the moves in the AbkBook instance.
+    /// Traverses the book and merges the moves in the `AbkBook` instance.
     ///
     /// # Arguments
     ///
-    /// * pos: &Chess - The starting position for the traversal.
-    /// * moves: &mut SBookMoveEntryHashMap - The hashmap of moves to merge.
+    /// * `pos: &Chess` - The starting position for the traversal.
+    /// * `moves: &mut SBookMoveEntryHashMap` - The hashmap of moves to merge.
     ///
     /// # Returns
     ///
-    /// * `Result<(), Box<dyn std::error::Error>>` - Returns a Result
-    /// containing an empty tuple if successful, or an error if there
+    /// * `Result<(), Box<dyn std::error::Error>>` - Returns a `Result`
+    /// containing an empty tuple if successful, or an `Error` if there
     /// was an issue.
     pub fn traverse_book_and_merge(
         &mut self,
@@ -716,13 +716,13 @@ impl AbkBook {
     }
     */
 
-    /// Sorts the given slice of SBookMoveEntry instances based on their
+    /// Sorts the given slice of `SBookMoveEntry` instances based on their
     /// priority and the weighted score.
     ///
     /// # Arguments
     ///
-    /// * entries: &mut [SBookMoveEntry] - The mutable slice of
-    /// SBookMoveEntry instances to be sorted.
+    /// * `entries: &mut [SBookMoveEntry]` - The mutable slice of
+    /// `SBookMoveEntry` instances to be sorted.
     pub fn sort_entries(&self, entries: &mut [SBookMoveEntry]) {
         entries.sort_unstable_by_key(|entry| {
             (

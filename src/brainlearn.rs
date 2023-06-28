@@ -20,10 +20,10 @@ use shakmaty::{Chess, Color, File, Move, Position, Rank, Role, Square};
 use crate::file::{int_from_file, int_to_file};
 // use crate::tr;
 
-/// Size of a BrainLearn experience file in bytes.
+/// Size of a Brainlearn experience file entry in bytes.
 pub const EXPERIENCE_ENTRY_SIZE: usize = std::mem::size_of::<ExperienceEntry>();
 
-/// A struct representing a BrainLearn experience file entry.
+/// A struct representing a Brainlearn experience file entry.
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
 pub struct ExperienceEntry {

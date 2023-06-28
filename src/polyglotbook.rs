@@ -23,11 +23,11 @@ use crate::polyglot::*;
 
 use termtree::Tree;
 
-/// `PolyGlotBook` is a struct that represents a PolyGlot opening book.
+/// `PolyGlotBook` is a struct that represents a Polyglot opening book.
 pub struct PolyGlotBook {
-    /// The number of entries in the PolyGlot opening book.
+    /// The number of entries in the Polyglot opening book.
     pub num_entries: usize,
-    /// The `File` handle to the PolyGlot opening book file.
+    /// The `File` handle to the Polyglot opening book file.
     pub book: BufReader<File>,
 }
 
@@ -89,7 +89,7 @@ impl<'a> IntoIterator for &'a mut PolyGlotBook {
 }
 
 impl PolyGlotBook {
-    /// Opens a PolyGlot opening book file.
+    /// Opens a Polyglot opening book file.
     ///
     /// # Arguments
     ///
@@ -110,7 +110,7 @@ impl PolyGlotBook {
         })
     }
 
-    /// Clones the PolyGlotBook by duplicating the underlying file descriptor.
+    /// Clones the `PolyGlotBook` by duplicating the underlying file descriptor.
     pub fn try_clone(&self) -> io::Result<PolyGlotBook> {
         let cloned_file = self.book.get_ref().try_clone()?;
         Ok(PolyGlotBook {

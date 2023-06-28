@@ -29,16 +29,16 @@ pub enum MoveSelection {
     WeightedRandom,
 }
 
-/// Plays a random chess game starting from the given position with the specified initial_move.
+/// Plays a random chess game starting from the given position with the specified `initial_move`.
 ///
 /// # Arguments
 ///
-/// * position - A mutable reference to a Chess object representing the current position.
-/// * initial_move - A reference to a Move object representing the initial move to be played.
+/// * `position` - A mutable reference to a `Chess` object representing the current position.
+/// * `initial_move` - A reference to a `Move` object representing the initial move to be played.
 ///
 /// # Returns
 ///
-/// Returns a shakmaty::Outcome indicating the outcome of the random game, such as a win, draw, or loss.
+/// Returns a `shakmaty::Outcome` indicating the outcome of the random game, such as a win, draw, or loss.
 pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::Outcome {
     // Play the initial move.
     position.play_unchecked(initial_move);
@@ -59,15 +59,15 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::
     position.outcome().expect("game outcome")
 }
 
-/// Plays a random game using two PolyGlotBook instances, switching between them on each move.
+/// Plays a random game using two `PolyGlotBook` instances, switching between them on each move.
 ///
 /// # Arguments
 ///
-/// * position: The initial Chess position to start the game from.
-/// * book1: The first PolyGlotBook instance.
-/// * book2: The second PolyGlotBook instance.
-/// * move_selection: The MoveSelection strategy used to select moves from the opening books.
-/// * prefer_irreversible: If true, prefer irreversible moves when out of the book.
+/// * `position`: The initial `Chess` position to start the game from.
+/// * `book1`: The first `PolyGlotBook` instance.
+/// * `book2`: The second `PolyGlotBook` instance.
+/// * `move_selection`: The `MoveSelection` strategy used to select moves from the opening books.
+/// * `prefer_irreversible`: If `true`, prefer irreversible moves when out of the book.
 ///
 /// # Returns
 ///

@@ -1847,10 +1847,10 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// `brainlearn_info` function takes a filename and prints information
-/// about the given BrainLearn file, such as the number of entries.
+/// about the given Brainlearn file, such as the number of entries.
 ///
 /// # Arguments
-/// * `filename: &str` - The filename of the BrainLearn file.
+/// * `filename: &str` - The filename of the Brainlearn file.
 fn brainlearn_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db = BrainLearnFile::open(filename)?;
 
@@ -1861,10 +1861,10 @@ fn brainlearn_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// `polyglot_info` function takes a filename and prints information
-/// about the given PolyGlot file, such as the number of entries.
+/// about the given Polyglot file, such as the number of entries.
 ///
 /// # Arguments
-/// * `filename: &str` - The filename of the PolyGlot file.
+/// * `filename: &str` - The filename of the Polyglot file.
 fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let db = PolyGlotBook::open(filename)?;
 
@@ -1951,11 +1951,11 @@ fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
     Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
-/// `brainlearn_dump` function takes a filename and dumps all entries in the given BrainLearn
+/// `brainlearn_dump` function takes a filename and dumps all entries in the given Brainlearn
 /// experience file.
 ///
 /// # Arguments
-/// * `filename: &str` - The filename of the BrainLearn experience file.
+/// * `filename: &str` - The filename of the Brainlearn experience file.
 fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let pb = get_progress_bar(0)?;
 
@@ -1971,11 +1971,11 @@ fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// `polyglot_dump` function takes a filename and dumps all entries in the given PolyGlot opening
+/// `polyglot_dump` function takes a filename and dumps all entries in the given Polyglot opening
 /// book file.
 ///
 /// # Arguments
-/// * `filename: &str` - The filename of the PolyGlot file.
+/// * `filename: &str` - The filename of the Polyglot file.
 fn polyglot_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotBook::open(filename)?;
 
@@ -2018,10 +2018,10 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::err
 }
 
 /// `brainlearn_restore` function takes a filename and saves all entries read from the standard
-/// input into the given BrainLearn experience file.
+/// input into the given Brainlearn experience file.
 ///
 /// # Arguments
-/// * `filename: &str` - The filename of the BrainLearn experience file.
+/// * `filename: &str` - The filename of the Brainlearn experience file.
 fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* Progress bar */
     let pb = get_progress_bar(0)?;
@@ -2063,10 +2063,10 @@ fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> 
 }
 
 /// `polyglot_restore` function takes a filename and saves all entries read from standard input
-/// into the given PolyGlot opening book file.
+/// into the given Polyglot opening book file.
 ///
 /// # Arguments
-/// * `filename: &str` - The filename of the PolyGlot file.
+/// * `filename: &str` - The filename of the Polyglot file.
 fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     /* Progress bar */
     let pb = get_progress_bar(0)?;
@@ -2140,10 +2140,10 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
-/// * `nag_weights: NagWeight` - Convert CTG nags to PolyGlot weights
+/// * `nag_weights: NagWeight` - Convert CTG nags to Polyglot weights
 /// * `probabilities: (Option<&u32>, Option<&u32>, Option<&u32>)`: Specify probabilities for ABK books
-/// * `author: Option<String> - Specify book author for ABK book.
-/// * `comment: Option<String> - Specify book comment for ABK book.
+/// * `author: Option<String>` - Specify book author for ABK book.
+/// * `comment: Option<String>` - Specify book comment for ABK book.
 /// * `roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str`: Specify PGN roster
 /// (event, site, date, white, black, result)
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
@@ -2389,7 +2389,7 @@ fn command_make(
 
 /// Merges two input files into a single output file.
 ///
-/// The command_merge function takes in four arguments:
+/// The `command_merge` function takes in four arguments:
 /// - `porcelain: bool`: A boolean flag determining if the output should be human-readable or not.
 /// - `input1: &Path`: A reference to the path of the first input file.
 /// - `input2: &Path`: A reference to the path of the second input file.
@@ -2400,7 +2400,7 @@ fn command_make(
 /// The function relies on file extensions to determine the file types and does not handle
 /// invalid UTF-8 in file extensions. It currently supports merging of "bin" file types only.
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>>
+/// Returns a `Result<(), Box<dyn std::error::Error>>`
 fn command_merge(
     porcelain: bool,
     input1: &Path,
@@ -2520,7 +2520,7 @@ fn command_find(
 
 /// Searches for a given position in the opening book of a chess game.
 ///
-/// The abk_find function takes in three arguments:
+/// The `abk_find` function takes in three arguments:
 /// - `porcelain: bool`: A boolean flag determining if the output should be human-readable or not.
 /// - `filename: &str`: A reference to the filename of the opening book (in ABK format).
 /// - `epd: &str`: A reference to the string representing the chess position in EPD format.
@@ -2860,18 +2860,18 @@ fn ctg_find(
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
-/// Find moves in a BrainLearn experience file and print them in a table or porcelain format.
+/// Find moves in a Brainlearn experience file and print them in a table or porcelain format.
 ///
 /// # Arguments
 ///
 /// * `porcelain` - If true, output moves in a machine-readable format.
-/// * `filename` - The BrainLearn experience file to search.
+/// * `filename` - The Brainlearn experience file to search.
 /// * `epd` - The EPD position to look up.
 /// * `hash` - The Zobrist hash of the position to look up.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the BrainLearn experience file.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the Brainlearn experience file.
 fn brainlearn_find(
     porcelain: bool,
     filename: &str,
@@ -2956,18 +2956,18 @@ fn brainlearn_find(
     Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
-/// Find moves in a PolyGlot opening book and print them in a table or porcelain format.
+/// Find moves in a Polyglot opening book and print them in a table or porcelain format.
 ///
 /// # Arguments
 ///
 /// * `porcelain` - If true, output moves in a machine-readable format.
-/// * `filename` - The PolyGlot opening file file to search.
+/// * `filename` - The Polyglot opening file file to search.
 /// * `epd` - The EPD position to look up.
 /// * `hash` - The Zobrist hash of the position to look up.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the PolyGlot opening book.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the Polyglot opening book.
 fn polyglot_find(
     porcelain: bool,
     filename: &str,
@@ -3048,19 +3048,19 @@ fn polyglot_find(
 
 /// Edits an opening book of a chess game by applying various options.
 ///
-/// The abk_edit function takes in seven arguments:
-/// - _porcelain: bool: A boolean flag determining if the output should be human-readable or not (currently unused).
-/// - preserve_null: bool: A flag to determine if null moves should be preserved.
-/// - edit_learn: bool: A flag to determine if the 'learn' field should be edited.
-/// - scale_weights: bool: A flag to determine if move weights should be rescaled.
-/// - input_filename: &str: A reference to the filename of the input opening book (in ABK format).
-/// - output_filename: &str: A reference to the filename of the output opening book.
-/// - epd: &str: A reference to the string representing the starting position in EPD format.
+/// The `abk_edit` function takes in seven arguments:
+/// - `_porcelain: bool`: A boolean flag determining if the output should be human-readable or not (currently unused).
+/// - `preserve_null: bool`: A flag to determine if null moves should be preserved.
+/// - `edit_learn: bool`: A flag to determine if the 'learn' field should be edited.
+/// - `scale_weights: bool`: A flag to determine if move weights should be rescaled.
+/// - `input_filename: &str`: A reference to the filename of the input opening book (in ABK format).
+/// - `output_filename: &str`: A reference to the filename of the output opening book.
+/// - `epd: &str`: A reference to the string representing the starting position in EPD format.
 ///
 /// The function edits the input opening book according to the provided options and writes the result
 /// to the specified output file.
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
 /// editing operation.
 fn abk2bin(
     _porcelain: bool,
@@ -3571,7 +3571,7 @@ fn ctg2abk(
 
 /// Edits an opening book of a chess game by applying various options.
 ///
-/// The obk_edit function takes in seven arguments:
+/// The `obk_edit` function takes in seven arguments:
 /// - `_porcelain: bool`: A boolean flag determining if the output should be human-readable or not (currently unused).
 /// - `preserve_null: bool`: A flag to determine if null moves should be preserved.
 /// - `edit_learn: bool`: A flag to determine if the 'learn' field should be edited.
@@ -3583,7 +3583,7 @@ fn ctg2abk(
 /// The function edits the input opening book according to the provided options and writes the result
 /// to the specified output file.
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
 /// editing operation.
 fn obk2bin(
     _porcelain: bool,
@@ -3880,7 +3880,7 @@ fn ctg2bin(
     Ok(())
 }
 
-/// Edit a PolyGlot opening book, preserving or discarding null moves, and save the results to an output file.
+/// Edit a Polyglot opening book, preserving or discarding null moves, and save the results to an output file.
 ///
 /// # Arguments
 ///
@@ -3889,13 +3889,13 @@ fn ctg2bin(
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `suffix` - An optional backup file extension for in-place editing.
-/// * `input_filename` - The PolyGlot opening book file to edit.
+/// * `input_filename` - The Polyglot opening book file to edit.
 /// * `output_filename` - The output file to save the edited opening book to.
 /// * `epd` - The EPD position to edit.
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the PolyGlot opening book.
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the Polyglot opening book.
 #[allow(clippy::too_many_arguments)]
 fn bin2bin(
     _porcelain: bool,
@@ -4512,12 +4512,12 @@ fn polyglot_make(
     Ok(())
 }
 
-/// Merges two PolyGlot opening books into a single one.
+/// Merges two Polyglot opening books into a single one.
 ///
-/// The polyglot_merge function takes in four arguments:
+/// The `polyglot_merge` function takes in four arguments:
 /// - `_porcelain: bool`: A boolean flag determining if the output should be human-readable or not (currently unused).
-/// - `input1_filename: &str`: A reference to the filename of the first input opening book (in PolyGlot format).
-/// - `input2_filename: &str`: A reference to the filename of the second input opening book (in PolyGlot format).
+/// - `input1_filename: &str`: A reference to the filename of the first input opening book (in Polyglot format).
+/// - `input2_filename: &str`: A reference to the filename of the second input opening book (in Polyglot format).
 /// - `output_filename: &str`: A reference to the filename of the output opening book.
 /// - `strategy: MergeStrategy`: Merge strategy.
 /// - `weight_cutoff: Option<u16>`: Moves less than this weight will not be included in the book.
@@ -4525,7 +4525,7 @@ fn polyglot_make(
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
 /// merging operation.
 ///
 /// # Examples
@@ -4677,17 +4677,17 @@ fn polyglot_merge(
 ///
 /// # Arguments
 ///
-/// * porcelain - A boolean indicating whether the output should be in a machine-readable format.
-/// * count - A u64 representing the number of games to play. If count is 0, the function will loop
+/// * `porcelain` - A boolean indicating whether the output should be in a machine-readable format.
+/// * `count` - A u64 representing the number of games to play. If count is 0, the function will loop
 /// indefinitely.
-/// * chess960 - A boolean indicating whether the Chess960 variant should be used.
-/// * candidate_moves - An Option wrapping a Vec<Uci>. If provided, these moves will be used as the
+/// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
+/// * `candidate_moves` - An Option wrapping a Vec<Uci>. If provided, these moves will be used as the
 /// candidate moves for the games. If None, legal moves for the current position will be used.
-/// * epd - A string containing the EPD (Extended Position Description) of the starting position.
+/// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
 ///
 /// # Returns
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
+/// Returns a `Result<(), Box<dyn std::error::Error>>`, where the `Err` variant contains the error encountered, if any.
 fn command_play(
     porcelain: bool,
     count: u64,
@@ -4814,7 +4814,7 @@ fn command_play(
     Ok(())
 }
 
-/// Executes a series of chess games in a book match between two PolyGlot opening books, playing
+/// Executes a series of chess games in a book match between two Polyglot opening books, playing
 /// through the book moves and then randomly if no more book moves are available, and reporting the
 /// outcomes for book1.
 ///
@@ -4825,8 +4825,8 @@ fn command_play(
 /// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
 /// * `move_selection` - Move selection method: best move, weighted random, uniform random.
 /// * `prefer_irreversible` - Prefer irreversible moves during random move selection.
-/// * `book1` - A reference to the first PolyGlotBook.
-/// * `book2` - A reference to the second PolyGlotBook.
+/// * `book1` - A reference to the first `PolyGlotBook`.
+/// * `book2` - A reference to the second `PolyGlotBook`.
 /// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
 /// * `nthreads` - Number of parallel game threads to spawn
 ///

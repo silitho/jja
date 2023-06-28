@@ -117,7 +117,7 @@ impl ObkMoveEntry {
     ///
     /// # Arguments
     ///
-    /// * `bytes` - A two-byte array representing an ObkMoveEntry.
+    /// * `bytes` - A two-byte array representing an `ObkMoveEntry`.
     /// * `position_hash` - The Zobrist hash of the position.
     ///
     /// # Returns

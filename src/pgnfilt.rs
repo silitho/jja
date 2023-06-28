@@ -94,20 +94,20 @@ pub enum Operator {
 
 /// Represents a filter expression used to select games based on specific field values.
 ///
-/// A FilterExpression is a struct that defines a single condition for filtering games.
+/// A `FilterExpression` is a struct that defines a single condition for filtering games.
 /// It combines a game field, an operator, and a value to create an expression that can be
 /// used to determine whether a game matches the specified criteria.
 ///
-/// Filter expressions can be combined using logical operators (such as AND and OR) to create
+/// Filter expressions can be combined using logical operators (such as `AND` and `OR`) to create
 /// more complex filters, allowing for fine-grained selection of games based on multiple
 /// conditions.
 ///
 /// # Fields
 ///
-/// - field: Field: The game field to be compared (e.g., WhiteElo, Result, Date, etc.).
-/// - operator: Operator: The comparison operator to be used (e.g., Eq, Gt, Re, etc.).
-/// - value: String: The value to be compared against the game field's value.
-/// - regex: `Option<Regex>`: The compiled regex expression for Operator::Re, None otherwise.
+/// - `field: Field`: The game field to be compared (e.g., `WhiteElo`, `Result`, `Date`, etc.).
+/// - `operator: Operator`: The comparison operator to be used (e.g., `Eq`, `Gt`, `Re`, etc.).
+/// - `value: String`: The value to be compared against the game field's value.
+/// - `regex: Option<Regex>`: The compiled regex expression for `Operator::Re`, `None` otherwise.
 #[derive(Clone, Debug)]
 pub struct FilterExpression {
     field: Field,
@@ -118,7 +118,7 @@ pub struct FilterExpression {
 
 /// Represents a logical operator used to combine filter expressions when filtering games.
 ///
-/// A LogicalOperator is an enum that defines the logical operators AND and OR, which can be
+/// A `LogicalOperator` is an enum that defines the logical operators `AND` and `OR`, which can be
 /// used to combine filter expressions when selecting games based on multiple conditions.
 ///
 /// By using logical operators, it is possible to create complex filters that can select games
@@ -135,12 +135,12 @@ pub enum LogicalOperator {
 
 /// Represents a component of a filter used for selecting games based on field values.
 ///
-/// A FilterComponent is an enum that defines the different parts of a filter expression.
+/// A `FilterComponent` is an enum that defines the different parts of a filter expression.
 /// It can be one of the following:
 ///
-/// - A FilterExpression, which consists of a field, an operator, and a value.
-/// - A LogicalOperator, which is used to combine filter expressions.
-/// - An OpenParenthesis or CloseParenthesis, which are used to group filter expressions
+/// - A `FilterExpression`, which consists of a field, an operator, and a value.
+/// - A `LogicalOperator`, which is used to combine filter expressions.
+/// - An `OpenParenthesis` or `CloseParenthesis`, which are used to group filter expressions
 /// and control the precedence of logical operators.
 ///
 /// By combining these components, complex filter expressions can be constructed to select
@@ -295,7 +295,7 @@ impl PartialEq for FilterExpression {
 
 /// Represents errors that can occur during the parsing of a filter expression.
 ///
-/// A FilterExpressionParseError is an enum that defines the different types of errors that can
+/// A `FilterExpressionParseError` is an enum that defines the different types of errors that can
 /// occur when parsing a filter expression string. These errors include unsupported operators,
 /// invalid syntax, empty expressions, invalid fields, missing operators, invalid operators, and
 /// missing values.

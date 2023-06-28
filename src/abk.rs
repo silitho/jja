@@ -72,7 +72,7 @@ lazy_static! {
     };
 }
 
-/// NagPriority is a structure to store priorities associated with
+/// `NagPriority` is a structure to store priorities associated with
 /// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).
 /// Each field is a u8 representing the priority associated with the corresponding move type.
 pub struct NagPriority {
@@ -171,21 +171,21 @@ impl Default for SBookMoveEntry {
 }
 
 impl SBookMoveEntry {
-    /// Creates a new SBookMoveEntry with default values.
+    /// Creates a new `SBookMoveEntry` with default values.
     ///
     /// # Returns
     ///
-    /// * SBookMoveEntry - A new SBookMoveEntry instance with the following default values:
-    /// - from: 255
-    /// - to: 255
-    /// - promotion: 0
-    /// - priority: 0
-    /// - ngames: 0
-    /// - nwon: 0
-    /// - nlost: 0
-    /// - flags: 0
-    /// - next_move: u32::MAX
-    /// - next_sibling: u32::MAX
+    /// * `SBookMoveEntry` - A new `SBookMoveEntry` instance with the following default values:
+    /// - `from: 255`
+    /// - `to: 255`
+    /// - `promotion: 0`
+    /// - `priority: 0`
+    /// - `ngames: 0`
+    /// - `nwon: 0`
+    /// - `nlost: 0`
+    /// - `flags: 0`
+    /// - `next_move: u32::MAX`
+    /// - `next_sibling: u32::MAX`
     pub fn new() -> Self {
         SBookMoveEntry {
             from: 255,
@@ -201,7 +201,7 @@ impl SBookMoveEntry {
         }
     }
 
-    /// Calculates the weight of a SBookMoveEntry.
+    /// Calculates the weight of a `SBookMoveEntry`.
     ///
     /// The weight is computed as follows:
     /// * If the priority is greater than 0, the weight is the product of the priority and 2500,
@@ -218,7 +218,7 @@ impl SBookMoveEntry {
         }
     }
 
-    /// Merges two SBookMoveEntry instances.
+    /// Merges two `SBookMoveEntry` instances.
     ///
     /// The other instance is merged into self. If the other instance has a higher
     /// number of games or priority, the corresponding fields in self will be updated.
@@ -226,7 +226,7 @@ impl SBookMoveEntry {
     ///
     /// # Arguments
     ///
-    /// * other: SBookMoveEntry - The other SBookMoveEntry instance to be merged with self.
+    /// * other: `SBookMoveEntry` - The other `SBookMoveEntry` instance to be merged with self.
     pub fn merge(&mut self, other: SBookMoveEntry) {
         if self.flags == 0x01000000 && other.flags != 0x01000000 {
             /* self is a deleted entry */
@@ -246,31 +246,31 @@ impl SBookMoveEntry {
         }
     }
 
-    /// Checks if the SBookMoveEntry is marked as deleted.
+    /// Checks if the `SBookMoveEntry` is marked as deleted.
     ///
     /// # Returns
     ///
-    /// * bool - Returns true if the entry is marked as deleted, otherwise false.
+    /// * `bool` - Returns `true` if the entry is marked as deleted, otherwise `false`.
     pub fn is_deleted(&self) -> bool {
         self.flags == 1 || self.flags == 0x01000000
     }
 
-    /// Checks if the SBookMoveEntry is selected based on the given
-    /// AbkBook instance.
+    /// Checks if the `SBookMoveEntry` is selected based on the given
+    /// `AbkBook` instance.
     ///
-    /// The function considers the probability_games and
-    /// probability_win_percent fields of the AbkBook to determine if
-    /// the SBookMoveEntry should be selected.
+    /// The function considers the `probability_games` and
+    /// `probability_win_percent` fields of the `AbkBook` to determine if
+    /// the `SBookMoveEntry` should be selected.
     ///
     /// # Arguments
     ///
-    /// * book: &AbkBook - A reference to an AbkBook instance used for
+    /// * `book: &AbkBook` - A reference to an `AbkBook` instance used for
     /// the selection criteria.
     ///
     /// # Returns
     ///
-    /// * bool - Returns true if the entry meets the selection criteria
-    /// based on the AbkBook, otherwise false.
+    /// * `bool` - Returns `true` if the entry meets the selection criteria
+    /// based on the `AbkBook`, otherwise `false`.
     pub fn is_selected(&self, book: &AbkBook) -> bool {
         if book.probability_games > 0 && self.ngames < book.probability_games {
             return false;
@@ -328,18 +328,18 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
     ret
 }
 
-/// Traverses a tree of moves and builds a BTreeMap containing the Zobrist hash of the position as
-/// the key and the corresponding moves as the value.
+/// Traverses a tree of moves and builds a `BookEntryHashMap` containing the Zobrist hash of the
+/// position as the key and the corresponding moves as the value.
 ///
 /// # Arguments
 ///
-/// * tree - A reference to a HashMap containing the Zobrist hash of positions and their
-/// corresponding moves.
-/// * pos - A Chess position.
+/// * `tree` - A reference to a `SBookEntryHashMap` containing the Zobrist hash of positions and
+/// their corresponding moves.
+/// * `pos` - A `shakmaty::Chess` position.
 ///
 /// # Returns
 ///
-/// Returns a BTreeMap containing the Zobrist hash of positions and their corresponding moves.
+/// Returns a `BookEntryHashMap` containing the Zobrist hash of positions and their corresponding moves.
 pub fn traverse_tree(tree: &SBookMoveEntryHashMap, pos: Chess) -> BookEntryHashMap {
     let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
     let mut queue = VecDeque::new();
