@@ -67,7 +67,7 @@ impl BrainLearnFile {
     /// # Returns
     ///
     /// * `Result<(), Error>` - Returns a `Result` containing an empty tuple if successful, or an
-    /// error if there was an issue opening the file.
+    /// error if there was an issue loading the file into memory.
     pub fn load(&mut self, progress_bar: Option<&ProgressBar>) -> Result<(), Error> {
         if let Some(pb) = progress_bar {
             pb.println(tr!(
