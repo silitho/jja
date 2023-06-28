@@ -6,6 +6,15 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// We like clean and simple code with documentation.
+#![deny(missing_docs)]
+#![deny(clippy::cognitive_complexity)]
+#![deny(clippy::missing_safety_doc)]
+#![deny(clippy::undocumented_unsafe_blocks)]
+
+//! JJA: Swiss army knife for chess file formats.
+//! Main entry point.
+
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsString;
 use std::fs;
@@ -80,11 +89,16 @@ struct Translations;
 use jja::tr;
 
 // The main function for the application.
+#[allow(clippy::cognitive_complexity)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Reset SIGPIPE to default.
     // TODO: use unix_sigpipe macro when it's stable:
     // https://doc.rust-lang.org/beta/unstable-book/language-features/unix-sigpipe.html
     #[cfg(unix)]
+    // SAFETY: The nix::sys::signal::signal function is unsafe because it affects the global state
+    // of the program by changing how a signal (SIGPIPE in this case) is handled. It's safe to call
+    // here because changing the SIGPIPE signal to its default behavior will not interfere with any
+    // other part of this program that could be relying on a custom SIGPIPE signal handler.
     unsafe {
         nix::sys::signal::signal(
             nix::sys::signal::Signal::SIGPIPE,
@@ -2111,6 +2125,8 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    pb.println(tr!("Success writing output PolyGlot opening book."));
+
     Ok(())
 }
 
@@ -2294,7 +2310,7 @@ fn command_edit(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn command_make(
+fn command_make(
     porcelain: bool,
     verbose: u8,
     nthreads: usize,
@@ -4117,7 +4133,7 @@ fn bin2bin(
     Ok(())
 }
 
-pub fn any2pgn(
+fn any2pgn(
     _porcelain: bool,
     input_ext: &str,
     input_filename: &str,
@@ -4306,7 +4322,7 @@ fn save_user_submitted_edits<W: Write>(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn polyglot_make(
+fn polyglot_make(
     _porcelain: bool,
     verbose: u8,
     nthreads: usize,

@@ -143,8 +143,12 @@ impl From<SBookMoveEntry> for Uci {
         /* SAFETY: The check in the if condition above guarantees
          * `entry.from' and `entry.to' are within limits.
          */
-        let from = unsafe { Square::new_unchecked(entry.from as u32) };
-        let to = unsafe { Square::new_unchecked(entry.to as u32) };
+        let (from, to) = unsafe {
+            (
+                Square::new_unchecked(entry.from as u32),
+                Square::new_unchecked(entry.to as u32),
+            )
+        };
         let promotion = match entry.promotion {
             1 | -1 => Some(Role::Rook),
             2 | -2 => Some(Role::Knight),

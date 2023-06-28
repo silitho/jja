@@ -53,6 +53,10 @@ impl BrainLearnFile {
 
         Ok(Self {
             num_entries,
+            // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
+            // if the underlying file is modified while the memory map is active. Here, it's safe
+            // because we assume that the BrainLearn files are not concurrently modified while they're
+            // memory-mapped.
             book: unsafe { Mmap::map(&book)? },
             data: HashMap::with_capacity_and_hasher(num_entries, ZobristHasherBuilder),
         })

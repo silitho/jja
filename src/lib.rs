@@ -6,10 +6,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// We like clean and simple code with documentation.
 #![deny(missing_docs)]
-// TODO: use the lints below when they're stable.
-// #![deny(missing_safety_doc)]
-// #![deny(undocumented_unsafe_blocks)]
+#![deny(clippy::cognitive_complexity)]
+#![deny(clippy::missing_safety_doc)]
+#![deny(clippy::undocumented_unsafe_blocks)]
 
 //! The main module contains various sub-modules related to chess file formats, opening databases,
 //! ECO classification, text editing, and other utilities.

@@ -206,8 +206,11 @@ impl CtgBook {
         let file_cto = std::fs::File::open(filename_cto)?;
         let mut file_ctb = std::fs::File::open(filename_ctb)?;
 
-        let ctg_file = unsafe { Mmap::map(&file)? };
-        let cto_file = unsafe { Mmap::map(&file_cto)? };
+        // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
+        // if the underlying file is modified while the memory map is active. Here, it's safe
+        // because we assume that the CTG and CTO files are not concurrently modified while they're
+        // memory-mapped.
+        let (ctg_file, cto_file) = unsafe { (Mmap::map(&file)?, Mmap::map(&file_cto)?) };
 
         let mut db = CtgBook {
             ctg_file,
@@ -500,6 +503,10 @@ impl CtgBook {
         let mut pos = 4;
         let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
 
+        // SAFETY: We are creating a slice from a raw pointer. This is safe because we ensure that
+        // 'self.position' is valid and that 'self.pos_len' is within the bounds of
+        // 'self.position'.  We are not modifying the original 'self.position' data and no data
+        // races can occur as we only have a const reference to the original data.
         let position_u8 = unsafe {
             std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize)
         };
