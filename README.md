@@ -371,7 +371,7 @@ More on Wikipedia,
 
 # ChangeLog
 
-## ?
+## 0.6.0
 
 - `jja::pgnfilt::Operator` and `jja::pgnfilt::LogicalOperator` implements `Eq` as
   well as `PartialEq` now.
