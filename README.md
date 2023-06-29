@@ -2,7 +2,7 @@
 
 Swiss army knife for chess file formats
 =======================================
-[![Jin, Jîyan, Azadî](https://img.shields.io/badge/Jin,%20J%C3%AEyan,%20Azad%C3%AE!-8A2BE2)](https://en.wikipedia.org%2Fwiki%2FWoman%2C_Life%2C_Freedom%)
+[![Jin, Jîyan, Azadî](https://img.shields.io/badge/Jin,%20J%C3%AEyan,%20Azad%C3%AE!-8A2BE2)](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![msrv](https://img.shields.io/badge/rustc-1.70%2B-green?style=plastic)](https://blog.rust-lang.org/2023/06/01/Rust-1.70.0.html)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
@@ -368,7 +368,7 @@ dreams. I also honor the memory of Mahsa Amini, whose tragic death reminds us
 of the urgent need to fight for women's freedom and safety.
 
 More on Wikipedia,
-[WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org%2Fwiki%2FWoman%2C_Life%2C_Freedom%)
+[WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 
 # ChangeLog
 
