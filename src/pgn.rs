@@ -14,6 +14,7 @@ use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
+use crate::chess::serialize_chess;
 use crate::hash::zobrist_hash;
 use crate::tr;
 
@@ -93,8 +94,16 @@ impl Visitor for PositionTracker {
 
         if self.tocsv {
             let key = zobrist_hash(&self.position);
-            let epd = Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal);
-            println!("{},\"{}\"", key as i64, epd);
+            let vec = serialize_chess(&self.position);
+            println!(
+                "{},{},{},{},{},{}",
+                key as i64,
+                vec[0] as i64,
+                vec[1] as i64,
+                vec[2] as i64,
+                vec[3] as i64,
+                vec[4] as i64
+            );
         }
     }
 
@@ -134,8 +143,16 @@ impl Visitor for PositionTracker {
 
         if self.tocsv {
             let key = zobrist_hash(&self.position);
-            let epd = Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal);
-            println!("{},\"{}\"", key as i64, epd);
+            let vec = serialize_chess(&self.position);
+            println!(
+                "{},{},{},{},{},{}",
+                key as i64,
+                vec[0] as i64,
+                vec[1] as i64,
+                vec[2] as i64,
+                vec[3] as i64,
+                vec[4] as i64
+            );
         }
     }
 
