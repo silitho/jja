@@ -216,29 +216,30 @@ pub fn pgn2csv(file_name: &str) -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let file_ext = std::path::Path::new(file_name).extension();
-    let uncompressed: Box<dyn Read + Send> = if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
-        Box::new(match zstd::Decoder::new(file) {
-            Ok(decoder) => decoder,
-            Err(err) => {
-                return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
-            }
-        })
-    } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("bz2")) {
-        Box::new(bzip2::read::MultiBzDecoder::new(file))
-    } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("xz")) {
-        Box::new(xz2::read::XzDecoder::new(file))
-    } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("gz")) {
-        Box::new(flate2::read::GzDecoder::new(file))
-    } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("lz4")) {
-        Box::new(match lz4::Decoder::new(file) {
-            Ok(decoder) => decoder,
-            Err(err) => {
-                return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
-            }
-        })
-    } else {
-        Box::new(file)
-    };
+    let uncompressed: Box<dyn Read + Send> =
+        if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+            Box::new(match zstd::Decoder::new(file) {
+                Ok(decoder) => decoder,
+                Err(err) => {
+                    return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+                }
+            })
+        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("bz2")) {
+            Box::new(bzip2::read::MultiBzDecoder::new(file))
+        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("xz")) {
+            Box::new(xz2::read::XzDecoder::new(file))
+        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("gz")) {
+            Box::new(flate2::read::GzDecoder::new(file))
+        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("lz4")) {
+            Box::new(match lz4::Decoder::new(file) {
+                Ok(decoder) => decoder,
+                Err(err) => {
+                    return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+                }
+            })
+        } else {
+            Box::new(file)
+        };
 
     let mut tracker = PositionTracker::new();
     tracker.tocsv = true;

@@ -735,7 +735,12 @@ impl AbkBook {
                 std::cmp::Reverse(entry.priority),
                 std::cmp::Reverse(
                     (f64::from(entry.nwon)
-                        + f64::from(entry.ngames.saturating_sub(entry.nwon).saturating_sub(entry.nlost)) * 0.5)
+                        + f64::from(
+                            entry
+                                .ngames
+                                .saturating_sub(entry.nwon)
+                                .saturating_sub(entry.nlost),
+                        ) * 0.5)
                         .round() as u64,
                 ),
             )

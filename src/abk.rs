@@ -212,7 +212,10 @@ impl SBookMoveEntry {
         if self.priority > 0 {
             u16::from(self.priority).saturating_mul(2500)
         } else if self.nwon > 0 {
-            self.nwon.try_into().unwrap_or(u16::MAX).saturating_sub(self.nlost.try_into().unwrap_or(u16::MAX))
+            self.nwon
+                .try_into()
+                .unwrap_or(u16::MAX)
+                .saturating_sub(self.nlost.try_into().unwrap_or(u16::MAX))
         } else {
             self.ngames.try_into().unwrap_or(u16::MAX)
         }

@@ -48,7 +48,6 @@
 #![deny(clippy::missing_safety_doc)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
-
 //! JJA: Swiss army knife for chess file formats.
 //! Main entry point.
 
