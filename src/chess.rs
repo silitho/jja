@@ -13,11 +13,15 @@
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::io::Write;
+use std::num::NonZeroU32;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{Board, CastlingMode, Chess, Color, EnPassantMode, File, Piece, Position, Square};
+use shakmaty::{
+    Bitboard, Board, Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File,
+    FromSetup, Piece, Position, PositionError, Rank, Role, Setup, Square,
+};
 
 use console::style;
 
@@ -86,6 +90,263 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 
         Ok(ChessMove(uci))
     }
+}
+
+/// Serialize a `Chess` object into an array of 5 `u64` integers.
+///
+/// Each `u64` integer stores the information of 16 squares on the chess board.
+/// For each square, 4 bits are allocated. The value of these 4 bits represent the
+/// type and color of the piece (if any) on the square:
+///
+/// - 0 means no piece
+/// - 1 for a black pawn
+/// - 2 for a white pawn
+/// - 3 for a black knight
+/// - 4 for a white knight
+/// - 5 for a black bishop
+/// - 6 for a white bishop
+/// - 7 for a black rook
+/// - 8 for a white rook
+/// - 9 for a black queen
+/// - 10 for a white queen
+/// - 11 for a black king
+/// - 12 for a white king
+///
+/// The last `u64` in the array also stores the turn (bit 0), the castling rights
+/// (bits 1 to 4, in the order of white kingside, white queenside, black kingside,
+/// black queenside, with 1 meaning the right still exists), and the en passant
+/// target square file index (bits 5 to 8, 0 means no en passant square, 1-8 are for
+/// files 'a' to 'h' respectively).
+///
+/// # Arguments
+///
+/// * `chess` - A `shakmaty::Chess` object representing the current state of a chess game.
+///
+/// # Returns
+/// * An array of five `u64` numbers, where:
+///
+///   * The first four numbers represent the 64 squares of the chessboard.
+///   * The fifth number represents the turn, castling rights and the en passant target square.
+pub fn serialize_chess(chess: &Chess) -> [u64; 5] {
+    let mut arr = [0u64; 5];
+
+    for rank in 0..8 {
+        for file in 0..8 {
+            let square_index = rank * 8 + file;
+            // SAFETY: Loop bounds guarantee square index is within bounds 0..=63.
+            let square = unsafe { Square::new_unchecked(square_index) };
+            if let Some(piece) = chess.board().piece_at(square) {
+                let piece_val = match (piece.color, piece.role) {
+                    (Color::Black, Role::Pawn) => 1,
+                    (Color::White, Role::Pawn) => 2,
+                    (Color::Black, Role::Knight) => 3,
+                    (Color::White, Role::Knight) => 4,
+                    (Color::Black, Role::Bishop) => 5,
+                    (Color::White, Role::Bishop) => 6,
+                    (Color::Black, Role::Rook) => 7,
+                    (Color::White, Role::Rook) => 8,
+                    (Color::Black, Role::Queen) => 9,
+                    (Color::White, Role::Queen) => 10,
+                    (Color::Black, Role::King) => 11,
+                    (Color::White, Role::King) => 12,
+                };
+                let arr_index = square_index / 16;
+                let bit_offset = (square_index % 16) * 4;
+                arr[arr_index as usize] |= (piece_val as u64) << bit_offset;
+            }
+        }
+    }
+
+    /*
+    eprintln!(
+        "turn: {:?}, castles: {:?}, serialize: {:?}",
+        chess.turn(),
+        u64::from(chess.castles().castling_rights()),
+        chess.ep_square(EnPassantMode::Legal)
+    );
+    */
+
+    // Serialize the turn, castling rights, and en passant square
+    let turn_bit = if chess.turn() == Color::Black { 1 } else { 0 };
+
+    let castles = chess.castles();
+    let castling_bits = if castles.has(Color::White, CastlingSide::KingSide) {
+        1 << 1
+    } else {
+        0
+    } | if castles.has(Color::White, CastlingSide::QueenSide) {
+        1 << 2
+    } else {
+        0
+    } | if castles.has(Color::Black, CastlingSide::KingSide) {
+        1 << 3
+    } else {
+        0
+    } | if castles.has(Color::Black, CastlingSide::QueenSide) {
+        1 << 4
+    } else {
+        0
+    };
+
+    let ep_square = chess.ep_square(EnPassantMode::Legal);
+    let ep_file = ep_square.map_or(0, |sq| sq.file().char() as u64 - 'a' as u64 + 1);
+    let ep_bits = ep_file << 5;
+
+    arr[4] = turn_bit | castling_bits | ep_bits;
+
+    arr
+}
+
+/// Deserialize a `Chess` object from an array of 5 `u64` integers.
+///
+/// Each `u64` integer represents the information of 16 squares on the chess board.
+/// For each square, 4 bits are allocated. The value of these 4 bits represent the
+/// type and color of the piece (if any) on the square, according to the same scheme
+/// used in `serialize_chess`.
+///
+/// The last `u64` in the array also contains the turn (bit 0), the castling rights
+/// (bits 1 to 4, in the order of white kingside, white queenside, black kingside,
+/// black queenside, with 1 meaning the right still exists), and the en passant
+/// target square file index (bits 5 to 8, 0 means no en passant square, 1-8 are for
+/// files 'a' to 'h' respectively).
+///
+/// # Errors
+///
+/// If the input array cannot be properly converted into a `Chess` object,
+/// for example, if there are invalid positions like two kings on one square,
+/// the function will return an `Err(PositionError<Chess>)`.
+///
+/// # Arguments
+///
+/// * `arr` - An array of five `u64` numbers where:
+///
+///   * The first four numbers represent the 64 squares of the chessboard.
+///   * The fifth number represents the castling rights and the en passant target square.
+///
+/// # Returns
+/// * A `shakmaty::Chess` object representing the current state of a chess game.
+pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
+    let mut board = Board::empty();
+
+    for rank in 0..8 {
+        for file in 0..8 {
+            let square_index = rank * 8 + file;
+            // SAFETY: Loop bounds guarantee square index is within bounds 0..=63.
+            let square = unsafe { Square::new_unchecked(square_index) };
+            let arr_index = square_index / 16;
+            let bit_offset = (square_index % 16) * 4;
+            let piece_val = ((arr[arr_index as usize] >> bit_offset) & 0xF) as u8;
+            let piece = match piece_val {
+                1 => Piece {
+                    color: Color::Black,
+                    role: Role::Pawn,
+                },
+                2 => Piece {
+                    color: Color::White,
+                    role: Role::Pawn,
+                },
+                3 => Piece {
+                    color: Color::Black,
+                    role: Role::Knight,
+                },
+                4 => Piece {
+                    color: Color::White,
+                    role: Role::Knight,
+                },
+                5 => Piece {
+                    color: Color::Black,
+                    role: Role::Bishop,
+                },
+                6 => Piece {
+                    color: Color::White,
+                    role: Role::Bishop,
+                },
+                7 => Piece {
+                    color: Color::Black,
+                    role: Role::Rook,
+                },
+                8 => Piece {
+                    color: Color::White,
+                    role: Role::Rook,
+                },
+                9 => Piece {
+                    color: Color::Black,
+                    role: Role::Queen,
+                },
+                10 => Piece {
+                    color: Color::White,
+                    role: Role::Queen,
+                },
+                11 => Piece {
+                    color: Color::Black,
+                    role: Role::King,
+                },
+                12 => Piece {
+                    color: Color::White,
+                    role: Role::King,
+                },
+                _ => continue,
+            };
+            board.set_piece_at(square, piece);
+        }
+    }
+
+    // Deserialize the turn, castling rights, and en passant square
+    let turn_bit = arr[4] & 1;
+    let turn = if turn_bit == 1 {
+        Color::Black
+    } else {
+        Color::White
+    };
+
+    let castling_bits = (arr[4] >> 1) & 0xF;
+    let mut castles = Castles::default();
+    if (castling_bits & 1) == 0 {
+        castles.discard_rook(Square::H1);
+    }
+    if (castling_bits & 2) == 0 {
+        castles.discard_rook(Square::A1);
+    }
+    if (castling_bits & 4) == 0 {
+        castles.discard_rook(Square::H8);
+    }
+    if (castling_bits & 8) == 0 {
+        castles.discard_rook(Square::A8);
+    }
+
+    let ep_file = ((arr[4] >> 5) & 0xF) as u32;
+    let ep_rank = match turn {
+        Color::Black => Rank::Third,
+        Color::White => Rank::Sixth,
+    };
+    let ep_square = if ep_file > 0 && ep_file <= 8 {
+        Some(Square::from_coords(File::new(ep_file - 1), ep_rank))
+    } else {
+        None
+    };
+
+    /*
+    eprintln!(
+        "turn: {:?}, castles: {:?}, deserialize: {:?}",
+        turn,
+        u64::from(castles.castling_rights()),
+        ep_square
+    );
+    */
+
+    let setup = Setup {
+        board,
+        promoted: Bitboard::EMPTY, // No promoted pieces in standard chess
+        pockets: None,             // No pockets in standard chess
+        turn,
+        castling_rights: castles.castling_rights(),
+        ep_square,
+        remaining_checks: None, // No remaining checks in standard chess
+        halfmoves: 0,           // Reset the halfmove clock
+        fullmoves: NonZeroU32::new(1).unwrap(), // Assume we're at the first move
+    };
+
+    Chess::from_setup(setup, CastlingMode::Standard)
 }
 
 /// Generates a table containing opening lines from a given tree of opening moves.
@@ -510,5 +771,40 @@ mod tests {
 
         // Check if has_en_passant returns false
         assert_eq!(has_en_passant(&pos), false);
+    }
+
+    #[test]
+    fn test_chess_serialize_root() {
+        let epd =
+            Epd::from_ascii(b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
+        let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
+        let vec = serialize_chess(&pos);
+        let pos_new = deserialize_chess(vec).unwrap();
+        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        assert_eq!(epd, epd_new);
+    }
+
+    #[test]
+    fn test_chess_serialize_castling() {
+        let epd =
+            Epd::from_ascii(b"r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 0 1")
+                .unwrap();
+        let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
+        let vec = serialize_chess(&pos);
+        let pos_new = deserialize_chess(vec).unwrap();
+        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        assert_eq!(epd, epd_new);
+    }
+
+    #[test]
+    fn test_chess_serialize_en_passant() {
+        let epd =
+            Epd::from_ascii(b"rnbqkbnr/ppp3pp/4p3/3pPp2/3P4/8/PPP2PPP/RNBQKBNR w KQkq f6 0 1")
+                .unwrap();
+        let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
+        let vec = serialize_chess(&pos);
+        let pos_new = deserialize_chess(vec).unwrap();
+        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        assert_eq!(epd, epd_new);
     }
 }
