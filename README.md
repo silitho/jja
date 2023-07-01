@@ -374,6 +374,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix deserializing of castling moves of BrainLearn experience file entries.
 - fix `jja restore` which incorrectly wrote BrainLearn entries in big-endian rather
   than little-endian.
 - fix sorting of BrainLearn entries in `jja find` tree output.

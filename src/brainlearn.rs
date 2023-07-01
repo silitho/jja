@@ -15,7 +15,9 @@ use serde::de::{self, Deserialize, Deserializer, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeTuple, Serializer};
 
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, File, Move, Position, Rank, Role, Square};
+use shakmaty::{Chess, File, Move, Position, Rank, Role, Square};
+
+use crate::tr;
 
 /// Size of a Brainlearn experience file entry in bytes.
 pub const EXPERIENCE_ENTRY_SIZE: usize = std::mem::size_of::<ExperienceEntry>();
@@ -220,8 +222,8 @@ pub fn exp_entry_from_file<R: Read>(mut f: R) -> io::Result<ExperienceEntry> {
 /// * Bits 3-5: Destination rank
 /// * Bits 6-8: Source file
 /// * Bits 9-11: Source rank
-/// * Bits 12-13: Promotion piece type (0 for no promotion, 1 for knight, 2 for bishop, 3 for rook, 4 for queen)
-/// * Bits 14-15: Move type (0 for normal/castling, 1 for promotion, 2 for en passant, 3 for castling)
+/// * Bits 12-13: Promotion piece type - 2 (from KNIGHT-2 to QUEEN-2)
+/// * Bits 14-15: Move type (0 for normal, 1 for promotion, 2 for en passant, 3 for castling)
 ///
 /// # Arguments
 ///
@@ -242,45 +244,51 @@ pub fn to_move(position: &Chess, book_move: i32) -> Option<Move> {
         Rank::new((book_move as u32 >> 9) & 0x7),
     );
 
-    let promotion_role = match (book_move >> 12) & 0x3 {
-        0 => None,
-        1 => Some(Role::Knight),
-        2 => Some(Role::Bishop),
-        3 => Some(Role::Rook),
-        4 => Some(Role::Queen),
-        _ => return None,
+    let movetype = (book_move >> 14) & 0x3;
+    let promotion = if movetype != 2 {
+        None
+    } else {
+        match (book_move >> 12) & 0x3 {
+            0 => Some(Role::Knight),
+            1 => Some(Role::Bishop),
+            2 => Some(Role::Rook),
+            3 => Some(Role::Queen),
+            n => {
+                panic!(
+                    "{}",
+                    tr!("Invalid promotion role: {}, please report a bug!", n)
+                );
+            }
+        }
     };
 
     let color = position.turn();
     let board = position.board();
     let king = board.king_of(color)?;
 
-    let mov = match (book_move >> 14) & 0x3 {
-        0 => match (color, king, to) {
-            (Color::White, Square::E1, Square::G1)
-            | (Color::White, Square::E1, Square::C1)
-            | (Color::Black, Square::E8, Square::G8)
-            | (Color::Black, Square::E8, Square::C8) => Move::Castle {
-                king: from,
-                rook: to,
-            },
-            _ => Move::Normal {
+    let mov = match movetype {
+        0 | 1 =>
+        /* normal move or promotion. */
+        {
+            Move::Normal {
                 role: board.role_at(from)?,
                 from,
                 capture: board.role_at(to),
                 to,
-                promotion: None,
-            },
-        },
-        1 => Move::Normal {
-            role: Role::Pawn,
-            from,
-            capture: board.role_at(to),
-            to,
-            promotion: promotion_role,
-        },
+                promotion,
+            }
+        }
         2 => Move::EnPassant { from, to },
-        _ => return None,
+        3 => Move::Castle {
+            king: from,
+            rook: to,
+        },
+        _ => {
+            panic!(
+                "{}",
+                tr!("Invalid move type {}, please report a bug!", movetype)
+            );
+        }
     };
 
     Some(mov)
