@@ -1700,6 +1700,7 @@ Use a regex match if/when you can.
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn command_hash(
     _porcelain: bool,
     stockfish: bool,
