@@ -118,7 +118,7 @@ impl<'de> Deserialize<'de> for ExperienceEntry {
     where
         D: Deserializer<'de>,
     {
-        deserializer.deserialize_tuple(4, ExperienceEntryVisitor)
+        deserializer.deserialize_tuple(5, ExperienceEntryVisitor)
     }
 }
 
@@ -171,9 +171,9 @@ pub fn format_exp_entries(position: &Chess, entries: Vec<ExperienceEntry>) -> St
 /// A `Result<(), io::Error>` indicating success or failure.
 pub fn exp_entry_to_file<W: Write>(mut f: W, entry: &ExperienceEntry) -> io::Result<()> {
     int_to_file(&mut f, 8, entry.key)?;
-    int_to_file(&mut f, 2, entry.depth as u64)?;
-    int_to_file(&mut f, 2, entry.score as u64)?;
-    int_to_file(&mut f, 2, entry.mov as u64)?;
+    int_to_file(&mut f, 4, entry.depth as u64)?;
+    int_to_file(&mut f, 4, entry.score as u64)?;
+    int_to_file(&mut f, 4, entry.mov as u64)?;
     int_to_file(&mut f, 4, entry.perf as u64)?;
     Ok(())
 }
