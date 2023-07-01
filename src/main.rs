@@ -51,6 +51,7 @@
 //! JJA: Swiss army knife for chess file formats.
 //! Main entry point.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsString;
 use std::fs;
@@ -2185,7 +2186,7 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         if moves.is_empty() {
             continue;
         }
-        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
+        moves.sort_unstable_by_key(|mov| Reverse(mov.weight));
         for entry in moves.iter() {
             bin_entry_to_file(&mut output_file, entry)?;
             pb.inc(1);
@@ -2622,7 +2623,7 @@ fn abk_find(
 
     if let Some(mut moves) = moves {
         // highest priority, highest wins, highest number of games first.
-        moves.sort_unstable_by_key(|mov| std::cmp::Reverse((mov.priority, mov.nwon, mov.ngames)));
+        moves.sort_unstable_by_key(|mov| Reverse((mov.priority, mov.nwon, mov.ngames)));
 
         if porcelain {
             println!("{}", tr!("*,uci,games,win,loss,priority"));
@@ -2979,8 +2980,8 @@ fn brainlearn_find(
     }
 
     if let Some(mut entries) = db.lookup_moves(stockfish_hash(&pos)) {
-        // Reverse sort entries by entry depth first, score next.
-        entries.sort_unstable_by_key(|entry| (std::cmp::Reverse(entry.depth), std::cmp::Reverse(entry.score)));
+        // Reverse sort entries by entry depth first, score next, and performance last.
+        entries.sort_unstable_by_key(|entry| Reverse((entry.depth, entry.score, entry.perf)));
 
         if porcelain {
             print!("{}", format_exp_entries(&pos, entries));

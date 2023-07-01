@@ -6,6 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::Error;
@@ -152,7 +153,8 @@ impl BrainLearnFile {
 
             let moves = book.lookup_moves(stockfish_hash(position));
             if let Some(mut book_entries) = moves {
-                book_entries.sort_unstable_by_key(|entry| (std::cmp::Reverse(entry.depth), std::cmp::Reverse(entry.score)));
+                book_entries
+                    .sort_unstable_by_key(|entry| Reverse((entry.depth, entry.score, entry.perf)));
                 for entry in book_entries {
                     let mov = entry.mov;
                     let m = match to_move(position, mov) {
