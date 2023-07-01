@@ -374,6 +374,8 @@ More on Wikipedia,
 
 ## ?
 
+- fix `jja restore` which incorrectly wrote BrainLearn entries in big-endian rather
+  than little-endian.
 - fix sorting of BrainLearn entries in `jja find` tree output.
 - upgrade `rust-embed` crate from `6.7` to `6.8`.
 - upgrade `num_cpus` crate from `1.15` to `1.16`.

@@ -17,9 +17,6 @@ use serde::ser::{Serialize, SerializeTuple, Serializer};
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, File, Move, Position, Rank, Role, Square};
 
-use crate::file::{int_from_file, int_to_file};
-// use crate::tr;
-
 /// Size of a Brainlearn experience file entry in bytes.
 pub const EXPERIENCE_ENTRY_SIZE: usize = std::mem::size_of::<ExperienceEntry>();
 
@@ -170,11 +167,11 @@ pub fn format_exp_entries(position: &Chess, entries: Vec<ExperienceEntry>) -> St
 ///
 /// A `Result<(), io::Error>` indicating success or failure.
 pub fn exp_entry_to_file<W: Write>(mut f: W, entry: &ExperienceEntry) -> io::Result<()> {
-    int_to_file(&mut f, 8, entry.key)?;
-    int_to_file(&mut f, 4, entry.depth as u64)?;
-    int_to_file(&mut f, 4, entry.score as u64)?;
-    int_to_file(&mut f, 4, entry.mov as u64)?;
-    int_to_file(&mut f, 4, entry.perf as u64)?;
+    f.write_all(&entry.key.to_le_bytes())?;
+    f.write_all(&entry.depth.to_le_bytes())?;
+    f.write_all(&entry.score.to_le_bytes())?;
+    f.write_all(&entry.mov.to_le_bytes())?;
+    f.write_all(&entry.perf.to_le_bytes())?;
     Ok(())
 }
 
@@ -192,17 +189,24 @@ pub fn exp_entry_to_file<W: Write>(mut f: W, entry: &ExperienceEntry) -> io::Res
 /// A `Result<ExperienceEntry, io::Error>` containing the `ExperienceEntry` object read from the file or an
 /// error if reading fails.
 pub fn exp_entry_from_file<R: Read>(mut f: R) -> io::Result<ExperienceEntry> {
-    let key = int_from_file(&mut f, 8)?;
-    let depth = int_from_file(&mut f, 4)? as i32;
-    let score = int_from_file(&mut f, 4)? as i32;
-    let mov = int_from_file(&mut f, 4)? as i32;
-    let perf = int_from_file(&mut f, 4)? as i32;
+    let mut key_buf = [0; 8];
+    let mut depth_buf = [0; 4];
+    let mut score_buf = [0; 4];
+    let mut mov_buf = [0; 4];
+    let mut perf_buf = [0; 4];
+
+    f.read_exact(&mut key_buf)?;
+    f.read_exact(&mut depth_buf)?;
+    f.read_exact(&mut score_buf)?;
+    f.read_exact(&mut mov_buf)?;
+    f.read_exact(&mut perf_buf)?;
+
     Ok(ExperienceEntry {
-        key,
-        depth,
-        score,
-        mov,
-        perf,
+        key: u64::from_le_bytes(key_buf),
+        depth: i32::from_le_bytes(depth_buf),
+        score: i32::from_le_bytes(score_buf),
+        mov: i32::from_le_bytes(mov_buf),
+        perf: i32::from_le_bytes(perf_buf),
     })
 }
 
