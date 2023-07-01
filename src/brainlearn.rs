@@ -56,14 +56,14 @@ impl Serialize for ExperienceEntry {
         let key = self.key;
         tup.serialize_element(&key)?;
 
-        let mov = self.mov;
-        tup.serialize_element(&mov)?;
-
         let depth = self.depth;
         tup.serialize_element(&depth)?;
 
         let score = self.score;
         tup.serialize_element(&score)?;
+
+        let mov = self.mov;
+        tup.serialize_element(&mov)?;
 
         let perf = self.perf;
         tup.serialize_element(&perf)?;
@@ -88,15 +88,15 @@ impl<'de> Visitor<'de> for ExperienceEntryVisitor {
         let key = seq
             .next_element()?
             .ok_or_else(|| de::Error::invalid_length(0, &self))?;
-        let mov = seq
-            .next_element()?
-            .ok_or_else(|| de::Error::invalid_length(1, &self))?;
         let depth = seq
             .next_element()?
             .ok_or_else(|| de::Error::invalid_length(2, &self))?;
         let score = seq
             .next_element()?
             .ok_or_else(|| de::Error::invalid_length(3, &self))?;
+        let mov = seq
+            .next_element()?
+            .ok_or_else(|| de::Error::invalid_length(1, &self))?;
         let perf = seq
             .next_element()?
             .ok_or_else(|| de::Error::invalid_length(4, &self))?;
