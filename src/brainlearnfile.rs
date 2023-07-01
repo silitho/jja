@@ -152,7 +152,7 @@ impl BrainLearnFile {
 
             let moves = book.lookup_moves(stockfish_hash(position));
             if let Some(mut book_entries) = moves {
-                book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.perf));
+                book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.depth));
                 for entry in book_entries {
                     let mov = entry.mov;
                     let m = match to_move(position, mov) {

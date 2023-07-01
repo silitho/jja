@@ -374,6 +374,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix sorting of BrainLearn entries in `jja find` tree output.
 - upgrade `rust-embed` crate from `6.7` to `6.8`.
 - upgrade `num_cpus` crate from `1.15` to `1.16`.
 - find can now correctly query BrainLearn experience files using Stockfish
