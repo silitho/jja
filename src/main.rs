@@ -2979,8 +2979,8 @@ fn brainlearn_find(
     }
 
     if let Some(mut entries) = db.lookup_moves(stockfish_hash(&pos)) {
-        // Reverse sort entries by entry depth.
-        entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.depth));
+        // Reverse sort entries by entry depth first, score next.
+        entries.sort_unstable_by_key(|entry| (std::cmp::Reverse(entry.depth), std::cmp::Reverse(entry.score)));
 
         if porcelain {
             print!("{}", format_exp_entries(&pos, entries));
