@@ -102,6 +102,7 @@ use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
 use jja::random::{play_random_book_game, play_random_game, MoveSelection};
 use jja::reexec::jja_call;
+use jja::stockfish::stockfish_hash;
 use jja::system::{
     edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS, IS_TTY,
     NPROC, NPROC_STR,
@@ -141,6 +142,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             nix::sys::signal::SigHandler::SigDfl,
         )?
     };
+
+    // Initialize Stockfish Zobrist tables
+    jja::stockfish::zobrist::init();
 
     // I18n
     #[cfg(feature = "i18n")]
@@ -979,6 +983,16 @@ Use a regex match if/when you can.
             Command::new("hash")
                 .about(tr!("Calculate Zobrist of the given chess position"))
                 .arg(
+                    Arg::new("hash-stockfish")
+                        .short('S')
+                        .long("stockfish")
+                        .action(ArgAction::SetTrue)
+                        .conflicts_with("hash-bits")
+                        .conflicts_with("hash-chess960")
+                        .conflicts_with("hash-enpassant-mode")
+                        .help(tr!("Calculate Stockfish compatible Zobrist hash"))
+                )
+                .arg(
                     Arg::new("hash-fen")
                         .short('f')
                         .long("fen")
@@ -1124,6 +1138,7 @@ Use a regex match if/when you can.
         }
         ("hash", matches) => {
             let chess960 = matches.get_flag("hash-chess960");
+            let stockfish = matches.get_flag("hash-stockfish");
             let hex = matches.get_flag("hash-hex");
             let signed = matches.get_flag("hash-signed");
             let bits = matches
@@ -1143,6 +1158,7 @@ Use a regex match if/when you can.
             };
             command_hash(
                 porcelain,
+                stockfish,
                 hex,
                 signed,
                 bits,
@@ -1686,6 +1702,7 @@ Use a regex match if/when you can.
 
 fn command_hash(
     _porcelain: bool,
+    stockfish: bool,
     hex: bool,
     signed: bool,
     bits: u8,
@@ -1700,6 +1717,19 @@ fn command_hash(
         CastlingMode::Standard
     };
     let pos: Chess = epd.into_position(castling_mode)?;
+
+    if stockfish {
+        let hash = stockfish_hash(&pos);
+        if hex {
+            println!("{} id {:#x}", epd_str, hash);
+        } else if signed {
+            println!("{} id {}", epd_str, hash as i64);
+        } else {
+            println!("{} id {}", epd_str, hash);
+        }
+        return Ok(());
+    }
+
     match bits {
         8 => {
             let hash = pos.zobrist_hash::<Zobrist8>(enpassant_mode).0;
@@ -2947,7 +2977,10 @@ fn brainlearn_find(
         return Ok(write!(&mut stdout, "{tree}")?);
     }
 
-    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
+    if let Some(mut entries) = db.lookup_moves(stockfish_hash(&pos)) {
+        // Reverse sort entries by entry depth.
+        entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.depth));
+
         if porcelain {
             print!("{}", format_exp_entries(&pos, entries));
         } else {

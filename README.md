@@ -372,6 +372,19 @@ More on Wikipedia,
 
 # ChangeLog
 
+## ?
+
+- find can now correctly query BrainLearn experience files using Stockfish
+  compatible Zobrist hashes.
+- hash learned `-S, --stockfish` to generate Stockfish compatible Zobrist hashes.
+- New public module `jja::stockfish`, and new public function
+  `jja::stockfish::stockfish_hash` to generate Stockfish compatible Zobrist hashes.
+  Before calling this function `jja::stokfish::zobrist::init` function must be
+  called once to compute hashtables used in Zobrist hashing.
+- New public functions `jja::chess::{de,}serialize_chess` to serialize/deserialize a
+  `shakmaty::Chess` instance to/from an array of 5 unsigned 64-bit numbers. `jja
+  dump` uses this functionality in PGN dumps.
+
 ## 0.6.0
 
 - `jja::pgnfilt::Operator` and `jja::pgnfilt::LogicalOperator` implements `Eq` as

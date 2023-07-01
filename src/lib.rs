@@ -113,6 +113,8 @@ pub mod quote;
 pub mod random;
 /// Reexecuting Self for fun and profit
 pub mod reexec;
+/// Stockfish compatible Zobrist hashing
+pub mod stockfish;
 /// External system interface (tty detection, invoke editor, ...)
 pub mod system;
 

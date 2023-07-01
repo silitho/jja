@@ -22,7 +22,8 @@ use shakmaty::{Chess, EnPassantMode, Position};
 use termtree::Tree;
 
 use crate::brainlearn::*;
-use crate::hash::{zobrist_hash, ExperienceEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::hash::{ExperienceEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::stockfish::stockfish_hash;
 use crate::tr;
 
 /// `BrainLearnFile` is a struct that represents a Brainlearn experience file.
@@ -149,7 +150,7 @@ impl BrainLearnFile {
                 return;
             }
 
-            let moves = book.lookup_moves(zobrist_hash(position));
+            let moves = book.lookup_moves(stockfish_hash(position));
             if let Some(mut book_entries) = moves {
                 book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.perf));
                 for entry in book_entries {
@@ -161,7 +162,7 @@ impl BrainLearnFile {
                     let mut new_position = position.clone();
                     new_position.play_unchecked(&m);
 
-                    let key = zobrist_hash(&new_position);
+                    let key = stockfish_hash(&new_position);
                     if visited_keys.contains(&key) {
                         continue;
                     }
@@ -190,7 +191,7 @@ impl BrainLearnFile {
         );
         let mut root_tree = Tree::new(epd);
 
-        let key = zobrist_hash(position);
+        let key = stockfish_hash(position);
         let mut visited_keys: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
         visited_keys.insert(key);
 
