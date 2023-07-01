@@ -56,7 +56,7 @@ impl Serialize for ExperienceEntry {
     {
         let mut tup = serializer.serialize_tuple(5)?;
 
-        let key = self.key;
+        let key = self.key as i64;
         tup.serialize_element(&key)?;
 
         let mov = self.mov;
@@ -88,7 +88,7 @@ impl<'de> Visitor<'de> for ExperienceEntryVisitor {
     where
         A: SeqAccess<'de>,
     {
-        let key = seq
+        let key: i64 = seq
             .next_element()?
             .ok_or_else(|| de::Error::invalid_length(0, &self))?;
         let mov = seq
@@ -104,7 +104,7 @@ impl<'de> Visitor<'de> for ExperienceEntryVisitor {
             .next_element()?
             .ok_or_else(|| de::Error::invalid_length(4, &self))?;
         Ok(ExperienceEntry {
-            key,
+            key: key as u64,
             mov,
             depth,
             score,
