@@ -2355,7 +2355,7 @@ fn command_edit(
             output_path,
             epd,
         ),
-        ("abk" | "bin" | "ctg" | "obk", "pgn") => any2pgn(
+        ("abk" | "bin" | "ctg" | "exp" | "obk", "pgn") => any2pgn(
             porcelain,
             input_ext.as_str(),
             input_path,
@@ -4243,6 +4243,12 @@ fn any2pgn(
         }
         "ctg" => {
             let mut db = CtgBook::open(input_filename)?;
+            db.tree(&pos, max_ply)?
+        }
+        "exp" => {
+            let mut db = BrainLearnFile::open(input_filename)?;
+            let pb = get_progress_bar(db.num_entries as u64)?;
+            db.load(Some(&pb))?;
             db.tree(&pos, max_ply)?
         }
         "obk" => {

@@ -262,10 +262,7 @@ pub fn to_move(position: &Chess, book_move: i32) -> Option<Move> {
         }
     };
 
-    let color = position.turn();
     let board = position.board();
-    let king = board.king_of(color)?;
-
     let mov = match movetype {
         0 | 1 =>
         /* normal move or promotion. */
