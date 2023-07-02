@@ -73,6 +73,54 @@ also possible using `-i, --in-place=SUFFIX` command line option. Conversion from
 to [Arena](https://www.chessprogramming.org/ABK), aka `abk` opening book files is
 planned for a future release.
 
+# Usage
+
+- Use `jja info` to get brief information about the chess file.
+- Use `jja find` to search for a position in a chess file.
+- Use `jja edit` to edit opening book files and convert to
+[PolyGlot](http://hgm.nubati.net/book_format.html) files or
+[Arena](https://www.chessprogramming.org/ABK) files.
+- Use `jja make` to compile
+  [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) files into
+  [PolyGlot](http://hgm.nubati.net/book_format.html) opening books.
+- Use `jja dump` to dump a [PolyGlot](http://hgm.nubati.net/book_format.html)
+or [BrainLearn](https://github.com/amchess/BrainLearn) file as a stream of
+[JSON](https://en.wikipedia.org/wiki/JSON) arrays.
+- Use `jja restore` to restore a [PolyGlot](http://hgm.nubati.net/book_format.html)
+or [BrainLearn](https://github.com/amchess/BrainLearn) file from a stream of
+[JSON](https://en.wikipedia.org/wiki/JSON) arrays.
+- Use `jja merge` to merge two [PolyGlot](http://hgm.nubati.net/book_format.html)
+  opening books.
+- Use `jja match` to arrange book matches using random playouts.
+- Use `jja play` to make random playouts, optionally using books.
+- Use `jja hash` to calculate Zobrist hash of a given chess position.
+- Use `jja open` to browse [ECO](https://www.chessprogramming.org/ECO)
+  classification.
+- Use `jja quote` to print a chess quote.
+
+___jja___ determines the type of the file using its file extension. Files with the
+extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
+books. Files with the extension `.ctg` are considered
+[ChessBase](https://www.chessprogramming.org/CTG) books. Files with the extension
+`.abk` are considered [Arena](https://www.chessprogramming.org/ABK) books.  Files
+with extension `.obk` are considered
+[ChessMaster](https://www.chessprogramming.org/Chessmaster) books. Files with
+extension `.exp` are considered [BrainLearn](https://github.com/amchess/BrainLearn)
+experience files.
+
+By default if the standard output is a
+[TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
+information using fancy tables. Use `--porcelain` command line option to get the
+output in [CSV](https://en.wikipedia.org/wiki/Comma-separated_values)
+(comma-separated values) format instead.
+
+# Demo
+
+<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
+alt="jja intro"
+title="jja intro"
+/>
+
 # PGN Book Making
 
 Since version 0.4.0, ___jja___ can make
@@ -235,54 +283,6 @@ Finally you may download the builds of the latest git version via the
 `windows`, `linux-glibc`, and `linux-musl`. Simply browse to the latest build and
 download the artifact listed on the left. Note: these artifacts are kept for 90
 days.
-
-# Usage
-
-- Use `jja info` to get brief information about the chess file.
-- Use `jja find` to search for a position in a chess file.
-- Use `jja edit` to edit opening book files and convert to
-[PolyGlot](http://hgm.nubati.net/book_format.html) files or
-[Arena](https://www.chessprogramming.org/ABK) files.
-- Use `jja make` to compile
-  [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) files into
-  [PolyGlot](http://hgm.nubati.net/book_format.html) opening books.
-- Use `jja dump` to dump a [PolyGlot](http://hgm.nubati.net/book_format.html)
-or [BrainLearn](https://github.com/amchess/BrainLearn) file as a stream of
-[JSON](https://en.wikipedia.org/wiki/JSON) arrays.
-- Use `jja restore` to restore a [PolyGlot](http://hgm.nubati.net/book_format.html)
-or [BrainLearn](https://github.com/amchess/BrainLearn) file from a stream of
-[JSON](https://en.wikipedia.org/wiki/JSON) arrays.
-- Use `jja merge` to merge two [PolyGlot](http://hgm.nubati.net/book_format.html)
-  opening books.
-- Use `jja match` to arrange book matches using random playouts.
-- Use `jja play` to make random playouts, optionally using books.
-- Use `jja hash` to calculate Zobrist hash of a given chess position.
-- Use `jja open` to browse [ECO](https://www.chessprogramming.org/ECO)
-  classification.
-- Use `jja quote` to print a chess quote.
-
-___jja___ determines the type of the file using its file extension. Files with the
-extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
-books. Files with the extension `.ctg` are considered
-[ChessBase](https://www.chessprogramming.org/CTG) books. Files with the extension
-`.abk` are considered [Arena](https://www.chessprogramming.org/ABK) books.  Files
-with extension `.obk` are considered
-[ChessMaster](https://www.chessprogramming.org/Chessmaster) books. Files with
-extension `.exp` are considered [BrainLearn](https://github.com/amchess/BrainLearn)
-experience files.
-
-By default if the standard output is a
-[TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
-information using fancy tables. Use `--porcelain` command line option to get the
-output in [CSV](https://en.wikipedia.org/wiki/Comma-separated_values)
-(comma-separated values) format instead.
-
-# Demo
-
-<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
-alt="jja intro"
-title="jja intro"
-/>
 
 # Acknowledgements
 

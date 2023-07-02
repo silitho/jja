@@ -85,6 +85,43 @@ bekannt als `obk`-Eröffnungsbüchern, in
 [Arena](https://www.chessprogramming.org/ABK)-, auch bekannt als
 `abk`-Eröffnungsbuchdateien, ist für eine zukünftige Veröffentlichung geplant.
 
+# Verwendung
+
+- Verwenden Sie `jja info`, um kurze Informationen über die Schachdatei zu
+erhalten.
+- Verwenden Sie `jja find`, um nach einer Position in einer Schachdatei zu
+suchen.
+- Verwenden Sie `jja edit`, um Eröffnungsbuchdateien zu bearbeiten und in
+[PolyGlot](http://hgm.nubati.net/book_format.html)-Dateien umzuwandeln.
+- Verwenden Sie `jja make`, um
+[PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation)-Dateien in
+[PolyGlot](http://hgm.nubati.net/book_format.html)-Eröffnungsbücher zu
+kompilieren.
+
+___jja___ bestimmt den Dateityp anhand der Dateierweiterung. Dateien mit der
+Erweiterung `.bin` gelten als
+[PolyGlot](http://hgm.nubati.net/book_format.html)-Bücher. Dateien mit der
+Erweiterung `.ctg` gelten als
+[ChessBase](https://www.chessprogramming.org/CTG)-Bücher. Dateien mit der
+Erweiterung `.abk` gelten als
+[Arena](https://www.chessprogramming.org/ABK)-Bücher. Dateien mit der
+Erweiterung `.obk` gelten als
+[ChessMaster](https://www.chessprogramming.org/Chessmaster)-Bücher.
+
+Standardmäßig zeigt ___jja___, wenn die Standardausgabe ein
+[TTY](https://en.wikipedia.org/wiki/Computer_terminal) ist, Informationen in
+ansprechenden Tabellen an. Verwenden Sie die Befehlszeilenoption `--porcelain`,
+um die Ausgabe stattdessen im
+[CSV](https://en.wikipedia.org/wiki/Comma-separated_values)-Format
+(Comma-separated values) zu erhalten.
+
+# Demo
+
+<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
+alt="jja intro"
+title="jja intro"
+/>
+
 # PGN-Buchherstellung
 
 Seit Version 0.4.0 kann ___jja___
@@ -257,43 +294,6 @@ Schließlich können Sie die Builds der neuesten Git-Version über den
 gibt drei Varianten: `Windows`, `Linux-Glibc` und `Linux-Musl`. Navigieren Sie
 einfach zur neuesten Build und laden Sie das auf der linken Seite aufgelistete
 Artefakt herunter. Hinweis: Diese Artefakte werden 90 Tage lang aufbewahrt.
-
-# Verwendung
-
-- Verwenden Sie `jja info`, um kurze Informationen über die Schachdatei zu
-erhalten.
-- Verwenden Sie `jja find`, um nach einer Position in einer Schachdatei zu
-suchen.
-- Verwenden Sie `jja edit`, um Eröffnungsbuchdateien zu bearbeiten und in
-[PolyGlot](http://hgm.nubati.net/book_format.html)-Dateien umzuwandeln.
-- Verwenden Sie `jja make`, um
-[PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation)-Dateien in
-[PolyGlot](http://hgm.nubati.net/book_format.html)-Eröffnungsbücher zu
-kompilieren.
-
-___jja___ bestimmt den Dateityp anhand der Dateierweiterung. Dateien mit der
-Erweiterung `.bin` gelten als
-[PolyGlot](http://hgm.nubati.net/book_format.html)-Bücher. Dateien mit der
-Erweiterung `.ctg` gelten als
-[ChessBase](https://www.chessprogramming.org/CTG)-Bücher. Dateien mit der
-Erweiterung `.abk` gelten als
-[Arena](https://www.chessprogramming.org/ABK)-Bücher. Dateien mit der
-Erweiterung `.obk` gelten als
-[ChessMaster](https://www.chessprogramming.org/Chessmaster)-Bücher.
-
-Standardmäßig zeigt ___jja___, wenn die Standardausgabe ein
-[TTY](https://en.wikipedia.org/wiki/Computer_terminal) ist, Informationen in
-ansprechenden Tabellen an. Verwenden Sie die Befehlszeilenoption `--porcelain`,
-um die Ausgabe stattdessen im
-[CSV](https://en.wikipedia.org/wiki/Comma-separated_values)-Format
-(Comma-separated values) zu erhalten.
-
-# Demo
-
-<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
-alt="jja intro"
-title="jja intro"
-/>
 
 # Danksagungen
 
