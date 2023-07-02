@@ -374,6 +374,7 @@ More on Wikipedia,
 
 ## ?
 
+- fix deserializing of promotions of BrainLearn experience file entries.
 - edit learned to convert BrainLearn experience files to PGN.
 - fix deserializing of castling moves of BrainLearn experience file entries.
 - fix `jja restore` which incorrectly wrote BrainLearn entries in big-endian rather

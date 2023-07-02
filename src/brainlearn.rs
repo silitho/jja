@@ -245,7 +245,7 @@ pub fn to_move(position: &Chess, book_move: i32) -> Option<Move> {
     );
 
     let movetype = (book_move >> 14) & 0x3;
-    let promotion = if movetype != 2 {
+    let promotion = if movetype != 1 {
         None
     } else {
         match (book_move >> 12) & 0x3 {
