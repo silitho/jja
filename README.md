@@ -29,7 +29,7 @@ and so on).
 
 # Formats
 
-As of version 0.6.0, ___jja___ supports reading/querying:
+As of version 0.6.1, ___jja___ supports reading/querying:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`
 - [Arena](https://www.chessprogramming.org/ABK), aka `abk`
@@ -372,10 +372,12 @@ More on Wikipedia,
 
 # ChangeLog
 
-## ?
+## 0.6.1
 
 - fix deserializing of promotions of BrainLearn experience file entries.
-- edit learned to convert BrainLearn experience files to PGN.
+- edit learned to convert BrainLearn experience files to PGN. Note a lot of memory
+  may be required in converting these files. This is planned to be improved in the
+  future.
 - fix deserializing of castling moves of BrainLearn experience file entries.
 - fix `jja restore` which incorrectly wrote BrainLearn entries in big-endian rather
   than little-endian.
