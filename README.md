@@ -27,6 +27,28 @@ add support for other chess file formats (
 [si5](https://www.chessprogramming.org/SCID#Database_Format)
 and so on).
 
+# Demo
+
+<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
+alt="jja intro"
+title="jja intro"
+/>
+
+# Jin, Jîyan, Azadî
+
+I've started hacking this on International Women's Day 2023, a day to honor the
+achievements of women and advocate for their rights worldwide. As a person of
+Kurdish heritage, I am particularly moved by the slogan "Woman, Life, Freedom",
+which has become a symbol of resistance against oppression and a call for
+equality. In the spirit of free software and free speech, I strive to
+contribute to the creation of a more just and inclusive society, where every
+human being is granted the freedom to express themselves and pursue their
+dreams. I also honor the memory of Mahsa Amini, whose tragic death reminds us
+of the urgent need to fight for women's freedom and safety.
+
+More on Wikipedia,
+[WikiPedia::Woman, Life, Freedom](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
+
 # Formats
 
 As of version 0.6.1, ___jja___ supports reading/querying:
@@ -114,12 +136,85 @@ information using fancy tables. Use `--porcelain` command line option to get the
 output in [CSV](https://en.wikipedia.org/wiki/Comma-separated_values)
 (comma-separated values) format instead.
 
-# Demo
+# Install
 
-<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
-alt="jja intro"
-title="jja intro"
-/>
+To compile from source, use `cargo install jja`. This requires the [Rust
+Toolchain](https://rustup.rs/) to be installed. In addition you are going to need
+[OpenSSL](https://www.openssl.org/) libraries on
+[UNIX](https://en.wikipedia.org/wiki/Unix) systems. Moreover you need
+[liburing](https://github.com/axboe/liburing) on [Linux](https://kernel.org). If
+you're on a [Linux](https://kernel.org) system older than
+[5.1](https://en.wikipedia.org/wiki/Io_uring#History) or you are unable to install
+[liburing](https://github.com/axboe/liburing) for another reason, you may disable
+the feature by building ___jja___ with `cargo install jja --no-default-features`.
+
+As an alternative, release builds of ___jja___ are hosted on
+[chesswob.org](https://chesswob.org/jja) for
+[64-bit](https://en.wikipedia.org/wiki/64-bit_computing)
+[Linux](https://en.wikipedia.org/wiki/Linux) and
+[Windows](https://en.wikipedia.org/wiki/Microsoft_Windows). These versions are
+signed by [GnuPG](https://gnupg.org/), using key
+[D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire the
+latest version from [chesswob.org](https://chesswob.org/jja), verify the
+[checksum](https://en.wikipedia.org/wiki/Checksum) and the
+[GnuPG](https://gnupg.org/)
+[signature](https://en.wikipedia.org/wiki/Digital_signature):
+
+```
+$> export JJA_VERSION=0.6.1
+$> export JJA_FLAVOUR=glibc
+$> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100 13292  100 13292    0     0  13535      0 --:--:-- --:--:-- --:--:-- 26584
+gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+$> for f in jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
+$> gpg --verify jja-${JJA_VERSION}.bin.sha512sum.asc jja-${JJA_VERSION}.bin.sha512sum
+gpg: Signature made Sun Mar 19 20:52:41 2023 CET
+gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
+gpg: Good signature from "Ali Polatel (Caissa AI) ...
+$> sha512sum -c jja-${JJA_VERSION}.bin.sha512sum
+jja: OK
+$> sudo install -m755 jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin /usr/local/bin
+```
+
+Finally you may download the builds of the latest git version via the
+[SourceHut build server](https://builds.sr.ht/~alip/jja?). There're three flavours,
+`windows`, `linux-glibc`, and `linux-musl`. Simply browse to the latest build and
+download the artifact listed on the left. Note: these artifacts are kept for 90
+days.
+
+# License
+
+__jja__ is free software: you can redistribute it and/or modify it under the
+terms of the __GNU General Public License__ as published by the Free Software
+Foundation, either __version 3__ of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but __WITHOUT
+ANY WARRANTY__; without even the implied warranty of __MERCHANTABILITY__ or
+__FITNESS FOR A PARTICULAR PURPOSE__.  See the GNU General Public License for
+more details.
+
+You should have received a copy of the GNU General Public License along with
+this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Bugs
+
+```
+Hey you, out there beyond the wall,
+Breaking bottles in the hall,
+Can you help me?
+```
+
+Report bugs to ___jja___'s bug tracker at <https://todo.sr.ht/~alip/jja/>:
+1. Always **be polite**, respectful, and kind:
+   <https://css-tricks.com/open-source-etiquette-guidebook/>
+2. Keep your final change as **small and neat** as possible:
+   <https://tirania.org/blog/archive/2010/Dec-31.html>
+3. Attaching poems with the bug report encourages consideration tremendously.
 
 # PGN Book Making
 
@@ -234,58 +329,7 @@ Use a regex match if/when you can.
    `--max-ply=<ply>`, `--min-pieces=<piece-count>`, `--only-white`, and
    `--only-black`.
 
-# Install
-
-To compile from source, use `cargo install jja`. This requires the [Rust
-Toolchain](https://rustup.rs/) to be installed. In addition you are going to need
-[OpenSSL](https://www.openssl.org/) libraries on
-[UNIX](https://en.wikipedia.org/wiki/Unix) systems. Moreover you need
-[liburing](https://github.com/axboe/liburing) on [Linux](https://kernel.org). If
-you're on a [Linux](https://kernel.org) system older than
-[5.1](https://en.wikipedia.org/wiki/Io_uring#History) or you are unable to install 
-[liburing](https://github.com/axboe/liburing) for another reason, you may disable
-the feature by building ___jja___ with `cargo install jja --no-default-features`.
-
-As an alternative, release builds of ___jja___ are hosted on
-[chesswob.org](https://chesswob.org/jja) for
-[64-bit](https://en.wikipedia.org/wiki/64-bit_computing)
-[Linux](https://en.wikipedia.org/wiki/Linux) and
-[Windows](https://en.wikipedia.org/wiki/Microsoft_Windows). These versions are
-signed by [GnuPG](https://gnupg.org/), using key
-[D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). To install, acquire the
-latest version from [chesswob.org](https://chesswob.org/jja), verify the
-[checksum](https://en.wikipedia.org/wiki/Checksum) and the
-[GnuPG](https://gnupg.org/)
-[signature](https://en.wikipedia.org/wiki/Digital_signature):
-
-```
-$> export JJA_VERSION=0.5.0
-$> export JJA_FLAVOUR=glibc
-$> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100 13292  100 13292    0     0  13535      0 --:--:-- --:--:-- --:--:-- 26584
-gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
-gpg: Total number processed: 1
-gpg:               imported: 1
-$> for f in jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
-$> gpg --verify jja-${JJA_VERSION}.bin.sha512sum.asc jja-${JJA_VERSION}.bin.sha512sum
-gpg: Signature made Sun Mar 19 20:52:41 2023 CET
-gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
-gpg: Good signature from "Ali Polatel (Caissa AI) ...
-$> sha512sum -c jja-${JJA_VERSION}.bin.sha512sum
-jja: OK
-$> sudo install -m755 jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin /usr/local/bin
-```
-
-Finally you may download the builds of the latest git version via the
-[SourceHut build server](https://builds.sr.ht/~alip/jja?). There're three flavours,
-`windows`, `linux-glibc`, and `linux-musl`. Simply browse to the latest build and
-download the artifact listed on the left. Note: these artifacts are kept for 90
-days.
-
 # Acknowledgements
-
 
 Thanks to ___Steinar H. Gunderson___, for publishing the [CTG
 Specification](https://web.archive.org/web/20210129162445/https://rybkaforum.net/cgi-bin/rybkaforum/topic_show.pl?tid=2319),
@@ -324,51 +368,6 @@ Bufett___, the author of
 chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html) and
 [ABK](https://www.chessprogramming.org/ABK) edit screens is borrowed from
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli).
-
-# License
-
-__jja__ is free software: you can redistribute it and/or modify it under the
-terms of the __GNU General Public License__ as published by the Free Software
-Foundation, either __version 3__ of the License, or (at your option) any later
-version.
-
-This program is distributed in the hope that it will be useful, but __WITHOUT
-ANY WARRANTY__; without even the implied warranty of __MERCHANTABILITY__ or
-__FITNESS FOR A PARTICULAR PURPOSE__.  See the GNU General Public License for
-more details.
-
-You should have received a copy of the GNU General Public License along with
-this program.  If not, see <http://www.gnu.org/licenses/>.
-
-# Bugs
-
-```
-Hey you, out there beyond the wall,
-Breaking bottles in the hall,
-Can you help me?
-```
-
-Report bugs to ___jja___'s bug tracker at <https://todo.sr.ht/~alip/jja/>:
-1. Always **be polite**, respectful, and kind:
-   <https://css-tricks.com/open-source-etiquette-guidebook/>
-2. Keep your final change as **small and neat** as possible:
-   <https://tirania.org/blog/archive/2010/Dec-31.html>
-3. Attaching poems with the bug report encourages consideration tremendously.
-
-# Jin, Jîyan, Azadî
-
-I've started hacking this on International Women's Day 2023, a day to honor the
-achievements of women and advocate for their rights worldwide. As a person of
-Kurdish heritage, I am particularly moved by the slogan "Woman, Life, Freedom",
-which has become a symbol of resistance against oppression and a call for
-equality. In the spirit of free software and free speech, I strive to
-contribute to the creation of a more just and inclusive society, where every
-human being is granted the freedom to express themselves and pursue their
-dreams. I also honor the memory of Mahsa Amini, whose tragic death reminds us
-of the urgent need to fight for women's freedom and safety.
-
-More on Wikipedia,
-[WikiPedia::Woman,_Life,_Freedom](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 
 # ChangeLog
 

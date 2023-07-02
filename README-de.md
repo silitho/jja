@@ -30,6 +30,30 @@ hinzuzufügen (
 [si5](https://www.chessprogramming.org/SCID#Database_Format)
 und so weiter).
 
+# Demo
+
+<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
+alt="jja intro"
+title="jja intro"
+/>
+
+# Jin, Jîyan, Azadî
+
+Ich habe damit begonnen, an diesem Projekt am Internationalen Frauentag 2023 zu
+arbeiten, einem Tag, an dem die Errungenschaften von Frauen geehrt und für ihre
+Rechte weltweit eingetreten wird. Als Person mit kurdischem Hintergrund bin ich
+besonders bewegt von dem Slogan "Jin, Jîyan, Azadî" - "Frau, Leben, Freiheit" -
+der zu einem Symbol des Widerstands gegen Unterdrückung und einem Ruf nach
+Gleichberechtigung geworden ist. Im Geiste freier Software und freier
+Meinungsäußerung bemühe ich mich, zur Schaffung einer gerechteren und
+inklusiveren Gesellschaft beizutragen, in der jedem Menschen die Freiheit
+gewährt wird, sich auszudrücken und seinen Träumen nachzugehen. Ich ehre auch
+das Andenken an Mahsa Amini, deren tragischer Tod uns an die dringende
+Notwendigkeit erinnert, für die Freiheit und Sicherheit von Frauen zu kämpfen.
+
+Mehr auf Wikipedia,
+[WikiPedia::Frau, Leben, Freiheit](https://de.wikipedia.org/wiki/Frau,_Leben,_Freiheit)
+
 # Formate
 
 In der Version 0.6.0 unterstützt jja das Lesen/Abfragen von:
@@ -115,12 +139,85 @@ um die Ausgabe stattdessen im
 [CSV](https://en.wikipedia.org/wiki/Comma-separated_values)-Format
 (Comma-separated values) zu erhalten.
 
-# Demo
+# Installation
 
-<img src="https://chesswob.org/jja/jja-intro-20230326.gif"
-alt="jja intro"
-title="jja intro"
-/>
+Um aus dem Quellcode zu kompilieren, verwenden Sie `cargo install jja`. Dies
+erfordert, dass die [Rust-Toolchain](https://rustup.rs/) installiert ist.
+Zusätzlich benötigen Sie [OpenSSL](https://www.openssl.org/)-Bibliotheken auf
+[UNIX](https://en.wikipedia.org/wiki/Unix)-Systemen. Außerdem benötigen Sie
+[liburing](https://github.com/axboe/liburing) auf [Linux](https://kernel.org).
+Wenn Sie sich auf einem [Linux](https://kernel.org)-System älter als
+[5.1](https://en.wikipedia.org/wiki/Io_uring#History) befinden oder aus einem
+anderen Grund [liburing](https://github.com/axboe/liburing) nicht installieren
+können, können Sie die Funktion deaktivieren, indem Sie jja mit `cargo install
+jja --no-default-features` erstellen.
+
+Alternativ werden Release-Builds von ___jja___ auf
+[chesswob.org](https://chesswob.org/jja) für
+[64-Bit](https://en.wikipedia.org/wiki/64-bit_computing)-[Linux](https://en.wikipedia.org/wiki/Linux)
+und [Windows](https://en.wikipedia.org/wiki/Microsoft_Windows) gehostet. Diese
+Versionen sind mit [GnuPG](https://gnupg.org/) signiert, unter Verwendung des
+Schlüssels [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). Um zu
+installieren, besorgen Sie sich die neueste Version von chesswob.org,
+überprüfen Sie die Prüfsumme und die [GnuPG](https://gnupg.org/)-Signatur:
+
+```
+$> export JJA_VERSION=0.6.1
+$> export JJA_FLAVOUR=glibc
+$> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100 13292  100 13292    0     0  13535      0 --:--:-- --:--:-- --:--:-- 26584
+gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+$> for f in jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
+$> gpg --verify jja-${JJA_VERSION}.bin.sha512sum.asc jja-${JJA_VERSION}.bin.sha512sum
+gpg: Signature made Sun Mar 19 20:52:41 2023 CET
+gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
+gpg: Good signature from "Ali Polatel (Caissa AI) ...
+$> sha512sum -c jja-${JJA_VERSION}.bin.sha512sum
+jja: OK
+$> sudo install -m755 jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin /usr/local/bin
+```
+
+Schließlich können Sie die Builds der neuesten Git-Version über den
+[SourceHut-Build-Server](https://builds.sr.ht/~alip/jja?) herunterladen. Es
+gibt drei Varianten: `Windows`, `Linux-Glibc` und `Linux-Musl`. Navigieren Sie
+einfach zur neuesten Build und laden Sie das auf der linken Seite aufgelistete
+Artefakt herunter. Hinweis: Diese Artefakte werden 90 Tage lang aufbewahrt.
+
+# Lizenz
+
+___jja___ ist freie Software. Sie können es unter den Bedingungen der ___GNU
+General Public License___, wie von der Free Software Foundation veröffentlicht,
+weitergeben und/oder modifizieren, entweder gemäß ___Version 3___ der Lizenz
+oder (nach Ihrer Option) jeder späteren Version.
+
+Die Veröffentlichung dieses Programms erfolgt in der Hoffnung, daß es Ihnen von
+Nutzen sein wird, aber ___OHNE IRGENDEINE GARANTIE___, sogar ohne die implizite
+Garantie der ___MARKTREIFE___ oder der ___VERWENDBARKEIT FÜR EINEN BESTIMMTEN
+ZWECK___.  Details finden Sie in der GNU General Public License.
+
+Sie sollten ein Exemplar der GNU General Public License zusammen mit diesem
+Programm erhalten haben. Falls nicht, siehe <http://www.gnu.org/licenses/>.
+
+# Fehler
+
+```
+Hey you, out there beyond the wall,
+Breaking bottles in the hall,
+Can you help me?
+```
+
+Melden Sie Fehler im Fehlerverfolgungssystem von ___jja___ unter <https://todo.sr.ht/~alip/jja/>:
+
+1. Seien Sie immer **höflich**, respektvoll und freundlich:
+<https://css-tricks.com/open-source-etiquette-guidebook/>
+2. Halten Sie Ihre letzte Änderung so **klein und ordentlich** wie möglich:
+<https://tirania.org/blog/archive/2010/Dec-31.html>
+3. Das Anhängen von Gedichten an den Fehlerbericht fördert die Berücksichtigung
+enorm.
 
 # PGN-Buchherstellung
 
@@ -247,54 +344,6 @@ großen Einfluss auf Speicher- und Speicherkosten haben und somit die
 Gesamtleistung verbessern. Diese Filter sind `--filter=<expr>`,
 `--max-ply=<ply>`, `--min-pieces=<piece-count>`, `--only-white` und `--only-black`.
 
-# Installation
-
-Um aus dem Quellcode zu kompilieren, verwenden Sie `cargo install jja`. Dies
-erfordert, dass die [Rust-Toolchain](https://rustup.rs/) installiert ist.
-Zusätzlich benötigen Sie [OpenSSL](https://www.openssl.org/)-Bibliotheken auf
-[UNIX](https://en.wikipedia.org/wiki/Unix)-Systemen. Außerdem benötigen Sie
-[liburing](https://github.com/axboe/liburing) auf [Linux](https://kernel.org).
-Wenn Sie sich auf einem [Linux](https://kernel.org)-System älter als
-[5.1](https://en.wikipedia.org/wiki/Io_uring#History) befinden oder aus einem
-anderen Grund [liburing](https://github.com/axboe/liburing) nicht installieren
-können, können Sie die Funktion deaktivieren, indem Sie jja mit `cargo install
-jja --no-default-features` erstellen.
-
-Alternativ werden Release-Builds von ___jja___ auf
-[chesswob.org](https://chesswob.org/jja) für
-[64-Bit](https://en.wikipedia.org/wiki/64-bit_computing)-[Linux](https://en.wikipedia.org/wiki/Linux)
-und [Windows](https://en.wikipedia.org/wiki/Microsoft_Windows) gehostet. Diese
-Versionen sind mit [GnuPG](https://gnupg.org/) signiert, unter Verwendung des
-Schlüssels [D076A377FB27DE70](https://keybase.io/alip/pgp_keys.asc). Um zu
-installieren, besorgen Sie sich die neueste Version von chesswob.org,
-überprüfen Sie die Prüfsumme und die [GnuPG](https://gnupg.org/)-Signatur:
-
-```
-$> export JJA_VERSION=0.5.0
-$> export JJA_FLAVOUR=glibc
-$> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100 13292  100 13292    0     0  13535      0 --:--:-- --:--:-- --:--:-- 26584
-gpg: key D076A377FB27DE70: public key "Ali Polatel (Caissa AI) <alip@caissa.ai>" imported
-gpg: Total number processed: 1
-gpg:               imported: 1
-$> for f in jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin{,.sha512sum,.sha512sum.asc}; do wget -q https://chesswob.org/jja/${f}; done
-$> gpg --verify jja-${JJA_VERSION}.bin.sha512sum.asc jja-${JJA_VERSION}.bin.sha512sum
-gpg: Signature made Sun Mar 19 20:52:41 2023 CET
-gpg:                using RSA key 5DF763560390A149AC6C14C7D076A377FB27DE70
-gpg: Good signature from "Ali Polatel (Caissa AI) ...
-$> sha512sum -c jja-${JJA_VERSION}.bin.sha512sum
-jja: OK
-$> sudo install -m755 jja-${JJA_VERSION}-${JJA_FLAVOUR}.bin /usr/local/bin
-```
-
-Schließlich können Sie die Builds der neuesten Git-Version über den
-[SourceHut-Build-Server](https://builds.sr.ht/~alip/jja?) herunterladen. Es
-gibt drei Varianten: `Windows`, `Linux-Glibc` und `Linux-Musl`. Navigieren Sie
-einfach zur neuesten Build und laden Sie das auf der linken Seite aufgelistete
-Artefakt herunter. Hinweis: Diese Artefakte werden 90 Tage lang aufbewahrt.
-
 # Danksagungen
 
 Vielen Dank an ___Steinar H. Gunderson___, der die
@@ -342,55 +391,6 @@ Schachbrett-Anzeigecode in den
 [ABK](https://www.chessprogramming.org/ABK)-Bearbeitungsbildschirmen ist aus
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli)
 entlehnt.
-
-# Lizenz
-
-___jja___ ist freie Software. Sie können es unter den Bedingungen der ___GNU
-General Public License___, wie von der Free Software Foundation veröffentlicht,
-weitergeben und/oder modifizieren, entweder gemäß ___Version 3___ der Lizenz
-oder (nach Ihrer Option) jeder späteren Version.
-
-Die Veröffentlichung dieses Programms erfolgt in der Hoffnung, daß es Ihnen von
-Nutzen sein wird, aber ___OHNE IRGENDEINE GARANTIE___, sogar ohne die implizite
-Garantie der ___MARKTREIFE___ oder der ___VERWENDBARKEIT FÜR EINEN BESTIMMTEN
-ZWECK___.  Details finden Sie in der GNU General Public License.
-
-Sie sollten ein Exemplar der GNU General Public License zusammen mit diesem
-Programm erhalten haben. Falls nicht, siehe <http://www.gnu.org/licenses/>.
-
-# Fehler
-
-```
-Hey you, out there beyond the wall,
-Breaking bottles in the hall,
-Can you help me?
-```
-
-Melden Sie Fehler im Fehlerverfolgungssystem von ___jja___ unter <https://todo.sr.ht/~alip/jja/>:
-
-1. Seien Sie immer **höflich**, respektvoll und freundlich:
-<https://css-tricks.com/open-source-etiquette-guidebook/>
-2. Halten Sie Ihre letzte Änderung so **klein und ordentlich** wie möglich:
-<https://tirania.org/blog/archive/2010/Dec-31.html>
-3. Das Anhängen von Gedichten an den Fehlerbericht fördert die Berücksichtigung
-enorm.
-
-# Jin, Jîyan, Azadî
-
-Ich habe damit begonnen, an diesem Projekt am Internationalen Frauentag 2023 zu
-arbeiten, einem Tag, an dem die Errungenschaften von Frauen geehrt und für ihre
-Rechte weltweit eingetreten wird. Als Person mit kurdischem Hintergrund bin ich
-besonders bewegt von dem Slogan "Jin, Jîyan, Azadî" - "Frau, Leben, Freiheit" -
-der zu einem Symbol des Widerstands gegen Unterdrückung und einem Ruf nach
-Gleichberechtigung geworden ist. Im Geiste freier Software und freier
-Meinungsäußerung bemühe ich mich, zur Schaffung einer gerechteren und
-inklusiveren Gesellschaft beizutragen, in der jedem Menschen die Freiheit
-gewährt wird, sich auszudrücken und seinen Träumen nachzugehen. Ich ehre auch
-das Andenken an Mahsa Amini, deren tragischer Tod uns an die dringende
-Notwendigkeit erinnert, für die Freiheit und Sicherheit von Frauen zu kämpfen.
-
-Mehr auf Wikipedia,
-[WikiPedia::Frau,_Leben,_Freiheit](https://de.wikipedia.org/wiki/Frau,_Leben,_Freiheit)
 
 # ChangeLog
 
