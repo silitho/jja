@@ -2301,7 +2301,9 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         count_insert += 1;
         pb.inc(1);
     }
+    pb.set_message(tr!("Committing:"));
     tx.commit()?;
+    pb.set_message(tr!("Committed."));
 
     /* Count entries again, to compare with the inserted entries. */
     let count_done: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
@@ -2312,9 +2314,43 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         count_done - count_null
     ));
 
-    let count_uniq: i64 = conn.query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))?;
+    pb.println(tr!(
+        "Searching for Zobrist hash collisions in the JJA database..."
+    ));
+    let count_uniq: i64 =
+        conn.query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))?;
     if count_done != count_uniq {
-        pb.println(tr!("WARNING: Detected {} Zobrist hash collisions in the database!", count_done - count_uniq));
+        pb.println(tr!(
+            "WARNING: Detected {} Zobrist hash collisions in the database!",
+            count_done - count_uniq
+        ));
+
+        /* Print out the colliding IDs */
+        let mut stmt = conn.prepare(
+            "
+            SELECT id, COUNT(id) as count
+            FROM p
+            GROUP BY id
+            HAVING count > 1
+        ",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            let id: i64 = row.get(0)?;
+            let count: i64 = row.get(1)?;
+            Ok((id, count))
+        })?;
+        for row in rows {
+            let (id, count) = row?;
+            pb.println(tr!(
+                "Duplicate Zobrist hash: {}, count: {}",
+                format!("{:#x}", id as u64),
+                count
+            ));
+        }
+    } else {
+        pb.println(tr!(
+            "Detected no Zobrist hash collisions in the JJA database."
+        ));
     }
 
     pb.println(tr!("Optimizing the JJA database..."));
