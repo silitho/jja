@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/eco.rs: ECO classification
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
 // Based in part upon Scid's scid.eco which is:
 //     Copyright (C) 1999-2003  Shane Hudson (sgh@users.sourceforge.net)
 //

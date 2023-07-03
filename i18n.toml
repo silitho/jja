@@ -16,7 +16,7 @@ output_dir = "i18n"
 # (Optional) The reporting address for msgid bugs. This is the email address or
 # URL to which the translators shall report bugs in the untranslated
 # strings.
-msg_bugs_address = "alip@exherbo.org"
+msg_bugs_address = "alip@chesswob.org"
 
 # (Optional) Set the copyright holder for the generated files.
 copyright_holder = "Ali Polatel"

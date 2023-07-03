@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/brainlearn.rs: BrainLearn experience file constants and utilities
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
 // Based in part upon BrainLearn's src/learn.* which is
 //     Copyright (C) 2004-2023 The Stockfish developers (see AUTHORS file)
 //

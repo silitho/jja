@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/abk.rs: Arena book constants and utilities
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
 // Based in part upon ChessX's src/database/*.cpp which is:
 //     Copyright (C) 2015, 2017 by Jens Nissen jens-chessx@gmx.net
 // Based in part upon DroidFish's AbkBook.java which is

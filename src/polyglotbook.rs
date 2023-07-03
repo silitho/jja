@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/polyglotbook.rs: PolyGlot book file interface
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
 // Based in part upon PolyGlot 1.4 which is:
 //     Copyright 2004-2006 Fabien Letouzey.
 //     Licensed under the GNU General Public License, version 2.

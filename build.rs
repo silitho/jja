@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // build.rs: Helper file for build-time information
 //
-// Copyright (c) 2021 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2021 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 

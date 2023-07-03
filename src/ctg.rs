@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/ctg.rs: CTG constants and utilities
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
 // Based in part upon remoteglot which is:
 //     Copyright 2007 Steinar H. Gunderson <steinar+remoteglot@gunderson.no>
 //     Licensed under the GNU General Public License, version 2.

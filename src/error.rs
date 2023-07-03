@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/main.rs: Error handling
 //
-// Copyright (c) 2023 Ali Polatel <alip@exherbo.org>
+// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
