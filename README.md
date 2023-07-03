@@ -20,7 +20,7 @@ of the author was to convert their opening books which were saved with ChessBase
 proprietary [CTG](https://www.chessprogramming.org/CTG) format to the free and open
 [PolyGlot](http://hgm.nubati.net/book_format.html) format. Overtime they intend to
 add support for other chess file formats (
-[cbh](https://www.chessprogramming.org%2FChessBase_%28Database%29%23Formats),
+[cbh](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats),
 [epd](https://www.chessprogramming.org/Extended_Position_Description),
 [pgn](https://www.chessprogramming.org/Portable_Game_Notation),
 [si4](https://www.chessprogramming.org/SCID#Database_Format),
