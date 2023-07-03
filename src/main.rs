@@ -388,6 +388,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .help(tr!("Specify weight for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
+                    Arg::new("nag-weight-only")
+                        .long("nag-weight-only")
+                        .default_value("10000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help(tr!("Specify weight for only moves (aka \"□\" or $8)")),
+                )
+                .arg(
                     Arg::new("nag-priority-good")
                         .long("nag-priority-good")
                         .default_value("8")
@@ -435,6 +442,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify priority for forced moves (aka \"□\" or $7)")),
+                )
+                .arg(
+                    Arg::new("nag-priority-only")
+                        .long("nag-priority-only")
+                        .default_value("9")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help(tr!("Specify priority for only moves (aka \"□\" or $8)")),
                 )
                 .arg(
                     Arg::new("edit-author")
@@ -1267,6 +1281,9 @@ Use a regex match if/when you can.
                 forced: *submatches
                     .get_one::<u64>("nag-priority-forced")
                     .expect("nag priority forced") as u8,
+                only: *submatches
+                    .get_one::<u64>("nag-priority-only")
+                    .expect("nag priority only") as u8,
             };
             let nag_weights = NagWeight {
                 good: *submatches
@@ -1290,6 +1307,9 @@ Use a regex match if/when you can.
                 forced: *submatches
                     .get_one::<u64>("nag-weight-forced")
                     .expect("nag weight forced") as u16,
+                only: *submatches
+                    .get_one::<u64>("nag-weight-only")
+                    .expect("nag weight only") as u16,
             };
 
             /* Roster data for PGN output */
@@ -3792,6 +3812,7 @@ fn ctg2abk(
                 Some(Nag::Interesting) => nag_priorities.interesting,
                 Some(Nag::Dubious) => nag_priorities.dubious,
                 Some(Nag::Forced) => nag_priorities.forced,
+                Some(Nag::Only) => nag_priorities.only,
                 _ => 0,
             };
 
@@ -4108,6 +4129,10 @@ fn ctg2bin(
                 Some(Nag::Forced) => {
                     learn = 7;
                     weight = nag_weights.forced;
+                }
+                Some(Nag::Only) => {
+                    learn = 7;
+                    weight = nag_weights.only;
                 }
                 _ => {
                     learn = 0;

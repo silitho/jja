@@ -51,6 +51,8 @@ pub enum Nag {
     Dubious,
     /// A forced move, also known as "□"
     Forced,
+    /// A singular move (no reasonable alternatives)
+    Only,
     /// A zugzwang, also known as "⊙"
     Zugzwang,
 }
@@ -64,7 +66,8 @@ impl From<u8> for Nag {
             0x04 => Nag::Blunder,
             0x05 => Nag::Interesting,
             0x06 => Nag::Dubious,
-            0x08 => Nag::Forced,
+            0x07 => Nag::Forced,
+            0x08 => Nag::Only,
             0x16 => Nag::Zugzwang,
             _ => panic!("Invalid CTG NAG value `{}', please file a bug report", num),
         }
@@ -80,7 +83,8 @@ impl From<Nag> for u8 {
             Nag::Blunder => 0x04,
             Nag::Interesting => 0x05,
             Nag::Dubious => 0x06,
-            Nag::Forced => 0x08,
+            Nag::Forced => 0x07,
+            Nag::Only => 0x08,
             Nag::Zugzwang => 0x16,
         }
     }
@@ -95,7 +99,7 @@ impl Display for Nag {
             Nag::Blunder => write!(f, "??"),
             Nag::Interesting => write!(f, "!?"),
             Nag::Dubious => write!(f, "?!"),
-            Nag::Forced => write!(f, "□"),
+            Nag::Forced | Nag::Only => write!(f, "□"),
             Nag::Zugzwang => write!(f, "⊙"),
         }
     }

@@ -90,6 +90,8 @@ pub struct NagPriority {
     pub dubious: u8,
     /// Represents a forced move, a move that is the only reasonable option in a given position.
     pub forced: u8,
+    /// Represents a singular move, a move that has no reasonable alternatives.
+    pub only: u8,
 }
 
 /// `SBookMoveEntry` represents an entry in the opening book.

@@ -373,6 +373,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- CTG numerical annotation glyph `7` which is a forced move is now supported.
+  Previously, we mistakenly used `8` which was an only move, not a forced move.
+  Although the distinction is not really clear, we've implemented `ctg::Nag::Only`
+  in addition to `ctg::Nag::Forced`, and the corresponding command-line flags for
+  jja edit are `--nag-weight-only=<WEIGHT>`, and `--nag-priority-only=<PRIO>`. Both
+  defaults are identical to the default values of `--nag-weight-forced`, and
+  `--nag-priority-forced`.
 - **important fix** `jja::CtgBook::search_position` function from mistakenly missing some
   positions causing some CTG books to be seen as having 0 positions during edit, or
   causing position lookups to fail during find. A multiplication overflow in

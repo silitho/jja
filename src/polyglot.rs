@@ -175,6 +175,8 @@ pub struct NagWeight {
     pub dubious: u16,
     /// Represents a forced move, a move that is the only reasonable option in a given position.
     pub forced: u16,
+    /// Represents a singular move, a move that has no reasonable alternatives.
+    pub only: u16,
 }
 
 /// Formats a list of opening book entries as a CSV-like string.
