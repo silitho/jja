@@ -376,7 +376,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 - use the [`XorShift`](https://www.jstatsoft.org/v08/i14/paper) random number
   generator to randomly pick moves during random playouts using the play command. This
   algorithm is cryptographically insecure but is very fast. See the benchmark
-  [here](TODO)
+  [here](https://git.sr.ht/~alip/jja/commit/b2659d05c883f33d03d3e5c717759580b528919b)
 - *breaking change*: `jja::quote::print_quote` now requires a second argument which
   is a boolean which specifies whether the output should be formatted with ANSI
   colour codes or not. By default, when the standard output is not a TTY,
