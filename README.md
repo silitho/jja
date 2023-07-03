@@ -373,6 +373,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- *breaking change*: `jja::quote::print_quote` now requires a second argument which
+  is a boolean which specifies whether the output should be formatted with ANSI
+  colour codes or not. By default, when the standard output is not a TTY,
+  `print_quote` will now print quote, and author information without styling.
 - *breaking change*: `jja::pgn::pgntocsv` has been renamed to `pgntojson` to better
   describe the output format.
 - fix PGN dumps to produce proper JSON arrays, previously the array markers `[]`

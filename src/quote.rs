@@ -29,7 +29,8 @@ use textwrap::wrap;
 
 /// Prints a random quote from a predefined list of chess-related quotes.
 /// The quote is formatted with a maximum line width of 72 characters.
-pub fn print_quote(idx: Option<usize>) {
+/// If `porcelain` is true, no formatting is done.
+pub fn print_quote(idx: Option<usize>, porcelain: bool) {
     let idx = if let Some(idx) = idx {
         idx
     } else {
@@ -38,11 +39,15 @@ pub fn print_quote(idx: Option<usize>) {
 
     let (quote, author) = QUOTE[idx];
 
-    print!("{}: ", style(idx).bold());
-    for line in wrap_text(quote, 72) {
-        println!("{}", style(line).bold().magenta());
+    if porcelain {
+        println!("{} -- {}", quote, author);
+    } else {
+        print!("{}: ", style(idx).bold());
+        for line in wrap_text(quote, 72) {
+            println!("{}", style(line).bold().magenta());
+        }
+        println!("\t-- {}", style(author).bold().green());
     }
-    println!("\t-- {}", style(author).bold().green());
 }
 
 /// Wraps the given text to fit within the specified line width.

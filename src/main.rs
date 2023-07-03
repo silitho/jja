@@ -1134,7 +1134,7 @@ Use a regex match if/when you can.
             } else {
                 None
             };
-            print_quote(idx);
+            print_quote(idx, porcelain);
             return Ok(());
         }
         ("hash", matches) => {

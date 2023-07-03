@@ -95,7 +95,7 @@ pub fn edit_tempfile(
         buf
     } else {
         if *IS_TTY {
-            print_quote(None);
+            print_quote(None, false);
         }
         return Err(EditTempfileError::EmptyBuffer.into());
     };
@@ -110,7 +110,7 @@ pub fn edit_tempfile(
 
     if hash_orig == hash_data {
         if *IS_TTY {
-            print_quote(None);
+            print_quote(None, false);
         }
         return Err(EditTempfileError::IdenticalContents.into());
     }
