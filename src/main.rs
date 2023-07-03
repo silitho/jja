@@ -2381,7 +2381,9 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         ));
 
         /* Print out the colliding IDs */
-        pb.println(tr!("Querying for duplicate Zobrist hashes in the database..."));
+        pb.println(tr!(
+            "Querying for duplicate Zobrist hashes in the database..."
+        ));
         pb.set_message(tr!("Querying:"));
         pb.set_position(0);
         let mut stmt = conn.prepare(
