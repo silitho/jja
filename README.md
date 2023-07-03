@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- make informs user about the `--{win,draw,loss}-factor` values during filtering as
+  they're also important in determining weight, and preserval of entries.
 - fix a bug in make where negative values in `--draw-factor`, and `--loss-factor`
   was not counted as deficits.
 - dump and restore learned an experimental PGN to an array of chess position Zobrist

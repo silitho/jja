@@ -4730,10 +4730,13 @@ fn polyglot_make(
      * Filter based on min-score, min-games, and preserve_null.
      */
     pb.println(tr!(
-        "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}",
+        "Filtering the positions based on min_games:{} min_score:{} preserve_null:{} wdl_factor:({},{},{})",
         style(min_games).bold().cyan(),
         style(min_score).bold().cyan(),
-        style(preserve_null).bold().yellow()
+        style(preserve_null).bold().yellow(),
+        style(wdl_factor.0).bold().green(),
+        style(wdl_factor.1).bold().yellow(),
+        style(wdl_factor.2).bold().red(),
     ));
     pb.set_message(tr!("Filtering:"));
 
