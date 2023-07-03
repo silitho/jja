@@ -471,7 +471,7 @@ impl CtgBook {
 
         // Extract the four bytes.
         let buf = &self.cto_file[offset..offset + 4];
-        let page = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]) as i32;
+        let page = i32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]);
         if page < 0 {
             return Ok(false);
         }
@@ -491,7 +491,7 @@ impl CtgBook {
     /// A `Result` containing a boolean value indicating whether the position is found if successful,
     /// or an `Error` otherwise.
     fn read_page(&mut self, page: i32, result: &mut [u8]) -> Result<bool, Error> {
-        let page_start = (page * 4096 + 4096) as usize;
+        let page_start = page as usize * 4096 + 4096;
         let page_end = page_start + 4096;
 
         if page_end > self.ctg_file.len() {

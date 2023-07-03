@@ -373,6 +373,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- **important fix** `jja::CtgBook::search_position` function from mistakenly missing some
+  positions causing some CTG books to be seen as having 0 positions during edit, or
+  causing position lookups to fail during find. A multiplication overflow in
+  `jja::CtgBook::read_page` function is also fixed.
 - make informs user about the `--{win,draw,loss}-factor` values during filtering as
   they're also important in determining weight, and preserval of entries.
 - fix a bug in make where negative values in `--draw-factor`, and `--loss-factor`
