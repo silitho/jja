@@ -87,6 +87,8 @@ pub mod ctg;
 pub mod ctgbook;
 /// ECO classification
 pub mod eco;
+/// Error handling
+pub mod error;
 /// Utilities for binary file I/O
 pub mod file;
 /// Utilities for Zobrist Hashing

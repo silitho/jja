@@ -89,6 +89,7 @@ use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, 
 use jja::ctg::{colored_uci, Nag};
 use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
+use jja::error::HashCollision;
 use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
@@ -2374,11 +2375,15 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.set_position(0);
     let count_uniq: i64 =
         conn.query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))?;
+
+    let mut retval = Ok(());
     if count_done != count_uniq {
+        let count_coll = count_done - count_uniq;
         pb.println(tr!(
             "WARNING: Detected {} Zobrist hash collisions in the JJA database!",
-            count_done - count_uniq
+            count_coll
         ));
+        retval = Err(Box::new(HashCollision::new(count_coll as usize)));
 
         /* Print out the colliding IDs */
         pb.println(tr!(
@@ -2420,7 +2425,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Success optimizing the JJA database."));
     pb.set_message("All done.");
 
-    Ok(())
+    Ok(retval?) /* Ok if all is fine, Err if a hash collision is found. */
 }
 
 /// `command_edit` function takes several parameters and edits a given
