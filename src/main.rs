@@ -2312,6 +2312,11 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         count_done - count_null
     ));
 
+    let count_uniq: i64 = conn.query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))?;
+    if count_done != count_uniq {
+        pb.println(tr!("WARNING: Detected {} Zobrist hash collisions in the database!", count_done - count_uniq));
+    }
+
     pb.println(tr!("Optimizing the JJA database..."));
     conn.execute("PRAGMA OPTIMIZE", ())?;
     pb.println(tr!("Success optimizing the JJA database."));
