@@ -2258,10 +2258,13 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     /*
      * Read from standard input, and write to the database in a single transaction.
      */
-    pb.println(tr!(
-        "Reading PGN dump from standard input and inserting into JJA database... (^C to proceed)"
-    ));
     pb.set_message(tr!("Inserting:"));
+    pb.println(tr!(
+        "Reading PGN dump from standard input and inserting into JJA database..."
+    ));
+    pb.println(tr!(
+        "Use ^C to interrupt the process and commit the changes so far."
+    ));
 
     let tx = conn.transaction()?;
     let stdin = io::stdin();
