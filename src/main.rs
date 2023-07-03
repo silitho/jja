@@ -93,7 +93,7 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::{pgn2json, pgn2epd};
+use jja::pgn::{pgn2epd, pgn2json};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci,
@@ -2079,6 +2079,9 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::err
         return polyglot_restore(path);
     } else if ext == "exp" {
         return brainlearn_restore(path);
+    } else if ext == "jja" {
+        /* TODO: This extension is undocumented, and experimental. */
+        return jjadb_restore(path);
     }
 
     eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
@@ -2194,6 +2197,124 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     pb.println(tr!("Success writing output PolyGlot opening book."));
+
+    Ok(())
+}
+
+/// `jjadb_restore` function takes a filename and saves all entries read from standard input
+/// into the given JJA Sqlite Database.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the JJA Sqlite Database.
+fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+    /* Progress bar */
+    let pb = get_progress_bar(0)?;
+
+    /* Output */
+    pb.println(tr!("Opening connection to output JJA database..."));
+    let mut conn = rusqlite::Connection::open(filename)?;
+    /* TODO: user_version=0 since we're experimental.
+     * Candidates:
+     * 1. use user_version=${jja_major_version}
+     * 2. set user version in file extension rather than sqlite.
+     *
+     * (2) sounds more logical.
+     */
+    conn.execute("PRAGMA user_version = 0", ())?;
+    pb.println(tr!("Success connecting to the output JJA database."));
+
+    /* Prepare output tables */
+    pb.println(tr!("Preparing output JJA database..."));
+    conn.execute(
+        "
+    CREATE TABLE IF NOT EXISTS p (
+        id INTEGER NOT NULL,
+        p0 INTEGER NOT NULL,
+        p1 INTEGER NOT NULL,
+        p2 INTEGER NOT NULL,
+        p3 INTEGER NOT NULL,
+        p4 INTEGER NOT NULL,
+        UNIQUE (id, p0, p1, p2, p3, p4) ON CONFLICT IGNORE)",
+        (), /* empty list of parameters */
+    )?;
+    pb.println(tr!("Success preparing output JJA database."));
+
+    /* Count entries, to compare with the inserted entries afterwards */
+    let count_null: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
+
+    /* Prepare for batch insert */
+    pb.println(tr!("Preparing JJA database for batch insert..."));
+    conn.execute_batch(
+        "
+        PRAGMA journal_mode = OFF;
+        PRAGMA synchronous = 0;
+        PRAGMA cache_size = 1000000;
+        PRAGMA locking_mode = EXCLUSIVE;
+        PRAGMA temp_store = MEMORY;
+        PRAGMA mmap_size=999999999;",
+    )?;
+    pb.println(tr!("Success preparing JJA database for batch insert."));
+
+    /*
+     * Read from standard input, and write to the database in a single transaction.
+     */
+    pb.println(tr!(
+        "Reading PGN dump from standard input and inserting into JJA database... (^C to proceed)"
+    ));
+    pb.set_message(tr!("Inserting:"));
+
+    let tx = conn.transaction()?;
+    let stdin = io::stdin();
+    let mut count_insert = 0;
+
+    let interrupted = Arc::new(AtomicBool::new(false));
+    let interrupted_clone = Arc::clone(&interrupted);
+
+    ctrlc::set_handler(move || {
+        interrupted_clone.store(true, Ordering::SeqCst);
+    })?;
+
+    for line in stdin.lock().lines() {
+        // Break out of the loop if a Ctrl+C signal has been received
+        if interrupted.load(Ordering::SeqCst) {
+            pb.println(tr!(
+                "Interrupted by user, committing entries to the database..."
+            ));
+            break;
+        }
+
+        let line = line?;
+
+        let entry: [u64; 6] = serde_json::from_str(&line)?;
+        tx.execute(
+            "INSERT INTO p (id,p0,p1,p2,p3,p4) VALUES (?1,?2,?3,?4,?5,?6)",
+            (
+                entry[0] as i64,
+                entry[1] as i64,
+                entry[2] as i64,
+                entry[3] as i64,
+                entry[4] as i64,
+                entry[5] as i64,
+            ),
+        )?;
+
+        count_insert += 1;
+        pb.inc(1);
+    }
+    tx.commit()?;
+
+    /* Count entries again, to compare with the inserted entries. */
+    let count_done: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
+
+    pb.println(tr!(
+        "Success reading {} entries, and inserting {} unique entries to the JJA output database.",
+        count_insert,
+        count_done - count_null
+    ));
+
+    pb.println(tr!("Optimizing the JJA database..."));
+    conn.execute("PRAGMA OPTIMIZE", ())?;
+    pb.println(tr!("Success optimizing the JJA database."));
 
     Ok(())
 }
