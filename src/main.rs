@@ -2240,7 +2240,12 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Success preparing output JJA database."));
 
     /* Count entries, to compare with the inserted entries afterwards */
+    pb.println(tr!("Counting position entries in the JJA database..."));
     let count_null: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
+    pb.println(tr!(
+        "Found {} position entries in the JJA database.",
+        count_null
+    ));
 
     /* Prepare for batch insert */
     pb.println(tr!("Preparing JJA database for batch insert..."));
@@ -2308,13 +2313,17 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     tx.commit()?;
     pb.set_message(tr!("Committed."));
 
-    /* Count entries again, to compare with the inserted entries. */
-    let count_done: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
-
     pb.println(tr!(
-        "Success reading {} entries, and inserting {} unique entries to the JJA output database.",
-        count_insert,
-        count_done - count_null
+        "Success inserting {} entries to the JJA output database.",
+        count_insert
+    ));
+
+    /* Count entries again, to compare with the inserted entries. */
+    pb.println(tr!("Counting position entries in the JJA database..."));
+    let count_done: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
+    pb.println(tr!(
+        "Found {} position entries in the JJA database.",
+        count_done
     ));
 
     pb.println(tr!(
