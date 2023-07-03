@@ -2251,8 +2251,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Preparing JJA database for batch insert..."));
     conn.execute_batch(
         "
-        PRAGMA journal_mode = OFF;
-        PRAGMA synchronous = 0;
+        PRAGMA journal_mode = WAL;
+        PRAGMA synchronous = NORMAL;
         PRAGMA cache_size = 1000000;
         PRAGMA locking_mode = EXCLUSIVE;
         PRAGMA temp_store = MEMORY;
