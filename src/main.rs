@@ -2080,8 +2080,11 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::err
         return polyglot_restore(path);
     } else if ext == "exp" {
         return brainlearn_restore(path);
-    } else if ext == "jja" {
-        /* TODO: This extension is undocumented, and experimental. */
+    } else if ext == "jja-0" {
+        /*
+         * TODO: This extension is relatively undocumented, and experimental.
+         * When it is stable, the extension is going to be jja-1.
+         */
         return jjadb_restore(path);
     }
 
@@ -2215,14 +2218,16 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Opening connection to output JJA database..."));
     pb.set_message(tr!("Opening..."));
     let mut conn = rusqlite::Connection::open(filename)?;
-    /* TODO: user_version=0 since we're experimental.
-     * Candidates:
-     * 1. use user_version=${jja_major_version}
-     * 2. set user version in file extension rather than sqlite.
-     *
-     * (2) sounds more logical.
+
+    /*
+     * Set database user_version to JJA major version.
+     * Database format updates requires JJA major version bump!
      */
-    conn.execute("PRAGMA user_version = 0", ())?;
+    let version = built_info::PKG_VERSION_MAJOR
+        .parse::<i64>()
+        .expect("die die die my darling, don't utter a single word!");
+    let sql = format!("PRAGMA user_version = {}", version); /* SAFETY: SQLi should not be possible as version is i64. */
+    conn.execute(&sql, [])?;
     pb.println(tr!("Success connecting to the output JJA database."));
 
     /* Set progress handler to display progress bar updates during Sqlite progression. */

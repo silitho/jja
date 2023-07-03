@@ -373,6 +373,12 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- dump and restore learned an experimental PGN to an array of chess position Zobrist
+  keys and setups in streaming JSON. restore can save these dump into a sqlite3
+  database with `.jja-0` extension. The format of this file is **experimental**, and
+  is subject to change. Once this format is stable, the extension `.jja-1` is going
+  to be used. We're using this format currently only to detect Zobrist hash
+  collisions.
 - use the [`XorShift`](https://www.jstatsoft.org/v08/i14/paper) random number
   generator to randomly pick moves during random playouts using the play command. This
   algorithm is cryptographically insecure but is very fast. See the benchmark
