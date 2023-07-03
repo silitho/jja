@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- fix a bug in make where negative values in `--draw-factor`, and `--loss-factor`
+  was not counted as deficits.
 - dump and restore learned an experimental PGN to an array of chess position Zobrist
   keys and setups in streaming JSON. restore can save these dump into a sqlite3
   database with `.jja-0` extension. The format of this file is **experimental**, and

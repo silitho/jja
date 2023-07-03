@@ -4760,9 +4760,8 @@ fn polyglot_make(
 
                 pb.inc(1);
 
-                (preserve_null || this_won + draws > 0)
-                    && total_games >= min_games
-                    && score >= min_score
+                let score_is_nonzero = score > 0.0 || (score == 0.0 && preserve_null);
+                score_is_nonzero && total_games >= min_games && score >= min_score
             })
             .collect();
 
