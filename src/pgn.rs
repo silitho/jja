@@ -23,12 +23,12 @@ use crate::tr;
 /// # Fields
 /// * `position`: A `Chess` struct representing the current chess position.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
-/// * `tocsv`: A boolean that indicates whether the output should be in CSV format.
+/// * `tojson`: A boolean that indicates whether the output should be in JSON format.
 ///
 struct PositionTracker {
     position: Chess,
     valid: bool,
-    tocsv: bool,
+    tojson: bool,
 }
 
 impl PositionTracker {
@@ -41,7 +41,7 @@ impl PositionTracker {
         PositionTracker {
             position: Chess::default(),
             valid: true,
-            tocsv: false,
+            tojson: false,
         }
     }
 }
@@ -92,17 +92,12 @@ impl Visitor for PositionTracker {
             }
         };
 
-        if self.tocsv {
+        if self.tojson {
             let key = zobrist_hash(&self.position);
             let vec = serialize_chess(&self.position);
             println!(
-                "{},{},{},{},{},{}",
-                key as i64,
-                vec[0] as i64,
-                vec[1] as i64,
-                vec[2] as i64,
-                vec[3] as i64,
-                vec[4] as i64
+                "[{},{},{},{},{},{}]",
+                key, vec[0], vec[1], vec[2], vec[3], vec[4]
             );
         }
     }
@@ -141,17 +136,12 @@ impl Visitor for PositionTracker {
 
         self.position.play_unchecked(&mov);
 
-        if self.tocsv {
+        if self.tojson {
             let key = zobrist_hash(&self.position);
             let vec = serialize_chess(&self.position);
             println!(
-                "{},{},{},{},{},{}",
-                key as i64,
-                vec[0] as i64,
-                vec[1] as i64,
-                vec[2] as i64,
-                vec[3] as i64,
-                vec[4] as i64
+                "[{},{},{},{},{},{}]",
+                key, vec[0], vec[1], vec[2], vec[3], vec[4]
             );
         }
     }
@@ -205,9 +195,11 @@ pub fn pgn2epd(pgn: &str) -> String {
     )
 }
 
-/// Converts a PGN file into a CSV file with columns for Zobrist hash and EPD.
+/// Converts a PGN file into a JSON stream of arrays which is a 6-sized array, the first element is
+/// the Zobrist hash, the second to sixth elements are the serialized position as returned by
+/// `jja::chess::serialize_chess` function.
 /// Compressed PGN files are supported.
-pub fn pgn2csv(file_name: &str) -> Result<(), Box<dyn std::error::Error>> {
+pub fn pgn2json(file_name: &str) -> Result<(), Box<dyn std::error::Error>> {
     let file = match File::open(file_name) {
         Ok(file) => file,
         Err(err) => {
@@ -242,7 +234,7 @@ pub fn pgn2csv(file_name: &str) -> Result<(), Box<dyn std::error::Error>> {
         };
 
     let mut tracker = PositionTracker::new();
-    tracker.tocsv = true;
+    tracker.tojson = true;
 
     Ok(BufferedReader::new(uncompressed).read_all(&mut tracker)?)
 }

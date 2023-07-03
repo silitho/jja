@@ -371,6 +371,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- *breaking change*: `jja::pgn::pgntocsv` has been renamed to `pgntojson` to better
+  describe the output format.
+- fix PGN dumps to produce proper JSON arrays, previously the array markers `[]`
+  were erroneously not printed out.
+
 ## 0.6.1
 
 - fix deserializing of promotions of BrainLearn experience file entries.

@@ -93,7 +93,7 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::{pgn2csv, pgn2epd};
+use jja::pgn::{pgn2json, pgn2epd};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci,
@@ -2012,7 +2012,7 @@ fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         || ext == "gz"
         || ext == "lz4"
     {
-        return pgn2csv(path);
+        return pgn2json(path);
     }
 
     eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
