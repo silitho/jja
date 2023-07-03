@@ -44,7 +44,7 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::
     position.play_unchecked(initial_move);
 
     // Play the random game
-    let mut rng = rand::thread_rng();
+    let mut rng = XorShiftRng::from_entropy();
     while !position.is_game_over() {
         let legal_moves: Vec<Move> = position.legal_moves().as_slice().to_vec();
 
