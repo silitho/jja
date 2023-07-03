@@ -2212,6 +2212,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     /* Output */
     pb.println(tr!("Opening connection to output JJA database..."));
+    pb.set_message(tr!("Opening..."));
     let mut conn = rusqlite::Connection::open(filename)?;
     /* TODO: user_version=0 since we're experimental.
      * Candidates:
@@ -2223,8 +2224,20 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     conn.execute("PRAGMA user_version = 0", ())?;
     pb.println(tr!("Success connecting to the output JJA database."));
 
+    /* Set progress handler to display progress bar updates during Sqlite progression. */
+    let pb_clone = pb.clone();
+    conn.progress_handler(
+        100,
+        Some(move || {
+            pb_clone.inc(1);
+            false /* Return false, so Sqlite continues its operation. */
+        }),
+    );
+
     /* Prepare output tables */
     pb.println(tr!("Preparing output JJA database..."));
+    pb.set_message(tr!("Preparing:"));
+    pb.set_position(0);
     conn.execute(
         "
     CREATE TABLE IF NOT EXISTS p (
@@ -2241,6 +2254,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     /* Count entries, to compare with the inserted entries afterwards */
     pb.println(tr!("Counting position entries in the JJA database..."));
+    pb.set_message(tr!("Counting:"));
+    pb.set_position(0);
     let count_null: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
     pb.println(tr!(
         "Found {} position entries in the JJA database.",
@@ -2249,6 +2264,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     /* Prepare for batch insert */
     pb.println(tr!("Preparing JJA database for batch insert..."));
+    pb.set_message(tr!("Preparing:"));
+    pb.set_position(0);
     conn.execute_batch(
         "
         PRAGMA journal_mode = WAL;
@@ -2264,6 +2281,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
      * Read from standard input, and write to the database in a single transaction.
      */
     pb.set_message(tr!("Inserting:"));
+    pb.set_position(0);
+    conn.progress_handler::<fn() -> bool>(0, None); /* Disable the progress handler during the transaction. */
     pb.println(tr!(
         "Reading PGN dump from standard input and inserting into JJA database..."
     ));
@@ -2282,12 +2301,14 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         interrupted_clone.store(true, Ordering::SeqCst);
     })?;
 
+    let mut loop_interrupted = false;
     for line in stdin.lock().lines() {
         // Break out of the loop if a Ctrl+C signal has been received
         if interrupted.load(Ordering::SeqCst) {
             pb.println(tr!(
                 "Interrupted by user, committing entries to the database..."
             ));
+            loop_interrupted = true;
             break;
         }
 
@@ -2309,7 +2330,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         count_insert += 1;
         pb.inc(1);
     }
-    pb.set_message(tr!("Committing:"));
+    pb.set_message(tr!("Committing..."));
     tx.commit()?;
     pb.set_message(tr!("Committed."));
 
@@ -2318,8 +2339,28 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         count_insert
     ));
 
+    if loop_interrupted {
+        /*
+         * At this point we've committed the transaction to the database, and we can safely exit
+         * without further processing to speed-up the interruption process.
+         */
+        return Ok(());
+    }
+
+    /* Set progress handler to display progress bar updates during Sqlite progression. */
+    let pb_clone = pb.clone();
+    conn.progress_handler(
+        100,
+        Some(move || {
+            pb_clone.inc(1);
+            false /* Return false, so Sqlite continues its operation. */
+        }),
+    );
+
     /* Count entries again, to compare with the inserted entries. */
     pb.println(tr!("Counting position entries in the JJA database..."));
+    pb.set_message(tr!("Counting:"));
+    pb.set_position(0);
     let count_done: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
     pb.println(tr!(
         "Found {} position entries in the JJA database.",
@@ -2329,15 +2370,20 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!(
         "Searching for Zobrist hash collisions in the JJA database..."
     ));
+    pb.set_message(tr!("Searching:"));
+    pb.set_position(0);
     let count_uniq: i64 =
         conn.query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))?;
     if count_done != count_uniq {
         pb.println(tr!(
-            "WARNING: Detected {} Zobrist hash collisions in the database!",
+            "WARNING: Detected {} Zobrist hash collisions in the JJA database!",
             count_done - count_uniq
         ));
 
         /* Print out the colliding IDs */
+        pb.println(tr!("Querying for duplicate Zobrist hashes in the database..."));
+        pb.set_message(tr!("Querying:"));
+        pb.set_position(0);
         let mut stmt = conn.prepare(
             "
             SELECT id, COUNT(id) as count
@@ -2366,8 +2412,11 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     pb.println(tr!("Optimizing the JJA database..."));
+    pb.set_message(tr!("Optimizing..."));
+    pb.set_position(0);
     conn.execute("PRAGMA OPTIMIZE", ())?;
     pb.println(tr!("Success optimizing the JJA database."));
+    pb.set_message("All done.");
 
     Ok(())
 }
