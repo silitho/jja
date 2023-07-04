@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit learned to print Polyglot book information after a successful CTG conversion,
+  like we already do for CTG to ABK conversions.
 - CTG gained support for the full range of NAGs, `$0 - $255`, thus edit no longer
   panics when stumbling upon a previously unsupported NAG. Note, only the move
   assessments, `$1 - $9`, are used in Polyglot weight and ABK priority calculation

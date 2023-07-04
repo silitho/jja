@@ -4324,6 +4324,7 @@ fn ctg2bin(
     ));
     pb.finish_with_message(tr!("Saving done."));
 
+    command_info(!*IS_TTY, Path::new(output_filename))?;
     Ok(())
 }
 
