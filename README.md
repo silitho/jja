@@ -373,6 +373,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- info prints file type in uppercase rather than lowercase now.
 - edit learned to print Polyglot book information after a successful CTG conversion,
   like we already do for CTG to ABK conversions.
 - CTG gained support for the full range of NAGs, `$0 - $255`, thus edit no longer

@@ -1939,7 +1939,7 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         "{}",
         tr!("Size: {} ({} bytes)", format_size(size, DECIMAL), size)
     );
-    println!("{}", tr!("Type: {}", ext));
+    println!("{}", tr!("Type: {}", ext.to_ascii_uppercase()));
 
     if ext == "abk" {
         return abk_info(path);
