@@ -373,6 +373,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- CTG gained support for the full range of NAGs, `$0 - $255`, thus edit no longer
+  panics when stumbling upon a previously unsupported NAG. Note, only the move
+  assessments, `$1 - $9`, are used in Polyglot weight and ABK priority calculation
+  during edit. Other NAGs are merely used for display for the find subcommand. Note,
+  this changes the `jja::ctg::Nag` public type, and hence is a **breaking change**.
 - dump learned `-f=<FORMAT>`, `--format=<FORMAT>` argument to choose the dump format
   of PGN dumps. This option has no effect on non-PGN dumps. The function
   `jja::pgn::pgn2json` has been renamed to `jja::pgn::pgn_format` which is a
