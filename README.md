@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- the positions table, `p`, in jja-0 databases now have an index on id, `p_idx` so
+  as to be able to query for Zobrist hash collisions more efficiently.
 - info prints file type in uppercase rather than lowercase now.
 - edit learned to print Polyglot book information after a successful CTG conversion,
   like we already do for CTG to ABK conversions.

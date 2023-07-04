@@ -2367,7 +2367,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Preparing output JJA database..."));
     pb.set_message(tr!("Preparing:"));
     pb.set_position(0);
-    conn.execute(
+    conn.execute_batch(
         "
     CREATE TABLE IF NOT EXISTS p (
         id INTEGER NOT NULL,
@@ -2376,8 +2376,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         p2 INTEGER NOT NULL,
         p3 INTEGER NOT NULL,
         p4 INTEGER NOT NULL,
-        PRIMARY KEY (id, p0, p1, p2, p3, p4) ON CONFLICT IGNORE) WITHOUT ROWID;",
-        (), /* empty list of parameters */
+        PRIMARY KEY (id, p0, p1, p2, p3, p4) ON CONFLICT IGNORE) WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS p_idx ON p(id);",
     )?;
     pb.println(tr!("Success preparing output JJA database."));
 
