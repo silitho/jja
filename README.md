@@ -380,7 +380,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
   this changes the `jja::ctg::Nag` public type, and hence is a **breaking change**.
 - dump learned `-f=<FORMAT>`, `--format=<FORMAT>` argument to choose the dump format
   of PGN dumps. This option has no effect on non-PGN dumps. The function
-  `jja::pgn::pgn2json` has been renamed to `jja::pgn::pgn_format` which is a
+  `jja::pgn::pgn2csv` has been renamed to `jja::pgn::pgn_format` which is a
   **breaking change**.
 - prioritize CTG coloured move recommendations over Numeric Annotation Glpyhs (NAGs)
   in ABK priority calculation. edit learned three command-line parameters which are
@@ -417,12 +417,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
   generator to randomly pick moves during random playouts using the play command. This
   algorithm is cryptographically insecure but is very fast. See the benchmark
   [here](https://git.sr.ht/~alip/jja/commit/b2659d05c883f33d03d3e5c717759580b528919b)
-- *breaking change*: `jja::quote::print_quote` now requires a second argument which
+- **breaking change**: `jja::quote::print_quote` now requires a second argument which
   is a boolean which specifies whether the output should be formatted with ANSI
   colour codes or not. By default, when the standard output is not a TTY,
   `print_quote` will now print quote, and author information without styling.
-- *breaking change*: `jja::pgn::pgntocsv` has been renamed to `pgntojson` to better
-  describe the output format.
 - fix PGN dumps to produce proper JSON arrays, previously the array markers `[]`
   were erroneously not printed out.
 
