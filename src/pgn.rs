@@ -18,7 +18,7 @@ use crate::chess::serialize_chess;
 use crate::hash::zobrist_hash;
 use crate::tr;
 
-/// Output formats for `pgn_format` function.
+/// Output formats for `pgn_dump` function.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum OutputFormat {
     /// Represents the CSV output format.

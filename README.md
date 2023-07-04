@@ -394,7 +394,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
   this changes the `jja::ctg::Nag` public type, and hence is a **breaking change**.
 - dump learned `-f=<FORMAT>`, `--format=<FORMAT>` argument to choose the dump format
   of PGN dumps. This option has no effect on non-PGN dumps. The function
-  `jja::pgn::pgn2csv` has been renamed to `jja::pgn::pgn_format` which is a
+  `jja::pgn::pgn2csv` has been renamed to `jja::pgn::pgn_dump` which is a
   **breaking change**.
 - prioritize CTG coloured move recommendations over Numeric Annotation Glpyhs (NAGs)
   in ABK priority calculation. edit learned three command-line parameters which are
