@@ -96,7 +96,7 @@ use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::{pgn2epd, pgn2json};
+use jja::pgn::{pgn2epd, pgn_dump, OutputFormat};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci,
@@ -256,6 +256,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .num_args(1)
                         .value_name("input-file")
                         .help(tr!("Path to the chess file")),
+                )
+                .arg(
+                    Arg::new("dump-format")
+                        .short('f')
+                        .long("format")
+                        .default_value("json")
+                        .value_name("format")
+                        .value_parser(["csv", "json"])
+                        .help(tr!("Choose dump format (for PGN only)"))
                 )
         )
         .subcommand(
@@ -1249,7 +1258,16 @@ Use a regex match if/when you can.
         ("dump", matches) => {
             let file = matches.get_one::<String>("dump-input").expect("input file");
             let path = Path::new(file);
-            command_dump(porcelain, path)?
+            let format = match matches
+                .get_one::<String>("dump-format")
+                .expect("dump format")
+                .as_str()
+            {
+                "csv" => OutputFormat::Csv,
+                "json" => OutputFormat::Json,
+                _ => unreachable!(),
+            };
+            command_dump(porcelain, path, format)?
         }
         ("restore", matches) => {
             let file = matches
@@ -2088,7 +2106,12 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
-fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+/// * `format: &str` - Format of the dump (PGN only), one of `csv`, or `json`.
+fn command_dump(
+    _porcelain: bool,
+    path: &Path,
+    format: OutputFormat,
+) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
@@ -2113,7 +2136,7 @@ fn command_dump(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         || ext == "gz"
         || ext == "lz4"
     {
-        return pgn2json(path);
+        return pgn_dump(path, format);
     }
 
     eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
