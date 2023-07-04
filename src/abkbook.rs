@@ -64,8 +64,6 @@ pub struct AbkBook {
     pub probability_win_percent: u32,
     /// The maximum half move depth the book can be used for.
     pub use_book_half_move: u32,
-    /// Progress bar to update
-    pub progress_bar: Option<ProgressBar>,
 }
 
 impl Default for AbkBook {
@@ -101,7 +99,6 @@ impl AbkBook {
             probability_games: 0,
             probability_win_percent: 0,
             use_book_half_move: 0,
-            progress_bar: None,
         }
     }
 
@@ -116,6 +113,10 @@ impl AbkBook {
     /// Returns an error if the file cannot be opened or read.
     pub fn open<P: Copy + std::fmt::Display + AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let file = File::open(file_name)?;
+        // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
+        // if the underlying file is modified while the memory map is active. Here, it's safe
+        // because we assume that the ABK files are not concurrently modified while they're
+        // memory-mapped.
         let book = unsafe { Mmap::map(&file)? };
 
         let header = &book[0..254];
@@ -166,7 +167,6 @@ impl AbkBook {
             probability_games,
             probability_win_percent,
             use_book_half_move,
-            progress_bar: None,
         })
     }
 
@@ -175,11 +175,16 @@ impl AbkBook {
     /// # Arguments
     ///
     /// * `file` - A mutable reference to a `BufWriter` instance.
+    /// * `progress_bar` - An optional progress bar to report progress.
     ///
     /// # Errors
     ///
     /// Returns an error if the file cannot be created or written to.
-    pub fn write_file<W: Seek + Write>(&mut self, file: &mut BufWriter<W>) -> io::Result<()> {
+    pub fn write_file<W: Seek + Write>(
+        &mut self,
+        file: &mut BufWriter<W>,
+        progress_bar: Option<&ProgressBar>,
+    ) -> io::Result<()> {
         self.write_headers(file)?;
 
         // Seek to the root position of the moves.
@@ -202,7 +207,7 @@ impl AbkBook {
             file.write_all(&entry.next_move.to_le_bytes())?;
             file.write_all(&entry.next_sibling.to_le_bytes())?;
 
-            if let Some(progress_bar) = &self.progress_bar {
+            if let Some(progress_bar) = progress_bar {
                 progress_bar.inc(1);
             }
         }
@@ -260,12 +265,17 @@ impl AbkBook {
     /// # Arguments
     ///
     /// * `position` - A reference to a `Chess` position.
+    /// * `progress_bar` - An optional progress bar to report progress.
     ///
     /// # Returns
     ///
     /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
     /// `None` if no moves are found.
-    pub fn lookup_moves(&self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
+    pub fn lookup_moves(
+        &self,
+        position: &Chess,
+        progress_bar: Option<&ProgressBar>,
+    ) -> Option<Vec<SBookMoveEntry>> {
         let book = self
             .book
             .as_ref()
@@ -277,7 +287,7 @@ impl AbkBook {
 
         while let Some((board, current_index)) = stack.pop() {
             // Iterate through each move and traverse its next moves
-            let moves = self.get_moves(Some(current_index));
+            let moves = self.get_moves(Some(current_index), progress_bar);
             let mut new_moves = Vec::new();
 
             for book_move in &moves {
@@ -346,6 +356,7 @@ impl AbkBook {
     ///
     /// * `position: &Chess` - The starting position for the tree.
     /// * `max_ply: u16` - The maximum depth of the tree.
+    /// * `progress_bar: Option<&ProgressBar>` - An optional progress bar to report progress.
     ///
     /// # Returns
     ///
@@ -356,6 +367,7 @@ impl AbkBook {
         &mut self,
         position: &Chess,
         max_ply: u16,
+        progress_bar: Option<&ProgressBar>,
     ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
         fn build_tree(
             book: &mut AbkBook,
@@ -364,12 +376,13 @@ impl AbkBook {
             ply: u16,
             max_ply: u16,
             visited_keys: &mut HashSet<u64>,
+            progress_bar: Option<&ProgressBar>,
         ) {
             if ply >= max_ply {
                 return;
             }
 
-            let mut book_entries = match book.lookup_moves(position) {
+            let mut book_entries = match book.lookup_moves(position, progress_bar) {
                 Some(moves) => moves,
                 None => return,
             };
@@ -399,6 +412,7 @@ impl AbkBook {
                     ply + 1,
                     max_ply,
                     &mut new_visited_keys,
+                    progress_bar,
                 );
 
                 parent.push(new_tree);
@@ -422,6 +436,7 @@ impl AbkBook {
             0,
             max_ply,
             &mut visited_keys,
+            progress_bar,
         );
 
         Ok(root_tree)
@@ -433,6 +448,7 @@ impl AbkBook {
     ///
     /// * `pos: &Chess` - The starting position for the traversal.
     /// * `moves: &mut SBookMoveEntryHashMap` - The hashmap of moves to merge.
+    /// * `progress_bar: Option<&ProgressBar>` - An optional progress bar to report progress.
     ///
     /// # Returns
     ///
@@ -443,11 +459,12 @@ impl AbkBook {
         &mut self,
         pos: &Chess,
         moves: &mut SBookMoveEntryHashMap,
+        progress_bar: Option<&ProgressBar>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         self.book_depth = 0;
         self.moves = Vec::new();
         let initial_zobrist = zobrist_hash(pos);
-        self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist);
+        self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist, progress_bar);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
         Ok(())
     }
@@ -458,6 +475,7 @@ impl AbkBook {
         parent_idx: usize,
         moves: &mut SBookMoveEntryHashMap,
         key: u64,
+        progress_bar: Option<&ProgressBar>,
     ) {
         let mut queue = VecDeque::new();
         queue.push_back((pos.clone(), parent_idx, key, 0));
@@ -519,7 +537,7 @@ impl AbkBook {
                     }
 
                     self.moves.push(entry);
-                    if let Some(progress_bar) = &self.progress_bar {
+                    if let Some(progress_bar) = progress_bar {
                         progress_bar.inc(1);
                     }
 
@@ -562,7 +580,7 @@ impl AbkBook {
         };
 
         if !moves.is_empty() {
-            if let Some(progress_bar) = &self.progress_bar {
+            if let Some(progress_bar) = progress_bar {
                 progress_bar.println(tr!(
                     "Failed to traverse some positions, {} positions unreachable!",
                     style(moves.len().to_string()).bold().cyan()
@@ -574,10 +592,14 @@ impl AbkBook {
     /// Traverses the book and builds a `HashMap` with the Zobrist hash of the position as the key
     /// and the corresponding moves as the value.
     ///
+    /// # Arguments
+    ///
+    /// - `progress_bar: Option<&ProgressBar>`: An optional progress bar to report progress.
+    ///
     /// # Returns
     ///
     /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
-    pub fn traverse_book(&mut self) -> SBookMoveEntryHashMap {
+    pub fn traverse_book(&mut self, progress_bar: Option<&ProgressBar>) -> SBookMoveEntryHashMap {
         let book = self
             .book
             .as_ref()
@@ -592,7 +614,7 @@ impl AbkBook {
         while let Some((position, next_move_pointer)) = stack.pop() {
             // Get the moves for the current position
             let moves = if let Some(ptr) = next_move_pointer {
-                self.get_moves(Some(ptr))
+                self.get_moves(Some(ptr), progress_bar)
             } else {
                 continue;
             };
@@ -662,7 +684,11 @@ impl AbkBook {
         opening_book
     }
 
-    fn get_moves(&self, next_move_pointer: Option<usize>) -> Vec<SBookMoveEntry> {
+    fn get_moves(
+        &self,
+        next_move_pointer: Option<usize>,
+        progress_bar: Option<&ProgressBar>,
+    ) -> Vec<SBookMoveEntry> {
         // SAFETY: This is an internal function and all the public functions which call this
         // function panic if the book is not memory mapped yet. Hence at this point
         // self.book is guaranteed to be `Some`.
@@ -686,7 +712,7 @@ impl AbkBook {
             current_pointer = book_move.next_sibling.try_into().unwrap_or(usize::MAX);
 
             moves.push(book_move);
-            if let Some(progress_bar) = &self.progress_bar {
+            if let Some(progress_bar) = progress_bar {
                 progress_bar.inc(1);
             }
         }

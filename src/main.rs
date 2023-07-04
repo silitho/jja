@@ -2977,15 +2977,15 @@ fn abk_find(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let tree = db.tree(&pos, line_ply)?;
+        let tree = db.tree(&pos, line_ply, None)?;
         print!("{}", lines_from_tree(&tree, line_ply)?);
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
-        print!("{}", db.tree(&pos, tree_ply)?);
+        print!("{}", db.tree(&pos, tree_ply, None)?);
         return Ok(());
     }
 
-    let moves = db.lookup_moves(&pos);
+    let moves = db.lookup_moves(&pos, None);
 
     if let Some(mut moves) = moves {
         // highest priority, highest wins, highest number of games first.
@@ -3529,9 +3529,7 @@ fn abk2bin(
     ));
     pb.set_message(tr!("Traversing:"));
 
-    db.progress_bar = Some(pb.clone());
-
-    let tree = db.traverse_book();
+    let tree = db.traverse_book(Some(&pb));
 
     pb.println(tr!(
         "Found {} positions in the input opening book.",
@@ -3663,7 +3661,7 @@ fn abk2abk(
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
-    let entries = match db.lookup_moves(&pos) {
+    let entries = match db.lookup_moves(&pos, Some(&pb)) {
         None => Vec::new(),
         Some(mut entries) => {
             entries.sort_unstable_by_key(|mov| {
@@ -3800,7 +3798,7 @@ fn abk2abk(
     pb.set_length(db.book_moves as u64);
     pb.set_position(0);
 
-    let mut book = db.traverse_book();
+    let mut book = db.traverse_book(Some(&pb));
 
     let hash = zobrist_hash(&pos);
     book.insert(hash, entries_edit);
@@ -3821,7 +3819,7 @@ fn abk2abk(
     let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
     let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
 
-    db.traverse_book_and_merge(&pos, &mut book)?;
+    db.traverse_book_and_merge(&pos, &mut book, Some(&pb))?;
 
     pb.set_position(0);
     pb.set_length(db.book_moves as u64);
@@ -3832,7 +3830,7 @@ fn abk2abk(
         style(db.book_depth).bold().cyan()
     ));
 
-    db.write_file(&mut output_file)?;
+    db.write_file(&mut output_file, Some(&pb))?;
 
     pb.finish_with_message(tr!("Copying done."));
 
@@ -3986,7 +3984,6 @@ fn ctg2abk(
 
     pb.set_position(0);
     pb.set_length(book.len() as u64);
-    outbook.progress_bar = Some(pb.clone());
 
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
@@ -3994,7 +3991,7 @@ fn ctg2abk(
     let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
     let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
 
-    outbook.traverse_book_and_merge(&pos, &mut book)?;
+    outbook.traverse_book_and_merge(&pos, &mut book, Some(&pb))?;
     // TODO: Do we want to make this customizable?
     outbook.use_book_half_move = outbook.book_depth + 1;
 
@@ -4007,7 +4004,7 @@ fn ctg2abk(
     pb.set_position(0);
     pb.set_length(outbook.book_moves as u64);
 
-    outbook.write_file(&mut output_file)?;
+    outbook.write_file(&mut output_file, Some(&pb))?;
 
     pb.println(tr!("Success writing entries to the output book."));
     pb.finish_with_message(tr!("Writing done."));
@@ -4614,7 +4611,7 @@ fn any2pgn(
     let tree = match input_ext {
         "abk" => {
             let mut db = AbkBook::open(input_filename)?;
-            db.tree(&pos, max_ply)?
+            db.tree(&pos, max_ply, None)?
         }
         "bin" => {
             let mut db = PolyGlotBook::open(input_filename)?;

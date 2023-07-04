@@ -373,6 +373,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- The `progress_bar` member of `jja::abkbook::AbkBook` has been removed, in return
+  many public functions of `jja::abkbook::AbkBook` require an optional reference to
+  a progress bar now. This avoids a needless clone of the progress bar and it is a
+  **breaking change**.
 - find now memory maps the ABK opening book files rather than reading the whole file
   into memory at once for efficiency. The `book` member of `jja::abkbook::AbkBook`
   has been changed from `Vec<u8>` to `Option<Mmap>` which is a **breaking change**.
