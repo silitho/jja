@@ -98,7 +98,7 @@ use jja::pgn::{pgn2epd, pgn2json};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci,
-    is_king_on_start_square, BookEntry, NagWeight, POLYGLOT_EDIT_COMMENT,
+    is_king_on_start_square, BookEntry, ColorWeight, NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
@@ -337,6 +337,27 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .action(ArgAction::SetTrue)
                         .help(tr!("Rescale weights of all entries in the PolyGlot book"))
                         .conflicts_with("edit-scale") // This is not necessarily a conflict, but makes little sense.
+                )
+                .arg(
+                    Arg::new("color-weight-green")
+                        .long("color-weight-green")
+                        .default_value("10000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help(tr!("Specify weight for green (recommended) moves.")),
+                )
+                .arg(
+                    Arg::new("color-weight-blue")
+                        .long("color-weight-blue")
+                        .default_value("1000")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help(tr!("Specify weight for blue (neutral) moves.")),
+                )
+                .arg(
+                    Arg::new("color-weight-red")
+                        .long("color-weight-red")
+                        .default_value("1")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .help(tr!("Specify weight for red (unrecommended) moves.")),
                 )
                 .arg(
                     Arg::new("nag-weight-good")
@@ -1285,6 +1306,17 @@ Use a regex match if/when you can.
                     .get_one::<u64>("nag-priority-only")
                     .expect("nag priority only") as u8,
             };
+            let color_weights = ColorWeight {
+                green: *submatches
+                    .get_one::<u64>("color-weight-green")
+                    .expect("color weight green") as u16,
+                blue: *submatches
+                    .get_one::<u64>("color-weight-blue")
+                    .expect("color weight blue") as u16,
+                red: *submatches
+                    .get_one::<u64>("color-weight-red")
+                    .expect("color weight red") as u16,
+            };
             let nag_weights = NagWeight {
                 good: *submatches
                     .get_one::<u64>("nag-weight-good")
@@ -1354,6 +1386,7 @@ Use a regex match if/when you can.
                 scale_weights,
                 rescale_weights,
                 nag_priorities,
+                color_weights,
                 nag_weights,
                 (
                     probability_priority,
@@ -2463,6 +2496,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
+/// * `color_weights: ColorWeight` - Convert CTG colour recommendations to Polyglot weights
 /// * `nag_weights: NagWeight` - Convert CTG nags to Polyglot weights
 /// * `probabilities: (Option<&u32>, Option<&u32>, Option<&u32>)`: Specify probabilities for ABK books
 /// * `author: Option<String>` - Specify book author for ABK book.
@@ -2481,6 +2515,7 @@ fn command_edit(
     scale_weights: bool,
     rescale_weights: bool,
     nag_priorities: NagPriority,
+    color_weights: ColorWeight,
     nag_weights: NagWeight,
     probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
     author: Option<String>,
@@ -2605,6 +2640,7 @@ fn command_edit(
             preserve_null,
             edit_learn,
             scale_weights,
+            color_weights,
             nag_weights,
             input_path,
             output_path,
@@ -4028,7 +4064,8 @@ fn obk2bin(
 /// * `preserve_null` - If true, preserve null moves in the output.
 /// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `edit_learn` - If true, preserve CTG nags and ABK priorities in the learn field.
-/// * `nag_weights: NagWeight` - Convert CTG nags to weights
+/// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
+/// * `nag_weights: NagWeight` - Convert CTG nags to weights.
 /// * `input_filename` - The CTG opening book file to edit.
 /// * `output_filename` - The output file to save the edited opening book to.
 /// * `epd` - The EPD position to edit.
@@ -4042,6 +4079,7 @@ fn ctg2bin(
     preserve_null: bool,
     edit_learn: bool,
     scale_weights: bool,
+    color_weights: ColorWeight,
     nag_weights: NagWeight,
     input_filename: &str,
     output_filename: &str,
@@ -4095,87 +4133,83 @@ fn ctg2bin(
          */
         let mut moves = Vec::new();
         for entry in entries {
-            /* Weight calculation is very primitive:
-             * Use performance but override if the move is either
-             * a brilliant, good or only move.
+            /* Weight calculation is very primitive: Use performance but override if the move has a
+             * coloured recommendation, or a Numeric Annotation Glyph (NAG) attached to it.
              */
-            let weight;
-            let mut learn;
-            match entry.nag {
-                Some(Nag::Good) => {
-                    learn = 1;
-                    weight = nag_weights.good;
-                }
-                Some(Nag::Mistake) => {
-                    learn = 2;
-                    weight = nag_weights.mistake;
-                }
-                Some(Nag::Hard) => {
-                    learn = 3;
-                    weight = nag_weights.hard;
-                }
-                Some(Nag::Blunder) => {
-                    learn = 4;
-                    weight = nag_weights.blunder;
-                }
-                Some(Nag::Interesting) => {
-                    learn = 5;
-                    weight = nag_weights.interesting;
-                }
-                Some(Nag::Dubious) => {
-                    learn = 6;
-                    weight = nag_weights.dubious;
-                }
-                Some(Nag::Forced) => {
-                    learn = 7;
-                    weight = nag_weights.forced;
-                }
-                Some(Nag::Only) => {
-                    learn = 7;
-                    weight = nag_weights.only;
-                }
-                _ => {
-                    learn = 0;
-                    /*
-                     * It is common for a CTG book to have no performance rating information.
-                     * It is less common but still possible for a CTG book to have no average
-                     * rating information as well.
-                     * To figure out a weight for CTG entries without NAGs, we use the
-                     * following information in order:
-                     * 1. Win / Draw / Loss information
-                     * 2. Performance rating score
-                     * 3. Average rating score
-                     * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
-                     * This way we avoid skipping entries with zero weights at all costs,
-                     * unless the user explicitly specifies `0' as the blunder NAG weight.
-                     */
-                    weight = match entry {
-                        CtgEntry {
-                            win, draw, loss, ..
-                        } if win + draw + loss > 0 => {
-                            // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
-                            win * 2 + draw
+            let weight = match entry.color() {
+                1 => color_weights.green,
+                2 => color_weights.blue,
+                3 => color_weights.red,
+                0 =>
+                /* no color recommendation, try NAG. */
+                {
+                    match entry.nag {
+                        Some(Nag::Good) => nag_weights.good,
+                        Some(Nag::Mistake) => nag_weights.mistake,
+                        Some(Nag::Hard) => nag_weights.hard,
+                        Some(Nag::Blunder) => nag_weights.blunder,
+                        Some(Nag::Interesting) => nag_weights.interesting,
+                        Some(Nag::Dubious) => nag_weights.dubious,
+                        Some(Nag::Forced) => nag_weights.forced,
+                        Some(Nag::Only) => nag_weights.only,
+                        _ => {
+                            /* no NAGs */
+                            /*
+                             * It is common for a CTG book to have no performance rating information.
+                             * It is less common but still possible for a CTG book to have no average
+                             * rating information as well.
+                             * To figure out a weight for CTG entries without NAGs, we use the
+                             * following information in order:
+                             * 1. Win / Draw / Loss information
+                             * 2. Performance rating score
+                             * 3. Average rating score
+                             * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
+                             * This way we avoid skipping entries with zero weights at all costs,
+                             * unless the user explicitly specifies `0' as the blunder NAG weight.
+                             */
+                            match entry {
+                                CtgEntry {
+                                    win, draw, loss, ..
+                                } if win + draw + loss > 0 => {
+                                    // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
+                                    win * 2 + draw
+                                }
+                                CtgEntry {
+                                    perf_rating_games,
+                                    perf_rating_score,
+                                    ..
+                                } if perf_rating_games > 0 => perf_rating_score / perf_rating_games,
+                                CtgEntry {
+                                    avg_rating_games,
+                                    avg_rating_score,
+                                    ..
+                                } if avg_rating_games > 0 => avg_rating_score / avg_rating_games,
+                                _ => nag_weights.blunder as u32,
+                            }
+                            .try_into()
+                            .unwrap_or(u16::MAX) // SAFETY: CTG entries are unsigned, can only overflow positively.
                         }
-                        CtgEntry {
-                            perf_rating_games,
-                            perf_rating_score,
-                            ..
-                        } if perf_rating_games > 0 => perf_rating_score / perf_rating_games,
-                        CtgEntry {
-                            avg_rating_games,
-                            avg_rating_score,
-                            ..
-                        } if avg_rating_games > 0 => avg_rating_score / avg_rating_games,
-                        _ => nag_weights.blunder as u32,
                     }
-                    .try_into()
-                    .unwrap_or(u16::MAX); // SAFETY: CTG entries are unsigned, can only overflow positively.
                 }
+                _ => unreachable!(),
             };
 
-            if !edit_learn {
-                learn = 0;
-            }
+            /* Map NAG field to Learn field if requested. */
+            let learn = if !edit_learn {
+                0
+            } else {
+                match entry.nag {
+                    Some(Nag::Good) => 1,
+                    Some(Nag::Mistake) => 2,
+                    Some(Nag::Hard) => 3,
+                    Some(Nag::Blunder) => 4,
+                    Some(Nag::Interesting) => 5,
+                    Some(Nag::Dubious) => 6,
+                    Some(Nag::Forced) => 7,
+                    Some(Nag::Only) => 8,
+                    _ => 0,
+                }
+            };
 
             moves.push(BookEntry {
                 learn,

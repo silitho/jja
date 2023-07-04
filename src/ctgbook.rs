@@ -99,6 +99,24 @@ impl CtgEntry {
             self.perf_rating_score as f64 / self.perf_rating_games as f64
         }
     }
+
+    /// Calculate the colored recommendation of the move.
+    ///
+    /// Returns `0` for no-color, `1` for green, `2` for blue, `3` for red.
+    pub fn color(&self) -> u8 {
+        match self.recommendation {
+            0xa4 => 1, /* green */
+            0x80 => {
+                if self.nag.map(|nag| nag.is_question_mark()).unwrap_or(false) {
+                    2 /* blue */
+                } else {
+                    1 /* green */
+                }
+            }
+            0x40 => 3, /* red */
+            _ => 0,    /* no color */
+        }
+    }
 }
 
 /// Generate a display string for the move including annotations and colored recommendations.
@@ -114,17 +132,12 @@ pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String 
         san.push_str(&nag.to_string());
     }
 
-    match entry.recommendation {
-        0xa4 => style(san).green().to_string(),
-        0x80 => {
-            if entry.nag.map(|nag| nag.is_question_mark()).unwrap_or(false) {
-                style(san).blue().to_string()
-            } else {
-                style(san).green().to_string()
-            }
-        }
-        0x40 => style(san).red().to_string(),
-        _ => san,
+    match entry.color() {
+        0 /* no colour */ => san,
+        1 /* green */ => style(san).green().to_string(),
+        2 /* blue */ => style(san).blue().to_string(),
+        3 /* red */ => style(san).red().to_string(),
+        _ => unreachable!()
     }
 }
 
