@@ -3633,7 +3633,7 @@ fn abk2abk(
          * and drop it on interruption. */
         output_file = output_file.create_new(true);
     }
-    let mut output_file = output_file.open(output_filename)?;
+    let mut output_file = BufWriter::new(output_file.open(output_filename)?);
 
     pb.println(tr!("Success creating output Arena opening book."));
 
@@ -3871,10 +3871,12 @@ fn ctg2abk(
 
     /* Output */
     pb.println(tr!("Creating output Arena opening book..."));
-    let mut output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)?;
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
     pb.println(tr!("Success creating output Arena opening book."));
 
     pb.println(tr!(

@@ -373,6 +373,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit now uses buffered writing when converting books to the ABK opening book
+  format which improves efficiency. The function `jja::AbkBook::write_file` has been
+  changed to take an argument a `BufWriter<W: Seek + Write>` rather than a `File`
+  which is a **breaking change**.
 - the positions table, `p`, in jja-0 databases now have an index on id, `p_idx` so
   as to be able to query for Zobrist hash collisions more efficiently.
 - info prints file type in uppercase rather than lowercase now.

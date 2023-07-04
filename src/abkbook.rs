@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
-use std::io::{self, Error, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufWriter, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use shakmaty::fen::Epd;
@@ -171,12 +171,12 @@ impl AbkBook {
     ///
     /// # Arguments
     ///
-    /// * `file` - A mutable reference to the file being written to.
+    /// * `file` - A mutable reference to a `BufWriter` instance.
     ///
     /// # Errors
     ///
     /// Returns an error if the file cannot be created or written to.
-    pub fn write_file(&mut self, file: &mut File) -> io::Result<()> {
+    pub fn write_file<W: Seek + Write>(&mut self, file: &mut BufWriter<W>) -> io::Result<()> {
         self.write_headers(file)?;
 
         // Seek to the root position of the moves.
@@ -214,12 +214,12 @@ impl AbkBook {
     ///
     /// # Arguments
     ///
-    /// * `file` - A mutable reference to the file being written to.
+    /// * `file` - A mutable reference to a `BufWriter` instance.
     ///
     /// # Errors
     ///
     /// Returns an error if the header cannot be written to the file.
-    fn write_headers(&self, file: &mut File) -> io::Result<()> {
+    fn write_headers<W: Write>(&self, file: &mut BufWriter<W>) -> io::Result<()> {
         let mut header = vec![0u8; 254];
 
         let author_bytes = self.author.as_bytes();
