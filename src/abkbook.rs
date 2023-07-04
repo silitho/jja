@@ -9,8 +9,10 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
-use std::io::{self, BufWriter, Error, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufWriter, Error, ErrorKind, Seek, SeekFrom, Write};
 use std::path::Path;
+
+use memmap::Mmap;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -30,7 +32,7 @@ use crate::tr;
 ///
 /// The struct contains the author, a comment, the depth of the book, the number of moves in the
 /// book, the raw book data, and a list of move entries.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct AbkBook {
     /// The author of the opening book.
     pub author: String,
@@ -40,8 +42,10 @@ pub struct AbkBook {
     pub book_depth: u32,
     /// The total number of moves in the book.
     pub book_moves: u32,
-    /// The raw data of the opening book.
-    book: Vec<u8>,
+    /// The memory-mapped data of the opening book.
+    /// Note, this is `Some(Mmap)` when the `AbkBook` instance is created with `AbkBook::open`, and
+    /// `None` when the `AbkBook` instance is created with `AbkBook::new` or `AbkBook::default`.
+    book: Option<Mmap>,
     /// A list of move entries in the book.
     pub moves: Vec<SBookMoveEntry>,
     /// The minimum number of games for moves in the opening book.
@@ -87,7 +91,7 @@ impl AbkBook {
             comment: String::new(),
             book_depth: 0,
             book_moves: 0,
-            book: Vec::new(),
+            book: None,
             moves: Vec::new(),
             min_games: 0,
             min_wins: 0,
@@ -111,9 +115,8 @@ impl AbkBook {
     ///
     /// Returns an error if the file cannot be opened or read.
     pub fn open<P: Copy + std::fmt::Display + AsRef<Path>>(file_name: P) -> Result<Self, Error> {
-        let mut file = File::open(file_name)?;
-        let mut book = Vec::new();
-        file.read_to_end(&mut book)?;
+        let file = File::open(file_name)?;
+        let book = unsafe { Mmap::map(&file)? };
 
         let header = &book[0..254];
 
@@ -150,7 +153,7 @@ impl AbkBook {
 
         Ok(Self {
             moves,
-            book,
+            book: Some(book),
             comment,
             author,
             book_depth,
@@ -263,8 +266,12 @@ impl AbkBook {
     /// Returns an `Option` containing a `Vec` of `SBookMoveEntry` for the given position, or
     /// `None` if no moves are found.
     pub fn lookup_moves(&self, position: &Chess) -> Option<Vec<SBookMoveEntry>> {
+        let book = self
+            .book
+            .as_ref()
+            .expect(&tr!("Opening book file is not memory mapped."));
         let key = zobrist_hash(position);
-        let blen = self.book.len();
+        let blen = book.len();
         let mut stack = vec![(Chess::default(), ABK_INDEX_OFFSET)];
         let mut ret: Vec<SBookMoveEntry> = Vec::new();
 
@@ -571,6 +578,10 @@ impl AbkBook {
     ///
     /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
     pub fn traverse_book(&mut self) -> SBookMoveEntryHashMap {
+        let book = self
+            .book
+            .as_ref()
+            .expect(&tr!("Opening book file is not memory mapped."));
         let mut opening_book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
 
         let initial_position = Chess::default();
@@ -618,8 +629,7 @@ impl AbkBook {
                     }
                 };
                 let next_move_pointer = if book_move.next_move != 0
-                    && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH)
-                        < self.book.len()
+                    && (book_move.next_move as usize).saturating_mul(ABK_ENTRY_LENGTH) < book.len()
                 {
                     Some(book_move.next_move as usize)
                 } else {
@@ -653,6 +663,10 @@ impl AbkBook {
     }
 
     fn get_moves(&self, next_move_pointer: Option<usize>) -> Vec<SBookMoveEntry> {
+        // SAFETY: This is an internal function and all the public functions which call this
+        // function panic if the book is not memory mapped yet. Hence at this point
+        // self.book is guaranteed to be `Some`.
+        let book = unsafe { self.book.as_ref().unwrap_unchecked() };
         let pointer = next_move_pointer.unwrap_or(ABK_INDEX_OFFSET);
         let mut moves = Vec::new();
 
@@ -661,9 +675,9 @@ impl AbkBook {
             && current_pointer
                 .saturating_mul(ABK_ENTRY_LENGTH)
                 .saturating_add(ABK_ENTRY_LENGTH)
-                <= self.book.len()
+                <= book.len()
         {
-            let move_bytes = &self.book
+            let move_bytes = &book
                 [current_pointer * ABK_ENTRY_LENGTH..(current_pointer + 1) * ABK_ENTRY_LENGTH]
                 .to_vec();
 

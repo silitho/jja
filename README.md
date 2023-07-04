@@ -373,6 +373,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- find now memory maps the ABK opening book files rather than reading the whole file
+  into memory at once for efficiency. The `book` member of `jja::abkbook::AbkBook`
+  has been changed from `Vec<u8>` to `Option<Mmap>` which is a **breaking change**.
+  Moreover, `jja::abkbook::AbkBook` no longer implements `Clone` which is again a
+  **breaking change**.
 - edit now uses buffered writing when converting books to the ABK opening book
   format which improves efficiency. The function `jja::AbkBook::write_file` has been
   changed to take an argument a `BufWriter<W: Seek + Write>` rather than a `File`
