@@ -373,11 +373,15 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- prioritize CTG coloured move recommendations over Numeric Annotation Glpyhs (NAGs)
+  in ABK priority calculation. edit learned three command-line parameters which are
+  `--color-priority-green`, `--color-priority-blue`, and `--color-priority-red`.
+  Their default values are `9`, `5`, and `1` respectively.
 - make learned `--min-wins` which can be used to filter moves by their win count.
   The default value is `0` which has no effect.
 - prioritize CTG coloured recommendations over Numeric Annotation Glpyhs (NAGs) in
-  weight calculation. edit learned three command-line parameters which are
-  `--color-weight-green`, `--color-weight-blue`, and `color_weight-red`. Their
+  Polyglot weight calculation. edit learned three command-line parameters which are
+  `--color-weight-green`, `--color-weight-blue`, and `--color-weight-red`. Their
   default values are `10000`, `1000`, and `1` respectively.
 - CTG numerical annotation glyph `7` which is a forced move is now supported.
   Previously, we mistakenly used `8` which was an only move, not a forced move.

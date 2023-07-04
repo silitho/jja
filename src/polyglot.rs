@@ -179,14 +179,14 @@ pub struct NagWeight {
     pub only: u16,
 }
 
-/// `ColorWeight` is a structure to store weight associated with different types of colours
+/// `ColorWeight` is a structure to store weight associated with different types of colors
 /// associated with CTG moves in a chess game, using the recommendation field.
 pub struct ColorWeight {
-    /// Represents a green colour move.
+    /// Represents a green color move.
     pub green: u16,
-    /// Represents a blue colour move.
+    /// Represents a blue color move.
     pub blue: u16,
-    /// Represents a red colour move.
+    /// Represents a red color move.
     pub red: u16,
 }
 

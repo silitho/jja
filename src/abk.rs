@@ -94,6 +94,18 @@ pub struct NagPriority {
     pub only: u8,
 }
 
+/// `ColorPriority` is a structure to store priorities associated with different types of moves in
+/// a chess game, using CTG colored move recommendations. Each field is a u8 representing the
+/// priority associated with the corresponding move color.
+pub struct ColorPriority {
+    /// Represents a green color move.
+    pub green: u8,
+    /// Represents a blue color move.
+    pub blue: u8,
+    /// Represents a red color move.
+    pub red: u8,
+}
+
 /// `SBookMoveEntry` represents an entry in the opening book.
 ///
 /// The struct contains information about a move, such as the origin square, the target square, the

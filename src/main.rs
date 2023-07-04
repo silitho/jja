@@ -80,7 +80,9 @@ use clap::{Arg, ArgAction, Command};
 use console::style;
 use humansize::{format_size, DECIMAL};
 
-use jja::abk::{format_abk_entries, traverse_tree, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT};
+use jja::abk::{
+    format_abk_entries, traverse_tree, ColorPriority, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT,
+};
 use jja::abkbook::AbkBook;
 use jja::brainlearn::{self, exp_entry_to_file, format_exp_entries, ExperienceEntry};
 use jja::brainlearnfile::BrainLearnFile;
@@ -416,59 +418,80 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .help(tr!("Specify weight for only moves (aka \"□\" or $8)")),
                 )
                 .arg(
+                    Arg::new("color-priority-green")
+                        .long("color-priority-green")
+                        .default_value("9")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
+                        .help(tr!("Specify priority for green (recommended) moves.")),
+                )
+                .arg(
+                    Arg::new("color-priority-blue")
+                        .long("color-priority-blue")
+                        .default_value("5")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
+                        .help(tr!("Specify priority for blue (neutral) moves.")),
+                )
+                .arg(
+                    Arg::new("color-priority-red")
+                        .long("color-priority-red")
+                        .default_value("1")
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
+                        .help(tr!("Specify priority for red (unrecommended) moves.")),
+                )
+                .arg(
                     Arg::new("nag-priority-good")
                         .long("nag-priority-good")
                         .default_value("8")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for good moves (aka \"!\" or $1)")),
                 )
                 .arg(
                     Arg::new("nag-priority-mistake")
                         .long("nag-priority-mistake")
                         .default_value("2")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for bad moves (aka \"?\" or $2)")),
                 )
                 .arg(
                     Arg::new("nag-priority-hard")
                         .long("nag-priority-hard")
                         .default_value("9")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for hard moves (aka \"!!\" or $3)")),
                 )
                 .arg(
                     Arg::new("nag-priority-blunder")
                         .long("nag-priority-blunder")
                         .default_value("1")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for very bad moves (aka \"??\" or $4)")),
                 )
                 .arg(
                     Arg::new("nag-priority-interesting")
                         .long("nag-priority-interesting")
                         .default_value("7")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for interesting moves (aka \"!?\" or $5)")),
                 )
                 .arg(
                     Arg::new("nag-priority-dubious")
                         .long("nag-priority-dubious")
                         .default_value("5")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for dubious moves (aka \"?!\" or $6)")),
                 )
                 .arg(
                     Arg::new("nag-priority-forced")
                         .long("nag-priority-forced")
                         .default_value("9")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
                     Arg::new("nag-priority-only")
                         .long("nag-priority-only")
                         .default_value("9")
-                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
+                        .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for only moves (aka \"□\" or $8)")),
                 )
                 .arg(
@@ -1290,6 +1313,17 @@ Use a regex match if/when you can.
                 .flatten();
 
             /* Book metadata for CTG books */
+            let color_priorities = ColorPriority {
+                green: *submatches
+                    .get_one::<u64>("color-priority-green")
+                    .expect("color priority green") as u8,
+                blue: *submatches
+                    .get_one::<u64>("color-priority-blue")
+                    .expect("color priority blue") as u8,
+                red: *submatches
+                    .get_one::<u64>("color-priority-red")
+                    .expect("color priority red") as u8,
+            };
             let nag_priorities = NagPriority {
                 good: *submatches
                     .get_one::<u64>("nag-priority-good")
@@ -1395,6 +1429,7 @@ Use a regex match if/when you can.
                 edit_learn,
                 scale_weights,
                 rescale_weights,
+                color_priorities,
                 nag_priorities,
                 color_weights,
                 nag_weights,
@@ -2507,8 +2542,9 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// * `edit_learn: bool` - Whether to preserve CTG nags and ABK priorities in the learn field.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
+/// * `color_priorities: ColorPriority` - Convert CTG color recommendations to ABK priorities
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
-/// * `color_weights: ColorWeight` - Convert CTG colour recommendations to Polyglot weights
+/// * `color_weights: ColorWeight` - Convert CTG color recommendations to Polyglot weights
 /// * `nag_weights: NagWeight` - Convert CTG nags to Polyglot weights
 /// * `probabilities: (Option<&u32>, Option<&u32>, Option<&u32>)`: Specify probabilities for ABK books
 /// * `author: Option<String>` - Specify book author for ABK book.
@@ -2526,6 +2562,7 @@ fn command_edit(
     edit_learn: bool,
     scale_weights: bool,
     rescale_weights: bool,
+    color_priorities: ColorPriority,
     nag_priorities: NagPriority,
     color_weights: ColorWeight,
     nag_weights: NagWeight,
@@ -2633,6 +2670,7 @@ fn command_edit(
             author,
             comment,
             probabilities,
+            color_priorities,
             nag_priorities,
             input_path,
             output_path,
@@ -3796,6 +3834,7 @@ fn ctg2abk(
     author: Option<String>,
     comment: Option<String>,
     probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
+    color_priorities: ColorPriority,
     nag_priorities: NagPriority,
     input_filename: &str,
     output_filename: &str,
@@ -3854,16 +3893,22 @@ fn ctg2abk(
 
         let mut moves = Vec::new();
         for entry in entries {
-            let priority = match entry.nag {
-                Some(Nag::Good) => nag_priorities.good,
-                Some(Nag::Mistake) => nag_priorities.mistake,
-                Some(Nag::Hard) => nag_priorities.hard,
-                Some(Nag::Blunder) => nag_priorities.blunder,
-                Some(Nag::Interesting) => nag_priorities.interesting,
-                Some(Nag::Dubious) => nag_priorities.dubious,
-                Some(Nag::Forced) => nag_priorities.forced,
-                Some(Nag::Only) => nag_priorities.only,
-                _ => 0,
+            let priority = match entry.color() {
+                3 /* red */ => color_priorities.red,
+                2 /* blue */ => color_priorities.blue,
+                1 /* green */ => color_priorities.green,
+                0 /* no color */ => match entry.nag {
+                    Some(Nag::Good) => nag_priorities.good,
+                    Some(Nag::Mistake) => nag_priorities.mistake,
+                    Some(Nag::Hard) => nag_priorities.hard,
+                    Some(Nag::Blunder) => nag_priorities.blunder,
+                    Some(Nag::Interesting) => nag_priorities.interesting,
+                    Some(Nag::Dubious) => nag_priorities.dubious,
+                    Some(Nag::Forced) => nag_priorities.forced,
+                    Some(Nag::Only) => nag_priorities.only,
+                    _ => 0,
+                },
+                _ => unreachable!()
             };
 
             let (from, to, promotion) = match entry.uci {
