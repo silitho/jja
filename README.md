@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- make learned `--min-wins` which can be used to filter moves by their win count.
+  The default value is `0` which has no effect.
 - prioritize CTG coloured recommendations over Numeric Annotation Glpyhs (NAGs) in
   weight calculation. edit learned three command-line parameters which are
   `--color-weight-green`, `--color-weight-blue`, and `color_weight-red`. Their

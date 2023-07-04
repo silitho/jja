@@ -702,6 +702,16 @@ Use a regex match if/when you can.
                             globally scaled to fit into 16 bits"))
                 )
                 .arg(
+                    Arg::new("make-min-wins")
+                        // .short('w') conflicts with --only-white
+                        .long("min-wins")
+                        .num_args(1)
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(u64))
+                        .value_name("wins")
+                        .help(tr!("Specifies the minimum number of wins this move should have won for it to be included in the book"))
+                )
+                .arg(
                     Arg::new("make-min-pieces")
                         .short('p')
                         .long("min-pieces")
@@ -1455,6 +1465,7 @@ Use a regex match if/when you can.
             );
             let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
             let min_games = matches.get_one::<u64>("make-min-games").expect("min games");
+            let min_wins = matches.get_one::<u64>("make-min-wins").expect("min wins");
             let min_score = matches.get_one::<f64>("make-min-score").expect("min score");
             let min_pieces = matches
                 .get_one::<u64>("make-min-pieces")
@@ -1531,6 +1542,7 @@ Use a regex match if/when you can.
                 output_file,
                 *max_ply,
                 *min_games,
+                *min_wins,
                 *min_score,
                 *min_pieces as usize,
                 filter_side,
@@ -2681,6 +2693,7 @@ fn command_make(
     output_file: &Path,
     max_ply: u64,
     min_games: u64,
+    min_wins: u64,
     min_score: f64,
     min_pieces: usize,
     filter_side: Option<Color>,
@@ -2717,6 +2730,7 @@ fn command_make(
             output_path,
             max_ply,
             min_games,
+            min_wins,
             min_score,
             min_pieces,
             filter_side,
@@ -4705,6 +4719,7 @@ fn polyglot_make(
     output_filename: &str,
     max_ply: u64,
     min_games: u64,
+    min_wins: u64,
     min_score: f64,
     min_pieces: usize,
     filter_side: Option<Color>,
@@ -4789,12 +4804,13 @@ fn polyglot_make(
      * Filter based on min-score, min-games, and preserve_null.
      */
     pb.println(tr!(
-        "Filtering the positions based on min_games:{} min_score:{} preserve_null:{} wdl_factor:({},{},{})",
+        "Filtering the positions based on min_games:{} min_score:{} min_wins:{} preserve_null:{} wdl_factor:({},{},{})",
         style(min_games).bold().cyan(),
         style(min_score).bold().cyan(),
+        style(min_wins).bold().cyan(),
         style(preserve_null).bold().yellow(),
         style(wdl_factor.0).bold().green(),
-        style(wdl_factor.1).bold().yellow(),
+        style(wdl_factor.1).bold().blue(),
         style(wdl_factor.2).bold().red(),
     ));
     pb.set_message(tr!("Filtering:"));
@@ -4823,7 +4839,10 @@ fn polyglot_make(
                 pb.inc(1);
 
                 let score_is_nonzero = score > 0.0 || (score == 0.0 && preserve_null);
-                score_is_nonzero && total_games >= min_games && score >= min_score
+                score_is_nonzero
+                    && this_won >= min_wins
+                    && total_games >= min_games
+                    && score >= min_score
             })
             .collect();
 
