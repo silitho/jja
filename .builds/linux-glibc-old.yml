@@ -1,4 +1,4 @@
-image: archlinux
+image: fedora/37
 arch: x86_64
 artifacts: [ "jja/target/release/jja" ]
 packages:
@@ -21,4 +21,4 @@ tasks:
     strip target/release/jja
 - test: |
     cd jja
-    cargo test --release -vv
+    cargo test --release -vv --no-default-features
