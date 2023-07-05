@@ -53,7 +53,7 @@
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{self, BufRead, BufWriter, Seek, Write};
 use std::path::Path;
@@ -103,7 +103,7 @@ use jja::polyglot::{
     is_king_on_start_square, BookEntry, ColorWeight, NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
-use jja::quote::{print_quote, wrap_text, QUOTE_MAX};
+use jja::quote::{print_quote, search_quote, wrap_text, QUOTE_MAX};
 use jja::random::{play_random_book_game, play_random_game, MoveSelection};
 use jja::reexec::jja_call;
 use jja::stockfish::stockfish_hash;
@@ -128,6 +128,89 @@ use rust_embed::RustEmbed;
 struct Translations;
 
 use jja::tr;
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+struct QuoteIndex(usize);
+
+#[derive(Clone, Debug)]
+struct QuoteIndexValueParser;
+
+impl clap::builder::ValueParserFactory for QuoteIndex {
+    type Parser = QuoteIndexValueParser;
+    fn value_parser() -> Self::Parser {
+        QuoteIndexValueParser
+    }
+}
+
+impl clap::builder::TypedValueParser for QuoteIndexValueParser {
+    type Value = QuoteIndex;
+
+    fn parse_ref(
+        &self,
+        cmd: &clap::Command,
+        _arg: Option<&clap::Arg>,
+        value: &OsStr,
+    ) -> Result<Self::Value, clap::Error> {
+        let value_str = value.to_str().ok_or_else(|| {
+            let mut cmd = cmd.clone();
+            cmd.error(
+                clap::error::ErrorKind::InvalidValue,
+                tr!("Unable to parse quote index"),
+            )
+        })?;
+
+        if value_str.chars().next().map_or(false, |c| c.is_numeric()) {
+            // Parse as a number.
+            match value_str.parse::<usize>() {
+                Ok(idx) => {
+                    if idx >= QUOTE_MAX {
+                        let mut cmd = cmd.clone();
+                        Err(cmd.error(
+                            clap::error::ErrorKind::InvalidValue,
+                            tr!(
+                                "Invalid value '{}' for quote index: '{} is not in 0..{}'",
+                                idx,
+                                idx,
+                                QUOTE_MAX
+                            ),
+                        ))
+                    } else {
+                        Ok(QuoteIndex(idx))
+                    }
+                }
+                Err(err) => {
+                    let mut cmd = cmd.clone();
+                    Err(cmd.error(
+                        clap::error::ErrorKind::InvalidValue,
+                        tr!("Unable to parse quote index: {}", err),
+                    ))
+                }
+            }
+        } else {
+            // Parse as a regex.
+            match search_quote(value_str) {
+                Ok(Some(idx)) => Ok(QuoteIndex(idx)),
+                Ok(None) => {
+                    let mut cmd = cmd.clone();
+                    Err(cmd.error(
+                        clap::error::ErrorKind::InvalidValue,
+                        tr!(
+                            "Unable to find quote with the given regular expression `{}'",
+                            value_str
+                        ),
+                    ))
+                }
+                Err(err) => {
+                    let mut cmd = cmd.clone();
+                    Err(cmd.error(
+                        clap::error::ErrorKind::InvalidValue,
+                        tr!("Invalid regular expression `{}': {}", value_str, err),
+                    ))
+                }
+            }
+        }
+    }
+}
 
 // The main function for the application.
 #[allow(clippy::cognitive_complexity)]
@@ -1144,9 +1227,9 @@ Use a regex match if/when you can.
                 .arg(
                     Arg::new("quote-index")
                     .num_args(1)
-                    .value_name("index")
-                    .value_parser(clap::value_parser!(u64).range(0 .. QUOTE_MAX as u64))
-                    .help(tr!("Specify the index of the quote to display, range: 0 ≤ idx < {}", QUOTE_MAX))
+                    .value_name("index|pattern")
+                    .value_parser(clap::value_parser!(QuoteIndex))
+                    .help(tr!("Specify the index of the quote to display, range: 0 ≤ idx < {}, or a search term as a case-insensitive regular expression", QUOTE_MAX))
                 )
         );
     let matches = cmd.get_matches_mut();
@@ -1208,7 +1291,7 @@ Use a regex match if/when you can.
     match matches.subcommand().unwrap() {
         ("quote", matches) => {
             let idx = if matches.contains_id("quote-index") {
-                Some(*matches.get_one::<u64>("quote-index").expect("quote index") as usize)
+                Some(matches.get_one::<QuoteIndex>("quote-index").expect("quote index").0)
             } else {
                 None
             };

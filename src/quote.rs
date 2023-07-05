@@ -66,8 +66,9 @@ pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
     let regex = RegexBuilder::new(pattern).case_insensitive(true).build()?;
     let mut matches = Vec::new();
 
-    for i in 0..QUOTE_MAX {
-        if regex.is_match(QUOTE[i].1) || regex.is_match(QUOTE[i].0) {
+    for (i, quote) in QUOTE.iter().enumerate().take(QUOTE_MAX) {
+        // Match both author & quote.
+        if regex.is_match(quote.1) || regex.is_match(quote.0) {
             matches.push(i)
         }
     }

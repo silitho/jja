@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- quote now also accepts a search term as a case-insensitive regular expression as
+  well as a quote index.
 - The `progress_bar` member of `jja::abkbook::AbkBook` has been removed, in return
   many public functions of `jja::abkbook::AbkBook` require an optional reference to
   a progress bar now. This avoids a needless clone of the progress bar and it is a
