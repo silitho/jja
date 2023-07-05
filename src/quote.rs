@@ -11,9 +11,9 @@
 
 use std::borrow::Cow;
 
-use rand::Rng;
-
 use console::style;
+use rand::{seq::SliceRandom, thread_rng, Rng};
+use regex::RegexBuilder;
 use textwrap::wrap;
 
 /// The `quote` module provides a function to print a random quote related to chess.
@@ -21,6 +21,8 @@ use textwrap::wrap;
 /// # Functions
 ///
 /// * `print_quote()` - Prints a random quote from a predefined list of chess-related quotes.
+/// * `search_quote()` - Searchs a quote within a predefined list of chess-related quotes.
+/// * `wrap_quote()` - Wraps the given text to fit within the specified line width.
 ///
 /// # Constants
 ///
@@ -34,7 +36,7 @@ pub fn print_quote(idx: Option<usize>, porcelain: bool) {
     let idx = if let Some(idx) = idx {
         idx
     } else {
-        rand::thread_rng().gen_range(0..QUOTE_MAX)
+        thread_rng().gen_range(0..QUOTE_MAX)
     };
 
     let (quote, author) = QUOTE[idx];
@@ -48,6 +50,29 @@ pub fn print_quote(idx: Option<usize>, porcelain: bool) {
         }
         println!("\t-- {}", style(author).bold().green());
     }
+}
+
+/// Searchs a quote within a predefined list of chess-related quotes.
+///
+/// # Arguments
+///
+/// - `pattern: &str`: A case-insensitive regular expression
+///
+/// # Returns
+///
+/// Returns a `Result<Option<usize>, Box<dyn regex::Error>>` indicating the success or failure
+/// of the search operation.
+pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
+    let regex = RegexBuilder::new(pattern).case_insensitive(true).build()?;
+    let mut matches = Vec::new();
+
+    for i in 0..QUOTE_MAX {
+        if regex.is_match(QUOTE[i].1) || regex.is_match(QUOTE[i].0) {
+            matches.push(i)
+        }
+    }
+
+    Ok(matches.choose(&mut thread_rng()).copied())
 }
 
 /// Wraps the given text to fit within the specified line width.
