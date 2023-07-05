@@ -1,25 +1,24 @@
-image: archlinux
+image: debian/oldstable
 arch: x86_64
-artifacts: [ "jja/jja-make-hyperfine.json"]
+artifacts: [ "jja/target/release/jja" ]
 packages:
 - clang
 - llvm
 - libunwind
-- liburing
 - openssl
 - cargo
-- hyperfine
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
     uname -a
+    gcc --version
     rustc --version
     rustc --print cfg
 - build: |
     cd jja
-    env RUSTFLAGS="-Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
+    cargo build --release -vv -j$(nproc) --no-default-features
     strip target/release/jja
-- bench: |
+- test: |
     cd jja
-    ./misc/bench-make.sh
+    cargo test --release -vv
