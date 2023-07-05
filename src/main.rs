@@ -4879,7 +4879,7 @@ fn polyglot_make(
         style(preserve_null).bold().yellow(),
         style(wdl_factor.0).bold().green(),
         style(wdl_factor.1).bold().blue(),
-        style(wdl_factor.2).bold().red(),
+        style(wdl_factor.2).bold().red()
     ));
     pb.set_message(tr!("Filtering:"));
 
