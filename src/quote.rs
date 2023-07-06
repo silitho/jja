@@ -67,8 +67,9 @@ pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
     let mut matches = Vec::new();
 
     for (i, quote) in QUOTE.iter().enumerate().take(QUOTE_MAX) {
-        // Match both author & quote.
-        if regex.is_match(quote.1) || regex.is_match(quote.0) {
+        // Match both author & quote. Concatenate the strings before matching so
+        // user can search for both content and author at the same time.
+        if regex.is_match(&format!("{} {}", quote.0, quote.1)) {
             matches.push(i)
         }
     }
