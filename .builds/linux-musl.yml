@@ -11,6 +11,7 @@ sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
+    exit 1
     uname -a
     gcc --version
     sudo ln -s /bin/g++ /bin/musl-g++
@@ -25,5 +26,5 @@ tasks:
 - build: |
     source ~/.cargo/env
     cd jja
-    env RUSTFLAGS="-Ctarget-feature=+crt-static" LIBZ_SYS_STATIC=1 cargo build --target x86_64-unknown-linux-musl --release -vv -j$(nproc) --no-default-features --features i18n
+    env LD=musl-gcc PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_ALL_STATIC=true RUSTFLAGS="-Clinker=musl-gcc -Ctarget-feature=+crt-static" OPENSSL_STATIC=true LIBZ_SYS_STATIC=1 cargo build --target x86_64-unknown-linux-musl --release -vv -j$(nproc) --no-default-features --features i18n
     strip target/release/jja
