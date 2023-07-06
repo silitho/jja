@@ -4,7 +4,7 @@ artifacts: [ "jja/target/release/jja" ]
 packages:
 - clang
 - llvm
-- libunwind
+- libunwind-dev
 - openssl
 sources:
 - https://git.sr.ht/~alip/jja
