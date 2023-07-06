@@ -6,13 +6,13 @@ packages:
 - llvm
 - openssl
 - libunwind-dev
+- liburing-dev
 - musl-tools
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
     uname -a
-    sudo ln -s /bin/g++ /bin/musl-g++
 - rust: |
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup.sh
     chmod +x rustup.sh
@@ -24,5 +24,5 @@ tasks:
 - build: |
     source ~/.cargo/env
     cd jja
-    env RUSTFLAGS="-Ctarget-feature=+crt-static" cargo build --target x86_64-unknown-linux-musl --release -vv -j$(nproc) --no-default-features --features i18n
+    env RUSTFLAGS="-Ctarget-feature=+crt-static" cargo build --target x86_64-unknown-linux-musl --release -vv -j$(nproc)
     strip target/release/jja
