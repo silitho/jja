@@ -26,9 +26,9 @@ tasks:
 - build: |
     source ~/.cargo/env
     cd jja
-    env RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
+    env RUSTFLAGS="-Ctarget-feature=+crt-static" cargo build --release -vv -j$(nproc)
     strip target/release/jja
 - test: |
     source ~/.cargo/env
     cd jja
-    env RUST_BACKTRACE=1 RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo test --release -vv -j$(nproc)
+    env RUST_BACKTRACE=1 RUSTFLAGS="-Ctarget-feature=+crt-static" cargo test --release -vv -j$(nproc)
