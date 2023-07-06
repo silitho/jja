@@ -1,5 +1,5 @@
 image: debian/oldstable
-arch: x86_64
+arch: amd64
 artifacts: [ "jja/target/release/jja" ]
 packages:
 - clang
