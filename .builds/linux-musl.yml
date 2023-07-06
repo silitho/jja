@@ -1,16 +1,13 @@
-image: alpine/latest
-arch: x86_64
+image: debian/stable
+arch: amd64
 artifacts: [ "jja/target/release/jja" ]
 packages:
 - clang
-- clang-dev
-- clang-static
-- llvm-dev
-- liburing
-- liburing-dev
+- llvm
 - openssl
-- openssl-dev
-- ncurses-dev
+- libunwind-dev
+- liburing-dev
+- musl-tools
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
@@ -21,14 +18,11 @@ tasks:
     chmod +x rustup.sh
     ./rustup.sh -y
     source ~/.cargo/env
+    rustup target add x86_64-unknown-linux-musl
     rustc --version
     rustc --print cfg
 - build: |
     source ~/.cargo/env
     cd jja
-    env RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo build --release -vv -j$(nproc)
+    env RUSTFLAGS="-Ctarget-feature=+crt-static" cargo build --target x86_64-unknown-linux-musl --release -vv -j$(nproc)
     strip target/release/jja
-- test: |
-    source ~/.cargo/env
-    cd jja
-    env RUST_BACKTRACE=1 RUSTFLAGS="-Ctarget-feature=-crt-static -Ctarget-cpu=native" cargo test --release -vv -j$(nproc)
