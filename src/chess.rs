@@ -12,7 +12,7 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
-use std::io::Write;
+use std::fmt::Write;
 use std::num::NonZeroU32;
 
 use shakmaty::fen::Epd;
@@ -382,16 +382,16 @@ pub fn lines_from_tree(
     ) {
         if path.len() == max_ply as usize * 2 || tree.leaves.is_empty() {
             if !path.is_empty() {
-                let mut opening = String::new();
+                let mut opening = String::with_capacity(256);
                 let offset = if is_white_to_move { 0 } else { 1 };
                 if !is_white_to_move {
                     opening.push_str("1. ... ");
                 }
                 for (i, move_str) in path.iter().enumerate() {
                     if (i + offset) % 2 == 0 {
-                        opening.push_str(&format!("{}. ", (i + offset) / 2 + 1));
+                        write!(&mut opening, "{}. ", (i + offset) / 2 + 1).unwrap();
                     }
-                    opening.push_str(&format!("{} ", move_str));
+                    write!(&mut opening, "{} ", move_str).unwrap();
                 }
 
                 table.add_row(Row::new(vec![Cell::new(opening.trim())]));
@@ -422,7 +422,7 @@ pub fn lines_from_tree(
 #[allow(clippy::too_many_arguments)]
 pub fn pgn_from_tree(
     tree: &Tree<String>,
-    output: &mut Box<dyn Write + Send>,
+    output: &mut Box<dyn std::io::Write + Send>,
     event: &str,
     site: &str,
     date: &str,
@@ -439,7 +439,7 @@ pub fn pgn_from_tree(
     fn traverse_tree(
         root: &str,
         tree: &Tree<String>,
-        output: &mut Box<dyn Write + Send>,
+        output: &mut Box<dyn std::io::Write + Send>,
         path: &mut Vec<String>,
         max_ply: u16,
         round: &mut usize,
