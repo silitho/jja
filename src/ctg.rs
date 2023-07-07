@@ -1217,7 +1217,7 @@ pub fn colored_uci(uci: &Uci, nag: &Option<Nag>, recommendation: u8) -> String {
 /// # Returns
 ///
 /// * `i32` - The generated hash value.
-#[inline]
+#[inline(always)]
 pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
     let mut hash: i32 = 0;
     let mut tmp: i16 = 0;

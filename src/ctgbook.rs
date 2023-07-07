@@ -569,7 +569,7 @@ impl CtgBook {
     /// # Arguments
     ///
     /// * `x` - A boolean value representing the bit to put.
-    #[inline]
+    #[inline(always)]
     fn put_bit(&mut self, x: bool) {
         // Fetch the current byte once to reduce array accesses.
         let byte = &mut self.position[self.pos_len as usize];
