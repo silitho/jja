@@ -483,8 +483,7 @@ impl CtgBook {
         }
 
         // Extract the four bytes.
-        let buf = &self.cto_file[offset..offset + 4];
-        let page = i32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]);
+        let page = i32::from_be_bytes(self.cto_file[offset..offset + 4].try_into().unwrap());
         if page < 0 {
             return Ok(false);
         }

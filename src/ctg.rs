@@ -14,7 +14,7 @@ use std::io::{Error, ErrorKind};
 
 use console::style;
 use shakmaty::uci::Uci;
-use shakmaty::{File, Position, Rank, Square};
+use shakmaty::Position;
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -919,9 +919,7 @@ impl ByteBoard {
     ///
     /// * `ByteBoard` - A new `ByteBoard`
     pub fn from_bytes(slice: &[u8; 64]) -> Self {
-        let mut bytes: [u8; 64] = [0; 64];
-        bytes.copy_from_slice(slice);
-        Self { bytes }
+        Self { bytes: slice.clone() }
     }
 
     /// Creates a new `ByteBoard` from a `shakmaty` `Position` object.
@@ -938,20 +936,9 @@ impl ByteBoard {
     ///
     /// * `ByteBoard` - A new `ByteBoard` object representing the chessboard.
     pub fn from_position(position: &dyn Position) -> Self {
-        let board = position.board();
         let mut bytes: [u8; 64] = [b' '; 64];
-        for y in 0..8 {
-            for x in 0..8 {
-                /* SAFETY: Loop bounds guarantee square file & rank range. */
-                let square = unsafe {
-                    Square::from_coords(File::new_unchecked(7 - y), Rank::new_unchecked(x))
-                };
-                if let Some(piece) = board.piece_at(square) {
-                    bytes[(y * 8 + x) as usize] = piece.char() as u8;
-                } else {
-                    bytes[(y * 8 + x) as usize] = b' ';
-                }
-            }
+        for (square, piece) in position.board().clone().into_iter() {
+            bytes[square as usize] = piece.char() as u8;
         }
         Self { bytes }
     }
@@ -1085,9 +1072,9 @@ impl ByteBoard {
                 let index1 = y * 8 + x;
                 let index2 = (7 - y) * 8 + x;
 
-                let inverted_char1 = invert_color(self.bytes[index1]);
-                self.bytes[index1] = invert_color(self.bytes[index2]);
-                self.bytes[index2] = inverted_char1;
+                self.bytes.swap(index1, index2);
+                self.bytes[index1] = invert_color(self.bytes[index1]);
+                self.bytes[index2] = invert_color(self.bytes[index2]);
             }
         }
     }
@@ -1107,19 +1094,7 @@ impl ByteBoard {
     /// * `bool` - `true` if the board should be flipped, `false` otherwise.
     pub fn needs_flipping(&self, castling_rights: &[u8]) -> bool {
         // never flip if either side can castle
-        if castling_rights != b"-" {
-            return false;
-        }
-
-        for y in 0..8 {
-            for x in 0..4 {
-                if self.bytes[y * 8 + x] == b'K' {
-                    return true;
-                }
-            }
-        }
-
-        false
+        castling_rights == b"-" && self.bytes[0..32].contains(&b'K')
     }
 
     /// Flips a chessboard horizontally and returns the flipped en passant square.
@@ -1136,24 +1111,15 @@ impl ByteBoard {
     ///
     /// * `Vec<u8>` - A byte vector containing the flipped en passant square.
     pub fn flip(&mut self, eps: &[u8]) -> Vec<u8> {
-        // flip the board horizontally
-        for y in 0..4 {
-            for x in 0..8 {
-                let index1 = y * 8 + x;
-                let index2 = (7 - y) * 8 + x;
-                self.bytes.swap(index1, index2);
-            }
-        }
-
-        let mut flipped_eps = vec![];
+        // Flip the board horizontally
+        self.bytes.reverse();
 
         if eps != b"-" {
-            let epsc = eps[0] - b'a';
-            let flipped_epsc = b'a' + (7 - epsc);
-            flipped_eps.push(flipped_epsc);
+            let flipped_epsc = b'a' + (7 - (eps[0] - b'a'));
+            vec![flipped_epsc]
+        } else {
+            vec![]
         }
-
-        flipped_eps
     }
 }
 
