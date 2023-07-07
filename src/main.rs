@@ -1291,7 +1291,12 @@ Use a regex match if/when you can.
     match matches.subcommand().unwrap() {
         ("quote", matches) => {
             let idx = if matches.contains_id("quote-index") {
-                Some(matches.get_one::<QuoteIndex>("quote-index").expect("quote index").0)
+                Some(
+                    matches
+                        .get_one::<QuoteIndex>("quote-index")
+                        .expect("quote index")
+                        .0,
+                )
             } else {
                 None
             };
@@ -1872,9 +1877,11 @@ Use a regex match if/when you can.
                     Some(candidate_moves)
                 } else if path_ext == "ctg" {
                     let mut db = CtgBook::open(file)?;
+                    let epd = Epd::from_ascii(epd.as_bytes())?;
+                    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
                     let mut candidate_moves = Vec::new();
-                    if let Some(entries) = db.lookup_moves(&epd)? {
+                    if let Some(entries) = db.lookup_moves(&pos)? {
                         for entry in &entries {
                             candidate_moves.push(entry.uci.clone());
                         }
@@ -3277,24 +3284,20 @@ fn ctg_find(
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = CtgBook::open(filename)?;
+    let epd_obj = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd_obj.into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let epd = Epd::from_ascii(epd.as_bytes())?;
-        let pos: Chess = epd.into_position(CastlingMode::Standard)?;
         let tree = db.tree(&pos, line_ply)?;
 
         print!("{}", lines_from_tree(&tree, line_ply)?);
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
-        let epd = Epd::from_ascii(epd.as_bytes())?;
-        let pos: Chess = epd.into_position(CastlingMode::Standard)?;
-
         print!("{}", db.tree(&pos, tree_ply)?);
         return Ok(());
     }
 
-    let moves = db.lookup_moves(epd)?;
-
+    let moves = db.lookup_moves(&pos)?;
     if let Some(mut moves) = moves {
         if moves.is_empty() {
             eprintln!(

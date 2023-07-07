@@ -19,7 +19,9 @@ use memmap::Mmap;
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Move, Position};
+use shakmaty::{
+    Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, Move, Position, Square,
+};
 
 use console::style;
 use indicatif::ProgressBar;
@@ -319,11 +321,7 @@ impl CtgBook {
         visited.insert(hash);
 
         while let Some(pos) = stack.pop() {
-            let epd = format!(
-                "{}",
-                Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
-            );
-            match self.lookup_moves(&epd) {
+            match self.lookup_moves(&pos) {
                 Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => {}
                 Err(e) => return Err(Box::new(e)),
                 Ok(Some(moves)) if !moves.is_empty() => {
@@ -338,6 +336,10 @@ impl CtgBook {
                         let mov = match entry.uci.to_move(&child_pos) {
                             Ok(mov) => mov,
                             Err(err) => {
+                                let epd = format!(
+                                    "{}",
+                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                                );
                                 if let Some(progress_bar) = &self.progress_bar {
                                     progress_bar.println(tr!(
                                         "Skipping illegal move with fen:{} uci:{} err:{}",
@@ -398,11 +400,7 @@ impl CtgBook {
                 return;
             }
 
-            let epd = format!(
-                "{}",
-                Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
-            );
-            let moves = match book.lookup_moves(&epd) {
+            let moves = match book.lookup_moves(position) {
                 Ok(moves) => moves,
                 Err(_) => return,
             };
@@ -571,6 +569,7 @@ impl CtgBook {
     /// # Arguments
     ///
     /// * `x` - A boolean value representing the bit to put.
+    #[inline]
     fn put_bit(&mut self, x: bool) {
         // Fetch the current byte once to reduce array accesses.
         let byte = &mut self.position[self.pos_len as usize];
@@ -599,14 +598,14 @@ impl CtgBook {
     ///
     /// * `board` - A reference to a `Board` object representing the chess position.
     /// * `invert` - A boolean value indicating whether the position should be inverted.
-    /// * `castling_rights` - A string representing the castling rights.
-    /// * `ep_column` - A byte slice representing the en passant column.
+    /// * `castling_rights` - A `shakmaty::Castles` representing the castling rights.
+    /// * `ep_square` - An optional `shakmakty::Square` representing the en-passant square.
     fn encode_position(
         &mut self,
         board: &ByteBoard,
         invert: bool,
-        castling_rights: &str,
-        ep_column: &[u8],
+        castling_rights: &Castles,
+        ep_square: &Option<Square>,
     ) {
         // clear out
         self.position = [0; 32];
@@ -713,8 +712,8 @@ impl CtgBook {
 
         // en passant
         let mut ep_any = false;
-        if !ep_column.is_empty() && ep_column != b"-" {
-            let epcn: usize = (ep_column[0] - b'a') as usize;
+        if let Some(ep_square) = ep_square {
+            let epcn: usize = ep_square.file() as usize;
             ep_any = (epcn > 0 && board_bytes[3 * 8 + epcn - 1] == b'P')
                 || (epcn < 7 && board_bytes[3 * 8 + epcn + 1] == b'P');
         }
@@ -724,7 +723,7 @@ impl CtgBook {
         let mut right = if ep_any { 3 } else { 8 };
 
         // castling needs four more
-        if castling_rights != "-" {
+        if !castling_rights.is_empty() {
             right += 4;
             if right > 8 {
                 right %= 8;
@@ -737,7 +736,7 @@ impl CtgBook {
             Ordering::Equal => 0,
         };
 
-        if self.bits_left == 8 && castling_rights == "-" && !ep_any {
+        if self.bits_left == 8 && castling_rights.is_empty() && !ep_any {
             nb = 8;
         }
 
@@ -748,24 +747,24 @@ impl CtgBook {
 
         // en passant
         if ep_any {
-            let epcn = ep_column[0] - b'a';
+            let epcn = ep_square.unwrap().file() as u8;
             self.put_bit(epcn & 0x04 != 0);
             self.put_bit(epcn & 0x02 != 0);
             self.put_bit(epcn & 0x01 != 0);
         }
 
         // castling rights
-        if castling_rights != "-" {
+        if !castling_rights.is_empty() {
             if invert {
-                self.put_bit(castling_rights.contains('K'));
-                self.put_bit(castling_rights.contains('Q'));
-                self.put_bit(castling_rights.contains('k'));
-                self.put_bit(castling_rights.contains('q'));
+                self.put_bit(castling_rights.has(Color::White, CastlingSide::KingSide));
+                self.put_bit(castling_rights.has(Color::White, CastlingSide::QueenSide));
+                self.put_bit(castling_rights.has(Color::Black, CastlingSide::KingSide));
+                self.put_bit(castling_rights.has(Color::Black, CastlingSide::QueenSide));
             } else {
-                self.put_bit(castling_rights.contains('k'));
-                self.put_bit(castling_rights.contains('q'));
-                self.put_bit(castling_rights.contains('K'));
-                self.put_bit(castling_rights.contains('Q'));
+                self.put_bit(castling_rights.has(Color::Black, CastlingSide::KingSide));
+                self.put_bit(castling_rights.has(Color::Black, CastlingSide::QueenSide));
+                self.put_bit(castling_rights.has(Color::White, CastlingSide::KingSide));
+                self.put_bit(castling_rights.has(Color::White, CastlingSide::QueenSide));
             }
         }
 
@@ -783,7 +782,7 @@ impl CtgBook {
         // and the header byte
         self.position[0] = self.pos_len as i8;
 
-        if castling_rights != "-" {
+        if !castling_rights.is_empty() {
             self.position[0] |= 0x40;
         }
         if ep_any {
@@ -796,7 +795,7 @@ impl CtgBook {
     /// # Arguments
     ///
     /// * `board` - A string representing the board position.
-    /// * `castling_rights` - A string representing the castling rights.
+    /// * `castling_rights` - A `shakmaty::Castles` representing the castling rights.
     /// * `inverted` - A boolean value indicating whether the position is inverted.
     /// * `from_square` - A usize value representing the from square index.
     /// * `to_square` - A usize value representing the to square index.
@@ -807,20 +806,20 @@ impl CtgBook {
     fn execute_move(
         &mut self,
         board: &ByteBoard,
-        castling_rights: &str,
+        castling_rights: &Castles,
         inverted: bool,
         from_square: usize,
         to_square: usize,
-    ) -> (ByteBoard, String, Vec<u8>) {
+    ) -> (ByteBoard, Castles, Option<Square>) {
         // fudge
         let from_square = (7 - (from_square / 8)) * 8 + (from_square % 8);
         let to_square = (7 - (to_square / 8)) * 8 + (to_square % 8);
 
         // compute the new castling rights
-        let mut black_ks = castling_rights.contains('k');
-        let mut black_qs = castling_rights.contains('q');
-        let mut white_ks = castling_rights.contains('K');
-        let mut white_qs = castling_rights.contains('Q');
+        let mut black_ks = castling_rights.has(Color::Black, CastlingSide::KingSide);
+        let mut black_qs = castling_rights.has(Color::Black, CastlingSide::QueenSide);
+        let mut white_ks = castling_rights.has(Color::White, CastlingSide::KingSide);
+        let mut white_qs = castling_rights.has(Color::White, CastlingSide::QueenSide);
 
         let mut board = board.bytes;
         if board[from_square] == b'K' {
@@ -832,19 +831,19 @@ impl CtgBook {
                 white_qs = false;
             }
         }
-        if board[from_square] == b'R' {
+        if board[to_square] == b'R' {
             if inverted {
-                if from_square == 56 {
+                if to_square == 56 {
                     // h1
                     black_qs = false;
-                } else if from_square == 63 {
+                } else if to_square == 63 {
                     // h8
                     black_ks = false;
                 }
-            } else if from_square == 56 {
+            } else if to_square == 56 {
                 // a1
                 white_qs = false;
-            } else if from_square == 63 {
+            } else if to_square == 63 {
                 // a8
                 white_ks = false;
             }
@@ -868,20 +867,20 @@ impl CtgBook {
         }
 
         let castling_rights = if !(black_ks || black_qs || white_ks || white_qs) {
-            "-".to_string()
+            Castles::empty(CastlingMode::Standard)
         } else {
-            let mut new_rights = String::new();
-            if white_ks {
-                new_rights.push('K');
+            let mut new_rights = Castles::default();
+            if !white_ks {
+                new_rights.discard_rook(Square::H1);
             }
-            if white_qs {
-                new_rights.push('Q');
+            if !white_qs {
+                new_rights.discard_rook(Square::A1);
             }
-            if black_ks {
-                new_rights.push('k');
+            if !black_ks {
+                new_rights.discard_rook(Square::H8);
             }
-            if black_qs {
-                new_rights.push('q');
+            if !black_qs {
+                new_rights.discard_rook(Square::A8);
             }
             new_rights
         };
@@ -889,9 +888,12 @@ impl CtgBook {
         // now the ep square
         let ep_square =
             if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                vec![b"abcdefgh"[from_square % 8], (from_square / 8) as u8 + b'0']
+                Some(unsafe {
+                    // SAFETY: The `from_square` is always in the range 0..=63 because it represents a square on a chess board.
+                    Square::new_unchecked((from_square / 8 * 8 + from_square % 8) as u32)
+                })
             } else {
-                vec![b'-']
+                None
             };
 
         // is this move an en passant capture?
@@ -925,36 +927,34 @@ impl CtgBook {
         (ByteBoard::from_bytes(&board), castling_rights, ep_square)
     }
 
-    /// `lookup_moves` takes a mutable reference to `CtgBook`, an EPD (Extended Position Description)
-    /// string, and returns a `Result` type containing an `Option` of a vector of `CtgEntry` structures
-    /// or an `Error`. This function is responsible for encoding the position, processing the moves, and
-    /// returning a vector of `CtgEntry` structures corresponding to the available moves in the position.
-    pub fn lookup_moves(&mut self, epd: &str) -> Result<Option<Vec<CtgEntry>>, Error> {
+    /// `lookup_moves` takes a mutable reference to `CtgBook`, a `shakmaty::Position`, and returns
+    /// a `Result` type containing an `Option` of a vector of `CtgEntry` structures or an `Error`.
+    /// This function is responsible for encoding the position, processing the moves, and returning
+    /// a vector of `CtgEntry` structures corresponding to the available moves in the position.
+    pub fn lookup_moves(
+        &mut self,
+        position: &dyn Position,
+    ) -> Result<Option<Vec<CtgEntry>>, Error> {
         // encode the position
-        let mut board = ByteBoard::from_fen(epd.as_bytes())?;
+        let mut board = ByteBoard::from_position(position);
         let mut result = [0; 256];
         let mut invert = false;
 
-        let parts = epd.split_whitespace().collect::<Vec<&str>>();
-        let turn = parts[1];
-        let castling_rights = parts[2];
-        let ep_column = String::from(parts[3]);
-
         // always from white's position
-        if turn == "b" {
+        if position.turn() == Color::Black {
             invert = true;
             board.invert();
         }
 
         // and the white king is always in the right half
-        let flip = board.needs_flipping(castling_rights.as_bytes());
-        let ep_square = if flip {
-            board.flip(ep_column.as_bytes())
-        } else {
-            ep_column.as_bytes().to_vec()
+        // (never flip if either side can castle)
+        let flip = position.castles().is_empty() && board.needs_flipping();
+        let mut ep_square = position.maybe_ep_square();
+        if flip {
+            ep_square = board.flip(ep_square)
         };
 
-        self.encode_position(&board, invert, castling_rights, &ep_square);
+        self.encode_position(&board, invert, &position.castles(), &ep_square);
         let found = self.lookup_position(&mut result)?;
         if !found {
             //eprintln!("Not found in book.");
@@ -967,7 +967,7 @@ impl CtgBook {
         for i in 0..book_moves {
             if let Some(entry) = self.process_move(
                 &board,
-                castling_rights,
+                &position.castles(),
                 invert,
                 flip,
                 result[i * 2 + 1],
@@ -980,15 +980,16 @@ impl CtgBook {
         Ok(Some(book))
     }
 
-    /// `process_move` takes a mutable reference to `CtgBook`, a `ByteBoard`, castling rights string,
-    /// two booleans representing whether the board should be inverted or flipped, and two u8 values for
-    /// the move and annotation. It returns a `Result` type containing an `Option` of a `CtgEntry` structure
-    /// or an `Error`. This function is responsible for processing the move and creating a `CtgEntry` based
-    /// on the given parameters.
+    /// `process_move` takes a mutable reference to `CtgBook`, a `ByteBoard`, a `shakmaty::Castles`
+    /// representing castling rights, two booleans representing whether the board should be
+    /// inverted or flipped, and two u8 values for the move and annotation. It returns a `Result`
+    /// type containing an `Option` of a `CtgEntry` structure or an `Error`. This function is
+    /// responsible for processing the move and creating a `CtgEntry` based on the given
+    /// parameters.
     pub fn process_move(
         &mut self,
         board: &ByteBoard,
-        castling_rights: &str,
+        castling_rights: &Castles,
         invert: bool,
         flip: bool,
         move_: u8,
@@ -1064,8 +1065,8 @@ impl CtgBook {
                 to_square as usize,
             );
             newboard.invert();
-            if newboard.needs_flipping(newcastling_rights.as_bytes()) {
-                new_epsquare = newboard.flip(&new_epsquare);
+            if newcastling_rights.is_empty() && newboard.needs_flipping() {
+                new_epsquare = newboard.flip(new_epsquare);
                 // flip = !flip;
             }
             self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);

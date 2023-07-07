@@ -373,6 +373,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- avoid needless conversion to and from EPD in `jja::ctgbook::CtgBook` functions
+  improving efficiency. The function `jja::ctgbook::CtgBook::lookup_moves` now
+  accepts a `&dyn shakmaty::Position` rather than an EPD string which is a
+  **breaking change**.
+- drop unused public functions `jja::ctg::find_piece`, `jja::ctg::decode_fen_board`,
+  `jja::ctg::invert_board`, `jja::ctg::needs_flipping`, `jja::ctg::flip_board`
+  which is a **breaking change**.
 - quote now also accepts a search term as a case-insensitive regular expression as
   well as a quote index.
 - The `progress_bar` member of `jja::abkbook::AbkBook` has been removed, in return
