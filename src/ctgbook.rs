@@ -70,8 +70,6 @@ pub struct CtgBook {
     position: [i8; 32],
     pos_len: u8,
     bits_left: u8,
-    /// Progress bar to update
-    pub progress_bar: Option<ProgressBar>,
 }
 
 /// A binary tree representing a CTG opening book tree.
@@ -238,7 +236,6 @@ impl CtgBook {
             position: [0; 32],
             pos_len: 0,
             bits_left: 0,
-            progress_bar: None,
         };
 
         // We only need the CTB file to calculate the page bounds,
@@ -288,16 +285,21 @@ impl CtgBook {
     /// # Arguments
     ///
     /// * `epd` - A string slice containing the EPD of the initial position.
+    /// * `progress_bar` - An optional progress bar to report progress.
     ///
     /// # Returns
     ///
     /// A `Result` containing a reference to a `BTreeMap` with positions if successful,
     /// or a `Box<dyn std::error::Error>` otherwise.
-    pub fn extract_all(&mut self, epd: &str) -> Result<CtgTree, Box<dyn std::error::Error>> {
+    pub fn extract_all(
+        &mut self,
+        epd: &str,
+        progress_bar: Option<&ProgressBar>,
+    ) -> Result<CtgTree, Box<dyn std::error::Error>> {
         let epd = Epd::from_ascii(epd.as_bytes())?;
         let root: Chess = epd.into_position(CastlingMode::Standard)?;
 
-        self.extract_all2(root)
+        self.extract_all2(root, progress_bar)
     }
 
     /// Extracts all positions from the CTG database, starting from the given `root` position.
@@ -305,12 +307,17 @@ impl CtgBook {
     /// # Arguments
     ///
     /// * `root` - A `Chess` instance representing the initial position.
+    /// * `progress_bar` - An optional progress bar to report progress.
     ///
     /// # Returns
     ///
     /// A Result containing a reference to a `CtgTree` with positions if successful,
     /// or a `Box<dyn std::error::Error>` otherwise.
-    pub fn extract_all2(&mut self, root: Chess) -> Result<CtgTree, Box<dyn std::error::Error>> {
+    pub fn extract_all2(
+        &mut self,
+        root: Chess,
+        progress_bar: Option<&ProgressBar>,
+    ) -> Result<CtgTree, Box<dyn std::error::Error>> {
         let mut tree = BTreeMap::new();
         let mut stack: Vec<Chess> = Vec::new();
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
@@ -327,7 +334,7 @@ impl CtgBook {
                 Ok(Some(moves)) if !moves.is_empty() => {
                     let hash = zobrist_hash(&pos);
                     tree.insert(hash, (moves.clone(), is_king_on_start_square(&pos)));
-                    if let Some(progress_bar) = &self.progress_bar {
+                    if let Some(progress_bar) = progress_bar {
                         progress_bar.inc(1);
                     }
 
@@ -340,7 +347,7 @@ impl CtgBook {
                                     "{}",
                                     Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
                                 );
-                                if let Some(progress_bar) = &self.progress_bar {
+                                if let Some(progress_bar) = progress_bar {
                                     progress_bar.println(tr!(
                                         "Skipping illegal move with fen:{} uci:{} err:{}",
                                         style(epd.to_string()).bold().green(),

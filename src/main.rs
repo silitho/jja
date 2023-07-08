@@ -3968,8 +3968,7 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Searching:"));
 
-    db.progress_bar = Some(pb.clone());
-    let tree = db.extract_all(epd)?;
+    let tree = db.extract_all(epd, Some(&pb))?;
 
     pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
@@ -4273,8 +4272,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    db.progress_bar = Some(pb.clone());
-    let tree = db.extract_all(epd)?;
+    let tree = db.extract_all(epd, Some(&pb))?;
     let tlen = tree.len();
 
     pb.println(tr!(

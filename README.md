@@ -373,6 +373,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- The `progress_bar` member of `jja::ctgbook::CtgBook` has been removed, in return
+  the public functions `jja::ctgbook::CtgBook::extract_all{,2}` require an optional
+  reference to a progress bar now. This avoids a needless clone of the progress bar
+  and it is a **breaking change**.
 - avoid needless conversion to and from EPD in `jja::ctgbook::CtgBook` functions
   improving efficiency. The function `jja::ctgbook::CtgBook::lookup_moves` now
   accepts a `&dyn shakmaty::Position` rather than an EPD string which is a
