@@ -6,8 +6,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::fmt::{self, Display, Formatter};
 use std::fs::File;
 use std::io::Read;
+
+use indicatif::ProgressBar;
 
 use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 
@@ -16,6 +19,7 @@ use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::chess::serialize_chess;
 use crate::hash::zobrist_hash;
+use crate::system::get_progress_bar;
 use crate::tr;
 
 /// Output formats for `pgn_dump` function.
@@ -27,31 +31,43 @@ pub enum OutputFormat {
     Json,
 }
 
+impl Display for OutputFormat {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            OutputFormat::Csv => write!(f, "CSV"),
+            OutputFormat::Json => write!(f, "JSON"),
+        }
+    }
+}
+
 /// `PositionTracker` is a struct that represents a chess position and tracks its validity.
 ///
 /// # Fields
 /// * `position`: A `Chess` struct representing the current chess position.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
 /// * `format`: A `Option<OutputFormat>` representing the optional output format.
-struct PositionTracker {
+struct PositionTracker<'a> {
     position: Chess,
     valid: bool,
     format: Option<OutputFormat>,
+    progress_bar: Option<&'a ProgressBar>,
 }
 
-impl PositionTracker {
+impl<'a> PositionTracker<'a> {
     /// Constructs a new `PositionTracker` with the default chess position and sets the `valid`
     /// field to `true`.
     ///
     /// # Arguments
     ///
     /// - `format: Option<OutputFormat>`: Optional output format.
+    /// - `progress_bar: Option<&ProgressBar>`: Optional progress bar.
     ///
     /// # Returns
     /// A new instance of `PositionTracker`.
-    fn new(format: Option<OutputFormat>) -> Self {
+    fn new(format: Option<OutputFormat>, progress_bar: Option<&'a ProgressBar>) -> Self {
         PositionTracker {
             format,
+            progress_bar,
             position: Chess::default(),
             valid: true,
         }
@@ -63,7 +79,7 @@ impl PositionTracker {
 /// including playing moves, handling variations, and ending the game.
 ///
 /// The `Result` type is set to `Chess`.
-impl Visitor for PositionTracker {
+impl Visitor for PositionTracker<'_> {
     type Result = Chess;
 
     fn header(&mut self, key: &[u8], value: RawHeader<'_>) {
@@ -187,6 +203,10 @@ impl Visitor for PositionTracker {
                     );
                 }
             }
+
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.inc(1);
+            }
         }
     }
 
@@ -227,7 +247,7 @@ impl Visitor for PositionTracker {
 pub fn pgn2epd(pgn: &str) -> String {
     let mut reader = BufferedReader::new_cursor(pgn);
 
-    let mut tracker = PositionTracker::new(None);
+    let mut tracker = PositionTracker::new(None, None);
     let position = reader
         .read_game(&mut tracker)
         .expect("pgn")
@@ -246,6 +266,15 @@ pub fn pgn2epd(pgn: &str) -> String {
 /// cast into signed 64-bit numbers, whereas in JSON output they're unsigned 64-bit numbers.
 /// Compressed PGN files are supported.
 pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std::error::Error>> {
+    eprintln!(
+        "{}",
+        tr!(
+            "Dumping all positions in PGN file `{}' in format {} to standard output...",
+            file_name,
+            format
+        )
+    );
+
     let file = match File::open(file_name) {
         Ok(file) => file,
         Err(err) => {
@@ -279,9 +308,22 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
             Box::new(file)
         };
 
-    let mut tracker = PositionTracker::new(Some(format));
-
-    Ok(BufferedReader::new(uncompressed).read_all(&mut tracker)?)
+    let progress_bar = get_progress_bar(0)?;
+    progress_bar.set_message(tr!("Dumping:"));
+    let mut tracker = PositionTracker::new(Some(format), Some(&progress_bar));
+    let _ = BufferedReader::new(uncompressed).read_all(&mut tracker)?;
+    let count = progress_bar.position();
+    progress_bar.finish_and_clear();
+    eprintln!(
+        "{}",
+        tr!(
+            "Successfully dumped {} positions from PGN file `{} in format {} to standard output.",
+            count,
+            file_name,
+            format
+        )
+    );
+    Ok(())
 }
 
 #[cfg(test)]
