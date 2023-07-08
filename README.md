@@ -373,6 +373,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- check for whether standard error is a TTY, rather than standard output when
+  displaying progress bars. This allows commands such as dump to display progress
+  bars during execution.
 - optimize the stockfish hash function implementation, making it almost double as
   fast.
 - hash learned `-B`, `--benchmark`, and `-I`, `--benchmark-iterations` to benchmark

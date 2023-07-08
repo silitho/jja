@@ -55,7 +55,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::io::{self, BufRead, BufWriter, Seek, Write};
+use std::io::{self, stderr, BufRead, BufWriter, IsTerminal, Seek, Write};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -1265,8 +1265,8 @@ Use a regex match if/when you can.
         true
     };
 
-    /* Display no progress bar if porcelain has been specified. */
-    if porcelain {
+    /* Display no progress bar if standard error is not a TTY. */
+    if !stderr().is_terminal() {
         DISPLAY_PROGRESS.store(false, Ordering::SeqCst);
     }
 
