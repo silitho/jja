@@ -373,6 +373,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- Avoid translating CSV headers of ABK entries in `jja find` output. Note, this
+  change is for CSV output only which is printed when the output is not a TTY or the
+  option `--porcelain=csv` is given.
 - The `progress_bar` member of `jja::ctgbook::CtgBook` has been removed, in return
   the public functions `jja::ctgbook::CtgBook::extract_all{,2}` require an optional
   reference to a progress bar now. This avoids a needless clone of the progress bar
