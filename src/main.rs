@@ -2023,6 +2023,36 @@ fn command_hash(
                         .green()
                 )
             );
+
+            // Calculate difference in speed.
+            let speed0 = bench_results[0].speed();
+            let speed1 = bench_results[1].speed();
+            let spdiff = if speed0 == speed1 {
+                0.0
+            } else {
+                speed0.max(speed1) / speed0.min(speed1)
+            };
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function is {} times faster than {} hash function.",
+                    style(if speed0 >= speed1 {
+                        "Stockfish"
+                    } else {
+                        "Zobrist"
+                    })
+                    .bold()
+                    .green(),
+                    style(format!("{:.2}", spdiff)).bold().cyan(),
+                    style(if speed0 >= speed1 {
+                        "Zobrist"
+                    } else {
+                        "Stockfish"
+                    })
+                    .bold()
+                    .red()
+                )
+            );
         }
 
         return Ok(());
