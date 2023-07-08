@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- optimize the stockfish hash function implementation, making it almost double as
+  fast.
 - hash learned `-B`, `--benchmark`, and `-I`, `--benchmark-iterations` to benchmark
   Stockfish and Zobrist hash functions. This brings in a dependency on
   `benchmarking` crate.

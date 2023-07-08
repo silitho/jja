@@ -207,10 +207,12 @@ use types::*;
 ///
 /// * A `u64` value representing the hash of the position.
 pub fn stockfish_hash(position: &dyn Position) -> u64 {
-    let board = position.board().clone();
     let mut hash = Key(0);
 
-    for (square, piece) in board {
+    let board = position.board();
+    for square in board.occupied() {
+        // SAFETY: Square is in occupied Bitboard, so piece_at is guaranteed to return a Piece.
+        let piece = unsafe { board.piece_at(square).unwrap_unchecked() };
         hash ^= zobrist::psq(stockfish_piece(&piece), square as u32);
     }
 
@@ -222,11 +224,15 @@ pub fn stockfish_hash(position: &dyn Position) -> u64 {
         hash ^= zobrist::side();
     }
 
-    hash ^= zobrist::castling(stockfish_castling_right(position.castles()));
+    let castles = position.castles();
+    if !castles.is_empty() {
+        hash ^= zobrist::castling(stockfish_castling_right(castles));
+    }
 
     hash.0
 }
 
+#[inline(always)]
 fn stockfish_piece(piece: &Piece) -> u32 {
     match piece {
         Piece {
@@ -280,6 +286,7 @@ fn stockfish_piece(piece: &Piece) -> u32 {
     }
 }
 
+#[inline(always)]
 fn stockfish_castling_right(castles: &Castles) -> u32 {
     let mut castling_right: CastlingRight = CastlingRight(0);
 
