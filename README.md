@@ -373,6 +373,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- hash learned `-B`, `--benchmark`, and `-I`, `--benchmark-iterations` to benchmark
+  Stockfish and Zobrist hash functions. This brings in a dependency on
+  `benchmarking` crate.
 - Avoid translating CSV headers of ABK entries in `jja find` output. Note, this
   change is for CSV output only which is printed when the output is not a TTY or the
   option `--porcelain=csv` is given.

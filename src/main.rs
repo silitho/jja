@@ -1209,6 +1209,21 @@ Use a regex match if/when you can.
                         .conflicts_with("hash-signed")
                         .help(tr!("Print hash as hexadecimal, rather than decimal"))
                 )
+                .arg(
+                    Arg::new("hash-benchmark")
+                        .short('B')
+                        .long("benchmark")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Benchmark different chess hash implementations"))
+                )
+                .arg(
+                    Arg::new("hash-benchmark-iterations")
+                        .short('I')
+                        .long("benchmark-iterations")
+                        .default_value("1000")
+                        .value_parser(clap::value_parser!(u64).range(1..=u64::from(u32::MAX)))
+                        .help(tr!("Number of iterations to use during benchmarking"))
+                )
         )
         .subcommand(
             Command::new("open").about(tr!("Browse ECO classification")).arg(
@@ -1323,6 +1338,15 @@ Use a regex match if/when you can.
                 "always" => EnPassantMode::Always,
                 _ => unreachable!(),
             };
+            // Benchmark and number of iterations
+            let benchmark = matches.get_flag("hash-benchmark");
+            let mut iteration = *matches
+                .get_one::<u64>("hash-benchmark-iterations")
+                .expect("benchmark iterations") as u32;
+            if !benchmark {
+                // To save on arguments, we use the value 0 to mean no benchmark.
+                iteration = 0;
+            }
             command_hash(
                 porcelain,
                 stockfish,
@@ -1331,6 +1355,7 @@ Use a regex match if/when you can.
                 bits,
                 enpassant_mode,
                 chess960,
+                iteration,
                 &epd.unwrap(),
             )?
         }
@@ -1912,13 +1937,14 @@ Use a regex match if/when you can.
 
 #[allow(clippy::too_many_arguments)]
 fn command_hash(
-    _porcelain: bool,
+    porcelain: bool,
     stockfish: bool,
     hex: bool,
     signed: bool,
     bits: u8,
     enpassant_mode: EnPassantMode,
     chess960: bool,
+    benchmark_iterations: u32,
     epd_str: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let epd = Epd::from_ascii(epd_str.as_bytes())?;
@@ -1928,6 +1954,79 @@ fn command_hash(
         CastlingMode::Standard
     };
     let pos: Chess = epd.into_position(castling_mode)?;
+
+    if benchmark_iterations > 0 {
+        if porcelain {
+            println!("hash,elapsed,speed");
+        } else {
+            println!("{}", tr!("# jja Hash Function Benchmark"));
+            println!("{}", tr!("Position: {}", style(epd_str).bold().green()));
+            println!(
+                "{}",
+                tr!(
+                    "Iterations: {}",
+                    style(benchmark_iterations.to_string()).bold().cyan()
+                )
+            );
+        }
+
+        benchmarking::warm_up();
+        let bench_results = benchmarking::measure_function_n(2, |measurers| {
+            for _ in 0..benchmark_iterations {
+                measurers[0].measure(|| {
+                    let _hash = stockfish_hash(&pos);
+                });
+            }
+
+            for _ in 0..benchmark_iterations {
+                measurers[1].measure(|| {
+                    let _hash = zobrist_hash(&pos);
+                });
+            }
+        })?;
+
+        if porcelain {
+            println!(
+                "stockfish,{:?},{:.2}",
+                bench_results[0].elapsed(),
+                bench_results[0].speed()
+            );
+            println!(
+                "zobrist,{:?},{:.2}",
+                bench_results[1].elapsed(),
+                bench_results[1].speed()
+            );
+        } else {
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function takes {} to run with speed {}/s.",
+                    style("Stockfish").bold().magenta(),
+                    style(format!("{:?}", bench_results[0].elapsed()))
+                        .bold()
+                        .cyan(),
+                    style(format!("{:.2}", bench_results[0].speed()))
+                        .bold()
+                        .green()
+                )
+            );
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function takes {} to run with speed {}/s.",
+                    style("Zobrist").bold().magenta(),
+                    style(format!("{:?}", bench_results[1].elapsed()))
+                        .bold()
+                        .cyan(),
+                    style(format!("{:.2}", bench_results[1].speed()))
+                        .bold()
+                        .green()
+                )
+            );
+        }
+
+        return Ok(());
+    }
 
     if stockfish {
         let hash = stockfish_hash(&pos);
