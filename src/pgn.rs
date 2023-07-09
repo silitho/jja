@@ -152,7 +152,16 @@ impl Visitor for PositionTracker<'_> {
             let vec = serialize_chess(&self.position);
 
             match format {
-                OutputFormat::Binary => {}
+                OutputFormat::Binary => {
+                    // SAFETY: output format guarantees postgres_enc is Some.
+                    let enc = unsafe { self.postgres_enc.as_mut().unwrap_unchecked() };
+                    enc.write_tuple(6).expect("pgcopy write tuple");
+                    enc.write_bigint(key as i64).expect("pgcopy write key");
+                    for item in &vec {
+                        enc.write_bigint(*item as i64)
+                            .expect("pgcopy write array item");
+                    }
+                }
                 OutputFormat::Csv => {
                     println!(
                         "{},{},{},{},{},{}",
