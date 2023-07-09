@@ -8,8 +8,10 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
-use std::io::{Error, ErrorKind, Read};
+use std::io::{Error, ErrorKind};
 use std::path::Path;
+
+use memmap::Mmap;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -33,8 +35,8 @@ pub struct ObkBook {
     pub move_count: u32,
     /// The total number of bytes of names and notes in the opening book.
     pub text_notes_count: Option<u32>,
-    /// The raw data of the opening book.
-    book: Vec<u8>,
+    /// The memory-mapped data of the opening book.
+    book: Mmap,
     /// A list of move entries in the book.
     pub moves: Vec<ObkMoveEntry>,
     /// A list of notes associated with moves in the book.
@@ -59,9 +61,12 @@ impl ObkBook {
     /// not a valid Chessmaster book or has no moves.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let name = file_name.as_ref().display();
-        let mut file = File::open(file_name.as_ref())?;
-        let mut book = Vec::new();
-        file.read_to_end(&mut book)?;
+        let file = File::open(file_name.as_ref())?;
+        // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
+        // if the underlying file is modified while the memory map is active. Here, it's safe
+        // because we assume that the OBK files are not concurrently modified while they're
+        // memory-mapped.
+        let book = unsafe { Mmap::map(&file)? };
 
         // Read and validate the header bytes
         let version;
@@ -111,11 +116,7 @@ impl ObkBook {
     }
 
     /// Reads moves from the opening book and populates the moves and notes vectors.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the book is malformed or if the move is not valid in the given position.
-    pub fn read_moves(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn read_moves(&mut self) {
         let mut pos: Chess = Chess::default();
         let mut position_stack: Vec<Chess> = Vec::new();
         let mut unique_key_uci_pairs: HashSet<(u64, Uci)> = HashSet::new();
@@ -214,8 +215,6 @@ impl ObkBook {
             note_index += 4 + note_length as usize;
         }
         */
-
-        Ok(())
     }
 
     /// Traverse the tree of possible moves from the given position, building a hashmap of book
@@ -223,7 +222,7 @@ impl ObkBook {
     ///
     /// The function takes a Chess position as input and returns a `BookEntryHashMap`, which maps
     /// Zobrist hashes to their corresponding book entries.
-    pub fn traverse_tree(&mut self, pos: Chess) -> BookEntryHashMap {
+    pub fn traverse_tree(&self, pos: Chess) -> BookEntryHashMap {
         let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
         let mut queue = VecDeque::new();
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
@@ -285,13 +284,9 @@ impl ObkBook {
 
     /// Generate a tree of possible moves from the given position up to the specified maximum ply.
     ///
-    /// The function takes a Chess position and a maximum ply as input, and returns a Result
-    /// containing a Tree of Strings representing the moves or an Error.
-    pub fn tree(
-        &mut self,
-        position: &Chess,
-        max_ply: u16,
-    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+    /// The function takes a `shakmaty::Chess` position and a maximum ply as input, and returns a
+    /// `Tree` containing `String`s representing moves.
+    pub fn tree(&self, position: &Chess, max_ply: u16) -> Tree<String> {
         fn build_tree(
             moves: &Vec<ObkMoveEntry>,
             position: &Chess,
@@ -361,6 +356,6 @@ impl ObkBook {
             &mut visited_keys,
         );
 
-        Ok(root_tree)
+        root_tree
     }
 }

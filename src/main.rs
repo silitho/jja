@@ -3281,18 +3281,17 @@ fn obk_find(
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(filename)?;
-
-    db.read_moves()?;
+    db.read_moves();
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let tree = db.tree(&pos, line_ply)?;
+        let tree = db.tree(&pos, line_ply);
         print!("{}", lines_from_tree(&tree, line_ply)?);
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
-        print!("{}", db.tree(&pos, tree_ply)?);
+        print!("{}", db.tree(&pos, tree_ply));
         return Ok(());
     }
 
@@ -4274,7 +4273,7 @@ fn obk2bin(
     pb.set_message(tr!("Traversing:"));
 
     db.progress_bar = Some(pb.clone());
-    db.read_moves()?;
+    db.read_moves();
 
     pb.println(tr!(
         "Found {} moves in the input opening book.",
@@ -4841,8 +4840,8 @@ fn any2pgn(
         }
         "obk" => {
             let mut db = ObkBook::open(input_filename)?;
-            db.read_moves()?;
-            db.tree(&pos, max_ply)?
+            db.read_moves();
+            db.tree(&pos, max_ply)
         }
         _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
     };
