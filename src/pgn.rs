@@ -365,7 +365,7 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
 
     let mut tracker = PositionTracker::new(Some(format), encoder, Some(&progress_bar));
     tracker.write_header()?;
-    let _ = BufferedReader::new(uncompressed).read_all(&mut tracker)?;
+    BufferedReader::new(uncompressed).read_all(&mut tracker)?;
     tracker.write_trailer()?;
 
     let count = progress_bar.position();

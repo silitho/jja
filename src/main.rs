@@ -5580,8 +5580,8 @@ fn command_play_book_match(
                     let outcome = if book1_starts_game {
                         play_random_book_game(
                             &position,
-                            book1.clone(),
-                            book2.clone(),
+                            Arc::clone(&book1),
+                            Arc::clone(&book2),
                             &move_selection,
                             prefer_irreversible,
                         )
@@ -5589,8 +5589,8 @@ fn command_play_book_match(
                     } else {
                         play_random_book_game(
                             &position,
-                            book2.clone(),
-                            book1.clone(),
+                            Arc::clone(&book2),
+                            Arc::clone(&book1),
                             &move_selection,
                             prefer_irreversible,
                         )

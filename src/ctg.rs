@@ -919,9 +919,7 @@ impl ByteBoard {
     ///
     /// * `ByteBoard` - A new `ByteBoard`
     pub fn from_bytes(slice: &[u8; 64]) -> Self {
-        Self {
-            bytes: slice.clone(),
-        }
+        Self { bytes: *slice }
     }
 
     /// Creates a new `ByteBoard` from a `shakmaty` `Position` object.
@@ -949,11 +947,8 @@ impl ByteBoard {
             for file in 0..8 {
                 // SAFETY: Loop bounds guarantee safety.
                 let file = unsafe { File::new_unchecked(file) };
-                match position.board().piece_at(Square::from_coords(file, rank)) {
-                    Some(piece) => {
-                        bytes[index] = piece.char() as u8;
-                    }
-                    None => { /* bytes[index] = b' ';  // Use a space for empty squares */ }
+                if let Some(piece) = position.board().piece_at(Square::from_coords(file, rank)) {
+                    bytes[index] = piece.char() as u8;
                 }
                 index += 1;
             }

@@ -893,15 +893,14 @@ impl CtgBook {
         };
 
         // now the ep square
-        let ep_square =
-            if board[from_square] == b'P' && to_square as isize - from_square as isize == -16 {
-                Some(unsafe {
-                    // SAFETY: The `from_square` is always in the range 0..=63 because it represents a square on a chess board.
-                    Square::new_unchecked((from_square / 8 * 8 + from_square % 8) as u32)
-                })
-            } else {
-                None
-            };
+        let ep_square = if board[from_square] == b'P'
+            && to_square as isize - from_square as isize == -16
+        {
+            // SAFETY: The `from_square` is always in the range 0..=63 because it represents a square on a chess board.
+            Some(unsafe { Square::new_unchecked((from_square / 8 * 8 + from_square % 8) as u32) })
+        } else {
+            None
+        };
 
         // is this move an en passant capture?
         if board[from_square] == b'P'
@@ -961,7 +960,7 @@ impl CtgBook {
             ep_square = board.flip(ep_square)
         };
 
-        self.encode_position(&board, invert, &position.castles(), &ep_square);
+        self.encode_position(&board, invert, position.castles(), &ep_square);
         let found = self.lookup_position(&mut result)?;
         if !found {
             //eprintln!("Not found in book.");
@@ -974,7 +973,7 @@ impl CtgBook {
         for i in 0..book_moves {
             if let Some(entry) = self.process_move(
                 &board,
-                &position.castles(),
+                position.castles(),
                 invert,
                 flip,
                 result[i * 2 + 1],
