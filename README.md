@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `regex` crate from `1.8` to `1.9`.
+- upgrade `smallvec` crate from `1.10` to `1.11`.
 - The `progress_bar` member of `jja::obkbook::ObkBook` has been removed, in return
   the public functions `jja::obkbook::ObkBook::{tree,traverse_tree}` require an
   optional reference to a progress bar now. This avoids a needless clone of the
