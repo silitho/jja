@@ -55,7 +55,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::io::{self, stderr, BufRead, BufWriter, IsTerminal, Seek, Write};
+use std::io::{self, stderr, BufRead, BufWriter, IsTerminal, Write};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -99,8 +99,8 @@ use jja::obkbook::ObkBook;
 use jja::pgn::{pgn2epd, pgn_dump, OutputFormat};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
-    self, bin_entry_from_file, bin_entry_to_file, format_bin_entries, from_uci,
-    is_king_on_start_square, BookEntry, ColorWeight, NagWeight, POLYGLOT_EDIT_COMMENT,
+    self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
+    ColorWeight, NagWeight, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, search_quote, wrap_text, QUOTE_MAX};
@@ -1844,8 +1844,8 @@ Use a regex match if/when you can.
                 file2 = temp_file_path2.to_str().unwrap().to_string();
             }
 
-            let mut book1 = PolyGlotBook::open(file1)?;
-            let mut book2 = PolyGlotBook::open(file2)?;
+            let book1 = PolyGlotBook::open(file1)?;
+            let book2 = PolyGlotBook::open(file2)?;
 
             command_play_book_match(
                 porcelain,
@@ -1853,8 +1853,8 @@ Use a regex match if/when you can.
                 chess960,
                 move_selection,
                 prefer_irreversible,
-                &mut book1,
-                &mut book2,
+                Arc::new(book1),
+                Arc::new(book2),
                 &epd,
                 *nthreads as usize,
             )?;
@@ -1883,12 +1883,12 @@ Use a regex match if/when you can.
                     .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
                     .to_ascii_lowercase();
                 if path_ext == "bin" {
-                    let mut db = PolyGlotBook::open(file)?;
+                    let db = PolyGlotBook::open(file)?;
                     let epd = Epd::from_ascii(epd.as_bytes())?;
                     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
                     let mut candidate_moves = Vec::new();
-                    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos))? {
+                    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
                         for entry in &entries {
                             if let Some(mv) = polyglot::to_move(&pos, entry.mov) {
                                 candidate_moves.push(Uci::from_standard(&mv));
@@ -2390,8 +2390,7 @@ fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 fn polyglot_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = PolyGlotBook::open(filename)?;
 
-    for i in 0..db.num_entries {
-        let entry = db.read_book_entry(i)?;
+    for entry in db.into_iter() {
         println!("{}", entry);
     }
 
@@ -3628,11 +3627,11 @@ fn polyglot_find(
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = PolyGlotBook::open(filename)?;
+    let db = PolyGlotBook::open(filename)?;
 
     /* Handle find --hash=<ZOBRIST-HASH> */
     if let Some(hash) = hash {
-        if let Some(entries) = db.lookup_moves(hash)? {
+        if let Some(entries) = db.lookup_moves(hash) {
             for entry in entries {
                 println!("{}", entry);
             }
@@ -3646,17 +3645,17 @@ fn polyglot_find(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let tree = db.tree(&pos, line_ply)?;
+        let tree = db.tree(&pos, line_ply);
         let table = lines_from_tree(&tree, line_ply)?;
         let mut stdout = io::stdout();
         return Ok(write!(&mut stdout, "{table}")?);
     } else if let Some(tree_ply) = tree_ply {
-        let tree = db.tree(&pos, tree_ply)?;
+        let tree = db.tree(&pos, tree_ply);
         let mut stdout = io::stdout();
         return Ok(write!(&mut stdout, "{tree}")?);
     }
 
-    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos))? {
+    if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
         if porcelain {
             print!("{}", format_bin_entries(&pos, entries));
         } else {
@@ -4576,12 +4575,12 @@ fn bin2bin(
         }
     }
 
-    let mut db = PolyGlotBook::open(input_filename)?;
+    let db = PolyGlotBook::open(input_filename)?;
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
     let edit_key = zobrist_hash(&pos);
-    let entries = db.lookup_moves(edit_key)?.unwrap_or(Vec::new());
+    let entries = db.lookup_moves(edit_key).unwrap_or(Vec::new());
 
     /* Input */
     let board_display = get_board_lines(&pos, false)
@@ -4690,10 +4689,9 @@ fn bin2bin(
     pb.set_message(tr!("Copying:"));
 
     let mut edit_saved = false;
-    db.book.rewind()?;
 
     // Loop over groups of book entries with the same key
-    for result in db.into_iter() {
+    for result in db.into_iter_grouped() {
         let group_entries = match result {
             Ok(entries) => entries,
             Err(e) => {
@@ -4827,8 +4825,8 @@ fn any2pgn(
             db.tree(&pos, max_ply, None)?
         }
         "bin" => {
-            let mut db = PolyGlotBook::open(input_filename)?;
-            db.tree(&pos, max_ply)?
+            let db = PolyGlotBook::open(input_filename)?;
+            db.tree(&pos, max_ply)
         }
         "ctg" => {
             let mut db = CtgBook::open(input_filename)?;
@@ -5211,7 +5209,7 @@ fn polyglot_merge(
     weight_cutoff: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut input1 = PolyGlotBook::open(input1_filename)?;
-    let mut input2 = PolyGlotBook::open(input2_filename)?;
+    let input2 = PolyGlotBook::open(input2_filename)?;
 
     let mut output_file = BufWriter::new(
         fs::OpenOptions::new()
@@ -5228,17 +5226,7 @@ fn polyglot_merge(
     pb.println(tr!("Reading entries from the first input book."));
 
     /* Read the first input file */
-    loop {
-        let entry = match bin_entry_from_file(&mut input1.book) {
-            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break;
-            }
-            Err(err) => {
-                return Err(Box::new(err));
-            }
-            Ok(entry) => entry,
-        };
-
+    for entry in input1.into_iter() {
         if let Some(weight_cutoff) = weight_cutoff {
             if entry.weight < weight_cutoff {
                 pb.inc(1);
@@ -5255,17 +5243,7 @@ fn polyglot_merge(
     pb.println(tr!("Reading entries from the second input book."));
 
     /* Read the second input file */
-    loop {
-        let entry = match bin_entry_from_file(&mut input2.book) {
-            Err(ref e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break;
-            }
-            Err(err) => {
-                return Err(Box::new(err));
-            }
-            Ok(entry) => entry,
-        };
-
+    for entry in input1.into_iter() {
         if let Some(weight_cutoff) = weight_cutoff {
             if entry.weight < weight_cutoff {
                 pb.inc(1);
@@ -5513,8 +5491,8 @@ fn command_play_book_match(
     chess960: bool,
     move_selection: MoveSelection,
     prefer_irreversible: bool,
-    book1: &mut PolyGlotBook,
-    book2: &mut PolyGlotBook,
+    book1: Arc<PolyGlotBook>,
+    book2: Arc<PolyGlotBook>,
     epd: &str,
     nthreads: usize,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -5578,10 +5556,10 @@ fn command_play_book_match(
     for i in 0..nthreads {
         let n = Arc::clone(&n);
         let wdl = Arc::clone(&wdl);
-        let mut book1 = book1.try_clone()?;
-        let mut book2 = book2.try_clone()?;
         let interrupted = Arc::clone(&interrupted);
         let position = position.clone();
+        let book1 = Arc::clone(&book1);
+        let book2 = Arc::clone(&book2);
 
         let thread = std::thread::Builder::new()
             .name("jja-rand".to_string())
@@ -5601,8 +5579,8 @@ fn command_play_book_match(
                     let outcome = if book1_starts_game {
                         play_random_book_game(
                             &position,
-                            &mut book1,
-                            &mut book2,
+                            book1.clone(),
+                            book2.clone(),
                             &move_selection,
                             prefer_irreversible,
                         )
@@ -5610,8 +5588,8 @@ fn command_play_book_match(
                     } else {
                         play_random_book_game(
                             &position,
-                            &mut book2,
-                            &mut book1,
+                            book2.clone(),
+                            book1.clone(),
                             &move_selection,
                             prefer_irreversible,
                         )

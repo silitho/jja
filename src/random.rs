@@ -6,6 +6,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::sync::Arc;
+
 use rand::seq::SliceRandom;
 use rand::SeedableRng;
 use rand_xorshift::XorShiftRng;
@@ -75,8 +77,8 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> shakmaty::
 /// chosen move cannot be converted.
 pub fn play_random_book_game(
     position: &Chess,
-    book1: &mut PolyGlotBook,
-    book2: &mut PolyGlotBook,
+    book1: Arc<PolyGlotBook>,
+    book2: Arc<PolyGlotBook>,
     move_selection: &MoveSelection,
     prefer_irreversible: bool,
 ) -> Result<Outcome, Box<dyn std::error::Error>> {
@@ -87,10 +89,10 @@ pub fn play_random_book_game(
     let mut rng = XorShiftRng::from_entropy();
 
     loop {
-        let book: &mut PolyGlotBook = if is_book1_turn { book1 } else { book2 };
+        let book = if is_book1_turn { &book1 } else { &book2 };
         let move_ = if (is_book1_turn && !book1_miss) || (!is_book1_turn && !book2_miss) {
             match book.lookup_moves(zobrist_hash(&pos)) {
-                Ok(Some(mut entries)) => {
+                Some(mut entries) => {
                     let chosen = match move_selection {
                         MoveSelection::BestMove => {
                             entries.sort_by(|a, b| {
@@ -122,7 +124,6 @@ pub fn play_random_book_game(
                     })?
                 }
                 _ => {
-                    // Note, we skillfully ignore valid, non-EOF book lookup errors here.
                     if is_book1_turn {
                         book1_miss = true;
                     } else {

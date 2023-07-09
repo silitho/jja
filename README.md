@@ -373,6 +373,17 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- find now memory maps the PolyGlot opening book files rather than maintaining a
+  `BufReader<File>` handle to them. This removes the `book` public member of
+  `jja::polyglotbook::PolyGlotBook`, and changes signatures of public functions
+  `jja::polyglotbook::PolyGlotBook::{lookup_moves,tree}` which is a **breaking
+  change**. This also changes names of the public functions
+  `jja::polyglotbook::PolyGlotBook::{find_book_key,read_book_entry,read_book_key}`
+  to `jja::polyglotbook::PolyGlotBook::{find,get,get_key}` respectively which is
+  again a **breaking change**.  Moreover `jja::polyglotbook::PolyGlotBook`'s default
+  iterator implementation has been changed to iterate over single book entries. New
+  function introduced `jja::polyglotbook::PolyGlotBook::into_iter_grouped()` may be
+  used to iterate over entries grouped by key.
 - check for whether standard error is a TTY, rather than standard output when
   displaying progress bars. This allows commands such as dump to display progress
   bars during execution.
