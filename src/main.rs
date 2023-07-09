@@ -3416,12 +3416,12 @@ fn ctg_find(
     let pos: Chess = epd_obj.into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let tree = db.tree(&pos, line_ply)?;
+        let tree = db.tree(&pos, line_ply);
 
         print!("{}", lines_from_tree(&tree, line_ply)?);
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
-        print!("{}", db.tree(&pos, tree_ply)?);
+        print!("{}", db.tree(&pos, tree_ply));
         return Ok(());
     }
 
@@ -4829,7 +4829,7 @@ fn any2pgn(
         }
         "ctg" => {
             let mut db = CtgBook::open(input_filename)?;
-            db.tree(&pos, max_ply)?
+            db.tree(&pos, max_ply)
         }
         "exp" => {
             let mut db = BrainLearnFile::open(input_filename)?;

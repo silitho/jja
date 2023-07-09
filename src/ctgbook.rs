@@ -388,13 +388,8 @@ impl CtgBook {
     /// `position`: A reference to the current `Chess` position.
     /// `max_ply`: The maximum ply depth for the tree.
     ///
-    /// Returns a `Result` containing a `Tree<String>` of moves and variations, or an `Error` if the
-    /// operation fails.
-    pub fn tree(
-        &mut self,
-        position: &Chess,
-        max_ply: u16,
-    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+    /// A `Tree<String>` of moves and variations.
+    pub fn tree(&mut self, position: &Chess, max_ply: u16) -> Tree<String> {
         fn build_tree(
             book: &mut CtgBook,
             position: &Chess,
@@ -461,7 +456,7 @@ impl CtgBook {
             &mut visited_keys,
         );
 
-        Ok(root_tree)
+        root_tree
     }
 
     /// Searches for a position in the CTG database.
