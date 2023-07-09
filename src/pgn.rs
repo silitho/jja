@@ -56,7 +56,7 @@ struct PositionTracker<'a> {
     valid: bool,
     format: Option<OutputFormat>,
     progress_bar: Option<&'a ProgressBar>,
-    postgres_enc: Option<Box<Encoder<StdoutLock<'a>>>>,
+    postgres_enc: Option<Encoder<StdoutLock<'a>>>,
 }
 
 impl<'a> PositionTracker<'a> {
@@ -72,7 +72,7 @@ impl<'a> PositionTracker<'a> {
     /// A new instance of `PositionTracker`.
     fn new(
         format: Option<OutputFormat>,
-        encoder: Option<Box<Encoder<StdoutLock<'a>>>>,
+        encoder: Option<Encoder<StdoutLock<'a>>>,
         progress_bar: Option<&'a ProgressBar>,
     ) -> Self {
         PositionTracker {
@@ -358,8 +358,8 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
     let progress_bar = get_progress_bar(0)?;
     progress_bar.set_message(tr!("Dumping:"));
 
-    let encoder: Option<Box<Encoder<StdoutLock>>> = match format {
-        OutputFormat::Binary => Some(Box::new(Encoder::new(stdout().lock()))),
+    let encoder: Option<Encoder<StdoutLock>> = match format {
+        OutputFormat::Binary => Some(Encoder::new(stdout().lock())),
         _ => None,
     };
 
