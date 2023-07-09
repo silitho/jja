@@ -876,6 +876,7 @@ dependencies = [
  "nix",
  "num_cpus",
  "once_cell",
+ "pgcopy",
  "pgn-reader",
  "prettytable-rs",
  "quick-csv",
@@ -1241,6 +1242,15 @@ name = "percent-encoding"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b2a4787296e9989611394c33f193f676704af1686e70b8f8033ab5ba9a35a94"
+
+[[package]]
+name = "pgcopy"
+version = "0.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "262d29114cd77695d52b8a3f142cfc4d79098e852b48a25dbd476c0b41ecf366"
+dependencies = [
+ "byteorder",
+]
 
 [[package]]
 name = "pgn-reader"

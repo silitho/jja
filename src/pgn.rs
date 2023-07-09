@@ -8,9 +8,11 @@
 
 use std::fmt::{self, Display, Formatter};
 use std::fs::File;
-use std::io::Read;
+use std::io::{stdout, Read, StdoutLock};
 
 use indicatif::ProgressBar;
+
+use pgcopy::Encoder;
 
 use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 
@@ -25,6 +27,8 @@ use crate::tr;
 /// Output formats for `pgn_dump` function.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum OutputFormat {
+    /// Represents the PosgreSQL binary output format.
+    Binary,
     /// Represents the CSV output format.
     Csv,
     /// Represents the JSON output format.
@@ -34,6 +38,7 @@ pub enum OutputFormat {
 impl Display for OutputFormat {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
+            OutputFormat::Binary => write!(f, "BIN"),
             OutputFormat::Csv => write!(f, "CSV"),
             OutputFormat::Json => write!(f, "JSON"),
         }
@@ -51,6 +56,7 @@ struct PositionTracker<'a> {
     valid: bool,
     format: Option<OutputFormat>,
     progress_bar: Option<&'a ProgressBar>,
+    postgres_enc: Option<Box<Encoder<StdoutLock<'a>>>>,
 }
 
 impl<'a> PositionTracker<'a> {
@@ -64,13 +70,34 @@ impl<'a> PositionTracker<'a> {
     ///
     /// # Returns
     /// A new instance of `PositionTracker`.
-    fn new(format: Option<OutputFormat>, progress_bar: Option<&'a ProgressBar>) -> Self {
+    fn new(
+        format: Option<OutputFormat>,
+        encoder: Option<Box<Encoder<StdoutLock<'a>>>>,
+        progress_bar: Option<&'a ProgressBar>,
+    ) -> Self {
         PositionTracker {
             format,
             progress_bar,
+            postgres_enc: encoder,
             position: Chess::default(),
             valid: true,
         }
+    }
+
+    fn write_header(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        if let Some(encoder) = self.postgres_enc.as_mut() {
+            encoder.write_header()?;
+        }
+
+        Ok(())
+    }
+
+    fn write_trailer(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        if let Some(encoder) = self.postgres_enc.as_mut() {
+            encoder.write_trailer()?;
+        }
+
+        Ok(())
     }
 }
 
@@ -125,6 +152,7 @@ impl Visitor for PositionTracker<'_> {
             let vec = serialize_chess(&self.position);
 
             match format {
+                OutputFormat::Binary => {}
                 OutputFormat::Csv => {
                     println!(
                         "{},{},{},{},{},{}",
@@ -185,6 +213,16 @@ impl Visitor for PositionTracker<'_> {
             let vec = serialize_chess(&self.position);
 
             match format {
+                OutputFormat::Binary => {
+                    // SAFETY: output format guarantees postgres_enc is Some.
+                    let enc = unsafe { self.postgres_enc.as_mut().unwrap_unchecked() };
+                    enc.write_tuple(6).expect("pgcopy write tuple");
+                    enc.write_bigint(key as i64).expect("pgcopy write key");
+                    for item in &vec {
+                        enc.write_bigint(*item as i64)
+                            .expect("pgcopy write array item");
+                    }
+                }
                 OutputFormat::Csv => {
                     println!(
                         "{},{},{},{},{},{}",
@@ -247,7 +285,7 @@ impl Visitor for PositionTracker<'_> {
 pub fn pgn2epd(pgn: &str) -> String {
     let mut reader = BufferedReader::new_cursor(pgn);
 
-    let mut tracker = PositionTracker::new(None, None);
+    let mut tracker: PositionTracker<'_> = PositionTracker::new(None, None, None);
     let position = reader
         .read_game(&mut tracker)
         .expect("pgn")
@@ -310,10 +348,20 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
 
     let progress_bar = get_progress_bar(0)?;
     progress_bar.set_message(tr!("Dumping:"));
-    let mut tracker = PositionTracker::new(Some(format), Some(&progress_bar));
+
+    let encoder: Option<Box<Encoder<StdoutLock>>> = match format {
+        OutputFormat::Binary => Some(Box::new(Encoder::new(stdout().lock()))),
+        _ => None,
+    };
+
+    let mut tracker = PositionTracker::new(Some(format), encoder, Some(&progress_bar));
+    tracker.write_header()?;
     let _ = BufferedReader::new(uncompressed).read_all(&mut tracker)?;
+    tracker.write_trailer()?;
+
     let count = progress_bar.position();
     progress_bar.finish_and_clear();
+
     eprintln!(
         "{}",
         tr!(

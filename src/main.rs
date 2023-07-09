@@ -346,7 +346,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .long("format")
                         .default_value("json")
                         .value_name("format")
-                        .value_parser(["csv", "json"])
+                        .value_parser(["binary", "csv", "json"])
                         .help(tr!("Choose dump format (for PGN only)"))
                 )
         )
@@ -1376,6 +1376,7 @@ Use a regex match if/when you can.
                 .expect("dump format")
                 .as_str()
             {
+                "binary" => OutputFormat::Binary,
                 "csv" => OutputFormat::Csv,
                 "json" => OutputFormat::Json,
                 _ => unreachable!(),

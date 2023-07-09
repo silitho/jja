@@ -373,6 +373,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- dump learned `binary` format to dump PGNs in PostgreSQL binary output format. This
+  brings in a dependency on crate `pgcopy`.
 - find now memory maps the PolyGlot opening book files rather than maintaining a
   `BufReader<File>` handle to them. This removes the `book` public member of
   `jja::polyglotbook::PolyGlotBook`, and changes signatures of public functions
