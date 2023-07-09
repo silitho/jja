@@ -41,8 +41,6 @@ pub struct ObkBook {
     pub moves: Vec<ObkMoveEntry>,
     /// A list of notes associated with moves in the book.
     pub notes: Vec<ObkNoteEntry>,
-    /// Progress bar to update
-    pub progress_bar: Option<ProgressBar>,
 }
 
 impl ObkBook {
@@ -111,12 +109,23 @@ impl ObkBook {
             version,
             move_count,
             text_notes_count,
-            progress_bar: None,
         })
     }
 
-    /// Reads moves from the opening book and populates the moves and notes vectors.
-    pub fn read_moves(&mut self) {
+    /// Loads a OBK opening book file into memory.
+    ///
+    /// # Arguments
+    ///
+    /// * `progress_bar` - An optional progress bar to report progress.
+    pub fn load(&mut self, progress_bar: Option<&ProgressBar>) {
+        if let Some(pb) = progress_bar {
+            pb.println(tr!(
+                "Parsing and loading OBK opening book entries into memory."
+            ));
+            pb.set_message(tr!("Loading:"));
+            pb.set_length(self.move_count as u64);
+        }
+
         let mut pos: Chess = Chess::default();
         let mut position_stack: Vec<Chess> = Vec::new();
         let mut unique_key_uci_pairs: HashSet<(u64, Uci)> = HashSet::new();
@@ -181,8 +190,8 @@ impl ObkBook {
             }
 
             book_index += 2;
-            if let Some(progress_bar) = &self.progress_bar {
-                progress_bar.inc(1);
+            if let Some(pb) = progress_bar {
+                pb.inc(1);
             }
         }
 
@@ -215,14 +224,26 @@ impl ObkBook {
             note_index += 4 + note_length as usize;
         }
         */
+
+        if let Some(pb) = progress_bar {
+            pb.println(tr!(
+                "Success loading {} OBK opening book entries into memory.",
+                self.move_count
+            ));
+            pb.finish_with_message(tr!("Loading done."));
+        }
     }
 
     /// Traverse the tree of possible moves from the given position, building a hashmap of book
     /// entries.
     ///
-    /// The function takes a Chess position as input and returns a `BookEntryHashMap`, which maps
-    /// Zobrist hashes to their corresponding book entries.
-    pub fn traverse_tree(&self, pos: Chess) -> BookEntryHashMap {
+    /// The function takes a `Chess` position as input, and an optional `ProgressBar` and returns a
+    /// `BookEntryHashMap`, which maps Zobrist hashes to their corresponding book entries.
+    pub fn traverse_tree(
+        &self,
+        pos: Chess,
+        progress_bar: Option<&ProgressBar>,
+    ) -> BookEntryHashMap {
         let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
         let mut queue = VecDeque::new();
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
@@ -274,8 +295,8 @@ impl ObkBook {
             let len = book_entries.len();
             book.insert(key, book_entries);
 
-            if let Some(progress_bar) = &self.progress_bar {
-                progress_bar.inc(len as u64);
+            if let Some(pb) = progress_bar {
+                pb.inc(len as u64);
             }
         }
 

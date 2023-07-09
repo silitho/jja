@@ -2372,7 +2372,7 @@ fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let pb = get_progress_bar(0)?;
 
     let mut db = BrainLearnFile::open(filename)?;
-    db.load(Some(&pb))?;
+    db.load(Some(&pb));
 
     for (_, entries) in db.data {
         for entry in entries {
@@ -3190,17 +3190,17 @@ fn abk_find(
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: AbkBook = AbkBook::open(filename)?;
+    let db: AbkBook = AbkBook::open(filename)?;
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let tree = db.tree(&pos, line_ply, None)?;
+        let tree = db.tree(&pos, line_ply, None);
         print!("{}", lines_from_tree(&tree, line_ply)?);
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
-        print!("{}", db.tree(&pos, tree_ply, None)?);
+        print!("{}", db.tree(&pos, tree_ply, None));
         return Ok(());
     }
 
@@ -3281,7 +3281,7 @@ fn obk_find(
     tree_ply: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut db: ObkBook = ObkBook::open(filename)?;
-    db.read_moves();
+    db.load(None);
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
@@ -3531,7 +3531,7 @@ fn brainlearn_find(
     let pb = get_progress_bar(0)?;
 
     let mut db = BrainLearnFile::open(filename)?;
-    db.load(Some(&pb))?;
+    db.load(Some(&pb));
 
     /* Handle find --hash=<ZOBRIST-HASH> */
     if let Some(hash) = hash {
@@ -3549,12 +3549,12 @@ fn brainlearn_find(
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
-        let tree = db.tree(&pos, line_ply)?;
+        let tree = db.tree(&pos, line_ply);
         let table = lines_from_tree(&tree, line_ply)?;
         let mut stdout = io::stdout();
         return Ok(write!(&mut stdout, "{table}")?);
     } else if let Some(tree_ply) = tree_ply {
-        let tree = db.tree(&pos, tree_ply)?;
+        let tree = db.tree(&pos, tree_ply);
         let mut stdout = io::stdout();
         return Ok(write!(&mut stdout, "{tree}")?);
     }
@@ -4272,8 +4272,7 @@ fn obk2bin(
     ));
     pb.set_message(tr!("Traversing:"));
 
-    db.progress_bar = Some(pb.clone());
-    db.read_moves();
+    db.load(Some(&pb));
 
     pb.println(tr!(
         "Found {} moves in the input opening book.",
@@ -4296,7 +4295,7 @@ fn obk2bin(
      * Unfortunately we have to deal with this because we cannot
      * use a custom hasher with a BTreeMap.
      */
-    let mut book = db.traverse_tree(pos);
+    let mut book = db.traverse_tree(pos, Some(&pb));
     let mut keys: Vec<u64> = book.keys().copied().collect();
     keys.sort();
     let mut book: Vec<(u64, Vec<BookEntry>)> = keys
@@ -4821,8 +4820,8 @@ fn any2pgn(
     console::set_colors_enabled(false); // Avoid CTG move colours in PGN
     let tree = match input_ext {
         "abk" => {
-            let mut db = AbkBook::open(input_filename)?;
-            db.tree(&pos, max_ply, None)?
+            let db = AbkBook::open(input_filename)?;
+            db.tree(&pos, max_ply, None)
         }
         "bin" => {
             let db = PolyGlotBook::open(input_filename)?;
@@ -4835,12 +4834,13 @@ fn any2pgn(
         "exp" => {
             let mut db = BrainLearnFile::open(input_filename)?;
             let pb = get_progress_bar(db.num_entries as u64)?;
-            db.load(Some(&pb))?;
-            db.tree(&pos, max_ply)?
+            db.load(Some(&pb));
+            db.tree(&pos, max_ply)
         }
         "obk" => {
             let mut db = ObkBook::open(input_filename)?;
-            db.read_moves();
+            let pb = get_progress_bar(db.move_count as u64)?;
+            db.load(Some(&pb));
             db.tree(&pos, max_ply)
         }
         _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),

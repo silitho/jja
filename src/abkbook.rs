@@ -360,17 +360,15 @@ impl AbkBook {
     ///
     /// # Returns
     ///
-    /// * `Result<Tree<String>, Box<dyn std::error::Error>>` - Returns a
-    /// `Result` containing a `Tree<String>` if successful, or an `Error` if
-    /// there was an issue.
+    /// * A `Tree<String>` containing a tree of moves.
     pub fn tree(
-        &mut self,
+        &self,
         position: &Chess,
         max_ply: u16,
         progress_bar: Option<&ProgressBar>,
-    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+    ) -> Tree<String> {
         fn build_tree(
-            book: &mut AbkBook,
+            book: &AbkBook,
             position: &Chess,
             parent: &mut Tree<String>,
             ply: u16,
@@ -439,7 +437,7 @@ impl AbkBook {
             progress_bar,
         );
 
-        Ok(root_tree)
+        root_tree
     }
 
     /// Traverses the book and merges the moves in the `AbkBook` instance.

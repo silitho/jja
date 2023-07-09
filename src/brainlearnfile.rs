@@ -69,12 +69,7 @@ impl BrainLearnFile {
     /// # Arguments
     ///
     /// * `progress_bar` - An optional progress bar to report progress.
-    ///
-    /// # Returns
-    ///
-    /// * `Result<(), Error>` - Returns a `Result` containing an empty tuple if successful, or an
-    /// error if there was an issue loading the file into memory.
-    pub fn load(&mut self, progress_bar: Option<&ProgressBar>) -> Result<(), Error> {
+    pub fn load(&mut self, progress_bar: Option<&ProgressBar>) {
         if let Some(pb) = progress_bar {
             pb.println(tr!(
                 "Parsing and loading BrainLearn file entries into memory."
@@ -115,8 +110,6 @@ impl BrainLearnFile {
             ));
             pb.finish_with_message(tr!("Loading done."));
         }
-
-        Ok(())
     }
 
     /// Looks up the moves available in the opening book for the given chess position.
@@ -134,13 +127,9 @@ impl BrainLearnFile {
     }
 
     /// A method that generates a tree of moves from a given position using an opening book.
-    pub fn tree(
-        &mut self,
-        position: &Chess,
-        max_ply: u16,
-    ) -> Result<Tree<String>, Box<dyn std::error::Error>> {
+    pub fn tree(&self, position: &Chess, max_ply: u16) -> Tree<String> {
         fn build_tree(
-            book: &mut BrainLearnFile,
+            book: &BrainLearnFile,
             position: &Chess,
             parent: &mut Tree<String>,
             ply: u16,
@@ -206,6 +195,6 @@ impl BrainLearnFile {
             &mut visited_keys,
         );
 
-        Ok(root_tree)
+        root_tree
     }
 }

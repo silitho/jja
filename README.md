@@ -373,6 +373,12 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- The `progress_bar` member of `jja::obkbook::ObkBook` has been removed, in return
+  the public functions `jja::obkbook::ObkBook::{tree,traverse_tree}` require an
+  optional reference to a progress bar now. This avoids a needless clone of the
+  progress bar and it is a **breaking change**. Moreover, the function
+  `jja::obkbook::ObkBook::read_moves` has been renamed to `load` which is again a
+  **breaking change**.
 - find now memory maps the OBK opening book files rather than reading the whole file
   into memory at once for efficiency. This caused a change in public function
   signatures `jja::obkbook::ObkBook::{read_moves,traverse_tree,tree}` which is a
