@@ -92,7 +92,10 @@ use jja::ctg::{colored_uci, Nag};
 use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
 use jja::error::HashCollision;
-use jja::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
+use jja::hash::{
+    zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash,
+    SBookMoveEntryHashMap, ZobristHasherBuilder,
+};
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
@@ -1972,7 +1975,7 @@ fn command_hash(
         }
 
         benchmarking::warm_up();
-        let bench_results = benchmarking::measure_function_n(2, |measurers| {
+        let bench_results = benchmarking::measure_function_n(6, |measurers| {
             for _ in 0..benchmark_iterations {
                 measurers[0].measure(|| {
                     let _hash = stockfish_hash(&pos);
@@ -1981,7 +1984,31 @@ fn command_hash(
 
             for _ in 0..benchmark_iterations {
                 measurers[1].measure(|| {
+                    let _hash = zobrist8_hash(&pos);
+                });
+            }
+
+            for _ in 0..benchmark_iterations {
+                measurers[2].measure(|| {
+                    let _hash = zobrist16_hash(&pos);
+                });
+            }
+
+            for _ in 0..benchmark_iterations {
+                measurers[3].measure(|| {
+                    let _hash = zobrist32_hash(&pos);
+                });
+            }
+
+            for _ in 0..benchmark_iterations {
+                measurers[4].measure(|| {
                     let _hash = zobrist_hash(&pos);
+                });
+            }
+
+            for _ in 0..benchmark_iterations {
+                measurers[5].measure(|| {
+                    let _hash = zobrist128_hash(&pos);
                 });
             }
         })?;
@@ -1993,9 +2020,29 @@ fn command_hash(
                 bench_results[0].speed()
             );
             println!(
-                "zobrist,{:?},{:.2}",
+                "zobrist8,{:?},{:.2}",
                 bench_results[1].elapsed(),
                 bench_results[1].speed()
+            );
+            println!(
+                "zobrist16,{:?},{:.2}",
+                bench_results[2].elapsed(),
+                bench_results[2].speed()
+            );
+            println!(
+                "zobrist32,{:?},{:.2}",
+                bench_results[3].elapsed(),
+                bench_results[3].speed()
+            );
+            println!(
+                "zobrist64,{:?},{:.2}",
+                bench_results[4].elapsed(),
+                bench_results[4].speed()
+            );
+            println!(
+                "zobrist128,{:?},{:.2}",
+                bench_results[5].elapsed(),
+                bench_results[5].speed()
             );
         } else {
             println!(
@@ -2015,7 +2062,7 @@ fn command_hash(
                 "{}",
                 tr!(
                     "{} hash function takes {} to run with speed {}/s.",
-                    style("Zobrist").bold().magenta(),
+                    style("Zobrist8").bold().magenta(),
                     style(format!("{:?}", bench_results[1].elapsed()))
                         .bold()
                         .cyan(),
@@ -2024,10 +2071,62 @@ fn command_hash(
                         .green()
                 )
             );
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function takes {} to run with speed {}/s.",
+                    style("Zobrist16").bold().magenta(),
+                    style(format!("{:?}", bench_results[2].elapsed()))
+                        .bold()
+                        .cyan(),
+                    style(format!("{:.2}", bench_results[2].speed()))
+                        .bold()
+                        .green()
+                )
+            );
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function takes {} to run with speed {}/s.",
+                    style("Zobrist32").bold().magenta(),
+                    style(format!("{:?}", bench_results[3].elapsed()))
+                        .bold()
+                        .cyan(),
+                    style(format!("{:.2}", bench_results[3].speed()))
+                        .bold()
+                        .green()
+                )
+            );
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function takes {} to run with speed {}/s.",
+                    style("Zobrist64").bold().magenta(),
+                    style(format!("{:?}", bench_results[4].elapsed()))
+                        .bold()
+                        .cyan(),
+                    style(format!("{:.2}", bench_results[4].speed()))
+                        .bold()
+                        .green()
+                )
+            );
+            println!(
+                "{}",
+                tr!(
+                    "{} hash function takes {} to run with speed {}/s.",
+                    style("Zobrist128").bold().magenta(),
+                    style(format!("{:?}", bench_results[5].elapsed()))
+                        .bold()
+                        .cyan(),
+                    style(format!("{:.2}", bench_results[5].speed()))
+                        .bold()
+                        .green()
+                )
+            );
 
             // Calculate difference in speed.
             let speed0 = bench_results[0].speed();
-            let speed1 = bench_results[1].speed();
+            let speed1 = bench_results[4].speed();
             let spdiff = if speed0 == speed1 {
                 0.0
             } else {
@@ -2040,13 +2139,13 @@ fn command_hash(
                     style(if speed0 >= speed1 {
                         "Stockfish"
                     } else {
-                        "Zobrist"
+                        "Zobrist64"
                     })
                     .bold()
                     .green(),
                     style(format!("{:.2}", spdiff)).bold().cyan(),
                     style(if speed0 >= speed1 {
-                        "Zobrist"
+                        "Zobrist64"
                     } else {
                         "Stockfish"
                     })

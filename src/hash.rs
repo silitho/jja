@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, Hasher};
 
-use shakmaty::zobrist::{Zobrist64, ZobristHash};
+use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
 use shakmaty::{Chess, EnPassantMode};
 
 use crate::abk::SBookMoveEntry;
@@ -26,6 +26,50 @@ use crate::tr;
 pub fn zobrist_hash(position: &Chess) -> u64 {
     position
         .zobrist_hash::<Zobrist64>(EnPassantMode::PseudoLegal)
+        .0
+}
+
+/// Calculate the Zobrist8 hash of the given chess position.
+///
+/// position: A reference to the Chess position.
+///
+/// Returns a u8 value representing the Zobrist hash.
+pub fn zobrist8_hash(position: &Chess) -> u8 {
+    position
+        .zobrist_hash::<Zobrist8>(EnPassantMode::PseudoLegal)
+        .0
+}
+
+/// Calculate the Zobrist16 hash of the given chess position.
+///
+/// position: A reference to the Chess position.
+///
+/// Returns a u16 value representing the Zobrist hash.
+pub fn zobrist16_hash(position: &Chess) -> u16 {
+    position
+        .zobrist_hash::<Zobrist16>(EnPassantMode::PseudoLegal)
+        .0
+}
+
+/// Calculate the Zobrist32 hash of the given chess position.
+///
+/// position: A reference to the Chess position.
+///
+/// Returns a u32 value representing the Zobrist hash.
+pub fn zobrist32_hash(position: &Chess) -> u32 {
+    position
+        .zobrist_hash::<Zobrist32>(EnPassantMode::PseudoLegal)
+        .0
+}
+
+/// Calculate the Zobrist128 hash of the given chess position.
+///
+/// position: A reference to the Chess position.
+///
+/// Returns a u128 value representing the Zobrist hash.
+pub fn zobrist128_hash(position: &Chess) -> u128 {
+    position
+        .zobrist_hash::<Zobrist128>(EnPassantMode::PseudoLegal)
         .0
 }
 
