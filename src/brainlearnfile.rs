@@ -68,22 +68,33 @@ impl BrainLearnFile {
     ///
     /// # Arguments
     ///
+    /// * `depth_cutoff` - Skip moves with depth lower than or equal to this optional value.
     /// * `progress_bar` - An optional progress bar to report progress.
-    pub fn load(&mut self, progress_bar: Option<&ProgressBar>) {
+    pub fn load(&mut self, depth_cutoff: Option<u16>, progress_bar: Option<&ProgressBar>) {
         if let Some(pb) = progress_bar {
             pb.println(tr!(
                 "Parsing and loading BrainLearn file entries into memory."
             ));
             pb.set_message(tr!("Loading:"));
             pb.set_length(self.num_entries as u64);
+            pb.set_position(0);
         }
 
         for i in 0..self.num_entries {
             let offset = i * EXPERIENCE_ENTRY_SIZE;
             let slice = &self.book[offset..offset + EXPERIENCE_ENTRY_SIZE];
 
-            let key = u64::from_le_bytes(slice[0..8].try_into().unwrap());
             let depth = i32::from_le_bytes(slice[8..12].try_into().unwrap());
+            if let Some(depth_cutoff) = depth_cutoff {
+                if depth <= depth_cutoff as i32 {
+                    if let Some(pb) = progress_bar {
+                        pb.inc(1);
+                    }
+                    continue;
+                }
+            }
+
+            let key = u64::from_le_bytes(slice[0..8].try_into().unwrap());
             let score = i32::from_le_bytes(slice[12..16].try_into().unwrap());
             let mov = i32::from_le_bytes(slice[16..20].try_into().unwrap());
             let perf = i32::from_le_bytes(slice[20..24].try_into().unwrap());
