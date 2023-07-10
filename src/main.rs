@@ -1422,10 +1422,10 @@ Use a regex match if/when you can.
                 ))
             };
 
-            let edit_learn = submatches.get_flag("edit-learn");
-            let scale_weights = submatches.get_flag("edit-scale");
-            let rescale_weights = submatches.get_flag("edit-rescale");
-            let preserve_null = submatches.get_flag("edit-preserve-null");
+            let edit_learn = matches.get_flag("edit-learn");
+            let scale_weights = matches.get_flag("edit-scale");
+            let rescale_weights = matches.get_flag("edit-rescale");
+            let preserve_null = matches.get_flag("edit-preserve-null");
 
             /* Book metadata for ABK books */
             let book_author = matches
@@ -1451,76 +1451,76 @@ Use a regex match if/when you can.
 
             /* Book metadata for CTG books */
             let color_priorities = ColorPriority {
-                green: *submatches
+                green: *matches
                     .get_one::<u64>("color-priority-green")
                     .expect("color priority green") as u8,
-                blue: *submatches
+                blue: *matches
                     .get_one::<u64>("color-priority-blue")
                     .expect("color priority blue") as u8,
-                red: *submatches
+                red: *matches
                     .get_one::<u64>("color-priority-red")
                     .expect("color priority red") as u8,
             };
             let nag_priorities = NagPriority {
-                good: *submatches
+                good: *matches
                     .get_one::<u64>("nag-priority-good")
                     .expect("nag priority good") as u8,
-                mistake: *submatches
+                mistake: *matches
                     .get_one::<u64>("nag-priority-mistake")
                     .expect("nag priority mistake") as u8,
-                hard: *submatches
+                hard: *matches
                     .get_one::<u64>("nag-priority-hard")
                     .expect("nag priority hard") as u8,
-                blunder: *submatches
+                blunder: *matches
                     .get_one::<u64>("nag-priority-blunder")
                     .expect("nag priority blunder") as u8,
-                interesting: *submatches
+                interesting: *matches
                     .get_one::<u64>("nag-priority-interesting")
                     .expect("nag priority interesting") as u8,
-                dubious: *submatches
+                dubious: *matches
                     .get_one::<u64>("nag-priority-dubious")
                     .expect("nag priority dubious") as u8,
-                forced: *submatches
+                forced: *matches
                     .get_one::<u64>("nag-priority-forced")
                     .expect("nag priority forced") as u8,
-                only: *submatches
+                only: *matches
                     .get_one::<u64>("nag-priority-only")
                     .expect("nag priority only") as u8,
             };
             let color_weights = ColorWeight {
-                green: *submatches
+                green: *matches
                     .get_one::<u64>("color-weight-green")
                     .expect("color weight green") as u16,
-                blue: *submatches
+                blue: *matches
                     .get_one::<u64>("color-weight-blue")
                     .expect("color weight blue") as u16,
-                red: *submatches
+                red: *matches
                     .get_one::<u64>("color-weight-red")
                     .expect("color weight red") as u16,
             };
             let nag_weights = NagWeight {
-                good: *submatches
+                good: *matches
                     .get_one::<u64>("nag-weight-good")
                     .expect("nag weight good") as u16,
-                mistake: *submatches
+                mistake: *matches
                     .get_one::<u64>("nag-weight-mistake")
                     .expect("nag weight mistake") as u16,
-                hard: *submatches
+                hard: *matches
                     .get_one::<u64>("nag-weight-hard")
                     .expect("nag weight hard") as u16,
-                blunder: *submatches
+                blunder: *matches
                     .get_one::<u64>("nag-weight-blunder")
                     .expect("nag weight blunder") as u16,
-                interesting: *submatches
+                interesting: *matches
                     .get_one::<u64>("nag-weight-interesting")
                     .expect("nag weight interesting") as u16,
-                dubious: *submatches
+                dubious: *matches
                     .get_one::<u64>("nag-weight-dubious")
                     .expect("nag weight dubious") as u16,
-                forced: *submatches
+                forced: *matches
                     .get_one::<u64>("nag-weight-forced")
                     .expect("nag weight forced") as u16,
-                only: *submatches
+                only: *matches
                     .get_one::<u64>("nag-weight-only")
                     .expect("nag weight only") as u16,
             };
@@ -1655,9 +1655,9 @@ Use a regex match if/when you can.
             let only_white = matches.get_flag("make-only-white");
             let hashcode = matches.get_flag("make-hashcode");
             let uniform = matches.get_flag("make-uniform");
-            let preserve_null = submatches.get_flag("make-preserve-null");
-            let scale_weights = submatches.get_flag("make-scale");
-            let compression_which = match submatches
+            let preserve_null = matches.get_flag("make-preserve-null");
+            let scale_weights = matches.get_flag("make-scale");
+            let compression_which = match matches
                 .get_one::<String>("make-compression")
                 .expect("compression type")
                 .as_str()
