@@ -124,6 +124,7 @@ impl ObkBook {
             ));
             pb.set_message(tr!("Loading:"));
             pb.set_length(self.move_count as u64);
+            pb.set_position(0);
         }
 
         let mut pos: Chess = Chess::default();

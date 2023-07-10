@@ -1020,11 +1020,11 @@ Use a regex match if/when you can.
                         .help(tr!("Book 2 weight for merge strategy weighted average, aka `wavg'"))
                 )
                 .arg(
-                    Arg::new("merge-weight-cutoff")
+                    Arg::new("merge-cutoff")
                         .short('c')
-                        .long("weight-cutoff")
+                        .long("cutoff")
                         .value_parser(clap::value_parser!(u64).range(0..=u16::MAX as u64))
-                        .help(tr!("Moves less than this weight will not be included in the book"))
+                        .help(tr!("Moves less than this weight/depth will not be included in the book"))
                 )
         )
         .subcommand(
@@ -1783,11 +1783,11 @@ Use a regex match if/when you can.
                 }
                 _ => unreachable!("{}", tr!("Invalid merge strategy")),
             };
-            let weight_cutoff = if submatches.contains_id("merge-weight-cutoff") {
+            let cutoff = if submatches.contains_id("merge-cutoff") {
                 Some(
                     *submatches
-                        .get_one::<u64>("merge-weight-cutoff")
-                        .expect("merge weight cutoff") as u16,
+                        .get_one::<u64>("merge-cutoff")
+                        .expect("merge cutoff") as u16,
                 )
             } else {
                 None
@@ -1799,7 +1799,7 @@ Use a regex match if/when you can.
                 input_file2,
                 output_file,
                 strategy,
-                weight_cutoff,
+                cutoff,
             )?
         }
         "match" => {
@@ -2490,7 +2490,7 @@ fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let pb = get_progress_bar(0)?;
 
     let mut db = BrainLearnFile::open(filename)?;
-    db.load(Some(&pb));
+    db.load(None, Some(&pb));
 
     for (_, entries) in db.data {
         for entry in entries {
@@ -3174,10 +3174,10 @@ fn command_make(
 /// - `input2: &Path`: A reference to the path of the second input file.
 /// - `output: &Path`: A reference to the path of the output file.
 /// - `strategy: MergeStrategy`: Merge strategy
-/// - `weight_cutoff: Option<u16>`: Moves less than this weight will not be included in the book.
+/// - `cutoff: Option<u16>`: Moves less than this weight/depth will not be included in the book.
 ///
-/// The function relies on file extensions to determine the file types and does not handle
-/// invalid UTF-8 in file extensions. It currently supports merging of "bin" file types only.
+/// The function relies on file extensions to determine the file types and does not handle invalid
+/// UTF-8 in file extensions. It currently supports merging of "bin", and "exp" file types only.
 ///
 /// Returns a `Result<(), Box<dyn std::error::Error>>`
 fn command_merge(
@@ -3186,7 +3186,7 @@ fn command_merge(
     input2: &Path,
     output: &Path,
     strategy: MergeStrategy,
-    weight_cutoff: Option<u16>,
+    cutoff: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -3228,7 +3228,16 @@ fn command_merge(
             input2_path,
             output_path,
             strategy,
-            weight_cutoff,
+            cutoff,
+        );
+    } else if input1_ext == "exp" && input2_ext == "exp" && output_ext == "exp" {
+        return brainlearn_merge(
+            porcelain,
+            input1_path,
+            input2_path,
+            output_path,
+            strategy,
+            cutoff,
         );
     }
 
@@ -3657,7 +3666,7 @@ fn brainlearn_find(
     let pb = get_progress_bar(0)?;
 
     let mut db = BrainLearnFile::open(filename)?;
-    db.load(Some(&pb));
+    db.load(None, Some(&pb));
 
     /* Handle find --hash=<ZOBRIST-HASH> */
     if let Some(hash) = hash {
@@ -4951,7 +4960,7 @@ fn exp2exp(
 
     let mut db = BrainLearnFile::open(input_filename)?;
     let pb = get_progress_bar(db.num_entries as u64)?;
-    db.load(Some(&pb));
+    db.load(None, Some(&pb));
 
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -5152,7 +5161,7 @@ fn any2pgn(
         "exp" => {
             let mut db = BrainLearnFile::open(input_filename)?;
             let pb = get_progress_bar(db.num_entries as u64)?;
-            db.load(Some(&pb));
+            db.load(None, Some(&pb));
             db.tree(&pos, max_ply)
         }
         "obk" => {
@@ -5516,8 +5525,6 @@ fn polyglot_make(
 ///
 /// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
 /// merging operation.
-///
-/// # Examples
 fn polyglot_merge(
     _porcelain: bool,
     input1_filename: &str,
@@ -5633,6 +5640,99 @@ fn polyglot_merge(
         entries.sort_unstable_by_key(|entry| entry.weight);
         for entry in entries.iter().rev() {
             bin_entry_to_file(&mut output_file, entry)?;
+            pb.inc(1);
+        }
+    }
+
+    pb.finish_with_message(tr!("Writing done."));
+
+    Ok(())
+}
+
+/// Merges two Brainlearn experience files into a single one.
+///
+/// The `brainlearn_merge` function takes in four arguments:
+/// - `_porcelain: bool`: A boolean flag determining if the output should be human-readable or not (currently unused).
+/// - `input1_filename: &str`: A reference to the filename of the first input opening book (in Brainlearn format).
+/// - `input2_filename: &str`: A reference to the filename of the second input opening book (in Brainlearn format).
+/// - `output_filename: &str`: A reference to the filename of the output opening book.
+/// - `strategy: MergeStrategy`: Merge strategy.
+/// - `depth_cutoff: Option<u16>`: Moves less than this depth will not be included in the book.
+///
+/// The function merges the two input opening books into a single book, combining their entries,
+/// and writes the result to the specified output file.
+///
+/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
+/// merging operation.
+fn brainlearn_merge(
+    _porcelain: bool,
+    input1_filename: &str,
+    input2_filename: &str,
+    output_filename: &str,
+    strategy: MergeStrategy,
+    depth_cutoff: Option<u16>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut input1 = BrainLearnFile::open(input1_filename)?;
+    let mut input2 = BrainLearnFile::open(input2_filename)?;
+
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
+    );
+
+    // Load both files into memory.
+    let pb = get_progress_bar(0)?;
+    input1.load(depth_cutoff, Some(&pb));
+    input2.load(depth_cutoff, Some(&pb));
+
+    pb.set_position(0);
+    pb.set_length(input2.num_entries as u64);
+    pb.println(tr!("Merging entries from both books."));
+    pb.set_message(tr!("Merging:"));
+
+    // Merge input1.data and inpu2.data
+    for (key, entries2) in input2.data {
+        if let Some(entries1) = input1.data.get_mut(&key) {
+            for entry2 in entries2 {
+                let mut found = false;
+                for entry1 in entries1.iter_mut() {
+                    if entry1.mov == entry2.mov {
+                        // We don't use any merge strategies here yet except `MergeStrategy::Ours`
+                        // which is TODO.  For the moment, we just overwrite the statistics
+                        // information if the second entry has higher depth which is a reasonable
+                        // default.
+                        if strategy != MergeStrategy::Ours && entry2.depth > entry1.depth {
+                            entry1.depth = entry2.depth;
+                            entry1.score = entry2.score;
+                            entry1.perf = entry2.perf;
+                        }
+                        found = true;
+                        break;
+                    }
+                }
+                if !found && strategy != MergeStrategy::Ours {
+                    entries1.push(entry2);
+                }
+            }
+        } else {
+            // If the position is not in book1, insert it regardless of the merge strategy
+            input1.data.insert(key, entries2);
+        }
+        pb.inc(1);
+    }
+
+    let num_entries: usize = input1.data.values().map(|vec| vec.len()).sum();
+    pb.set_position(0);
+    pb.set_length(num_entries as u64);
+    pb.println(tr!("Writing entries to the output book."));
+    pb.set_message(tr!("Writing:"));
+
+    // Write the merged entries to the output file.
+    for entries in input1.data.values_mut() {
+        for entry in entries {
+            exp_entry_to_file(&mut output_file, entry)?;
             pb.inc(1);
         }
     }

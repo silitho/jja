@@ -374,6 +374,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge now supports merging BrainLearn experience files together. The option
+  `--weight-cutoff` has been renamed to `--cutoff` and now supports filtering out by
+  min depth in BrainLearn experience files.
 - edit now supports editing BrainLearn experience files. In-place editing of such
   files is also supported.
 - reduce minimum supported Rust version (MSRV) from `1.70` to `1.64` for portability.
