@@ -29,7 +29,6 @@ use prettytable::{Cell, Row, Table};
 use termtree::Tree;
 
 use crate::built_info;
-use crate::hash::zobrist_hash;
 use crate::tr;
 
 /// A constant representing the initial FEN string for a standard chess game.
@@ -544,18 +543,17 @@ pub fn pgn_from_tree(
     Ok(())
 }
 
-/// Generates a comment string for editing a Polyglot book entry based on the
-/// given chess position.
+/// Generates a comment string for editing a book entry based on the given chess position.
 ///
 /// # Arguments
 ///
 /// * `position` - A `Chess` position for which to generate the comment.
+/// * `key` - The Zobrist hash of the position (may be a Polyglot zobrist hash, or Stockfish).
 ///
 /// # Returns
 ///
 /// A `String` containing the generated comment.
-pub fn edit_comment(position: Chess) -> String {
-    let hash = zobrist_hash(&position);
+pub fn edit_comment(position: Chess, key: u64) -> String {
     let epd = format!(
         "{}",
         Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
@@ -584,7 +582,7 @@ pub fn edit_comment(position: Chess) -> String {
 
     format!(
         "{}{:#x}\n{}{}\n{}\n{}",
-        key_prefix, hash, epd_prefix, epd, san_line, uci_line
+        key_prefix, key, epd_prefix, epd, san_line, uci_line
     )
 }
 

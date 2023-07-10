@@ -51,7 +51,7 @@ More on Wikipedia,
 
 # Formats
 
-As of version 0.6.1, ___jja___ supports reading/querying:
+As of version 0.7.0, ___jja___ supports reading/querying:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`
 - [Arena](https://www.chessprogramming.org/ABK), aka `abk`
@@ -64,6 +64,7 @@ opening book files, whereas it supports writing/converting to:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), aka `bin`
 - [Arena](https://www.chessprogramming.org/ABK), aka `abk`
+- [BrainLearn](https://github.com/amchess/BrainLearn), aka `exp`
 
 opening book files.
 
@@ -373,6 +374,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit now supports editing BrainLearn experience files. In-place editing of such
+  files is also supported.
 - reduce minimum supported Rust version (MSRV) from `1.70` to `1.64` for portability.
 - bring back the dependency on `is_terminal` crate rather than depending on >=rust-1.70.
 - downgrade `pgn-reader` crate from `0.25` to `0.24`.

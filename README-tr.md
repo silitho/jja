@@ -30,7 +30,7 @@ ve benzeri).
 
 ## Formatlar
 
-0.6.0 sürümü itibariyle, ___jja___ şu formatları okuma/sorgulama için destekler:
+0.7.0 sürümü itibariyle, ___jja___ şu formatları okuma/sorgulama için destekler:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), yani `bin`
 - [Arena](https://www.chessprogramming.org/ABK), yani `abk`
@@ -43,6 +43,7 @@ Buna karşılık yazma/dönüştürme için şu formatları destekler:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), yani `bin`
 - [Arena](https://www.chessprogramming.org/ABK), yani `abk`
+- [BrainLearn](https://github.com/amchess/BrainLearn), yani `exp`
 
 Açılış kitabı dönüştürme sırasında, ___jja___ çeşitli giriş açılış kitabı
 formatlarında sağlanan bilgileri kullanarak,

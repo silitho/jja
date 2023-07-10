@@ -86,7 +86,9 @@ use jja::abk::{
     format_abk_entries, traverse_tree, ColorPriority, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT,
 };
 use jja::abkbook::AbkBook;
-use jja::brainlearn::{self, exp_entry_to_file, format_exp_entries, ExperienceEntry};
+use jja::brainlearn::{
+    self, exp_entry_to_file, format_exp_entries, ExperienceEntry, BRAINLEARN_EDIT_COMMENT,
+};
 use jja::brainlearnfile::BrainLearnFile;
 use jja::built_info;
 use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
@@ -2946,7 +2948,7 @@ fn command_edit(
         .to_str()
         .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
 
-    if output.is_none() && input_ext != "abk" && input_ext != "bin" {
+    if output.is_none() && input_ext != "abk" && input_ext != "bin" && input_ext != "exp" {
         eprintln!(
             "{}",
             tr!(
@@ -3050,6 +3052,14 @@ fn command_edit(
             scale_weights,
             color_weights,
             nag_weights,
+            input_path,
+            output_path,
+            epd,
+        ),
+        ("exp", "exp") => exp2exp(
+            porcelain,
+            preserve_null,
+            suffix,
             input_path,
             output_path,
             epd,
@@ -3991,6 +4001,7 @@ fn abk2abk(
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let edit_key = zobrist_hash(&pos);
     let entries = match db.lookup_moves(&pos, Some(&pb)) {
         None => Vec::new(),
         Some(mut entries) => {
@@ -4010,7 +4021,7 @@ fn abk2abk(
     let mut contents = String::new();
     contents.push_str(tr!("# jja: abk edit screen\n").as_str());
     contents.push_str("# vim: set ft=conf :\n#\n");
-    contents.push_str(&edit_comment(pos.clone()));
+    contents.push_str(&edit_comment(pos.clone(), edit_key));
     contents.push('\n');
     contents.push_str(&board_display);
     contents.push_str(&format!(
@@ -4706,7 +4717,7 @@ fn bin2bin(
     let mut contents = String::new();
     contents.push_str(tr!("# jja: polyglot edit screen\n").as_str());
     contents.push_str("# vim: set ft=conf :\n#\n");
-    contents.push_str(&edit_comment(pos.clone()));
+    contents.push_str(&edit_comment(pos.clone(), edit_key));
     contents.push('\n');
     contents.push_str(&board_display);
     contents.push_str(&format!(
@@ -4884,6 +4895,197 @@ fn bin2bin(
             &mut output_file,
             &pb,
         )?;
+    }
+
+    pb.println(tr!(
+        "Success copying entries from the input book to the output book."
+    ));
+    pb.finish_with_message(tr!("Copying done."));
+
+    /* Make sure the output file is closed. */
+    drop(output_file);
+
+    let filename = if suffix.is_some() {
+        /* in-place editing, rename output to input */
+        std::fs::rename(output_filename, input_filename)?;
+        input_filename
+    } else {
+        output_filename
+    };
+
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)?;
+    Ok(())
+}
+
+/// Edit a Brainlearn experience file, preserving or discarding moves with zero depth, and save the results to an output file.
+///
+/// # Arguments
+///
+/// * `_porcelain` - Unused parameter.
+/// * `preserve_null` - If true, preserve moves with zero depth in the output.
+/// * `suffix` - An optional backup file extension for in-place editing.
+/// * `input_filename` - The Polyglot opening book file to edit.
+/// * `output_filename` - The output file to save the edited opening book to.
+/// * `epd` - The EPD position to edit.
+///
+/// # Returns
+///
+/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the Polyglot opening book.
+#[allow(clippy::too_many_arguments)]
+fn exp2exp(
+    _porcelain: bool,
+    preserve_null: bool,
+    suffix: Option<String>,
+    input_filename: &str,
+    output_filename: &str,
+    epd: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    /* Make a backup for in-place editing if requested */
+    if let Some(ref suffix) = suffix {
+        if !suffix.is_empty() {
+            /* --in-place=SUFFIX given */
+            let backup = Path::new(input_filename).with_extension(suffix);
+            std::fs::copy(input_filename, backup.as_path())?;
+        }
+    }
+
+    let mut db = BrainLearnFile::open(input_filename)?;
+    let pb = get_progress_bar(db.num_entries as u64)?;
+    db.load(Some(&pb));
+
+    let epd_str = epd;
+    let epd = Epd::from_ascii(epd.as_bytes())?;
+    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let edit_key = stockfish_hash(&pos);
+    let entries = db.lookup_moves(edit_key).unwrap_or(Vec::new());
+
+    /* Input */
+    let board_display = get_board_lines(&pos, false)
+        .iter()
+        .map(|line| format!("#{}", line))
+        .collect::<Vec<String>>()
+        .join("\n");
+    let mut contents = String::new();
+    contents.push_str(tr!("# jja: brainlearn edit screen\n").as_str());
+    contents.push_str("# vim: set ft=conf :\n#\n");
+    contents.push_str(&edit_comment(pos.clone(), edit_key));
+    contents.push('\n');
+    contents.push_str(&board_display);
+    contents.push_str(&format!(
+        "\n\n{}\n\n{}\n",
+        format_exp_entries(&pos, entries),
+        *BRAINLEARN_EDIT_COMMENT
+    ));
+    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))?;
+
+    // Remove empty lines and lines starting with '#' (comment lines)
+    let contents = contents.as_bytes();
+    let contents: Vec<u8> = contents
+        .lines()
+        .filter_map(|line| {
+            let line = line.ok()?;
+            if !line.is_empty() && !line.starts_with('#') {
+                // Add a newline character to the end of each line
+                let mut line = line.into_bytes();
+                line.push(b'\n');
+                Some(line)
+            } else {
+                None
+            }
+        })
+        .flatten()
+        .collect();
+    let reader = Csv::from_reader(&contents[..])
+        .delimiter(b',')
+        .has_header(true);
+
+    pb.println(tr!("Parsing user submitted CSV file..."));
+    let mut entries_edit = Vec::new();
+    for record_result in reader {
+        let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        let mut columns = record.columns().expect("cannot convert csv record to utf8");
+
+        let uci = Uci::from_ascii(
+            columns
+                .nth(1)
+                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                .as_bytes(),
+        )?;
+        /* check for legality */
+        let mov = match uci.to_move(&pos) {
+            Ok(mov) => mov,
+            Err(err) => {
+                pb.finish_with_message(tr!("Illegal move: `{}'", uci));
+                eprintln!(
+                    "{}",
+                    tr!("Illegal move `{}' in position `{}': {}", uci, epd, err)
+                );
+                return Err(Box::new(err));
+            }
+        };
+
+        entries_edit.push(ExperienceEntry {
+            key: edit_key,
+            mov: brainlearn::from_move(mov),
+            depth: str::parse::<i32>(
+                columns
+                    .next()
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            score: str::parse::<i32>(
+                columns
+                    .next()
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+            perf: str::parse::<i32>(
+                columns
+                    .next()
+                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
+            )?,
+        });
+    }
+    let entries_edit_len = entries_edit.len();
+    pb.println(tr!(
+        "Success parsing user submitted CSV file with {} entries.",
+        style(entries_edit_len).bold().cyan()
+    ));
+
+    // Merge edited entries with the loaded entries from the Brainlearn experience file.
+    let old_value = db.data.insert(edit_key, entries_edit);
+    let num_entries =
+        db.num_entries - old_value.map(|entries| entries.len()).unwrap_or(0) + entries_edit_len;
+
+    /* Output */
+    pb.println(tr!("Creating output BrainLearn experience file..."));
+    let mut output_opts = fs::OpenOptions::new();
+    let mut output_file = output_opts.write(true);
+    if suffix.is_none() {
+        /* for in-place editing,
+         * we let tempfile crate create the file,
+         * and drop it on interruption. */
+        output_file = output_file.create_new(true);
+    }
+    let mut output_file = BufWriter::new(output_file.open(output_filename)?);
+    pb.println(tr!("Success creating output BrainLearn experience file."));
+
+    pb.println(tr!(
+        "Writing {} entries to the output book.",
+        style(num_entries).bold().cyan()
+    ));
+    pb.set_message(tr!("Writing:"));
+    pb.set_position(num_entries as u64);
+
+    // Loop over all book entries in no particular order
+    for entries in db.data.values() {
+        // Write the entries to the output file
+        for entry in entries {
+            if !preserve_null && entry.depth == 0 {
+                continue;
+            }
+
+            exp_entry_to_file(&mut output_file, entry)?;
+            pb.inc(1);
+        }
     }
 
     pb.println(tr!(

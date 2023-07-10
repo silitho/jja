@@ -56,7 +56,7 @@ Mehr auf Wikipedia,
 
 # Formate
 
-In der Version 0.6.0 unterstützt jja das Lesen/Abfragen von:
+In der Version 0.7.0 unterstützt jja das Lesen/Abfragen von:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), auch bekannt als `bin`
 - [Arena](https://www.chessprogramming.org/ABK), auch bekannt als `abk`
@@ -69,6 +69,7 @@ Eröffnungsbuchdateien, während des Schreibens/Konvertierens unterstützt in:
 
 - [PolyGlot](http://hgm.nubati.net/book_format.html), auch bekannt als `bin`
 - [Arena](https://www.chessprogramming.org/ABK), auch bekannt als `abk`
+- [BrainLearn](https://github.com/amchess/BrainLearn), auch bekannt als `exp`
 
 Eröffnungsbuchdateien.
 

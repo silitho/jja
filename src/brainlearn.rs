@@ -22,6 +22,41 @@ use crate::tr;
 /// Size of a Brainlearn experience file entry in bytes.
 pub const EXPERIENCE_ENTRY_SIZE: usize = std::mem::size_of::<ExperienceEntry>();
 
+lazy_static! {
+    /// A static string containing comments about the CSV file format used for Brainlearn experience file entries.
+    ///
+    /// This string contains detailed information about the file format, UCI moves, and the role of
+    /// depth, score and performance fields in the experience file entries. It can be used as a
+    /// comment in a CSV file or displayed to users when editing Brainlearn file experience entries.
+    pub static ref BRAINLEARN_EDIT_COMMENT: String = {
+        tr!(
+            "#
+# The file is in CSV (comma-separated-values) format.
+# Lines starting with `#' are comments and ignored.
+#
+# Moves are given in UCI (universal chess interface) format
+# which is a variation of a long algebraic format for chess
+# moves commonly used by chess engines.
+#
+# Examples:
+#   e2e4, e7e5, e1g1 (white short castling), e7e8q (for promotion)
+#
+# Depth is the engine depth reached in analyzing the move.
+# Score is the score of the move.
+# Performance is the performance of the move.
+#
+# All of depth, score and performance are integers in the range of {}..={}.
+#
+# Edit the file as you like, the moves you deleted will be removed from the experience file.
+# If you delete all the moves the position will be removed from the experience file.
+# Exit without saving to abort the action.
+",
+            i32::MIN,
+            i32::MAX,
+        )
+    };
+}
+
 /// A struct representing a Brainlearn experience file entry.
 #[derive(Copy, Clone, Default, Debug)]
 #[repr(C, packed)]
@@ -210,6 +245,69 @@ pub fn exp_entry_from_file<R: Read>(mut f: R) -> io::Result<ExperienceEntry> {
         mov: i32::from_le_bytes(mov_buf),
         perf: i32::from_le_bytes(perf_buf),
     })
+}
+
+/// Converts a `Move` object into its compact book representation as a 32-bit integer.
+///
+/// This function takes a `Move` object. It returns a 32-bit integer
+/// representing the compact form of the move.
+///
+/// The resulting `book_move` is encoded as follows:
+/// * Bits 0-2: Destination file
+/// * Bits 3-5: Destination rank
+/// * Bits 6-8: Source file
+/// * Bits 9-11: Source rank
+/// * Bits 12-13: Promotion piece type - 2 (from KNIGHT-2 to QUEEN-2)
+/// * Bits 14-15: Move type (0 for normal, 1 for promotion, 2 for en passant, 3 for castling)
+///
+/// # Arguments
+///
+/// * `mov` - A `Move` object representing the move to be compacted.
+///
+/// # Returns
+///
+/// An `i32` representing the compact form of the book move.
+pub fn from_move(mov: Move) -> i32 {
+    let from = match mov.from() {
+        Some(square) => square,
+        None => panic!("{}", tr!("Move doesn't have a from field.")),
+    };
+    let to = mov.to();
+
+    let move_type = match mov {
+        Move::Normal { promotion, .. } if promotion.is_some() => 1,
+        Move::Normal { .. } => 0,
+        Move::EnPassant { .. } => 2,
+        Move::Castle { .. } => 3,
+        Move::Put { .. } => panic!(
+            "{}",
+            tr!("Put move type isn't supported for compact book moves.")
+        ),
+    };
+
+    let promotion = match mov.promotion() {
+        None => 0,
+        Some(role) => match role {
+            Role::Knight => 0,
+            Role::Bishop => 1,
+            Role::Rook => 2,
+            Role::Queen => 3,
+            _ => panic!(
+                "{}",
+                tr!(
+                    "Invalid promotion role: {}, please report a bug!",
+                    format!("{:?}", role)
+                )
+            ),
+        },
+    };
+
+    (to.file() as i32 & 0x7)
+        | ((to.rank() as i32 & 0x7) << 3)
+        | ((from.file() as i32 & 0x7) << 6)
+        | ((from.rank() as i32 & 0x7) << 9)
+        | ((promotion & 0x3) << 12)
+        | ((move_type & 0x3) << 14)
 }
 
 /// Finds the corresponding `Move` object for a given compact book move.
