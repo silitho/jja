@@ -1277,7 +1277,7 @@ Use a regex match if/when you can.
 
     /* Epd */
     let mut epd: Option<String> = None;
-    let (subcommand, submatches) = matches.subcommand().unwrap();
+    let (subcommand, submatches) = matches.subcommand().expect("missing subcommand");
 
     if let "edit" | "find" | "hash" | "match" | "play" = subcommand {
         let (fen_id, pgn_id) = match subcommand {
@@ -1308,11 +1308,11 @@ Use a regex match if/when you can.
         });
     }
 
-    match matches.subcommand().unwrap() {
-        ("quote", matches) => {
-            let idx = if matches.contains_id("quote-index") {
+    match subcommand {
+        "quote" => {
+            let idx = if submatches.contains_id("quote-index") {
                 Some(
-                    matches
+                    submatches
                         .get_one::<QuoteIndex>("quote-index")
                         .expect("quote index")
                         .0,
@@ -1323,17 +1323,17 @@ Use a regex match if/when you can.
             print_quote(idx, porcelain);
             return Ok(());
         }
-        ("hash", matches) => {
-            let chess960 = matches.get_flag("hash-chess960");
-            let stockfish = matches.get_flag("hash-stockfish");
-            let hex = matches.get_flag("hash-hex");
-            let signed = matches.get_flag("hash-signed");
-            let bits = matches
+        "hash" => {
+            let chess960 = submatches.get_flag("hash-chess960");
+            let stockfish = submatches.get_flag("hash-stockfish");
+            let hex = submatches.get_flag("hash-hex");
+            let signed = submatches.get_flag("hash-signed");
+            let bits = submatches
                 .get_one::<String>("hash-bits")
                 .expect("hash bits")
                 .parse::<u8>()
                 .expect("hash bits convert");
-            let enpassant_mode = match matches
+            let enpassant_mode = match submatches
                 .get_one::<String>("hash-enpassant-mode")
                 .expect("enpassant mode")
                 .as_str()
@@ -1344,8 +1344,8 @@ Use a regex match if/when you can.
                 _ => unreachable!(),
             };
             // Benchmark and number of iterations
-            let benchmark = matches.get_flag("hash-benchmark");
-            let mut iteration = *matches
+            let benchmark = submatches.get_flag("hash-benchmark");
+            let mut iteration = *submatches
                 .get_one::<u64>("hash-benchmark-iterations")
                 .expect("benchmark iterations") as u32;
             if !benchmark {
@@ -1364,19 +1364,21 @@ Use a regex match if/when you can.
                 &epd.unwrap(),
             )?
         }
-        ("info", matches) => {
-            let file = matches.get_one::<String>("input").expect("input file");
+        "info" => {
+            let file = submatches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
             command_info(porcelain, path)?
         }
-        ("open", matches) => {
-            let eco = matches.get_one::<String>("open-eco").expect("ECO code");
+        "open" => {
+            let eco = submatches.get_one::<String>("open-eco").expect("ECO code");
             command_open(porcelain, eco)?;
         }
-        ("dump", matches) => {
-            let file = matches.get_one::<String>("dump-input").expect("input file");
+        "dump" => {
+            let file = submatches
+                .get_one::<String>("dump-input")
+                .expect("input file");
             let path = Path::new(file);
-            let format = match matches
+            let format = match submatches
                 .get_one::<String>("dump-format")
                 .expect("dump format")
                 .as_str()
@@ -1388,20 +1390,22 @@ Use a regex match if/when you can.
             };
             command_dump(porcelain, path, format)?
         }
-        ("restore", matches) => {
-            let file = matches
+        "restore" => {
+            let file = submatches
                 .get_one::<String>("restore-output")
                 .expect("output file");
             let path = Path::new(file);
             command_restore(porcelain, path)?
         }
-        ("edit", matches) => {
-            let file = matches.get_one::<String>("edit-input").expect("input file");
+        "edit" => {
+            let file = submatches
+                .get_one::<String>("edit-input")
+                .expect("input file");
             let input = Path::new(file);
 
-            let in_place = matches.contains_id("edit-in-place");
+            let in_place = submatches.contains_id("edit-in-place");
             let suffix = if in_place {
-                match matches.try_get_one::<String>("edit-in-place") {
+                match submatches.try_get_one::<String>("edit-in-place") {
                     Ok(None) => Some("".to_string()),
                     Ok(suffix) => suffix.cloned(),
                     Err(e) => {
@@ -1416,122 +1420,122 @@ Use a regex match if/when you can.
                 None
             } else {
                 Some(Path::new(
-                    matches
+                    submatches
                         .get_one::<String>("edit-output")
                         .expect("output file"),
                 ))
             };
 
-            let edit_learn = matches.get_flag("edit-learn");
-            let scale_weights = matches.get_flag("edit-scale");
-            let rescale_weights = matches.get_flag("edit-rescale");
-            let preserve_null = matches.get_flag("edit-preserve-null");
+            let edit_learn = submatches.get_flag("edit-learn");
+            let scale_weights = submatches.get_flag("edit-scale");
+            let rescale_weights = submatches.get_flag("edit-rescale");
+            let preserve_null = submatches.get_flag("edit-preserve-null");
 
             /* Book metadata for ABK books */
-            let book_author = matches
+            let book_author = submatches
                 .contains_id("edit-author")
-                .then(|| matches.get_one::<String>("edit-author"))
+                .then(|| submatches.get_one::<String>("edit-author"))
                 .flatten();
-            let book_comment = matches
+            let book_comment = submatches
                 .contains_id("edit-comment")
-                .then(|| matches.get_one::<String>("edit-comment"))
+                .then(|| submatches.get_one::<String>("edit-comment"))
                 .flatten();
-            let probability_priority = matches
+            let probability_priority = submatches
                 .contains_id("edit-probability-priority")
-                .then(|| matches.get_one::<u32>("edit-probability-priority"))
+                .then(|| submatches.get_one::<u32>("edit-probability-priority"))
                 .flatten();
-            let probability_games = matches
+            let probability_games = submatches
                 .contains_id("edit-probability-games")
-                .then(|| matches.get_one::<u32>("edit-probability-games"))
+                .then(|| submatches.get_one::<u32>("edit-probability-games"))
                 .flatten();
-            let probability_win_percent = matches
+            let probability_win_percent = submatches
                 .contains_id("edit-probability-win-percent")
-                .then(|| matches.get_one::<u32>("edit-probability-win-percent"))
+                .then(|| submatches.get_one::<u32>("edit-probability-win-percent"))
                 .flatten();
 
             /* Book metadata for CTG books */
             let color_priorities = ColorPriority {
-                green: *matches
+                green: *submatches
                     .get_one::<u64>("color-priority-green")
                     .expect("color priority green") as u8,
-                blue: *matches
+                blue: *submatches
                     .get_one::<u64>("color-priority-blue")
                     .expect("color priority blue") as u8,
-                red: *matches
+                red: *submatches
                     .get_one::<u64>("color-priority-red")
                     .expect("color priority red") as u8,
             };
             let nag_priorities = NagPriority {
-                good: *matches
+                good: *submatches
                     .get_one::<u64>("nag-priority-good")
                     .expect("nag priority good") as u8,
-                mistake: *matches
+                mistake: *submatches
                     .get_one::<u64>("nag-priority-mistake")
                     .expect("nag priority mistake") as u8,
-                hard: *matches
+                hard: *submatches
                     .get_one::<u64>("nag-priority-hard")
                     .expect("nag priority hard") as u8,
-                blunder: *matches
+                blunder: *submatches
                     .get_one::<u64>("nag-priority-blunder")
                     .expect("nag priority blunder") as u8,
-                interesting: *matches
+                interesting: *submatches
                     .get_one::<u64>("nag-priority-interesting")
                     .expect("nag priority interesting") as u8,
-                dubious: *matches
+                dubious: *submatches
                     .get_one::<u64>("nag-priority-dubious")
                     .expect("nag priority dubious") as u8,
-                forced: *matches
+                forced: *submatches
                     .get_one::<u64>("nag-priority-forced")
                     .expect("nag priority forced") as u8,
-                only: *matches
+                only: *submatches
                     .get_one::<u64>("nag-priority-only")
                     .expect("nag priority only") as u8,
             };
             let color_weights = ColorWeight {
-                green: *matches
+                green: *submatches
                     .get_one::<u64>("color-weight-green")
                     .expect("color weight green") as u16,
-                blue: *matches
+                blue: *submatches
                     .get_one::<u64>("color-weight-blue")
                     .expect("color weight blue") as u16,
-                red: *matches
+                red: *submatches
                     .get_one::<u64>("color-weight-red")
                     .expect("color weight red") as u16,
             };
             let nag_weights = NagWeight {
-                good: *matches
+                good: *submatches
                     .get_one::<u64>("nag-weight-good")
                     .expect("nag weight good") as u16,
-                mistake: *matches
+                mistake: *submatches
                     .get_one::<u64>("nag-weight-mistake")
                     .expect("nag weight mistake") as u16,
-                hard: *matches
+                hard: *submatches
                     .get_one::<u64>("nag-weight-hard")
                     .expect("nag weight hard") as u16,
-                blunder: *matches
+                blunder: *submatches
                     .get_one::<u64>("nag-weight-blunder")
                     .expect("nag weight blunder") as u16,
-                interesting: *matches
+                interesting: *submatches
                     .get_one::<u64>("nag-weight-interesting")
                     .expect("nag weight interesting") as u16,
-                dubious: *matches
+                dubious: *submatches
                     .get_one::<u64>("nag-weight-dubious")
                     .expect("nag weight dubious") as u16,
-                forced: *matches
+                forced: *submatches
                     .get_one::<u64>("nag-weight-forced")
                     .expect("nag weight forced") as u16,
-                only: *matches
+                only: *submatches
                     .get_one::<u64>("nag-weight-only")
                     .expect("nag weight only") as u16,
             };
 
             /* Roster data for PGN output */
-            let pgn_result = matches.get_one::<String>("edit-result").expect("result");
-            let pgn_black = matches.get_one::<String>("edit-black").expect("black");
-            let pgn_white = matches.get_one::<String>("edit-white").expect("white");
-            let pgn_event = if matches.contains_id("edit-event") {
+            let pgn_result = submatches.get_one::<String>("edit-result").expect("result");
+            let pgn_black = submatches.get_one::<String>("edit-black").expect("black");
+            let pgn_white = submatches.get_one::<String>("edit-white").expect("white");
+            let pgn_event = if submatches.contains_id("edit-event") {
                 Some(
-                    matches
+                    submatches
                         .get_one::<String>("edit-event")
                         .expect("event")
                         .as_str(),
@@ -1539,9 +1543,9 @@ Use a regex match if/when you can.
             } else {
                 None
             };
-            let pgn_site = if matches.contains_id("edit-site") {
+            let pgn_site = if submatches.contains_id("edit-site") {
                 Some(
-                    matches
+                    submatches
                         .get_one::<String>("edit-site")
                         .expect("site")
                         .as_str(),
@@ -1549,9 +1553,9 @@ Use a regex match if/when you can.
             } else {
                 None
             };
-            let pgn_date = if matches.contains_id("edit-date") {
+            let pgn_date = if submatches.contains_id("edit-date") {
                 Some(
-                    matches
+                    submatches
                         .get_one::<String>("edit-date")
                         .expect("date")
                         .as_str(),
@@ -1586,14 +1590,16 @@ Use a regex match if/when you can.
                 &epd.unwrap(),
             )?
         }
-        ("find", matches) => {
-            let file = matches.get_one::<String>("find-input").expect("input file");
+        "find" => {
+            let file = submatches
+                .get_one::<String>("find-input")
+                .expect("input file");
             let path = Path::new(file);
-            let hash = matches.get_one::<u64>("find-hash");
+            let hash = submatches.get_one::<u64>("find-hash");
 
-            let line_ply = if matches.contains_id("find-line") {
+            let line_ply = if submatches.contains_id("find-line") {
                 Some(
-                    if let Ok(Some(value)) = matches.try_get_one::<u64>("find-line") {
+                    if let Ok(Some(value)) = submatches.try_get_one::<u64>("find-line") {
                         *value.min(&1024) as u16
                     } else {
                         6
@@ -1603,9 +1609,9 @@ Use a regex match if/when you can.
                 None
             };
 
-            let tree_ply = if matches.contains_id("find-tree") {
+            let tree_ply = if submatches.contains_id("find-tree") {
                 Some(
-                    if let Ok(Some(value)) = matches.try_get_one::<u64>("find-tree") {
+                    if let Ok(Some(value)) = submatches.try_get_one::<u64>("find-tree") {
                         *value.min(&1024) as u16
                     } else {
                         6
@@ -1624,40 +1630,46 @@ Use a regex match if/when you can.
                 tree_ply,
             )?
         }
-        ("make", matches) => {
-            let input_files = matches
+        "make" => {
+            let input_files = submatches
                 .get_many::<String>("make-pgn")
                 .unwrap_or_default()
                 .collect::<Vec<_>>();
             let input_files: Vec<String> = input_files.into_iter().map(|s| s.to_owned()).collect();
             let output_file = Path::new(
-                matches
+                submatches
                     .get_one::<String>("make-output")
                     .expect("output file"),
             );
-            let max_ply = matches.get_one::<u64>("make-max-ply").expect("max ply");
-            let min_games = matches.get_one::<u64>("make-min-games").expect("min games");
-            let min_wins = matches.get_one::<u64>("make-min-wins").expect("min wins");
-            let min_score = matches.get_one::<f64>("make-min-score").expect("min score");
-            let min_pieces = matches
+            let max_ply = submatches.get_one::<u64>("make-max-ply").expect("max ply");
+            let min_games = submatches
+                .get_one::<u64>("make-min-games")
+                .expect("min games");
+            let min_wins = submatches
+                .get_one::<u64>("make-min-wins")
+                .expect("min wins");
+            let min_score = submatches
+                .get_one::<f64>("make-min-score")
+                .expect("min score");
+            let min_pieces = submatches
                 .get_one::<u64>("make-min-pieces")
                 .expect("min pieces");
-            let win_factor = matches
+            let win_factor = submatches
                 .get_one::<f64>("make-win-factor")
                 .expect("win factor");
-            let draw_factor = matches
+            let draw_factor = submatches
                 .get_one::<f64>("make-draw-factor")
                 .expect("draw factor");
-            let loss_factor = matches
+            let loss_factor = submatches
                 .get_one::<f64>("make-loss-factor")
                 .expect("loss factor");
-            let only_black = matches.get_flag("make-only-black");
-            let only_white = matches.get_flag("make-only-white");
-            let hashcode = matches.get_flag("make-hashcode");
-            let uniform = matches.get_flag("make-uniform");
-            let preserve_null = matches.get_flag("make-preserve-null");
-            let scale_weights = matches.get_flag("make-scale");
-            let compression_which = match matches
+            let only_black = submatches.get_flag("make-only-black");
+            let only_white = submatches.get_flag("make-only-white");
+            let hashcode = submatches.get_flag("make-hashcode");
+            let uniform = submatches.get_flag("make-uniform");
+            let preserve_null = submatches.get_flag("make-preserve-null");
+            let scale_weights = submatches.get_flag("make-scale");
+            let compression_which = match submatches
                 .get_one::<String>("make-compression")
                 .expect("compression type")
                 .as_str()
@@ -1671,13 +1683,13 @@ Use a regex match if/when you can.
                 "zstd" => rocksdb::DBCompressionType::Zstd,
                 _ => panic!("{}", tr!("unexpected value for compression type")),
             };
-            let compression_level = matches
+            let compression_level = submatches
                 .get_one::<u64>("make-compression-level")
                 .expect("compression level");
-            let max_open_files = matches
+            let max_open_files = submatches
                 .get_one::<i32>("make-max-open-files")
                 .expect("max open files");
-            let batch_size = matches
+            let batch_size = submatches
                 .get_one::<u64>("make-batch-size")
                 .expect("batch size");
 
@@ -1691,7 +1703,7 @@ Use a regex match if/when you can.
             };
 
             // Filter handling
-            let parsed_filter_expr = match matches.try_get_one::<String>("make-filter")? {
+            let parsed_filter_expr = match submatches.try_get_one::<String>("make-filter")? {
                 Some(filter_expr) => match parse_filter_expression(filter_expr) {
                     Ok(expr) => Some(expr),
                     Err(e) => {
@@ -1726,23 +1738,23 @@ Use a regex match if/when you can.
                 parsed_filter_expr,
             )?
         }
-        ("merge", matches) => {
+        "merge" => {
             let input_file1 = Path::new(
-                matches
+                submatches
                     .get_one::<String>("merge-input1")
                     .expect("input file 1"),
             );
             let input_file2 = Path::new(
-                matches
+                submatches
                     .get_one::<String>("merge-input2")
                     .expect("input file 2"),
             );
             let output_file = Path::new(
-                matches
+                submatches
                     .get_one::<String>("merge-output")
                     .expect("output file"),
             );
-            let strategy = match matches
+            let strategy = match submatches
                 .get_one::<String>("merge-strategy")
                 .expect("merge strategy")
                 .as_str()
@@ -1753,25 +1765,25 @@ Use a regex match if/when you can.
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
                 "wavg" => {
-                    if !matches.contains_id("merge-book1-weight")
-                        || !matches.contains_id("merge-book2-weight")
+                    if !submatches.contains_id("merge-book1-weight")
+                        || !submatches.contains_id("merge-book2-weight")
                     {
                         cmd.error(clap::error::ErrorKind::InvalidValue,
                                 tr!("Weighted average, aka `wavg', merge strategy requires --weight1, and --weight2")).exit();
                     }
-                    let weight1 = matches
+                    let weight1 = submatches
                         .get_one::<f64>("merge-book1-weight")
                         .expect("merge book1 weight");
-                    let weight2 = matches
+                    let weight2 = submatches
                         .get_one::<f64>("merge-book1-weight")
                         .expect("merge book2 weight");
                     MergeStrategy::WeightedAverageWeight(*weight1, *weight2)
                 }
                 _ => unreachable!("{}", tr!("Invalid merge strategy")),
             };
-            let weight_cutoff = if matches.contains_id("merge-weight-cutoff") {
+            let weight_cutoff = if submatches.contains_id("merge-weight-cutoff") {
                 Some(
-                    *matches
+                    *submatches
                         .get_one::<u64>("merge-weight-cutoff")
                         .expect("merge weight cutoff") as u16,
                 )
@@ -1788,12 +1800,14 @@ Use a regex match if/when you can.
                 weight_cutoff,
             )?
         }
-        ("match", matches) => {
+        "match" => {
             let epd = epd.unwrap();
-            let count = matches.get_one::<u64>("match-count").expect("match count");
-            let chess960 = matches.get_flag("match-chess960");
-            let prefer_irreversible = matches.get_flag("match-irreversible");
-            let move_selection = match matches
+            let count = submatches
+                .get_one::<u64>("match-count")
+                .expect("match count");
+            let chess960 = submatches.get_flag("match-chess960");
+            let prefer_irreversible = submatches.get_flag("match-irreversible");
+            let move_selection = match submatches
                 .get_one::<String>("match-move-selection")
                 .expect("move selection")
                 .to_lowercase()
@@ -1804,10 +1818,10 @@ Use a regex match if/when you can.
                 "weighted_random" => MoveSelection::WeightedRandom,
                 _ => unreachable!("{}", tr!("Invalid move selection algorithm")),
             };
-            let file1 = matches
+            let file1 = submatches
                 .get_one::<String>("match-book1")
                 .expect("match book 1");
-            let file2 = matches
+            let file2 = submatches
                 .get_one::<String>("match-book2")
                 .expect("match book 2");
 
@@ -1867,21 +1881,22 @@ Use a regex match if/when you can.
 
             // The temporary files are automatically deleted when they go out of scope
         }
-
-        ("play", matches) => {
+        "play" => {
             let epd = epd.unwrap();
-            let count = matches.get_one::<u64>("play-count").expect("play count");
-            let chess960 = matches.get_flag("play-chess960");
-            let candidate_moves = if matches.contains_id("play-move") {
+            let count = submatches.get_one::<u64>("play-count").expect("play count");
+            let chess960 = submatches.get_flag("play-chess960");
+            let candidate_moves = if submatches.contains_id("play-move") {
                 Some(
-                    matches
+                    submatches
                         .get_many::<ChessMove>("play-move")
                         .unwrap_or_default()
                         .map(|uci| uci.0.clone())
                         .collect::<Vec<_>>(),
                 )
-            } else if matches.contains_id("play-book") {
-                let file = matches.get_one::<String>("play-book").expect("play book");
+            } else if submatches.contains_id("play-book") {
+                let file = submatches
+                    .get_one::<String>("play-book")
+                    .expect("play book");
                 let path_ext = Path::new(file)
                     .extension()
                     .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
