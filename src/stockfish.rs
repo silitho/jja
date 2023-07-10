@@ -209,11 +209,16 @@ use types::*;
 pub fn stockfish_hash(position: &dyn Position) -> u64 {
     let mut hash = Key(0);
 
+    // Order optimized for cache efficiency.
     let board = position.board();
-    for square in board.occupied() {
-        // SAFETY: Square is in occupied Bitboard, so piece_at is guaranteed to return a Piece.
-        let piece = unsafe { board.piece_at(square).unwrap_unchecked() };
-        hash ^= zobrist::psq(stockfish_piece(&piece), square as u32);
+    for role in Role::ALL {
+        for color in [Color::Black, Color::White] {
+            let piece = role.of(color);
+            let index = stockfish_piece(&piece);
+            for square in board.by_piece(piece) {
+                hash ^= zobrist::psq(index, square as u32);
+            }
+        }
     }
 
     if let Some(ep_square) = position.ep_square(EnPassantMode::Legal) {
