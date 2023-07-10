@@ -870,6 +870,7 @@ dependencies = [
  "humansize",
  "i18n-embed",
  "indicatif",
+ "is-terminal",
  "lazy_static",
  "lz4",
  "memmap",
@@ -1254,9 +1255,9 @@ dependencies = [
 
 [[package]]
 name = "pgn-reader"
-version = "0.25.0"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0edcf8bb0057c3029ed84af36d2339f6ecd109ba69c301968655959d81b8f18d"
+checksum = "15653dd80064f41e672f94292cc4f31bbf93b74d5ea041340af279ff1e422720"
 dependencies = [
  "btoi",
  "circular",
@@ -1586,18 +1587,18 @@ dependencies = [
 
 [[package]]
 name = "serde"
-version = "1.0.170"
+version = "1.0.171"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a56657f512baabca8f840542f9ca8152aecf182c473c26e46e58d6aab4f6e439"
+checksum = "30e27d1e4fd7659406c492fd6cfaf2066ba8773de45ca75e855590f856dc34a9"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.170"
+version = "1.0.171"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77d477848e6b23adba0db397777d5aad864555bc17fd9c89abb3b8009788b7b8"
+checksum = "389894603bd18c46fa56231694f8d827779c0951a667087194cf9de94ed24682"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1637,9 +1638,9 @@ dependencies = [
 
 [[package]]
 name = "shakmaty"
-version = "0.26.0"
+version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7da274d26b6aac011b0af8ec3514eb1d598cf51fb47944d1d2142338f210cfb3"
+checksum = "3423f7235d679251bb3a4014ab286d3a724efa130a3ac00d4e85916231f5ed30"
 dependencies = [
  "arrayvec",
  "bitflags 2.3.3",

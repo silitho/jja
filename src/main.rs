@@ -55,7 +55,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::io::{self, stderr, BufRead, BufWriter, IsTerminal, Write};
+use std::io::{self, stderr, BufRead, BufWriter, Write};
 use std::path::Path;
 use std::str;
 use std::sync::{
@@ -64,6 +64,8 @@ use std::sync::{
 };
 
 use indicatif::ProgressBar;
+
+use is_terminal::IsTerminal;
 
 #[macro_use]
 extern crate prettytable;

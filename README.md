@@ -4,7 +4,7 @@ Swiss army knife for chess file formats
 =======================================
 [![Jin, Jîyan, Azadî](https://img.shields.io/badge/Jin,%20J%C3%AEyan,%20Azad%C3%AE!-8A2BE2)](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
-[![msrv](https://img.shields.io/badge/rustc-1.70%2B-green?style=plastic)](https://blog.rust-lang.org/2023/06/01/Rust-1.70.0.html)
+[![msrv](https://img.shields.io/badge/rustc-1.64%2B-green?style=plastic)](https://blog.rust-lang.org/2022/09/22/Rust-1.64.0.html)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
 [![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
@@ -373,6 +373,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- reduce minimum supported Rust version (MSRV) from `1.70` to `1.64` for portability.
+- bring back the dependency on `is_terminal` crate rather than depending on >=rust-1.70.
+- downgrade `pgn-reader` crate from `0.25` to `0.24`.
+- downgrade `shakmaty` crate from `0.26` to `0.25`.
 - upgrade `regex` crate from `1.8` to `1.9`.
 - upgrade `smallvec` crate from `1.10` to `1.11`.
 - The `progress_bar` member of `jja::obkbook::ObkBook` has been removed, in return

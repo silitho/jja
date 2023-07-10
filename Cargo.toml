@@ -10,7 +10,7 @@ categories = ["command-line-utilities", "filesystem", "games"]
 keywords = ["cli", "utility", "game", "chess", "terminal"]
 build = "build.rs"
 repository = "https://git.sr.ht/~alip/jja"
-rust-version = "1.70"
+rust-version = "1.64"
 
 [badges]
 maintenance = { status = "actively-developed" }
@@ -39,13 +39,14 @@ hostname = "0.3"
 humansize = "2.1"
 i18n-embed = { version = "0.13", features = ["desktop-requester", "gettext-system"], optional = true }
 indicatif = "0.17"
+is-terminal = "0.4"
 lazy_static = "1.4"
 lz4 = "1.24"
 memmap = "0.7"
 num_cpus = "1.16"
 once_cell = "1.18"
 pgcopy = "0.0.2"
-pgn-reader = "0.25"
+pgn-reader = "0.24"
 prettytable-rs = { version = "0.10", default-features = false }
 quick-csv = "0.1"
 rand = "0.8"
@@ -58,7 +59,7 @@ rust-embed = { version = "6.8", default-features = false, features = ["debug-emb
 serde = "1.0"
 serde_json = "1.0"
 sha2 = "0.10"
-shakmaty = "0.26"
+shakmaty = "0.25"
 shell-escape = "0.1"
 smallvec = "1.11"
 tempfile = "3.6"

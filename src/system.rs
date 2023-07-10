@@ -7,11 +7,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::fmt;
-use std::io::{stdout, IsTerminal};
+use std::io::stdout;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 
 use dialoguer::Editor;
+
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
+
+use is_terminal::IsTerminal;
 
 use once_cell::sync::Lazy;
 
