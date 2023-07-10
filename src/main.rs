@@ -2492,7 +2492,7 @@ fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut db = BrainLearnFile::open(filename)?;
     db.load(None, Some(&pb));
 
-    for (_, entries) in db.data {
+    for entries in db.data.values() {
         for entry in entries {
             println!("{}", entry);
         }
