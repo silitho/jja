@@ -4960,7 +4960,8 @@ fn exp2exp(
 
     let mut db = BrainLearnFile::open(input_filename)?;
     let pb = get_progress_bar(db.num_entries as u64)?;
-    db.load(None, Some(&pb));
+    let cutoff = if preserve_null { None } else { Some(0) };
+    db.load(cutoff, Some(&pb));
 
     let epd_str = epd;
     let epd = Epd::from_ascii(epd.as_bytes())?;
