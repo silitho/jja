@@ -14,7 +14,7 @@ use std::fs::File;
 use std::io::Error;
 use std::path::Path;
 
-use memmap::Mmap;
+use memmap::{Mmap, MmapOptions};
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -122,11 +122,16 @@ impl PolyGlotBook {
         let num_bytes = file.metadata()?.len();
         let num_entries = (num_bytes / BOOK_ENTRY_SIZE as u64) as usize;
 
-        // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
-        // if the underlying file is modified while the memory map is active. Here, it's safe
-        // because we assume that the BIN files are not concurrently modified while they're
-        // memory-mapped.
-        let book = unsafe { Mmap::map(&file)? };
+        let book = if num_bytes == 0 {
+            // If file is zero-sized, create a dummy Mmap
+            MmapOptions::new().len(1).map_anon()?.make_read_only()?
+        } else {
+            // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
+            // if the underlying file is modified while the memory map is active. Here, it's safe
+            // because we assume that the BIN files are not concurrently modified while they're
+            // memory-mapped.
+            unsafe { Mmap::map(&file)? }
+        };
 
         Ok(Self { book, num_entries })
     }
