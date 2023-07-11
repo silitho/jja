@@ -2678,6 +2678,11 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Opening connection to output JJA database..."));
     pb.set_message(tr!("Opening..."));
     let mut conn = rusqlite::Connection::open(filename)?;
+    conn.set_db_config(rusqlite::config::DbConfig::SQLITE_DBCONFIG_DEFENSIVE, false)?;
+    conn.set_db_config(
+        rusqlite::config::DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA,
+        true,
+    )?;
 
     /*
      * Set database user_version to JJA major version.
@@ -2734,8 +2739,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.set_position(0);
     conn.execute_batch(
         "
-        PRAGMA journal_mode = WAL;
-        PRAGMA synchronous = NORMAL;
+        PRAGMA journal_mode = OFF;
+        PRAGMA synchronous = OFF;
         PRAGMA cache_size = 1000000;
         PRAGMA locking_mode = EXCLUSIVE;
         PRAGMA temp_store = MEMORY;
@@ -2756,7 +2761,9 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         "Use ^C to interrupt the process and commit the changes so far."
     ));
 
-    let tx = conn.transaction()?;
+    const BATCH_SIZE: usize = 100_000;
+    let mut transaction =
+        conn.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
     let stdin = io::stdin();
     let mut count_insert = 0;
 
@@ -2781,7 +2788,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         let line = line?;
 
         let entry: [u64; 6] = serde_json::from_str(&line)?;
-        tx.execute(
+        transaction.execute(
             "INSERT INTO p (id,p0,p1,p2,p3,p4) VALUES (?1,?2,?3,?4,?5,?6)",
             (
                 entry[0] as i64,
@@ -2793,11 +2800,28 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
             ),
         )?;
 
+        if count_insert > 0 && count_insert % BATCH_SIZE == 0 {
+            pb.println(tr!(
+                "Pausing insert to commit batch of size {}...",
+                BATCH_SIZE
+            ));
+            pb.set_message(tr!("Committing batch..."));
+            transaction.commit()?;
+            pb.set_message(tr!("Committed."));
+
+            transaction =
+                conn.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
+            pb.println(tr!(
+                "Successfuly committed batch, continuing with insert..."
+            ));
+            pb.set_message(tr!("Inserting:"));
+        }
+
         count_insert += 1;
         pb.inc(1);
     }
     pb.set_message(tr!("Committing..."));
-    tx.commit()?;
+    transaction.commit()?;
     pb.set_message(tr!("Committed."));
 
     pb.println(tr!(
