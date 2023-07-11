@@ -14,7 +14,7 @@ use std::fs::File;
 use std::io::Error;
 use std::path::Path;
 
-use memmap::{Mmap, MmapOptions};
+use memmap::Mmap;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -30,7 +30,8 @@ pub struct PolyGlotBook {
     /// The number of entries in the Polyglot opening book.
     pub num_entries: usize,
     /// The `Mmap` handle to the Polyglot opening book file.
-    book: Mmap,
+    /// This is `Some` if num_entries > 0, None otherwise.
+    book: Option<Mmap>,
 }
 
 /// `PolyGlotIter` is an iterator to iterate through the entries.
@@ -43,12 +44,12 @@ impl<'a> Iterator for PolyGlotBookIter<'a> {
     type Item = BookEntry;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.index >= self.book.num_entries {
-            None
-        } else {
+        if self.index < self.book.num_entries {
             let entry = self.book.get(self.index);
             self.index += 1;
-            Some(entry)
+            entry
+        } else {
+            None
         }
     }
 }
@@ -70,19 +71,21 @@ impl<'a> Iterator for PolyGlotBookGroupIter<'a> {
 
         let mut group_entries: Vec<BookEntry> = Vec::new();
         while self.index < self.book.num_entries {
-            let entry = match self.pending_entry.take() {
-                Some(Ok(entry)) => entry,
+            let entry_opt = match self.pending_entry.take() {
+                Some(Ok(entry)) => Some(entry),
                 Some(Err(e)) => return Some(Err(e)),
                 None => self.book.get(self.index),
             };
 
-            if let Some(last_entry) = group_entries.last() {
-                if last_entry.key != entry.key {
-                    self.pending_entry = Some(Ok(entry));
-                    break;
+            if let Some(entry) = entry_opt {
+                if let Some(last_entry) = group_entries.last() {
+                    if last_entry.key != entry.key {
+                        self.pending_entry = Some(Ok(entry));
+                        break;
+                    }
                 }
+                group_entries.push(entry);
             }
-            group_entries.push(entry);
             self.index += 1;
         }
 
@@ -123,14 +126,13 @@ impl PolyGlotBook {
         let num_entries = (num_bytes / BOOK_ENTRY_SIZE as u64) as usize;
 
         let book = if num_bytes == 0 {
-            // If file is zero-sized, create a dummy Mmap
-            MmapOptions::new().len(1).map_anon()?.make_read_only()?
+            None
         } else {
             // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
             // if the underlying file is modified while the memory map is active. Here, it's safe
             // because we assume that the BIN files are not concurrently modified while they're
             // memory-mapped.
-            unsafe { Mmap::map(&file)? }
+            Some(unsafe { Mmap::map(&file)? })
         };
 
         Ok(Self { book, num_entries })
@@ -153,9 +155,12 @@ impl PolyGlotBook {
     ///
     /// # Returns
     ///
-    /// * `Option<Vec<BookEntry>>` - Returns a an `Option` with a vector of `BookEntry` instances
-    /// representing the possible moves if found, or `None` if no moves are found.
+    /// * `Option<Vec<BookEntry>>` - Returns an `Option` with a vector of `BookEntry` instances
+    /// representing the possible moves if found, or `None` if no moves or book are found.
     pub fn lookup_moves(&self, key: u64) -> Option<Vec<BookEntry>> {
+        // Early return if self.book is None
+        self.book.as_ref()?;
+
         let offset = match self.find(key) {
             None => return None,
             Some(n) => n,
@@ -167,7 +172,7 @@ impl PolyGlotBook {
         // Read all book entries with the correct key. They're all stored
         // contiguously, so just scan through as long as the key matches.
         while offset + index < self.num_entries {
-            let entry = self.get(offset + index);
+            let entry = self.get(offset + index)?;
 
             if entry.key != key {
                 break;
@@ -271,7 +276,7 @@ impl PolyGlotBook {
         // Since the positions are all in sorted order, we use a binary search to find the target key.
         while low < high {
             let mid = low + (high - low) / 2;
-            let entry_key = self.get_key(mid);
+            let entry_key = self.get_key(mid)?;
 
             if target_key <= entry_key {
                 high = mid;
@@ -281,7 +286,7 @@ impl PolyGlotBook {
         }
 
         // If the key at the low index matches the target key, we've found a match.
-        if low < self.num_entries && self.get_key(low) == target_key {
+        if low < self.num_entries && self.get_key(low)? == target_key {
             Some(low)
         } else {
             None
@@ -294,19 +299,19 @@ impl PolyGlotBook {
     ///
     /// * `index: usize` - The index of the book entry to get.
     ///
-    /// # Panics
-    ///
-    /// This function panics if the index argument is not smaller than the total
-    /// number of entries in the book.
-    ///
     /// # Returns
     ///
-    /// * `BookEntry` - Returns a `BookEntry` instance.
-    pub fn get(&self, index: usize) -> BookEntry {
-        assert!(index < self.num_entries, "index out of bounds");
+    /// * `Option<BookEntry>` - Returns an `Option<BookEntry>` instance. If the `index`
+    /// is not smaller than the total number of entries in the book, or if the book
+    /// is of zero-size, this function will return `None`.
+    pub fn get(&self, index: usize) -> Option<BookEntry> {
+        let book = self.book.as_ref()?;
+        if index >= self.num_entries {
+            return None;
+        }
 
         let offset = index * BOOK_ENTRY_SIZE;
-        let buf = &self.book[offset..offset + BOOK_ENTRY_SIZE];
+        let buf = &book[offset..offset + BOOK_ENTRY_SIZE];
 
         let key = u64::from_be_bytes([
             buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
@@ -315,12 +320,12 @@ impl PolyGlotBook {
         let weight = u16::from_be_bytes([buf[10], buf[11]]);
         let learn = u32::from_be_bytes([buf[12], buf[13], buf[14], buf[15]]);
 
-        BookEntry {
+        Some(BookEntry {
             key,
             mov,
             weight,
             learn,
-        }
+        })
     }
 
     /// Helper function to read a book entry key from the opening book file.
@@ -329,20 +334,21 @@ impl PolyGlotBook {
     ///
     /// * `index: usize` - The index of the book entry to read.
     ///
-    /// # Panics
-    ///
-    /// This function panics if the index argument is not smaller than the total number of entries
-    /// in the book.
-    ///
     /// # Returns
     ///
-    /// * `u64` - Returns an `u64` which represents the book key.
-    pub fn get_key(&self, index: usize) -> u64 {
-        assert!(index < self.num_entries, "index out of bounds");
-        let offset = index * BOOK_ENTRY_SIZE;
-        let buf: [u8; 8] = self.book[offset..offset + 8]
-            .try_into()
-            .expect("slice book");
-        u64::from_be_bytes(buf)
+    /// * `Option<u64>` - Returns an `Option` with an `u64` which represents the book key.
+    /// If the book is not loaded or the index is out of bounds, returns `None`.
+    pub fn get_key(&self, index: usize) -> Option<u64> {
+        if index >= self.num_entries {
+            return None;
+        }
+
+        if let Some(book) = &self.book {
+            let offset = index * BOOK_ENTRY_SIZE;
+            let buf: [u8; 8] = book[offset..offset + 8].try_into().expect("slice book");
+            Some(u64::from_be_bytes(buf))
+        } else {
+            None
+        }
     }
 }

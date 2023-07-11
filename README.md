@@ -374,6 +374,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- `jja::polyglotbook::PolyGlotBook` implementation has seen many improvements to be
+  a leaner interface. `PolyGlotBook::get{,_key}` functions no longer panic on
+  invalid indexes, rather return an `Option<BookEntry>` rather than a `BookEntry`.
+  This implementation avoids an ugly hack to map a dummy anonymous memory region for
+  PolyGlot books with zero-size to allow creating PolyGlot books from scratch (e.g:
+  `touch new-file.bin && jja edit -i new-file.bin`). As these functions are public,
+  this is a **breaking change**.
 - merge now supports merging BrainLearn experience files together. The option
   `--weight-cutoff` has been renamed to `--cutoff` and now supports filtering out by
   min depth in BrainLearn experience files.
