@@ -14,7 +14,7 @@ use std::path::Path;
 
 use indicatif::ProgressBar;
 
-use memmap::{Mmap, MmapOptions};
+use memmap::Mmap;
 
 use shakmaty::fen::Epd;
 use shakmaty::san::San;
@@ -29,12 +29,13 @@ use crate::tr;
 
 /// `BrainLearnFile` is a struct that represents a Brainlearn experience file.
 pub struct BrainLearnFile {
-    /// The number of entries in the PolyGlot opening book.
+    /// The number of entries in the BrainLearn experience file.
     pub num_entries: usize,
     /// The experience data
     pub data: ExperienceEntryHashMap,
     /// The `Mmap` handle to the BrainLearn experience file.
-    book: Mmap,
+    /// This is `Some` if num_entries > 0, None otherwise.
+    book: Option<Mmap>,
 }
 
 impl BrainLearnFile {
@@ -54,14 +55,13 @@ impl BrainLearnFile {
         let num_entries = (num_bytes / EXPERIENCE_ENTRY_SIZE as u64) as usize;
 
         let book = if num_bytes == 0 {
-            // If file is zero-sized, create a dummy Mmap
-            MmapOptions::new().len(1).map_anon()?.make_read_only()?
+            None
         } else {
             // SAFETY: Mmap::map is unsafe because it involves file I/O which might lead to data races
             // if the underlying file is modified while the memory map is active. Here, it's safe
             // because we assume that the EXP files are not concurrently modified while they're
             // memory-mapped.
-            unsafe { Mmap::map(&file)? }
+            Some(unsafe { Mmap::map(&file)? })
         };
 
         Ok(Self {
@@ -87,37 +87,39 @@ impl BrainLearnFile {
             pb.set_position(0);
         }
 
-        for i in 0..self.num_entries {
-            let offset = i * EXPERIENCE_ENTRY_SIZE;
-            let slice = &self.book[offset..offset + EXPERIENCE_ENTRY_SIZE];
+        if let Some(book) = &self.book {
+            for i in 0..self.num_entries {
+                let offset = i * EXPERIENCE_ENTRY_SIZE;
+                let slice = &book[offset..offset + EXPERIENCE_ENTRY_SIZE];
 
-            let depth = i32::from_le_bytes(slice[8..12].try_into().unwrap());
-            if let Some(depth_cutoff) = depth_cutoff {
-                if depth <= depth_cutoff as i32 {
-                    if let Some(pb) = progress_bar {
-                        pb.inc(1);
+                let depth = i32::from_le_bytes(slice[8..12].try_into().unwrap());
+                if let Some(depth_cutoff) = depth_cutoff {
+                    if depth <= depth_cutoff as i32 {
+                        if let Some(pb) = progress_bar {
+                            pb.inc(1);
+                        }
+                        continue;
                     }
-                    continue;
                 }
-            }
 
-            let key = u64::from_le_bytes(slice[0..8].try_into().unwrap());
-            let score = i32::from_le_bytes(slice[12..16].try_into().unwrap());
-            let mov = i32::from_le_bytes(slice[16..20].try_into().unwrap());
-            let perf = i32::from_le_bytes(slice[20..24].try_into().unwrap());
+                let key = u64::from_le_bytes(slice[0..8].try_into().unwrap());
+                let score = i32::from_le_bytes(slice[12..16].try_into().unwrap());
+                let mov = i32::from_le_bytes(slice[16..20].try_into().unwrap());
+                let perf = i32::from_le_bytes(slice[20..24].try_into().unwrap());
 
-            let entry = ExperienceEntry {
-                key,
-                depth,
-                score,
-                mov,
-                perf,
-            };
+                let entry = ExperienceEntry {
+                    key,
+                    depth,
+                    score,
+                    mov,
+                    perf,
+                };
 
-            self.data.entry(key).or_insert_with(Vec::new).push(entry);
+                self.data.entry(key).or_insert_with(Vec::new).push(entry);
 
-            if let Some(pb) = progress_bar {
-                pb.inc(1);
+                if let Some(pb) = progress_bar {
+                    pb.inc(1);
+                }
             }
         }
 
