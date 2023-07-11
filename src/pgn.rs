@@ -49,10 +49,12 @@ impl Display for OutputFormat {
 ///
 /// # Fields
 /// * `position`: A `Chess` struct representing the current chess position.
+/// * `init`: A boolean that indicates whether the initial position of the game was processed.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
 /// * `format`: A `Option<OutputFormat>` representing the optional output format.
 struct PositionTracker<'a> {
     position: Chess,
+    init: bool,
     valid: bool,
     format: Option<OutputFormat>,
     progress_bar: Option<&'a ProgressBar>,
@@ -80,6 +82,7 @@ impl<'a> PositionTracker<'a> {
             progress_bar,
             postgres_enc: encoder,
             position: Chess::default(),
+            init: false,
             valid: true,
         }
     }
@@ -98,6 +101,47 @@ impl<'a> PositionTracker<'a> {
         }
 
         Ok(())
+    }
+
+    fn dump_position(&mut self) {
+        if let Some(format) = self.format {
+            let key = zobrist_hash(&self.position);
+            let vec = serialize_chess(&self.position);
+
+            match format {
+                OutputFormat::Binary => {
+                    // SAFETY: output format guarantees postgres_enc is Some.
+                    let enc = unsafe { self.postgres_enc.as_mut().unwrap_unchecked() };
+                    enc.write_tuple(6).expect("pgcopy write tuple");
+                    enc.write_bigint(key as i64).expect("pgcopy write key");
+                    for item in &vec {
+                        enc.write_bigint(*item as i64)
+                            .expect("pgcopy write array item");
+                    }
+                }
+                OutputFormat::Csv => {
+                    println!(
+                        "{},{},{},{},{},{}",
+                        key as i64,
+                        vec[0] as i64,
+                        vec[1] as i64,
+                        vec[2] as i64,
+                        vec[3] as i64,
+                        vec[4] as i64
+                    );
+                }
+                OutputFormat::Json => {
+                    println!(
+                        "[{},{},{},{},{},{}]",
+                        key, vec[0], vec[1], vec[2], vec[3], vec[4]
+                    );
+                }
+            }
+
+            if let Some(progress_bar) = &self.progress_bar {
+                progress_bar.inc(1);
+            }
+        }
     }
 }
 
@@ -146,44 +190,18 @@ impl Visitor for PositionTracker<'_> {
                 return;
             }
         };
-
-        if let Some(format) = self.format {
-            let key = zobrist_hash(&self.position);
-            let vec = serialize_chess(&self.position);
-
-            match format {
-                OutputFormat::Binary => {
-                    // SAFETY: output format guarantees postgres_enc is Some.
-                    let enc = unsafe { self.postgres_enc.as_mut().unwrap_unchecked() };
-                    enc.write_tuple(6).expect("pgcopy write tuple");
-                    enc.write_bigint(key as i64).expect("pgcopy write key");
-                    for item in &vec {
-                        enc.write_bigint(*item as i64)
-                            .expect("pgcopy write array item");
-                    }
-                }
-                OutputFormat::Csv => {
-                    println!(
-                        "{},{},{},{},{},{}",
-                        key as i64,
-                        vec[0] as i64,
-                        vec[1] as i64,
-                        vec[2] as i64,
-                        vec[3] as i64,
-                        vec[4] as i64
-                    );
-                }
-                OutputFormat::Json => {
-                    println!(
-                        "[{},{},{},{},{},{}]",
-                        key, vec[0], vec[1], vec[2], vec[3], vec[4]
-                    );
-                }
-            }
-        }
+        // Given multiple FEN headers (which is super-rare and formally
+        // broken PGN), we process all of them for dump, and use the
+        // last one for position tracker.
+        self.dump_position();
+        self.init = true;
     }
 
     fn end_headers(&mut self) -> Skip {
+        if !self.init {
+            self.dump_position();
+            self.init = true;
+        }
         Skip(!self.valid)
     }
 
@@ -216,45 +234,7 @@ impl Visitor for PositionTracker<'_> {
         };
 
         self.position.play_unchecked(&mov);
-
-        if let Some(format) = self.format {
-            let key = zobrist_hash(&self.position);
-            let vec = serialize_chess(&self.position);
-
-            match format {
-                OutputFormat::Binary => {
-                    // SAFETY: output format guarantees postgres_enc is Some.
-                    let enc = unsafe { self.postgres_enc.as_mut().unwrap_unchecked() };
-                    enc.write_tuple(6).expect("pgcopy write tuple");
-                    enc.write_bigint(key as i64).expect("pgcopy write key");
-                    for item in &vec {
-                        enc.write_bigint(*item as i64)
-                            .expect("pgcopy write array item");
-                    }
-                }
-                OutputFormat::Csv => {
-                    println!(
-                        "{},{},{},{},{},{}",
-                        key as i64,
-                        vec[0] as i64,
-                        vec[1] as i64,
-                        vec[2] as i64,
-                        vec[3] as i64,
-                        vec[4] as i64
-                    );
-                }
-                OutputFormat::Json => {
-                    println!(
-                        "[{},{},{},{},{},{}]",
-                        key, vec[0], vec[1], vec[2], vec[3], vec[4]
-                    );
-                }
-            }
-
-            if let Some(progress_bar) = &self.progress_bar {
-                progress_bar.inc(1);
-            }
-        }
+        self.dump_position();
     }
 
     /// Handles the beginning of a variation.
