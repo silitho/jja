@@ -2801,19 +2801,23 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         )?;
 
         if count_insert > 0 && count_insert % BATCH_SIZE == 0 {
+            /*
             pb.println(tr!(
                 "Pausing insert to commit batch of size {}...",
                 BATCH_SIZE
             ));
+            */
             pb.set_message(tr!("Committing batch..."));
             transaction.commit()?;
             pb.set_message(tr!("Committed."));
 
             transaction =
                 conn.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
+            /*
             pb.println(tr!(
                 "Successfuly committed batch, continuing with insert..."
             ));
+            */
             pb.set_message(tr!("Inserting:"));
         }
 
