@@ -5535,7 +5535,7 @@ fn polyglot_merge(
     weight_cutoff: Option<u16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut input1 = PolyGlotBook::open(input1_filename)?;
-    let input2 = PolyGlotBook::open(input2_filename)?;
+    let mut input2 = PolyGlotBook::open(input2_filename)?;
 
     let mut output_file = BufWriter::new(
         fs::OpenOptions::new()
@@ -5569,7 +5569,7 @@ fn polyglot_merge(
     pb.println(tr!("Reading entries from the second input book."));
 
     /* Read the second input file */
-    for entry in input1.into_iter() {
+    for entry in input2.into_iter() {
         if let Some(weight_cutoff) = weight_cutoff {
             if entry.weight < weight_cutoff {
                 pb.inc(1);
