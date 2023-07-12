@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jja\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-06-29 13:17+0000\n"
-"PO-Revision-Date: 2023-06-29 13:58\n"
+"POT-Creation-Date: 2023-07-12 16:26+0000\n"
+"PO-Revision-Date: 2023-07-12 18:08\n"
 "Last-Translator: \n"
 "Language-Team: Turkish\n"
 "Language: tr_TR\n"
@@ -17,55 +17,111 @@ msgstr ""
 "X-Crowdin-File: /i18n/pot/jja.pot\n"
 "X-Crowdin-File-ID: 9\n"
 
-#: src/brainlearnfile.rs:78
+#: src/brainlearnfile.rs:83
 msgid "Parsing and loading BrainLearn file entries into memory."
 msgstr "BrainLearn dosya girdileri ayrıştırılıyor ve belleğe yükleniyor."
 
-#: src/brainlearnfile.rs:80
+#: src/brainlearnfile.rs:85 src/obkbook.rs:127
 msgid "Loading:"
 msgstr "Yükleniyor:"
 
-#: src/brainlearnfile.rs:111
+#: src/brainlearnfile.rs:128
 msgid "Success loading {} BrainLearn file entries into memory."
 msgstr "{} BrainLearn dosya girdisi başarıyla belleğe yüklendi."
 
-#: src/brainlearnfile.rs:114
+#: src/brainlearnfile.rs:131 src/obkbook.rs:236
 msgid "Loading done."
 msgstr "Yükleme tamamlandı."
 
-#: src/system.rs:36
+#: src/brainlearnfile.rs:193 src/obkbook.rs:363 src/main.rs:2582
+#: src/main.rs:2650 src/main.rs:4368 src/main.rs:5102 src/main.rs:5685
+#: src/main.rs:5779 src/polyglotbook.rs:238 src/abkbook.rs:397
+#: src/ctgbook.rs:420
+msgid "Writing:"
+msgstr "Yazılıyor:"
+
+#: src/brainlearnfile.rs:215 src/obkbook.rs:386 src/main.rs:4376
+#: src/main.rs:5696 src/main.rs:5789 src/polyglotbook.rs:260 src/abkbook.rs:420
+#: src/ctgbook.rs:442
+msgid "Writing done."
+msgstr "Yazma tamamlandı."
+
+#: src/system.rs:39
 msgid "Empty buffer after editing"
 msgstr "Düzenleme sonrası boş arabellek"
 
-#: src/system.rs:38
+#: src/system.rs:41
 msgid "Contents are identical after editing"
 msgstr "Düzenleme sonrası içerikler aynı"
 
-#: src/system.rs:140
+#: src/system.rs:143
 msgid "Failed to get user information"
 msgstr "Kullanıcı bilgileri alınamadı"
 
-#: src/chess.rs:75
+#: src/error.rs:21
+msgid "{} hash collisions detected in JJA database!"
+msgstr ""
+
+#: src/brainlearn.rs:33
+msgid "#\n"
+"# The file is in CSV (comma-separated-values) format.\n"
+"# Lines starting with `#' are comments and ignored.\n"
+"#\n"
+"# Moves are given in UCI (universal chess interface) format\n"
+"# which is a variation of a long algebraic format for chess\n"
+"# moves commonly used by chess engines.\n"
+"#\n"
+"# Examples:\n"
+"#   e2e4, e7e5, e1g1 (white short castling), e7e8q (for promotion)\n"
+"#\n"
+"# Depth is the engine depth reached in analyzing the move.\n"
+"# Score is the score of the move.\n"
+"# Performance is the performance of the move.\n"
+"#\n"
+"# All of depth, score and performance are integers in the range of {}..={}.\n"
+"#\n"
+"# Edit the file as you like, the moves you deleted will be removed from the experience file.\n"
+"# If you delete all the moves the position will be removed from the experience file.\n"
+"# Exit without saving to abort the action.\n"
+msgstr ""
+
+#: src/brainlearn.rs:273
+msgid "Move doesn't have a from field."
+msgstr ""
+
+#: src/brainlearn.rs:284
+msgid "Put move type isn't supported for compact book moves."
+msgstr ""
+
+#: src/brainlearn.rs:298 src/brainlearn.rs:357
+msgid "Invalid promotion role: {}, please report a bug!"
+msgstr ""
+
+#: src/brainlearn.rs:384
+msgid "Invalid move type {}, please report a bug!"
+msgstr ""
+
+#: src/chess.rs:78
 msgid "Unable to parse UCI move"
 msgstr "UCI hamlesi ayrıştırılamıyor"
 
-#: src/chess.rs:83
+#: src/chess.rs:86
 msgid "Invalid UCI move"
 msgstr "Geçersiz UCI hamlesi"
 
-#: src/chess.rs:310
+#: src/chess.rs:573
 msgid "# key: "
 msgstr "# anahtar: "
 
-#: src/chess.rs:311
+#: src/chess.rs:574
 msgid "# epd: "
 msgstr "# epd: "
 
-#: src/chess.rs:312
+#: src/chess.rs:575
 msgid "# san: "
 msgstr "# san: "
 
-#: src/chess.rs:313
+#: src/chess.rs:576
 msgid "# uci: "
 msgstr "# uci: "
 
@@ -81,8 +137,8 @@ msgstr "{} numaralı oyundaki geçersiz FEN başlığı atlanıyor: {} ({})."
 msgid "Opening input PGN file `{}'..."
 msgstr "Girdi PGN dosyası `{}' açılıyor..."
 
-#: src/pgnbook.rs:711 src/pgnbook.rs:721 src/pgnbook.rs:735 src/pgn.rs:197
-#: src/pgn.rs:206 src/pgn.rs:219
+#: src/pgnbook.rs:711 src/pgnbook.rs:721 src/pgnbook.rs:735 src/pgn.rs:308
+#: src/pgn.rs:318 src/pgn.rs:331
 msgid "Failed to open PGN file `{}': {}"
 msgstr "PGN dosyası `{}' açılamadı: {}"
 
@@ -114,215 +170,279 @@ msgstr "{} oyun, {} tanesi filtrelenmiş, {} giriş PGN dosyasından başarıyla
 msgid "Compacting the temporary rocksdb database. This may take a while."
 msgstr "Geçici rocksdb veritabanı sıkıştırılıyor. Bu biraz zaman alabilir."
 
-#: src/obkbook.rs:78
+#: src/obkbook.rs:83
 msgid "File `{}' is not a Chessmaster book, invalid header `{}'"
 msgstr "`{}' dosyası bir Chessmaster kitabı değil, geçersiz başlık `{}'"
 
-#: src/obkbook.rs:89
+#: src/obkbook.rs:94
 msgid "File `{}' has no moves"
 msgstr "`{}' dosyasında hiç hamle yok"
 
-#: src/obkbook.rs:145 src/main.rs:2728 src/main.rs:2767
+#: src/obkbook.rs:125
+msgid "Parsing and loading OBK opening book entries into memory."
+msgstr ""
+
+#: src/obkbook.rs:158 src/main.rs:3506 src/main.rs:3545
 msgid "Unexpected null move or put move in book?"
 msgstr "Kitapta beklenmedik boş hamle mi var?"
 
-#: src/obkbook.rs:156
+#: src/obkbook.rs:169
 msgid "Error making move uci:{} in epd:{}: {}"
 msgstr "epd:{} içinde uci:{} hamle yapma hatası: {}"
 
-#: src/main.rs:179
+#: src/obkbook.rs:233
+msgid "Success loading {} OBK opening book entries into memory."
+msgstr ""
+
+#: src/main.rs:165
+msgid "Unable to parse quote index"
+msgstr ""
+
+#: src/main.rs:178
+msgid "Invalid value '{}' for quote index: '{} is not in 0..{}'"
+msgstr ""
+
+#: src/main.rs:192
+msgid "Unable to parse quote index: {}"
+msgstr ""
+
+#: src/main.rs:205
+msgid "Unable to find quote with the given regular expression `{}'"
+msgstr ""
+
+#: src/main.rs:214
+msgid "Invalid regular expression `{}': {}"
+msgstr ""
+
+#: src/main.rs:276
 msgid "jja: swiss army knife for chess file formats"
 msgstr "jja: satranç dosya formatları için İsviçre çakısı"
 
-#: src/main.rs:204
+#: src/main.rs:301
 msgid "Give the output in an easy-to-parse format for scripts"
 msgstr "Çıktıyı betikler için kolay ayrıştırılabilir bir biçimde ver"
 
-#: src/main.rs:220
+#: src/main.rs:317
 msgid "Run verbosely, may be specified multiple times"
 msgstr "Ayrıntılı olarak çalıştır, birden çok kez belirtilebilir"
 
-#: src/main.rs:227
+#: src/main.rs:324
 msgid "Specify maximum number of threads"
 msgstr "Maksimum iş parçacığı sayısını belirtin"
 
-#: src/main.rs:234
+#: src/main.rs:331
 msgid "Show brief information about the given file"
 msgstr "Verilen dosya hakkında kısa bilgi göster"
 
-#: src/main.rs:245
+#: src/main.rs:342
 msgid "Dump all entries in an opening book"
 msgstr "Bir açılış kitabındaki tüm girdileri dök"
 
-#: src/main.rs:251 src/main.rs:262 src/main.rs:513
+#: src/main.rs:348 src/main.rs:368 src/main.rs:675
 msgid "Path to the chess file"
 msgstr "Satranç dosyasının yolu"
 
-#: src/main.rs:256
+#: src/main.rs:357
+msgid "Choose dump format (for PGN only)"
+msgstr ""
+
+#: src/main.rs:362
 msgid "Restore entries from a previous dump into a new opening book"
 msgstr "Önceki bir dökümden girdileri yeni bir açılış kitabına geri yükle"
 
-#: src/main.rs:267
+#: src/main.rs:373
 msgid "Edit the given chess file"
 msgstr "Verilen satranç dosyasını düzenle"
 
-#: src/main.rs:273
+#: src/main.rs:379
 msgid "Path to the input chess file"
 msgstr "Girdi satranç dosyasının yolu"
 
-#: src/main.rs:281 src/main.rs:826
+#: src/main.rs:387 src/main.rs:998
 msgid "Path to the output chess file"
 msgstr "Çıktı satranç dosyasının yolu"
 
-#: src/main.rs:289 src/main.rs:521
+#: src/main.rs:395 src/main.rs:683
 msgid "Query the given position in EPD format"
 msgstr "Verilen pozisyonu EPD formatında sorgula"
 
-#: src/main.rs:297 src/main.rs:529
+#: src/main.rs:403 src/main.rs:691
 msgid "Query the leaf node of the given PGN line"
 msgstr "Verilen PGN varyantının yaprak düğümünü sorgula"
 
-#: src/main.rs:308
+#: src/main.rs:414
 msgid "edit files in place (makes backup if SUFFIX supplied)"
 msgstr "dosyaları yerinde düzenle (SUFFIX sağlanırsa yedekleme yapar)"
 
-#: src/main.rs:315 src/main.rs:709
+#: src/main.rs:421 src/main.rs:881
 msgid "Preserve moves with zero weights in the output book"
 msgstr "Çıktı kitabında sıfır ağırlıklı hamleleri koru"
 
-#: src/main.rs:321
+#: src/main.rs:427
 msgid "Avoid preserving CTG nags and ABK priorities in the learn field"
 msgstr "Öğrenme alanında CTG nags ve ABK önceliklerini korumaktan kaçın"
 
-#: src/main.rs:327 src/main.rs:715
+#: src/main.rs:433 src/main.rs:887
 msgid "Avoid scaling weights globally to fit into 16 bits"
 msgstr "Ağırlıkları global olarak 16 bitlik alana sığacak şekilde ölçeklendirmekten kaçın"
 
-#: src/main.rs:333
+#: src/main.rs:439
 msgid "Rescale weights of all entries in the PolyGlot book"
 msgstr "PolyGlot kitabındaki tüm girdilerin ağırlıklarını yeniden ölçeklendir"
 
-#: src/main.rs:341
+#: src/main.rs:447
+msgid "Specify weight for green (recommended) moves."
+msgstr ""
+
+#: src/main.rs:454
+msgid "Specify weight for blue (neutral) moves."
+msgstr ""
+
+#: src/main.rs:461
+msgid "Specify weight for red (unrecommended) moves."
+msgstr ""
+
+#: src/main.rs:468
 msgid "Specify weight for good moves (aka \"!\" or $1)"
 msgstr "İyi hamleler için ağırlık belirt (yani \"!\" veya $1)"
 
-#: src/main.rs:348
+#: src/main.rs:475
 msgid "Specify weight for bad moves (aka \"?\" or $2)"
 msgstr "Kötü hamleler için ağırlık belirt (yani \"?\" veya $2)"
 
-#: src/main.rs:355
+#: src/main.rs:482
 msgid "Specify weight for hard moves (aka \"!!\" or $3)"
 msgstr "Zor hamleler için ağırlık belirt (yani \"!!\" veya $3)"
 
-#: src/main.rs:362
+#: src/main.rs:489
 msgid "Specify weight for very bad moves (aka \"??\" or $4)"
 msgstr "Çok kötü hamleler için ağırlık belirt (yani \"??\" veya $4)"
 
-#: src/main.rs:369
+#: src/main.rs:496
 msgid "Specify weight for interesting moves (aka \"!?\" or $5)"
 msgstr "İlginç hamleler için ağırlık belirt (yani \"!?\" veya $5)"
 
-#: src/main.rs:376
+#: src/main.rs:503
 msgid "Specify weight for dubious moves (aka \"?!\" or $6)"
 msgstr "Şüpheli hamleler için ağırlık belirt (yani \"?!\" veya $6)"
 
-#: src/main.rs:383
+#: src/main.rs:510
 msgid "Specify weight for forced moves (aka \"□\" or $7)"
 msgstr "Zorunlu hamleler için ağırlık belirt (yani \"□\" veya $7)"
 
-#: src/main.rs:390
+#: src/main.rs:517
+msgid "Specify weight for only moves (aka \"□\" or $8)"
+msgstr ""
+
+#: src/main.rs:524
+msgid "Specify priority for green (recommended) moves."
+msgstr ""
+
+#: src/main.rs:531
+msgid "Specify priority for blue (neutral) moves."
+msgstr ""
+
+#: src/main.rs:538
+msgid "Specify priority for red (unrecommended) moves."
+msgstr ""
+
+#: src/main.rs:545
 msgid "Specify priority for good moves (aka \"!\" or $1)"
 msgstr "İyi hamleler için öncelik belirt (yani \"!\" veya $1)"
 
-#: src/main.rs:397
+#: src/main.rs:552
 msgid "Specify priority for bad moves (aka \"?\" or $2)"
 msgstr "Kötü hamleler için öncelik belirt (yani \"?\" veya $2)"
 
-#: src/main.rs:404
+#: src/main.rs:559
 msgid "Specify priority for hard moves (aka \"!!\" or $3)"
 msgstr "Zor hamleler için öncelik belirt (yani \"!!\" veya $3)"
 
-#: src/main.rs:411
+#: src/main.rs:566
 msgid "Specify priority for very bad moves (aka \"??\" or $4)"
 msgstr "Çok kötü hamleler için öncelik belirt (yani \"??\" veya $4)"
 
-#: src/main.rs:418
+#: src/main.rs:573
 msgid "Specify priority for interesting moves (aka \"!?\" or $5)"
 msgstr "İlginç hamleler için öncelik belirt (yani \"!?\" veya $5)"
 
-#: src/main.rs:425
+#: src/main.rs:580
 msgid "Specify priority for dubious moves (aka \"?!\" or $6)"
 msgstr "Şüpheli hamleler için öncelik belirt (yani \"?!\" veya $6)"
 
-#: src/main.rs:432
+#: src/main.rs:587
 msgid "Specify priority for forced moves (aka \"□\" or $7)"
 msgstr "Zorunlu hamleler için öncelik belirt (yani \"□\" veya $7)"
 
-#: src/main.rs:438
+#: src/main.rs:594
+msgid "Specify priority for only moves (aka \"□\" or $8)"
+msgstr ""
+
+#: src/main.rs:600
 msgid "Specify book author for ABK books"
 msgstr "ABK kitapları için kitap yazarını belirt"
 
-#: src/main.rs:444
+#: src/main.rs:606
 msgid "Specify book comment for ABK books"
 msgstr "ABK kitapları için kitap yorumu belirt"
 
-#: src/main.rs:450
+#: src/main.rs:612
 msgid "Specify the priority probability used for move selection for ABK books"
 msgstr "ABK kitapları için hamle seçimi için kullanılan öncelik olasılığını belirt"
 
-#: src/main.rs:456
+#: src/main.rs:618
 msgid "Specify the number of games probability used for move selection for ABK books"
 msgstr "ABK kitapları için hamle seçimi için kullanılan oyun sayısı olasılığını belirt"
 
-#: src/main.rs:462
+#: src/main.rs:624
 msgid "Specify the win percentage probability used for move selection for ABK books"
 msgstr "ABK kitapları için hamle seçimi için kullanılan kazanma yüzdesi olasılığını belirt"
 
-#: src/main.rs:468
+#: src/main.rs:630
 msgid "Specify the Event tag for PGN output, defaults to book name"
 msgstr "PGN çıktısı için Etkinlik etiketini belirtin, varsayılan olarak kitap adına ayarlanır"
 
-#: src/main.rs:474
+#: src/main.rs:636
 msgid "Specify the Site tag for PGN output, defaults to host name"
 msgstr "PGN çıktısı için Site etiketini belirtin, varsayılan olarak bilgisayar adına ayarlanır"
 
-#: src/main.rs:480
+#: src/main.rs:642
 msgid "Specify the Date tag for PGN output, defaults to last modification date"
 msgstr "PGN çıktısı için Tarih etiketini belirtin, varsayılan olarak son değişiklik tarihine ayarlanır"
 
-#: src/main.rs:487
+#: src/main.rs:649
 msgid "Specify the Black tag for PGN output"
 msgstr "PGN çıktısı için Siyah etiketini belirtin"
 
-#: src/main.rs:494
+#: src/main.rs:656
 msgid "Specify the White tag for PGN output"
 msgstr "PGN çıktısı için Beyaz etiketini belirtin"
 
-#: src/main.rs:502
+#: src/main.rs:664
 msgid "Specify the Result tag for PGN output"
 msgstr "PGN çıktısı için Sonuç etiketini belirtin"
 
-#: src/main.rs:507
+#: src/main.rs:669
 msgid "Query the given file"
 msgstr "Verilen dosyayı sorgula"
 
-#: src/main.rs:542
+#: src/main.rs:704
 msgid "Query the given position using its Zobrist hash (supported for bin, and exp books only)"
 msgstr "Verilen konumu Zobrist karma değeri kullanarak sorgula (yalnızca bin ve exp kitapları için desteklenir)"
 
-#: src/main.rs:553
+#: src/main.rs:715
 msgid "Display the variations as a table of opening lines"
 msgstr "Açılış devam yollarını bir tablo olarak göster"
 
-#: src/main.rs:563
+#: src/main.rs:725
 msgid "Display the variations as an opening tree"
 msgstr "Varyantları açılış ağacı olarak göster"
 
-#: src/main.rs:568
+#: src/main.rs:730
 msgid "Compile PGN files into an opening book"
 msgstr "PGN dosyalarını bir açılış kitabına derle"
 
-#: src/main.rs:569
+#: src/main.rs:731
 msgid "## FILTER EXPRESSIONS\n"
 "The filter expression string should contain filter conditions, which consist of\n"
 "a tag name, a comparison operator, and a value. The following operators are supported:\n"
@@ -419,805 +539,942 @@ msgstr "## FİLTRE İFADELERİ\n"
 "Karakter bayraklarının sırasına güvenmek iyi bir fikir değildir.\n"
 "Eğer yapabilirseniz, düzenli ifade eşleşmesi kullanın.\n"
 
-#: src/main.rs:628
+#: src/main.rs:790
 msgid "Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}"
 msgstr "Girdi PGN dosyası, .pgn veya sıkıştırılmış .pgn.{bz2,gz,lz4,zst}"
 
-#: src/main.rs:638
+#: src/main.rs:800
 msgid "Specify the maximum ply-depth of lines included in the book"
 msgstr "Açılış kitabında yer alan devam yollarının maksimum hamle derinliğini belirt"
 
-#: src/main.rs:648
+#: src/main.rs:810
 msgid "Specifies the minimum number of games that have to contain this move for it to be included in the book"
 msgstr "Bu hamlenin kitaba dahil edilmesi için bu hamleyi içeren minimum oyun sayısını belirt"
 
-#: src/main.rs:660
+#: src/main.rs:822
 msgid "Specifies the minimum score (or weight) this move should have received for it to be included in the book. The score is 2*(wins)+(draws), globally scaled to fit into 16 bits"
 msgstr "Bu hamlenin kitaba dahil edilmesi için alması gereken minimum puanı (veya ağırlığı) belirtir. Puan, 2*(kazançlar)+(beraberlikler) şeklinde hesaplanır ve 16 bitlik bir alana sığacak şekilde genel olarak ölçeklendirilir"
 
-#: src/main.rs:672
+#: src/main.rs:834
+msgid "Specifies the minimum number of wins this move should have won for it to be included in the book"
+msgstr ""
+
+#: src/main.rs:844
 msgid "Specifies minimum number of pieces for a position to be include in the book"
 msgstr "Kitapta yer alacak bir pozisyon için minimum taş sayısını belirtir"
 
-#: src/main.rs:680
+#: src/main.rs:852
 msgid "Include only moves for white in the book"
 msgstr "Kitaba sadece beyaz hamlelerini dahil et"
 
-#: src/main.rs:688
+#: src/main.rs:860
 msgid "Include only moves for black in the book"
 msgstr "Kitaba sadece siyah hamlelerini dahil et"
 
-#: src/main.rs:695
+#: src/main.rs:867
 msgid "Honour HashCode tag to skip duplicate games"
 msgstr "Yinelenen oyunları atlamak için HashCode etiketini dikkate al"
 
-#: src/main.rs:702
+#: src/main.rs:874
 msgid "Set all weights to 1. In other words, all moves will be selected with equal probability"
 msgstr "Bütün ağırlıkları 1'e ayarla. Başka bir deyişle, tüm hamleler eşit olasılıkla seçilecektir"
 
-#: src/main.rs:723
+#: src/main.rs:895
 msgid "Win factor in score calculation"
 msgstr "Skor hesaplamasında kazanma faktörü"
 
-#: src/main.rs:731
+#: src/main.rs:903
 msgid "Draw factor in score calculation"
 msgstr "Skor hesaplamasında beraberlik faktörü"
 
-#: src/main.rs:739
+#: src/main.rs:911
 msgid "Loss factor in score calculation"
 msgstr "Skor hesaplamasında kayıp faktörü"
 
-#: src/main.rs:747
+#: src/main.rs:919
 msgid "Path to the output chess opening book file (.bin)"
 msgstr "Çıkış satranç açılış kitabı dosyasının yolu (.bin)"
 
-#: src/main.rs:756
+#: src/main.rs:928
 msgid "Write batch size per thread in number of games"
 msgstr "İş parçacığı başına yazma toplu boyutu oyun sayısı olarak"
 
-#: src/main.rs:766
+#: src/main.rs:938
 msgid "Choose compression type for the temporary database"
 msgstr "Geçici veritabanı için sıkıştırma türünü seç"
 
-#: src/main.rs:776
+#: src/main.rs:948
 msgid "The compression factor to use with compression"
 msgstr "Sıkıştırmayla kullanılacak sıkıştırma faktörünü belirt"
 
-#: src/main.rs:786
+#: src/main.rs:958
 msgid "Sets the number of open files per thread that can be used by the temporary database. Value -1 means files opened are always kept open (may result in too many files errors)."
 msgstr "Geçici veritabanı tarafından kullanılabilen iş parçacığı başına açık dosya sayısını ayarlar. -1 değeri, açılan dosyaların her zaman açık tutulduğu anlamına gelir (çok fazla dosya hatasıyla sonuçlanabilir)."
 
-#: src/main.rs:796
+#: src/main.rs:968
 msgid "Filter games by combining tag criteria with operators"
 msgstr "Oyunları etiket kriterlerini operatörlerle birleştirerek filtreleyin"
 
-#: src/main.rs:801
+#: src/main.rs:973
 msgid "Merge two opening books"
 msgstr "İki açılış kitabını birleştirin"
 
-#: src/main.rs:809 src/main.rs:867
+#: src/main.rs:981 src/main.rs:1039
 msgid "First opening book"
 msgstr "İlk açılış kitabı"
 
-#: src/main.rs:818 src/main.rs:875
+#: src/main.rs:990 src/main.rs:1047
 msgid "Second opening book"
 msgstr "İkinci açılış kitabı"
 
-#: src/main.rs:834
+#: src/main.rs:1006
 msgid "Merge strategy"
 msgstr "Birleştirme stratejisi"
 
-#: src/main.rs:841
+#: src/main.rs:1013
 msgid "Book 1 weight for merge strategy weighted average, aka `wavg'"
 msgstr "Birleştirme stratejisi için Ağırlıklı Ortalama (wavg) kitap 1 ağırlığı"
 
-#: src/main.rs:848
+#: src/main.rs:1020
 msgid "Book 2 weight for merge strategy weighted average, aka `wavg'"
 msgstr "Birleştirme stratejisi için Ağırlıklı Ortalama (wavg) kitap 2 ağırlığı"
 
-#: src/main.rs:855
-msgid "Moves less than this weight will not be included in the book"
-msgstr "Bu ağırlıktan düşük hamleler kitaba dahil edilmeyecek"
+#: src/main.rs:1027
+msgid "Moves less than this weight/depth will not be included in the book"
+msgstr ""
 
-#: src/main.rs:860
+#: src/main.rs:1032
 msgid "Arrange book matches using random playouts"
 msgstr "Rastgele oynatmalar kullanarak kitap maçları düzenleyin"
 
-#: src/main.rs:883 src/main.rs:935
+#: src/main.rs:1055 src/main.rs:1107
 msgid "Count of playouts, 0 to play until interrupted"
 msgstr "Oynatma sayısı, 0 kesintiye uğrayana kadar oyna"
 
-#: src/main.rs:891 src/main.rs:943
+#: src/main.rs:1063 src/main.rs:1115
 msgid "Start from this position in EPD format"
 msgstr "EPD formatında bu pozisyondan başla"
 
-#: src/main.rs:899 src/main.rs:951
+#: src/main.rs:1071 src/main.rs:1123
 msgid "Start from the leaf node of the given PGN line"
 msgstr "Verilen PGN varyantının yaprak düğümünden başla"
 
-#: src/main.rs:906 src/main.rs:958 src/main.rs:1011
+#: src/main.rs:1078 src/main.rs:1130 src/main.rs:1193
 msgid "Activate Chess960 (aka \"Fischer Random\") mode"
 msgstr "Chess960 (yani \"Fischer Random\") modunu etkinleştir"
 
-#: src/main.rs:916
+#: src/main.rs:1088
 msgid "Specify book move selection algoritm"
 msgstr "Kitap hamle seçimi algoritmasını belirt"
 
-#: src/main.rs:923
+#: src/main.rs:1095
 msgid "Prefer irreversible moves during random move selection"
 msgstr "Rastgele hamle seçimi sırasında geri alınamaz hamleleri tercih et"
 
-#: src/main.rs:928
+#: src/main.rs:1100
 msgid "Make random playouts, optionally using books"
 msgstr "İsteğe bağlı olarak kitapları kullanarak rastgele oynatmalar yap"
 
-#: src/main.rs:966
+#: src/main.rs:1138
 msgid "Specify an opening book to pick the candidates moves"
 msgstr "Aday hamleleri seçmek için bir açılış kitabı belirt"
 
-#: src/main.rs:975
+#: src/main.rs:1147
 msgid "Specify candidate move in UCI format, may be specified multiple times"
 msgstr "Aday hamleyi UCI formatında belirt, birden çok kez belirtilebilir"
 
-#: src/main.rs:981
+#: src/main.rs:1153
 msgid "Calculate Zobrist of the given chess position"
 msgstr "Verilen satranç pozisyonunun Zobrist değerini hesapla"
 
-#: src/main.rs:988
+#: src/main.rs:1162
+msgid "Calculate Stockfish compatible Zobrist hash"
+msgstr ""
+
+#: src/main.rs:1170
 msgid "Calculate hash for the given position in EPD format"
 msgstr "EPD formatındaki verilen pozisyon için karma değeri hesapla"
 
-#: src/main.rs:996
+#: src/main.rs:1178
 msgid "Calculate hash for the leaf node of the given PGN line"
 msgstr "Verilen PGN varyantının yaprak düğümü için karma değeri hesapla"
 
-#: src/main.rs:1004
+#: src/main.rs:1186
 msgid "Number of bits in the Zobrist hash"
 msgstr "Zobrist karma değerindeki bit sayısı"
 
-#: src/main.rs:1019
+#: src/main.rs:1201
 msgid "Set when to include the en passant square in hash calculation"
 msgstr "Hash hesaplamasında en passant karesini ne zaman dahil edeceğini belirle"
 
-#: src/main.rs:1027
+#: src/main.rs:1209
 msgid "Print hash as a signed decimal number"
 msgstr "Hash'ı imzalı ondalık sayı olarak yazdır"
 
-#: src/main.rs:1035
+#: src/main.rs:1217
 msgid "Print hash as hexadecimal, rather than decimal"
 msgstr "Hash'ı ondalık yerine onaltılık olarak yazdır"
 
-#: src/main.rs:1039
+#: src/main.rs:1224
+msgid "Benchmark different chess hash implementations"
+msgstr ""
+
+#: src/main.rs:1232
+msgid "Number of iterations to use during benchmarking"
+msgstr ""
+
+#: src/main.rs:1236
 msgid "Browse ECO classification"
 msgstr "ECO sınıflandırmasını incele"
 
-#: src/main.rs:1046
+#: src/main.rs:1243
 msgid "Specify (partial) ECO code"
 msgstr "(Kısmi) ECO kodunu belir"
 
-#: src/main.rs:1051
+#: src/main.rs:1248
 msgid "Print a chess quote"
 msgstr "Bir satranç alıntısı yazdır"
 
-#: src/main.rs:1057
-msgid "Specify the index of the quote to display, range: 0 ≤ idx < {}"
-msgstr "Görüntülenecek alıntının indeksini belirt, aralık: 0 ≤ idx < {}"
+#: src/main.rs:1254
+msgid "Specify the index of the quote to display, range: 0 ≤ idx < {}, or a search term as a case-insensitive regular expression"
+msgstr ""
 
-#: src/main.rs:1419
+#: src/main.rs:1686
 msgid "unexpected value for compression type"
 msgstr "sıkıştırma türü için beklenmeyen değer"
 
-#: src/main.rs:1445
+#: src/main.rs:1712
 msgid "Error parsing filter expression: {}"
 msgstr "Filtre ifadesi ayrıştırılırken hata: {}"
 
-#: src/main.rs:1506
+#: src/main.rs:1774
 msgid "Weighted average, aka `wavg', merge strategy requires --weight1, and --weight2"
 msgstr "Ağırlıklı ortalama, yani `wavg', birleştirme stratejisi --weight1 ve --weight2'yi gerektirir"
 
-#: src/main.rs:1516
+#: src/main.rs:1784
 msgid "Invalid merge strategy"
 msgstr "Geçersiz birleştirme stratejisi"
 
-#: src/main.rs:1551
+#: src/main.rs:1821
 msgid "Invalid move selection algorithm"
 msgstr "Geçersiz hamle seçimi algoritması"
 
-#: src/main.rs:1681
+#: src/main.rs:1954
 msgid "Exhausted list of subcommands and subcommand_required prevents `None`"
 msgstr "Alt komutlar listesi tükenmiş ve subcommand_required `None` değerini engelleniyor"
 
-#: src/main.rs:1755
+#: src/main.rs:1985
+msgid "# jja Hash Function Benchmark"
+msgstr ""
+
+#: src/main.rs:1986
+msgid "Position: {}"
+msgstr ""
+
+#: src/main.rs:1990
+msgid "Iterations: {}"
+msgstr ""
+
+#: src/main.rs:2070 src/main.rs:2083 src/main.rs:2096 src/main.rs:2109
+#: src/main.rs:2122 src/main.rs:2135
+msgid "{} hash function takes {} to run with speed {}/s."
+msgstr ""
+
+#: src/main.rs:2157
+msgid "{} hash function is {} times faster than {} hash function."
+msgstr ""
+
+#: src/main.rs:2243
 msgid "invalid Zobrist hash bits `{}'"
 msgstr "geçersiz Zobrist karma bitleri {}'"
 
-#: src/main.rs:1786
+#: src/main.rs:2274
 msgid "# jja Chess File Information"
 msgstr "# jja Satranç Dosyası Bilgileri"
 
-#: src/main.rs:1787
+#: src/main.rs:2275
 msgid "Path: {}"
 msgstr "Yol: {}"
 
-#: src/main.rs:1790
+#: src/main.rs:2278
 msgid "Size: {} ({} bytes)"
 msgstr "Boyut: {} ({} bayt)"
 
-#: src/main.rs:1792
+#: src/main.rs:2280
 msgid "Type: {}"
 msgstr "Tür: {}"
 
-#: src/main.rs:1806 src/main.rs:1987 src/main.rs:2053 src/main.rs:2554
+#: src/main.rs:2294 src/main.rs:2480 src/main.rs:2551 src/main.rs:3333
 msgid "Unsupported chess file extension `{}'."
 msgstr "Desteklenmeyen satranç dosyası uzantısı `{}'."
 
-#: src/main.rs:1813
+#: src/main.rs:2301
 msgid "## jja ABK File Information"
 msgstr "## jja ABK Dosya Bilgileri"
 
-#: src/main.rs:1814
+#: src/main.rs:2302
 msgid "Author: \"{}\""
 msgstr "Yazar: \"{}\""
 
-#: src/main.rs:1815
+#: src/main.rs:2303
 msgid "Comment: \"{}\""
 msgstr "Yorum: \"{}\""
 
-#: src/main.rs:1816
+#: src/main.rs:2304
 msgid "Book Depth: {}"
 msgstr "Kitap Derinliği: {}"
 
-#: src/main.rs:1817
+#: src/main.rs:2305
 msgid "Book Moves: {}"
 msgstr "Kitap Hamleleri: {}"
 
-#: src/main.rs:1818
+#: src/main.rs:2306
 msgid "Minimum number of games: {}"
 msgstr "Minimum oyun sayısı: {}"
 
-#: src/main.rs:1819
+#: src/main.rs:2307
 msgid "Minimum number of wins: {}"
 msgstr "Minimum kazanma sayısı: {}"
 
-#: src/main.rs:1822
+#: src/main.rs:2310
 msgid "Win percentage for white: {}"
 msgstr "Beyaz için kazanma yüzdesi: {}"
 
-#: src/main.rs:1826
+#: src/main.rs:2314
 msgid "Win percentage for black: {}"
 msgstr "Siyah için kazanma yüzdesi: {}"
 
-#: src/main.rs:1830
+#: src/main.rs:2318
 msgid "Priority probability: {}"
 msgstr "Öncelik olasılığı: {}"
 
-#: src/main.rs:1835
+#: src/main.rs:2323
 msgid "Number of games for probability move selection: {}"
 msgstr "Olasılık hamle seçimi için oyun sayısı: {}"
 
-#: src/main.rs:1842
+#: src/main.rs:2330
 msgid "Win percentage for probability move selection: {}"
 msgstr "Olasılık hamle seçimi için kazanma yüzdesi: {}"
 
-#: src/main.rs:1848
+#: src/main.rs:2336
 msgid "Maximum half move depth: {}"
 msgstr "Maksimum yarım hamle derinliği: {}"
 
-#: src/main.rs:1857
+#: src/main.rs:2345
 msgid "## jja OBK File Information"
 msgstr "## jja OBK Dosya Bilgileri"
 
-#: src/main.rs:1858
+#: src/main.rs:2346
 msgid "Version: {}"
 msgstr "Sürüm: {}"
 
-#: src/main.rs:1859
+#: src/main.rs:2347
 msgid "Move count: {}"
 msgstr "Hamle sayısı: {}"
 
-#: src/main.rs:1861
+#: src/main.rs:2349
 msgid "Text notes count: {}"
 msgstr "Metin notları sayısı: {}"
 
-#: src/main.rs:1863
+#: src/main.rs:2351
 msgid "Text notes count: N/A"
 msgstr "Metin notları sayısı: Yok"
 
-#: src/main.rs:1877
+#: src/main.rs:2365
 msgid "## jja CTG File Information"
 msgstr "## jja CTG Dosya Bilgileri"
 
-#: src/main.rs:1878
+#: src/main.rs:2366
 msgid "Total pages: {}"
 msgstr "Toplam sayfa: {}"
 
-#: src/main.rs:1881
+#: src/main.rs:2369
 msgid "Number of positions: {}"
 msgstr "Konum sayısı: {}"
 
-#: src/main.rs:1894
+#: src/main.rs:2382
 msgid "## jja BrainLearn File Information"
 msgstr "## jja BrainLearn Dosya Bilgileri"
 
-#: src/main.rs:1895 src/main.rs:1909
+#: src/main.rs:2383 src/main.rs:2397
 msgid "Number of entries: {}"
 msgstr "Girdi sayısı: {}"
 
-#: src/main.rs:1908
+#: src/main.rs:2396
 msgid "## jja PolyGlot File Information"
 msgstr "## jja PolyGlot Dosya Bilgileri"
 
-#: src/main.rs:2067
+#: src/main.rs:2565 src/main.rs:5086
 msgid "Creating output BrainLearn experience file..."
 msgstr "Çıktı BrainLearn deneyim dosyası oluşturuluyor..."
 
-#: src/main.rs:2074
+#: src/main.rs:2572 src/main.rs:5096
 msgid "Success creating output BrainLearn experience file."
 msgstr "Başarıyla çıktı BrainLearn deneyim dosyası oluşturuldu."
 
-#: src/main.rs:2082
+#: src/main.rs:2580
 msgid "Parsing BrainLearn file dump from standard input, and writing them to the output book..."
 msgstr "Standart girdiden BrainLearn dosya dökümü ayrıştırılıyor ve çıkış kitabına yazılıyor..."
 
-#: src/main.rs:2084 src/main.rs:2152 src/main.rs:3595 src/main.rs:4697
-msgid "Writing:"
-msgstr "Yazılıyor:"
-
-#: src/main.rs:2095
+#: src/main.rs:2593
 msgid "Success restoring {} BrainLearn experience file entries from standard input."
 msgstr "Başarıyla {} BrainLearn deneyim dosyası girdisi standart girdiden geri yüklendi."
 
-#: src/main.rs:2112 src/main.rs:3117 src/main.rs:3640 src/main.rs:3767
-#: src/main.rs:4051 src/main.rs:4388
+#: src/main.rs:2610 src/main.rs:3893 src/main.rs:4413 src/main.rs:4541
+#: src/main.rs:4825 src/main.rs:5392
 msgid "Creating output PolyGlot opening book..."
 msgstr "Çıktı olarak PolyGlot açılış kitabı oluşturuluyor..."
 
-#: src/main.rs:2119 src/main.rs:3124 src/main.rs:3647 src/main.rs:3774
-#: src/main.rs:4061 src/main.rs:4395
+#: src/main.rs:2617 src/main.rs:3900 src/main.rs:4420 src/main.rs:4548
+#: src/main.rs:4835 src/main.rs:5399
 msgid "Success creating output PolyGlot opening book."
 msgstr "Çıktı olarak PolyGlot açılış kitabı başarıyla oluşturuldu."
 
-#: src/main.rs:2125
+#: src/main.rs:2623
 msgid "Reading PolyGlot dump from standard input..."
 msgstr "PolyGlot dökümü standart girdiden okunuyor..."
 
-#: src/main.rs:2126 src/main.rs:4591
+#: src/main.rs:2624 src/main.rs:5599
 msgid "Reading:"
 msgstr "Okunuyor:"
 
-#: src/main.rs:2141
+#: src/main.rs:2639
 msgid "Success reading {} PolyGlot book entries from standard input into memory."
 msgstr "Başarıyla {} PolyGlot kitap girdisi standart girdiden belleğe okundu."
 
-#: src/main.rs:2151
+#: src/main.rs:2649
 msgid "Writing output PolyGlot opening book..."
 msgstr "Çıktı PolyGlot açılış kitabı yazılıyor..."
 
-#: src/main.rs:2165
+#: src/main.rs:2663
 msgid "Success writing output PolyGlot opening book."
 msgstr "Başarıyla çıktı PolyGlot açılış kitabı yazıldı."
 
-#: src/main.rs:2225
-msgid "In place editing is not supported for {} books."
-msgstr "{} kitapları için yerinde düzenleme desteklenmiyor."
+#: src/main.rs:2678
+msgid "Opening connection to output JJA database..."
+msgstr ""
 
-#: src/main.rs:2339
-msgid "Unsupported chess file conversion `{}' => `{}' for edit."
-msgstr "Düzenleme için desteklenmeyen satranç dosyası dönüşümü `{}' => `{}'."
+#: src/main.rs:2679
+msgid "Opening..."
+msgstr ""
 
-#: src/main.rs:2419
-msgid "Unsupported make action `{}' => `{}'."
-msgstr "Desteklenmeyen derleme eylemi `{}' => `{}'."
+#: src/main.rs:2696
+msgid "Success connecting to the output JJA database."
+msgstr ""
 
-#: src/main.rs:2496
-msgid "Unsupported merge action `{}' + `{}' => `{}'."
-msgstr "Desteklenmeyen birleştirme eylemi `{}' + `{}' => `{}'."
+#: src/main.rs:2709
+msgid "Preparing output JJA database..."
+msgstr ""
 
-#: src/main.rs:2537
-msgid "Search by Zobrist hash is only supported for `bin', and `exp' books."
-msgstr "Zobrist karma değeriyle arama sadece `bin' ve `exp' kitapları için desteklenmektedir."
+#: src/main.rs:2710 src/main.rs:2738
+msgid "Preparing:"
+msgstr ""
 
-#: src/main.rs:2598
-msgid "*,uci,games,win,loss,priority"
-msgstr "*,uci,oyunlar,kazanç,kayıp,öncelik"
+#: src/main.rs:2724
+msgid "Success preparing output JJA database."
+msgstr ""
 
-#: src/main.rs:2617 src/main.rs:2737 src/main.rs:2853 src/main.rs:2958
-#: src/main.rs:3051 src/main.rs:4829
-msgid "UCI"
-msgstr "UCI"
+#: src/main.rs:2727 src/main.rs:2855
+msgid "Counting position entries in the JJA database..."
+msgstr ""
 
-#: src/main.rs:2618
-msgid "Games"
-msgstr "Oyunlar"
+#: src/main.rs:2728 src/main.rs:2856
+msgid "Counting:"
+msgstr ""
 
-#: src/main.rs:2619 src/main.rs:2855 src/main.rs:4830
-msgid "Win"
-msgstr "Kazanç"
+#: src/main.rs:2732 src/main.rs:2860
+msgid "Found {} position entries in the JJA database."
+msgstr ""
 
-#: src/main.rs:2620 src/main.rs:2857 src/main.rs:4832
-msgid "Loss"
-msgstr "Kayıp"
+#: src/main.rs:2737
+msgid "Preparing JJA database for batch insert..."
+msgstr ""
 
-#: src/main.rs:2621
-msgid "Priority"
-msgstr "Öncelik"
+#: src/main.rs:2749
+msgid "Success preparing JJA database for batch insert."
+msgstr ""
 
-#: src/main.rs:2644 src/main.rs:2691 src/main.rs:2895 src/main.rs:2991
-#: src/main.rs:3081
-msgid "Position `{}' not found in file `{}'."
-msgstr "Pozisyon `{}' dosyada `{}' bulunamadı."
+#: src/main.rs:2754 src/main.rs:2821
+msgid "Inserting:"
+msgstr ""
 
-#: src/main.rs:2700
-msgid "*,uci,weight"
-msgstr "*,uci,ağırlık"
+#: src/main.rs:2758
+msgid "Reading PGN dump from standard input and inserting into JJA database..."
+msgstr ""
 
-#: src/main.rs:2738 src/main.rs:3052
-msgid "Weight"
-msgstr "Ağırlık"
+#: src/main.rs:2761
+msgid "Use ^C to interrupt the process and commit the changes so far."
+msgstr ""
 
-#: src/main.rs:2822
-msgid "Position `{}' is a leaf node in file `{}'."
-msgstr "Pozisyon `{}', dosyada `{}' bir yaprak düğümüdür."
+#: src/main.rs:2782
+msgid "Interrupted by user, committing entries to the database..."
+msgstr ""
+
+#: src/main.rs:2810
+msgid "Committing batch..."
+msgstr ""
+
+#: src/main.rs:2812 src/main.rs:2829
+msgid "Committed."
+msgstr ""
 
 #: src/main.rs:2827
-msgid "*,uci,nag,win,draw,loss,avg,perf,recommendation"
-msgstr "*,uci,nag,kazanç,berabere,kayıp,ort,perf,öneri"
+msgid "Committing..."
+msgstr ""
 
-#: src/main.rs:2854
-msgid "NAG"
-msgstr "NAG"
+#: src/main.rs:2832
+msgid "Success inserting {} entries to the JJA output database."
+msgstr ""
 
-#: src/main.rs:2856 src/main.rs:4831
-msgid "Draw"
-msgstr "Berabere"
+#: src/main.rs:2865
+msgid "Searching for Zobrist hash collisions in the JJA database..."
+msgstr ""
 
-#: src/main.rs:2858
-msgid "Average"
-msgstr "Ortalama"
-
-#: src/main.rs:2859 src/main.rs:2961
-msgid "Performance"
-msgstr "Performans"
-
-#: src/main.rs:2860
-msgid "Recommendation"
-msgstr "Öneri"
-
-#: src/main.rs:2959
-msgid "Depth"
-msgstr "Derinlik"
-
-#: src/main.rs:2960
-msgid "Score"
-msgstr "Skor"
-
-#: src/main.rs:3053
-msgid "Learn"
-msgstr "Öğrenme"
-
-#: src/main.rs:3128 src/main.rs:3396 src/main.rs:3651
-msgid "Traversing the input opening book. This may take a while."
-msgstr "Girdi açılış kitabı taranıyor. Bu biraz zaman alabilir."
-
-#: src/main.rs:3130 src/main.rs:3398 src/main.rs:3653
-msgid "Traversing:"
-msgstr "Taranıyor:"
-
-#: src/main.rs:3137
-msgid "Found {} positions in the input opening book."
-msgstr "Girdi açılış kitabında {} pozisyon bulundu."
-
-#: src/main.rs:3161
-msgid "Found {} chess positions in the ABK input file."
-msgstr "ABK giriş dosyasında {} satranç pozisyonu bulundu."
-
-#: src/main.rs:3165
-msgid "Saving entries starting from root `{}' to the output book."
-msgstr "Girdiler kök `{}'den başlayarak çıktı kitabına kaydediliyor."
-
-#: src/main.rs:3168 src/main.rs:3699 src/main.rs:3797 src/main.rs:4507
-msgid "Saving:"
-msgstr "Kaydediliyor:"
-
-#: src/main.rs:3197 src/main.rs:3728 src/main.rs:3915 src/main.rs:4282
-#: src/main.rs:4547
-msgid "Saving done."
-msgstr "Kaydetme tamamlandı."
-
-#: src/main.rs:3225 src/main.rs:3472
-msgid "Creating output Arena opening book..."
-msgstr "Çıktı olarak Arena açılış kitabı oluşturuluyor..."
-
-#: src/main.rs:3238 src/main.rs:3477
-msgid "Success creating output Arena opening book."
-msgstr "Çıktı olarak Arena açılış kitabı başarıyla oluşturuldu."
-
-#: src/main.rs:3258
-msgid "Searching position `{}' in the opening book."
-msgstr "Açılış kitabında pozisyon `{}' aranıyor."
-
-#: src/main.rs:3261 src/main.rs:3482 src/main.rs:3670 src/main.rs:3779
+#: src/main.rs:2867 src/main.rs:4025 src/main.rs:4250 src/main.rs:4442
+#: src/main.rs:4553
 msgid "Searching:"
 msgstr "Aranıyor:"
 
-#: src/main.rs:3283
+#: src/main.rs:2876
+msgid "WARNING: Detected {} Zobrist hash collisions in the JJA database!"
+msgstr ""
+
+#: src/main.rs:2883
+msgid "Querying for duplicate Zobrist hashes in the database..."
+msgstr ""
+
+#: src/main.rs:2885
+msgid "Querying:"
+msgstr ""
+
+#: src/main.rs:2903
+msgid "Duplicate Zobrist hash: {}, count: {}"
+msgstr ""
+
+#: src/main.rs:2910
+msgid "Detected no Zobrist hash collisions in the JJA database."
+msgstr ""
+
+#: src/main.rs:2914
+msgid "Optimizing the JJA database..."
+msgstr ""
+
+#: src/main.rs:2915
+msgid "Optimizing..."
+msgstr ""
+
+#: src/main.rs:2918
+msgid "Success optimizing the JJA database."
+msgstr ""
+
+#: src/main.rs:2983
+msgid "In place editing is not supported for {} books."
+msgstr "{} kitapları için yerinde düzenleme desteklenmiyor."
+
+#: src/main.rs:3107
+msgid "Unsupported chess file conversion `{}' => `{}' for edit."
+msgstr "Düzenleme için desteklenmeyen satranç dosyası dönüşümü `{}' => `{}'."
+
+#: src/main.rs:3189
+msgid "Unsupported make action `{}' => `{}'."
+msgstr "Desteklenmeyen derleme eylemi `{}' => `{}'."
+
+#: src/main.rs:3275
+msgid "Unsupported merge action `{}' + `{}' => `{}'."
+msgstr "Desteklenmeyen birleştirme eylemi `{}' + `{}' => `{}'."
+
+#: src/main.rs:3316
+msgid "Search by Zobrist hash is only supported for `bin', and `exp' books."
+msgstr "Zobrist karma değeriyle arama sadece `bin' ve `exp' kitapları için desteklenmektedir."
+
+#: src/main.rs:3377
+msgid "*,uci,games,win,loss,priority"
+msgstr "*,uci,oyunlar,kazanç,kayıp,öncelik"
+
+#: src/main.rs:3396 src/main.rs:3515 src/main.rs:3626 src/main.rs:3734
+#: src/main.rs:3827 src/main.rs:5910
+msgid "UCI"
+msgstr "UCI"
+
+#: src/main.rs:3397
+msgid "Games"
+msgstr "Oyunlar"
+
+#: src/main.rs:3398 src/main.rs:3628 src/main.rs:5911
+msgid "Win"
+msgstr "Kazanç"
+
+#: src/main.rs:3399 src/main.rs:3630 src/main.rs:5913
+msgid "Loss"
+msgstr "Kayıp"
+
+#: src/main.rs:3400
+msgid "Priority"
+msgstr "Öncelik"
+
+#: src/main.rs:3423 src/main.rs:3469 src/main.rs:3668 src/main.rs:3767
+#: src/main.rs:3857
+msgid "Position `{}' not found in file `{}'."
+msgstr "Pozisyon `{}' dosyada `{}' bulunamadı."
+
+#: src/main.rs:3478
+msgid "*,uci,weight"
+msgstr "*,uci,ağırlık"
+
+#: src/main.rs:3516 src/main.rs:3828
+msgid "Weight"
+msgstr "Ağırlık"
+
+#: src/main.rs:3595
+msgid "Position `{}' is a leaf node in file `{}'."
+msgstr "Pozisyon `{}', dosyada `{}' bir yaprak düğümüdür."
+
+#: src/main.rs:3600
+msgid "*,uci,nag,win,draw,loss,avg,perf,recommendation"
+msgstr "*,uci,nag,kazanç,berabere,kayıp,ort,perf,öneri"
+
+#: src/main.rs:3627
+msgid "NAG"
+msgstr "NAG"
+
+#: src/main.rs:3629 src/main.rs:5912
+msgid "Draw"
+msgstr "Berabere"
+
+#: src/main.rs:3631
+msgid "Average"
+msgstr "Ortalama"
+
+#: src/main.rs:3632 src/main.rs:3737
+msgid "Performance"
+msgstr "Performans"
+
+#: src/main.rs:3633
+msgid "Recommendation"
+msgstr "Öneri"
+
+#: src/main.rs:3735
+msgid "Depth"
+msgstr "Derinlik"
+
+#: src/main.rs:3736
+msgid "Score"
+msgstr "Skor"
+
+#: src/main.rs:3829
+msgid "Learn"
+msgstr "Öğrenme"
+
+#: src/main.rs:3925
+msgid "Found {} chess positions in the ABK input file."
+msgstr "ABK giriş dosyasında {} satranç pozisyonu bulundu."
+
+#: src/main.rs:3929
+msgid "Saving entries starting from root `{}' to the output book."
+msgstr "Girdiler kök `{}'den başlayarak çıktı kitabına kaydediliyor."
+
+#: src/main.rs:3932 src/main.rs:4471 src/main.rs:4570 src/main.rs:5517
+msgid "Saving:"
+msgstr "Kaydediliyor:"
+
+#: src/main.rs:3961 src/main.rs:4500 src/main.rs:4688 src/main.rs:5557
+msgid "Saving done."
+msgstr "Kaydetme tamamlandı."
+
+#: src/main.rs:3989 src/main.rs:4238
+msgid "Creating output Arena opening book..."
+msgstr "Çıktı olarak Arena açılış kitabı oluşturuluyor..."
+
+#: src/main.rs:4002 src/main.rs:4245
+msgid "Success creating output Arena opening book."
+msgstr "Çıktı olarak Arena açılış kitabı başarıyla oluşturuldu."
+
+#: src/main.rs:4022
+msgid "Searching position `{}' in the opening book."
+msgstr "Açılış kitabında pozisyon `{}' aranıyor."
+
+#: src/main.rs:4048
 msgid "# jja: abk edit screen\n"
 msgstr "# jja: abk düzenleme ekranı\n"
 
-#: src/main.rs:3316 src/main.rs:4005
+#: src/main.rs:4081 src/main.rs:4779 src/main.rs:5029
 msgid "Parsing user submitted CSV file..."
 msgstr "Kullanıcının gönderdiği CSV dosyası ayrıştırılıyor..."
 
-#: src/main.rs:3333 src/main.rs:4021
+#: src/main.rs:4098 src/main.rs:4795 src/main.rs:5045
 msgid "Illegal move: `{}'"
 msgstr "Kuraldışı hamle: {}'"
 
-#: src/main.rs:3336 src/main.rs:4024
+#: src/main.rs:4101 src/main.rs:4798 src/main.rs:5048
 msgid "Illegal move `{}' in position `{}': {}"
 msgstr "Kuraldışı hamle `{}', `{}' posizyonunda: {}"
 
-#: src/main.rs:3392 src/main.rs:4046
+#: src/main.rs:4157 src/main.rs:4820 src/main.rs:5076
 msgid "Success parsing user submitted CSV file with {} entries."
 msgstr "Kullanıcının gönderdiği CSV dosyası {} girişle başarıyla ayrıştırıldı."
 
-#: src/main.rs:3412 src/main.rs:3575
+#: src/main.rs:4161 src/main.rs:4424 src/abkbook.rs:833
+msgid "Traversing the input opening book. This may take a while."
+msgstr "Girdi açılış kitabı taranıyor. Bu biraz zaman alabilir."
+
+#: src/main.rs:4163 src/main.rs:4426 src/abkbook.rs:835
+msgid "Traversing:"
+msgstr "Taranıyor:"
+
+#: src/main.rs:4177 src/main.rs:4349
 msgid "Sorting:"
 msgstr "Sıralanıyor:"
 
-#: src/main.rs:3414
+#: src/main.rs:4179
 msgid "Sorting and indexing {} moves in the memory."
 msgstr "Bellekte {} hamle sıralanıyor ve indeksleniyor."
 
-#: src/main.rs:3428 src/main.rs:4067
+#: src/main.rs:4193 src/main.rs:4841
 msgid "Copying:"
 msgstr "Kopyalanıyor:"
 
-#: src/main.rs:3430
+#: src/main.rs:4195
 msgid "Copying {} entries from input book to the output book with maximum depth {}."
 msgstr "Girdi kitabından çıktı kitabına {} girdi, maksimum derinlik {} ile kopyalanıyor."
 
-#: src/main.rs:3437 src/main.rs:4156
+#: src/main.rs:4202 src/main.rs:4929 src/main.rs:5121
 msgid "Copying done."
 msgstr "Kopyalama tamamlandı."
 
-#: src/main.rs:3480
+#: src/main.rs:4248
 msgid "Searching for positions in the CTG input file. This may take a while."
 msgstr "CTG girdi dosyasındaki pozisyonlar aranıyor. Bu biraz zaman alabilir."
 
-#: src/main.rs:3488
+#: src/main.rs:4255
 msgid "Found {} chess positions in the CTG input file."
 msgstr "CTG girdi dosyasında {} satranç pozisyonu bulundu."
 
-#: src/main.rs:3495
+#: src/main.rs:4262
 msgid "Converting {} CTG book entries to ABK book entries."
 msgstr "{} CTG kitap girdisi ABK kitap girdilerine dönüştürülüyor."
 
-#: src/main.rs:3498
+#: src/main.rs:4265
 msgid "Converting:"
 msgstr "Dönüştürülüyor:"
 
-#: src/main.rs:3545
+#: src/main.rs:4319
 msgid "Unexpected UCI `{}' in CTG entry"
 msgstr "CTG girdisinde beklenmeyen UCI `{}'"
 
-#: src/main.rs:3569
+#: src/main.rs:4343
 msgid "Success converting {} CTG book entries to ABK book entries."
 msgstr "{} CTG kitap girdisi başarıyla ABK kitap girdilerine dönüştürüldü."
 
-#: src/main.rs:3573
+#: src/main.rs:4347
 msgid "Sorting and indexing ABK book entries in the memory..."
 msgstr "Bellekte ABK kitap girişlerini sıralanıyor ve indeksleniyor..."
 
-#: src/main.rs:3592
+#: src/main.rs:4365
 msgid "Writing {} ABK book entries to the output book..."
 msgstr "Çıktı kitabına {} ABK kitap girdileri yazılıyor..."
 
-#: src/main.rs:3602
+#: src/main.rs:4375
 msgid "Success writing entries to the output book."
 msgstr "Çıktı kitabına girişler başarıyla yazıldı."
 
-#: src/main.rs:3603 src/main.rs:4708
-msgid "Writing done."
-msgstr "Yazma tamamlandı."
-
-#: src/main.rs:3659
+#: src/main.rs:4431
 msgid "Found {} moves in the input opening book."
 msgstr "Girdi açılış kitabında {} hamle bulundu."
 
-#: src/main.rs:3667
+#: src/main.rs:4439
 msgid "Searching entries starting from root `{}'..."
 msgstr "`{}' kökünden başlayarak girdiler aranıyor..."
 
-#: src/main.rs:3691
+#: src/main.rs:4463
 msgid "Found {} chess positions in the OBK input file."
 msgstr "OBK giriş dosyasında {} satranç pozisyonu bulundu."
 
-#: src/main.rs:3696
+#: src/main.rs:4468
 msgid "Saving entries starting from root `{}' to the output book..."
 msgstr "Girdiler `{}' kökünden başlayarak çıktı kitabına kaydediliyor..."
 
-#: src/main.rs:3777
+#: src/main.rs:4551
 msgid "Searching for move entries in the CTG input file. This may take a while."
 msgstr "Hamle girdileri CTG girdi dosyasında aranıyor. Bu biraz zaman alabilir."
 
-#: src/main.rs:3786
+#: src/main.rs:4559
 msgid "Found {} positions in the CTG input file."
 msgstr "CTG girdi dosyasında {} konum bulundu."
 
-#: src/main.rs:3794
+#: src/main.rs:4567
 msgid "Saving {} positions from input book to the output book..."
 msgstr "Girdi kitabından {} konum çıkış kitabına kaydediliyor..."
 
-#: src/main.rs:3913 src/main.rs:4154
+#: src/main.rs:4686 src/main.rs:4927 src/main.rs:5119
 msgid "Success copying entries from the input book to the output book."
 msgstr "Girdi kitabından çıktı kitabına girdiler başarıyla kopyalandı."
 
-#: src/main.rs:3970
+#: src/main.rs:4744
 msgid "# jja: polyglot edit screen\n"
 msgstr "# jja: polyglot düzenleme ekranı\n"
 
-#: src/main.rs:4064
+#: src/main.rs:4838
 msgid "Copying {} entries from input book to the output book."
 msgstr "Girdi kitabından {} girdi çıktı kitabına kopyalanıyor."
 
-#: src/main.rs:4185
+#: src/main.rs:4996
+msgid "# jja: brainlearn edit screen\n"
+msgstr ""
+
+#: src/main.rs:5099
+msgid "Writing {} entries to the output book."
+msgstr ""
+
+#: src/main.rs:5191
 msgid "Creating output PGN file..."
 msgstr "Çıktı PGN dosyası oluşturuluyor..."
 
-#: src/main.rs:4192
+#: src/main.rs:5198
 msgid "Success creating output PGN file."
 msgstr "Çıktı PGN dosyası başarıyla oluşturuldu."
 
-#: src/main.rs:4197
-msgid "Generating a tree of all variations in the book..."
-msgstr "Kitaptaki tüm varyasyonların ağacı oluşturuluyor..."
-
-#: src/main.rs:4219
+#: src/main.rs:5280
 msgid "Invalid chess file extension `{}'."
 msgstr "Geçersiz satranç dosyası uzantısı `{}'."
 
-#: src/main.rs:4224
-msgid "Success generating a tree of all variations in the book."
-msgstr "Kitaptaki tüm varyasyonların ağacı başarıyla oluşturuldu."
+#: src/main.rs:5284
+msgid "Successfully converted the chess file to a PGN with {} variations."
+msgstr ""
 
-#: src/main.rs:4269
-msgid "Saving the opening tree into the given PGN file..."
-msgstr "Verilen PGN dosyasına açılış ağacı kaydediliyor..."
-
-#: src/main.rs:4330
+#: src/main.rs:5333
 msgid "Saving user submitted edits to the output file."
 msgstr "Kullanıcı tarafından gönderilen düzenlemeler çıktı dosyasına kaydediliyor."
 
 #. rescaling
-#: src/main.rs:4333
+#: src/main.rs:5336
 msgid "Rescaling user submitted move weights."
 msgstr "Kullanıcı tarafından gönderilen hamle ağırlıkları yeniden ölçeklendiriliyor."
 
-#: src/main.rs:4355
+#: src/main.rs:5358
 msgid "Success saving {} moves submitted by the user to the output file."
 msgstr "Kullanıcının gönderdiği {} hamlen çıktı dosyasına başarıyla kaydedilildi."
 
-#: src/main.rs:4399
+#: src/main.rs:5403
 msgid "Parsing the input PGN files using {} threads with max ply {}, filter_side:{}..."
 msgstr "Girdi PGN dosyaları {} iş parçacığı kullanılarak, maksimum yarım hamle {} ve filtre tarafı:{} seçenekleriyle ayrıştırılıyor..."
 
-#: src/main.rs:4404
+#: src/main.rs:5408
 msgid "Parsing:"
 msgstr "Ayrıştırılıyor:"
 
-#: src/main.rs:4412
+#: src/main.rs:5416
 msgid "Found existing jja rocksdb database located at `{}'."
 msgstr "`{}' konumunda mevcut bir jja rocksdb veritabanı bulundu."
 
-#: src/main.rs:4416
+#: src/main.rs:5420
 msgid "Is there another instance of jja running?"
 msgstr "Başka bir jja programı çalışıyor mu?"
 
-#: src/main.rs:4419
+#: src/main.rs:5423
 msgid "If not, please remove the temporary directory and try again."
 msgstr "Eğer çalışmıyorsa, lütfen geçici dizini kaldırın ve tekrar deneyin."
 
-#: src/main.rs:4421
+#: src/main.rs:5425
 msgid "Cowardly refusing to continue."
 msgstr "Devam etmeyi korkakça reddediyorum."
 
-#: src/main.rs:4441
+#: src/main.rs:5445
 msgid "Parsing done."
 msgstr "Kaydetme tamamlandı."
 
-#: src/main.rs:4450
+#: src/main.rs:5454
 msgid "Found {} unique positions in the input PGN files."
 msgstr "ABK giriş dosyasında {} satranç pozisyonu bulundu."
 
-#: src/main.rs:4458
-msgid "Filtering the positions based on min_games:{} min_score:{} preserve_null:{}"
-msgstr "Pozisyonlar min_games:{}, min_score:{} ve preserve_null:{} seçenekleriyle filtreleniyor."
+#: src/main.rs:5462
+msgid "Filtering the positions based on min_games:{} min_score:{} min_wins:{} preserve_null:{} wdl_factor:({},{},{})"
+msgstr ""
 
-#: src/main.rs:4463
+#: src/main.rs:5471
 msgid "Filtering:"
 msgstr "Filtreleniyor:"
 
-#: src/main.rs:4498
+#: src/main.rs:5508
 msgid "Filtering done."
 msgstr "Filtreleme tamamlandı."
 
-#: src/main.rs:4504
+#: src/main.rs:5514
 msgid "Saving {} filtered entries to the output book."
 msgstr "Çıktı kitabına {} filtrelenmiş girdi kaydediliyor."
 
-#: src/main.rs:4592
+#: src/main.rs:5600
 msgid "Reading entries from the first input book."
 msgstr "İlk giriş kitabından girişler okunuyor."
 
-#: src/main.rs:4619
+#: src/main.rs:5617
 msgid "Reading entries from the second input book."
 msgstr "İkinci giriş kitabından girişler okunuyor."
 
-#: src/main.rs:4646
+#: src/main.rs:5634 src/main.rs:5741
 msgid "Merging entries from both books."
 msgstr "Her iki kitaptan girişler birleştiriliyor."
 
-#: src/main.rs:4647
+#: src/main.rs:5635 src/main.rs:5742
 msgid "Merging:"
 msgstr "Birleştiriliyor:"
 
-#: src/main.rs:4696
+#: src/main.rs:5684 src/main.rs:5778
 msgid "Writing entries to the output book."
 msgstr "Çıktı kitabına girişler yazılıyor."
 
-#: src/main.rs:4750
+#: src/main.rs:5831
 msgid "Illegal UCI move `{}': {}"
 msgstr "Kuraldışı UCI hamlesi `{}': {}"
 
-#: src/main.rs:4769
+#: src/main.rs:5850
 msgid "Starting playout with {} candidate moves."
 msgstr "{} aday hamle ile oynatma başlatılıyor."
 
-#: src/main.rs:4772
+#: src/main.rs:5853
 msgid "Performing random playout:"
 msgstr "Rastgele oynatma gerçekleştiriliyor:"
 
-#: src/main.rs:4802
+#: src/main.rs:5883
 msgid "Random playout done."
 msgstr "Rastgele oynatma tamamlandı."
 
-#: src/main.rs:4821
+#: src/main.rs:5902
 msgid "uci,win,draw,loss"
 msgstr "uci,kazanç,berabere,kayıp"
 
-#: src/main.rs:4915
+#: src/main.rs:5996
 msgid "Playing book match:"
 msgstr "Kitap maçı oynatılıyor:"
 
-#: src/main.rs:4927
+#: src/main.rs:6008
 msgid "Score: Book1 +{} ={} -{} Book2 => {}"
 msgstr "Skor: Kitap1 +{} ={} -{} Kitap2 => {}"
 
-#: src/main.rs:4939
+#: src/main.rs:6020
 msgid "Book match done."
 msgstr "Kitap maçı tamamlandı."
 
-#: src/main.rs:5017
+#: src/main.rs:6098
 msgid "book,games,win,draw,loss,score"
 msgstr "kitap,oyunlar,kazanç,berabere,kayıp,skor"
 
-#: src/main.rs:5021
+#: src/main.rs:6102
 msgid "book1,{},{},{},{},{}"
 msgstr "kitap1,{},{},{},{},{}"
 
-#: src/main.rs:5032
+#: src/main.rs:6113
 msgid "book2,{},{},{},{},{}"
 msgstr "kitap2,{},{},{},{},{}"
 
-#: src/main.rs:5042
+#: src/main.rs:6123
 msgid "Book"
 msgstr "Kitap"
 
-#: src/main.rs:5044
+#: src/main.rs:6125
 msgid "Book 1"
 msgstr "Kitap 1"
 
-#: src/main.rs:5052
+#: src/main.rs:6133
 msgid "Book 2"
 msgstr "Kitap 2"
 
@@ -1308,45 +1565,65 @@ msgstr "#\n"
 "# Tüm hamleleri silerseniz, pozisyon kitaptan kaldırılır.\n"
 "# İşlemi iptal etmek için kaydetmeden çıkın.\n"
 
-#: src/abk.rs:311
-msgid "*,uci,priority,ngames,nwon,nlost\n"
-msgstr "*,uci,öncelik,ngames,nwon,nlost\n"
-
-#: src/abkbook.rs:123
+#: src/abkbook.rs:127
 msgid "Invalid magic number `{}' in ABK header in file `{}', expected `[0x03, 0x41, 0x42, 0x4B]'."
 msgstr "Geçersiz sihirli numara `{}', `{}' dosyasındaki ABK başlığında, beklenen `[0x03, 0x41, 0x42, 0x4B]'."
 
-#: src/abkbook.rs:560
+#: src/abkbook.rs:282 src/abkbook.rs:823
+msgid "Opening book file is not memory mapped."
+msgstr ""
+
+#: src/abkbook.rs:802
 msgid "Failed to traverse some positions, {} positions unreachable!"
 msgstr "Bazı pozisyonlara ulaşılamadı, {} pozisyon ulaşılamaz!"
 
-#: src/abkbook.rs:609
-msgid "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}"
-msgstr "Hamle yapma hatası anahtar:{:#x} uci:{} girdi:{} epd:{}: {}"
+#: src/abkbook.rs:866
+msgid "Error making move key:{} uci:{} with entry:{} in epd:{}: {}"
+msgstr ""
 
-#: src/ctgbook.rs:330
+#: src/abkbook.rs:909
+msgid "Traversal done."
+msgstr ""
+
+#: src/abkbook.rs:911
+msgid "Found {} positions in the input opening book."
+msgstr "Girdi açılış kitabında {} pozisyon bulundu."
+
+#: src/ctgbook.rs:341
 msgid "Skipping illegal move with fen:{} uci:{} err:{}"
 msgstr "Kuraldışı hamle atlanıyor fen:{} uci:{} hata:{}"
 
-#: src/ctgbook.rs:339
+#: src/ctgbook.rs:350
 msgid "Skipping illegal move with fen:{} uci:{} err:{:?}"
 msgstr "Kuraldışı hamle atlanıyor fen:{} uci:{} hata:{:?}"
 
-#: src/hash.rs:39
+#: src/hash.rs:84
 msgid "ZobristHasher should only be used for u64 keys"
 msgstr "ZobristHasher sadece u64 anahtarlar için kullanılmalıdır"
 
-#: src/pgn.rs:68
+#: src/pgn.rs:168
 msgid "Skipping invalid FEN header: {} ({})."
 msgstr "Geçersiz FEN başlığı atlanıyor: {} ({})."
 
-#: src/pgn.rs:84
+#: src/pgn.rs:184
 msgid "Skipping illegal FEN header: {} ({})."
 msgstr "Kurallara aykırı FEN başlığı atlanıyor: {} ({})."
 
-#: src/pgn.rs:126
+#: src/pgn.rs:229
 msgid "illegal SAN move `{}' in position `{}': {}"
 msgstr "illegal SAN hamlesi `{}', `{}' pozisyonunda: {}"
+
+#: src/pgn.rs:299
+msgid "Dumping all positions in PGN file `{}' in format {} to standard output..."
+msgstr ""
+
+#: src/pgn.rs:339
+msgid "Dumping:"
+msgstr ""
+
+#: src/pgn.rs:357
+msgid "Successfully dumped {} positions from PGN file `{} in format {} to standard output."
+msgstr ""
 
 #: src/polyglot.rs:38
 msgid "#\n"
@@ -1392,7 +1669,7 @@ msgstr "#\n"
 "# Tüm hamleleri silerseniz, pozisyon kitaptan çıkarılacaktır.\n"
 "# İşlemi iptal etmek için kaydetmeden çıkın.\n"
 
-#: src/random.rs:117
+#: src/random.rs:119
 msgid "Failed to convert the chosen entry `{:?}' in position `{}'."
 msgstr "Seçilen girdi `{:?}'nin `{}' pozisyonundaki dönüşümü başarısız oldu."
 
