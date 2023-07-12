@@ -1049,9 +1049,9 @@ impl ByteBoard {
     ///
     /// # Returns
     ///
-    /// * `Result<i32, Error>` - The position of the `num`-th occurrence of `piece` on the board,
-    ///   or an `Error` if the piece is not found.
-    pub fn find_piece(&self, piece: char, num: i32) -> Result<i32, Error> {
+    /// * `Option<i32>` - The position of the `num`-th occurrence of `piece` on the board, or an
+    /// `None` if the piece is not found.
+    pub fn find_piece(&self, piece: char, num: i32) -> Option<i32> {
         let piece_byte = piece as u8;
         let mut occurrence = num;
 
@@ -1062,13 +1062,13 @@ impl ByteBoard {
                     continue;
                 }
                 if occurrence == 1 {
-                    return Ok((y * 8 + x) as i32);
+                    return Some((y * 8 + x) as i32);
                 }
                 occurrence -= 1;
             }
         }
 
-        Err(Error::from(ErrorKind::InvalidInput))
+        None
     }
 
     /// Inverts the colors of the pieces on the chessboard and flips the board vertically.

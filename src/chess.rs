@@ -419,7 +419,10 @@ pub fn lines_from_tree(
 /// If `tree.root` is equal to `chess::ROOT`, which is the starting position, the FEN header will not be printed.
 /// In other cases, a `[SetUp "1"]` tag will be added along with the FEN and other tags.
 #[allow(clippy::too_many_arguments)]
-#[deprecated(since = "0.7.0", note = "Please use the `write_pgn` function of the respective opening book implementation instead")]
+#[deprecated(
+    since = "0.7.0",
+    note = "Please use the `write_pgn` function of the respective opening book implementation instead"
+)]
 pub fn pgn_from_tree(
     tree: &Tree<String>,
     output: &mut Box<dyn std::io::Write + Send>,

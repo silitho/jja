@@ -11,7 +11,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
-use std::io::{Error, ErrorKind, Read};
+use std::io::{Error, Read};
 use std::path::Path;
 
 use memmap::Mmap;
@@ -289,15 +289,12 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A `Result` containing a reference to a `BTreeMap` with positions if successful,
-    /// or a `Box<dyn std::error::Error>` otherwise.
-    pub fn extract_all(
-        &mut self,
-        epd: &str,
-        progress_bar: Option<&ProgressBar>,
-    ) -> Result<CtgTree, Box<dyn std::error::Error>> {
-        let epd = Epd::from_ascii(epd.as_bytes())?;
-        let root: Chess = epd.into_position(CastlingMode::Standard)?;
+    /// A reference to a `BTreeMap` with positions.
+    pub fn extract_all(&mut self, epd: &str, progress_bar: Option<&ProgressBar>) -> CtgTree {
+        let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
+        let root: Chess = epd
+            .into_position(CastlingMode::Standard)
+            .expect("invalid EPD");
 
         self.extract_all2(root, progress_bar)
     }
@@ -311,13 +308,8 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A Result containing a reference to a `CtgTree` with positions if successful,
-    /// or a `Box<dyn std::error::Error>` otherwise.
-    pub fn extract_all2(
-        &mut self,
-        root: Chess,
-        progress_bar: Option<&ProgressBar>,
-    ) -> Result<CtgTree, Box<dyn std::error::Error>> {
+    /// A `CtgTree` with positions.
+    pub fn extract_all2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
         let mut tree = BTreeMap::new();
         let mut stack: Vec<Chess> = Vec::new();
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
@@ -328,59 +320,54 @@ impl CtgBook {
         visited.insert(hash);
 
         while let Some(pos) = stack.pop() {
-            match self.lookup_moves(&pos) {
-                Err(ref e) if e.kind() == ErrorKind::UnexpectedEof => {}
-                Err(e) => return Err(Box::new(e)),
-                Ok(Some(moves)) if !moves.is_empty() => {
-                    let hash = zobrist_hash(&pos);
-                    tree.insert(hash, (moves.clone(), is_king_on_start_square(&pos)));
-                    if let Some(progress_bar) = progress_bar {
-                        progress_bar.inc(1);
-                    }
+            if let Some(moves) = self.lookup_moves(&pos) {
+                let hash = zobrist_hash(&pos);
+                tree.insert(hash, (moves.clone(), is_king_on_start_square(&pos)));
+                if let Some(progress_bar) = progress_bar {
+                    progress_bar.inc(1);
+                }
 
-                    for entry in &moves {
-                        let mut child_pos = pos.clone();
-                        let mov = match entry.uci.to_move(&child_pos) {
-                            Ok(mov) => mov,
-                            Err(err) => {
-                                let epd = format!(
+                for entry in &moves {
+                    let mut child_pos = pos.clone();
+                    let mov = match entry.uci.to_move(&child_pos) {
+                        Ok(mov) => mov,
+                        Err(err) => {
+                            let epd = format!(
+                                "{}",
+                                Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                            );
+                            if let Some(progress_bar) = progress_bar {
+                                progress_bar.println(tr!(
+                                    "Skipping illegal move with fen:{} uci:{} err:{}",
+                                    style(epd.to_string()).bold().green(),
+                                    style(entry.uci.to_string()).bold().magenta(),
+                                    style(err).bold().red()
+                                ));
+                            } else {
+                                eprintln!(
                                     "{}",
-                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                                    tr!(
+                                        "Skipping illegal move with fen:{} uci:{} err:{:?}",
+                                        epd,
+                                        entry.uci,
+                                        err
+                                    )
                                 );
-                                if let Some(progress_bar) = progress_bar {
-                                    progress_bar.println(tr!(
-                                        "Skipping illegal move with fen:{} uci:{} err:{}",
-                                        style(epd.to_string()).bold().green(),
-                                        style(entry.uci.to_string()).bold().magenta(),
-                                        style(err).bold().red()
-                                    ));
-                                } else {
-                                    eprintln!(
-                                        "{}",
-                                        tr!(
-                                            "Skipping illegal move with fen:{} uci:{} err:{:?}",
-                                            epd,
-                                            entry.uci,
-                                            err
-                                        )
-                                    );
-                                }
-                                continue;
                             }
-                        };
-                        child_pos.play_unchecked(&mov);
-
-                        let hash = zobrist_hash(&child_pos);
-                        if visited.insert(hash) {
-                            stack.push(child_pos.clone());
+                            continue;
                         }
+                    };
+                    child_pos.play_unchecked(&mov);
+
+                    let hash = zobrist_hash(&child_pos);
+                    if visited.insert(hash) {
+                        stack.push(child_pos.clone());
                     }
                 }
-                _ => { /*nothing*/ }
-            };
+            }
         }
 
-        Ok(tree)
+        tree
     }
 
     /// Writes all possible games contained in a CTG book to a PGN file.
@@ -470,7 +457,7 @@ impl CtgBook {
             return;
         }
 
-        if let Some(mut entries) = self.lookup_moves(position).expect("lookup moves") {
+        if let Some(mut entries) = self.lookup_moves(position) {
             sort_ctg_moves(&mut entries);
 
             for entry in entries {
@@ -584,12 +571,7 @@ impl CtgBook {
                 return;
             }
 
-            let moves = match book.lookup_moves(position) {
-                Ok(moves) => moves,
-                Err(_) => return,
-            };
-
-            if let Some(mut book_entries) = moves {
+            if let Some(mut book_entries) = book.lookup_moves(position) {
                 sort_ctg_moves(book_entries.as_mut_slice());
                 for entry in book_entries {
                     let m = entry.uci.to_move(position).expect("invalid UCI move");
@@ -650,24 +632,24 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A `Result` containing a boolean value indicating whether the position is found if successful,
-    /// or an `Error` otherwise.
-    fn search_position(&mut self, c: u32, result: &mut [u8]) -> Result<bool, Error> {
+    /// A boolean value indicating whether the position is found.
+    fn search_position(&mut self, c: u32, result: &mut [u8]) -> bool {
         // Calculate the offset in the file.
         let offset = (c * 4 + 16) as usize;
 
         // Check we don't read past the end of the file.
         if offset >= self.cto_file.len() {
-            return Err(Error::new(
-                ErrorKind::UnexpectedEof,
-                "Attempted to read past end of file",
-            ));
+            return false; // UnexpectedEof
         }
 
         // Extract the four bytes.
-        let page = i32::from_be_bytes(self.cto_file[offset..offset + 4].try_into().unwrap());
+        let page = i32::from_be_bytes(
+            self.cto_file[offset..offset + 4]
+                .try_into()
+                .expect("cto file offset"),
+        );
         if page < 0 {
-            return Ok(false);
+            return false;
         }
 
         self.read_page(page, result)
@@ -682,14 +664,13 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A `Result` containing a boolean value indicating whether the position is found if successful,
-    /// or an `Error` otherwise.
-    fn read_page(&mut self, page: i32, result: &mut [u8]) -> Result<bool, Error> {
+    /// A boolean value indicating whether the position is found.
+    fn read_page(&mut self, page: i32, result: &mut [u8]) -> bool {
         let page_start = page as usize * 4096 + 4096;
         let page_end = page_start + 4096;
 
         if page_end > self.ctg_file.len() {
-            return Err(Error::new(ErrorKind::UnexpectedEof, "Reached end of file"));
+            return false; // UnexpectedEof
         }
 
         let pagebuf = &self.ctg_file[page_start..page_end];
@@ -716,10 +697,10 @@ impl CtgBook {
             pos += (pagebuf[pos] & 0x1f) as usize;
             let len = pagebuf[pos] as usize + 33;
             result[..len].copy_from_slice(&pagebuf[pos..pos + len]);
-            return Ok(true);
+            return true;
         }
 
-        Ok(false)
+        false
     }
 
     /// Looks up the position in the CTG database.
@@ -730,22 +711,21 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A `Result` containing a boolean value indicating whether the position is found if successful,
-    /// or an `Error` otherwise.
-    fn lookup_position(&mut self, result: &mut [u8]) -> Result<bool, Error> {
+    /// A boolean value indicating whether the position is found.
+    fn lookup_position(&mut self, result: &mut [u8]) -> bool {
         let hash = gen_hash(&self.position, self.pos_len as usize);
         let mut key = 0u32;
 
         let mut mask = 0;
         while key <= self.page_bounds.high as u32 {
             key = ((hash as u32) & mask) + mask;
-            if key >= self.page_bounds.low as u32 && self.search_position(key, result)? {
-                return Ok(true);
+            if key >= self.page_bounds.low as u32 && self.search_position(key, result) {
+                return true;
             }
             mask = 2 * mask + 1;
         }
 
-        Ok(false)
+        false
     }
 
     /// Puts a bit into the position array.
@@ -1111,13 +1091,10 @@ impl CtgBook {
     }
 
     /// `lookup_moves` takes a mutable reference to `CtgBook`, a `shakmaty::Position`, and returns
-    /// a `Result` type containing an `Option` of a vector of `CtgEntry` structures or an `Error`.
-    /// This function is responsible for encoding the position, processing the moves, and returning
-    /// a vector of `CtgEntry` structures corresponding to the available moves in the position.
-    pub fn lookup_moves(
-        &mut self,
-        position: &dyn Position,
-    ) -> Result<Option<Vec<CtgEntry>>, Error> {
+    /// an `Option` of a vector of `CtgEntry`. This function is responsible for encoding the
+    /// position, processing the moves, and returning a vector of `CtgEntry` structures
+    /// corresponding to the available moves in the position.
+    pub fn lookup_moves(&mut self, position: &dyn Position) -> Option<Vec<CtgEntry>> {
         // encode the position
         let mut board = ByteBoard::from_position(position);
         let mut result = [0; 256];
@@ -1138,10 +1115,10 @@ impl CtgBook {
         };
 
         self.encode_position(&board, invert, position.castles(), &ep_square);
-        let found = self.lookup_position(&mut result)?;
+        let found = self.lookup_position(&mut result);
         if !found {
             //eprintln!("Not found in book.");
-            return Ok(None);
+            return None;
         }
 
         let mut book = Vec::new();
@@ -1155,20 +1132,23 @@ impl CtgBook {
                 flip,
                 result[i * 2 + 1],
                 result[i * 2 + 2],
-            )? {
+            ) {
                 book.push(entry);
             }
         }
 
-        Ok(Some(book))
+        if !book.is_empty() {
+            Some(book)
+        } else {
+            None
+        }
     }
 
     /// `process_move` takes a mutable reference to `CtgBook`, a `ByteBoard`, a `shakmaty::Castles`
     /// representing castling rights, two booleans representing whether the board should be
-    /// inverted or flipped, and two u8 values for the move and annotation. It returns a `Result`
-    /// type containing an `Option` of a `CtgEntry` structure or an `Error`. This function is
-    /// responsible for processing the move and creating a `CtgEntry` based on the given
-    /// parameters.
+    /// inverted or flipped, and two u8 values for the move and annotation. It returns an `Option`
+    /// of a `CtgEntry` structure. This function is responsible for processing the move and
+    /// creating a `CtgEntry` based on the given parameters.
     pub fn process_move(
         &mut self,
         board: &ByteBoard,
@@ -1177,7 +1157,7 @@ impl CtgBook {
         flip: bool,
         move_: u8,
         annotation: u8,
-    ) -> Result<Option<CtgEntry>, Error> {
+    ) -> Option<CtgEntry> {
         for movetable in MOVETABLE.iter().take(MOVETABLE_MAX) {
             if move_ != movetable.encoding as u8 {
                 continue;
@@ -1253,7 +1233,7 @@ impl CtgBook {
                 // flip = !flip;
             }
             self.encode_position(&newboard, !invert, &newcastling_rights, &new_epsquare);
-            self.lookup_position(&mut result)?;
+            self.lookup_position(&mut result);
 
             let mut offset = result[0] as usize + 3;
             let win_offset = if invert { offset + 3 } else { offset };
@@ -1307,8 +1287,9 @@ impl CtgBook {
             };
             */
 
-            return Ok(Some(entry));
+            return Some(entry);
         }
-        Ok(None)
+
+        None
     }
 }

@@ -374,6 +374,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- CTG interface has seen many **breaking change**s to make the interface leaner,
+  with regards to the recent mmap changes. As a result, the function
+  `jja::ctg::find_piece` returns an `Option<i32>` rather than a `Result<i32,
+  std::io::Error>`, the functions `jja::ctgbook::CtgBook::extract_all{,2}` return a
+  `CtgTree` rather than a `Result<CtgTree, std::io::Error>`, and the function
+  `jja::ctgbook::CtgBook::lookup_moves` returns an `Option<Vec<CtgEntry>>` rather
+  than a `Result<Option<Vec<CtgEntry>>, std:io::Error>`.
 - edit now uses a much more efficient PGN converter implementation which does not
   load the whole tree of variations in memory. This makes it possible to convert
   huge opening book files into PGN without running out of system memory. Moreover,

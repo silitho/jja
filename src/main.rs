@@ -1929,7 +1929,7 @@ Use a regex match if/when you can.
                     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
 
                     let mut candidate_moves = Vec::new();
-                    if let Some(entries) = db.lookup_moves(&pos)? {
+                    if let Some(entries) = db.lookup_moves(&pos) {
                         for entry in &entries {
                             candidate_moves.push(entry.uci.clone());
                         }
@@ -3588,8 +3588,7 @@ fn ctg_find(
         return Ok(());
     }
 
-    let moves = db.lookup_moves(&pos)?;
-    if let Some(mut moves) = moves {
+    if let Some(mut moves) = db.lookup_moves(&pos) {
         if moves.is_empty() {
             eprintln!(
                 "{}",
@@ -4260,7 +4259,7 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_all(epd, Some(&pb))?;
+    let tree = db.extract_all(epd, Some(&pb));
 
     pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
@@ -4563,7 +4562,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_all(epd, Some(&pb))?;
+    let tree = db.extract_all(epd, Some(&pb));
     let tlen = tree.len();
 
     pb.println(tr!(
