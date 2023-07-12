@@ -374,6 +374,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit learned to use buffered I/O, rather than direct I/O during PGN conversion to
+  improve efficiency, especially with huge opening books.
 - edit learned to display a progress bar during PGN conversion.
 - CTG interface has seen many **breaking change**s to make the interface leaner,
   with regards to the recent mmap changes. As a result, the function

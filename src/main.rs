@@ -5199,12 +5199,12 @@ fn any2pgn(
 
     let pb = get_progress_bar(0)?;
     pb.println(tr!("Creating output PGN file..."));
-    let mut output_file: Box<dyn Write + Send> = Box::new(
+    let mut output_file: Box<dyn Write + Send> = Box::new(BufWriter::new(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
             .open(output_filename)?,
-    );
+    ));
     pb.println(tr!("Success creating output PGN file."));
 
     match input_ext {
@@ -5290,7 +5290,10 @@ fn any2pgn(
         _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
     }
 
-    pb.finish_with_message(tr!("Successfully converted the chess file to a PGN with {} variations.", pb.position()));
+    pb.finish_with_message(tr!(
+        "Successfully converted the chess file to a PGN with {} variations.",
+        pb.position()
+    ));
     Ok(())
 }
 
