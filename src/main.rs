@@ -3900,17 +3900,7 @@ fn abk2bin(
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     /* Traverse the input file */
-    pb.println(tr!(
-        "Traversing the input opening book. This may take a while."
-    ));
-    pb.set_message(tr!("Traversing:"));
-
     let tree = db.traverse_book(Some(&pb));
-
-    pb.println(tr!(
-        "Found {} positions in the input opening book.",
-        style(tree.len()).bold().cyan()
-    ));
 
     /* Write all entries starting from root to the output book. */
     let epd = Epd::from_ascii(epd.as_bytes())?;
@@ -5209,7 +5199,7 @@ fn any2pgn(
 
     match input_ext {
         "abk" => {
-            let db = AbkBook::open(input_filename)?;
+            let mut db = AbkBook::open(input_filename)?;
             db.write_pgn(
                 &mut output_file,
                 &pos,

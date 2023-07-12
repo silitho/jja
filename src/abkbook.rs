@@ -371,7 +371,7 @@ impl AbkBook {
     /// Panics if the disk is full or the file isn't writable.
     #[allow(clippy::too_many_arguments)]
     pub fn write_pgn(
-        &self,
+        &mut self,
         output: &mut dyn std::io::Write,
         position: &Chess,
         event: &str,
@@ -391,16 +391,18 @@ impl AbkBook {
             Some(&fen_header)
         };
         let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
+        let movmap: SBookMoveEntryHashMap = self.traverse_book(progress_bar);
 
         if let Some(progress_bar) = progress_bar {
             progress_bar.set_message(tr!("Writing:"));
             progress_bar.set_length(0);
             progress_bar.set_position(0);
         }
-        self._write_pgn(
+        Self::_write_pgn(
             output,
             position,
             &mut posmap,
+            &movmap,
             &mut Vec::new(),
             fen,
             &mut 1,
@@ -421,10 +423,10 @@ impl AbkBook {
 
     #[allow(clippy::too_many_arguments)]
     fn _write_pgn(
-        &self,
         output: &mut dyn std::io::Write,
         position: &Chess,
         posmap: &mut ZobristHashSet,
+        movmap: &SBookMoveEntryHashMap,
         move_history: &mut Vec<San>,
         fen: Option<&String>,
         round: &mut usize,
@@ -443,7 +445,8 @@ impl AbkBook {
             return;
         }
 
-        if let Some(mut entries) = self.lookup_moves(position, None) {
+        if let Some(entries) = movmap.get(&zobrist_hash(position)) {
+            let mut entries = entries.clone();
             entries.sort_unstable_by_key(|entry| {
                 std::cmp::Reverse((entry.priority, entry.nwon, entry.ngames))
             });
@@ -467,10 +470,11 @@ impl AbkBook {
                 posmap.insert(hash);
 
                 // Recursively generate all games starting from the new position.
-                self._write_pgn(
+                Self::_write_pgn(
                     output,
                     &new_position,
                     posmap,
+                    movmap,
                     move_history,
                     fen,
                     round,
@@ -804,6 +808,13 @@ impl AbkBook {
 
         let mut stack = vec![(initial_position, initial_next_move_pointer)];
 
+        if let Some(progress_bar) = progress_bar {
+            progress_bar.println(tr!(
+                "Traversing the input opening book. This may take a while."
+            ));
+            progress_bar.set_message(tr!("Traversing:"));
+        }
+
         while let Some((position, next_move_pointer)) = stack.pop() {
             // Get the moves for the current position
             let moves = if let Some(ptr) = next_move_pointer {
@@ -872,6 +883,14 @@ impl AbkBook {
 
                 stack.push((new_position, next_move_pointer));
             }
+        }
+
+        if let Some(progress_bar) = progress_bar {
+            progress_bar.set_message(tr!("Traversal done."));
+            progress_bar.println(tr!(
+                "Found {} positions in the input opening book.",
+                style(opening_book.len()).bold().cyan()
+            ));
         }
 
         opening_book
