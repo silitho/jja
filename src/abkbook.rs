@@ -360,6 +360,7 @@ impl AbkBook {
     /// The `output` argument is a mutable reference to a `Write` trait object where the generated PGN will be written.
     /// The `event`, `site`, `date`, `white`, `black`, and `result` arguments are used to fill in the corresponding PGN tags for each game.
     /// The `max_ply` argument determines the limit of variation depth in plies.
+    /// The `progress_bar` is an optional reference to a progress bar to report progress.
     ///
     /// # Errors
     ///
@@ -380,6 +381,7 @@ impl AbkBook {
         black: &str,
         result: &str,
         max_ply: usize,
+        progress_bar: Option<&ProgressBar>,
     ) {
         let fen_header: String;
         let fen = if *position == Chess::default() {
@@ -389,6 +391,12 @@ impl AbkBook {
             Some(&fen_header)
         };
         let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
+
+        if let Some(progress_bar) = progress_bar {
+            progress_bar.set_message(tr!("Writing:"));
+            progress_bar.set_length(0);
+            progress_bar.set_position(0);
+        }
         self._write_pgn(
             output,
             position,
@@ -404,7 +412,11 @@ impl AbkBook {
             result,
             max_ply,
             position.turn(),
+            progress_bar,
         );
+        if let Some(progress_bar) = progress_bar {
+            progress_bar.set_message(tr!("Writing done."));
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -424,6 +436,7 @@ impl AbkBook {
         result: &str,
         max_ply: usize,
         initial_color: Color,
+        progress_bar: Option<&ProgressBar>,
     ) {
         // Return if the maximum ply is reached
         if move_history.len() == max_ply {
@@ -469,6 +482,7 @@ impl AbkBook {
                     result,
                     max_ply,
                     initial_color,
+                    progress_bar,
                 );
 
                 // Undo the move and remove it from the move history.
@@ -519,10 +533,13 @@ impl AbkBook {
                     crate::built_info::PKG_NAME,
                     crate::built_info::PKG_VERSION,
                 )
-                .unwrap();
+                .expect("write output PGN");
 
-                writeln!(output, "\n{} {}\n", opening.trim(), result).unwrap();
+                writeln!(output, "\n{} {}\n", opening.trim(), result).expect("write output PGN");
                 *round += 1;
+                if let Some(progress_bar) = progress_bar {
+                    progress_bar.inc(1);
+                }
             }
         }
     }

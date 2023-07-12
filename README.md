@@ -374,6 +374,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit learned to display a progress bar during PGN conversion.
 - CTG interface has seen many **breaking change**s to make the interface leaner,
   with regards to the recent mmap changes. As a result, the function
   `jja::ctg::find_piece` returns an `Option<i32>` rather than a `Result<i32,

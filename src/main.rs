@@ -5197,14 +5197,15 @@ fn any2pgn(
         date_string.as_str()
     };
 
-    eprintln!("{}", tr!("Creating output PGN file..."));
+    let pb = get_progress_bar(0)?;
+    pb.println(tr!("Creating output PGN file..."));
     let mut output_file: Box<dyn Write + Send> = Box::new(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
             .open(output_filename)?,
     );
-    eprintln!("{}", tr!("Success creating output PGN file."));
+    pb.println(tr!("Success creating output PGN file."));
 
     match input_ext {
         "abk" => {
@@ -5219,6 +5220,7 @@ fn any2pgn(
                 roster.4,
                 roster.5,
                 max_ply,
+                Some(&pb),
             );
         }
         "bin" => {
@@ -5233,6 +5235,7 @@ fn any2pgn(
                 roster.4,
                 roster.5,
                 max_ply,
+                Some(&pb),
             );
         }
         "ctg" => {
@@ -5247,11 +5250,12 @@ fn any2pgn(
                 roster.4,
                 roster.5,
                 max_ply,
+                Some(&pb),
             );
         }
         "exp" => {
             let mut db = BrainLearnFile::open(input_filename)?;
-            let pb = get_progress_bar(db.num_entries as u64)?;
+            pb.set_length(db.num_entries as u64);
             db.load(None, Some(&pb));
             db.write_pgn(
                 &mut output_file,
@@ -5263,11 +5267,12 @@ fn any2pgn(
                 roster.4,
                 roster.5,
                 max_ply,
+                Some(&pb),
             );
         }
         "obk" => {
             let mut db = ObkBook::open(input_filename)?;
-            let pb = get_progress_bar(db.move_count as u64)?;
+            pb.set_length(db.move_count as u64);
             db.load(Some(&pb));
             db.write_pgn(
                 &mut output_file,
@@ -5279,11 +5284,13 @@ fn any2pgn(
                 roster.4,
                 roster.5,
                 max_ply,
+                Some(&pb),
             );
         }
         _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
     }
 
+    pb.finish_with_message(tr!("Successfully converted the chess file to a PGN with {} variations.", pb.position()));
     Ok(())
 }
 
