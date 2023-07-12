@@ -720,17 +720,21 @@ impl AbkBook {
                     };
 
                     // Set next_sibling
-                    if idx < last_index - first_index {
-                        entry.next_sibling = (current_index + 1 + ABK_INDEX_OFFSET) as u32;
+                    entry.next_sibling = if idx < last_index - first_index {
+                        (current_index + 1 + ABK_INDEX_OFFSET)
+                            .try_into()
+                            .unwrap_or(u32::MAX)
                     } else {
-                        entry.next_sibling = u32::MAX;
-                    }
+                        u32::MAX
+                    };
 
                     // Set next move
                     entry.next_move = u32::MAX;
                     if parent_idx >= ABK_INDEX_OFFSET {
-                        self.moves[parent_idx - ABK_INDEX_OFFSET].next_move =
-                            (first_index + ABK_INDEX_OFFSET) as u32;
+                        self.moves[parent_idx - ABK_INDEX_OFFSET].next_move = (first_index
+                            + ABK_INDEX_OFFSET)
+                            .try_into()
+                            .unwrap_or(u32::MAX)
                     }
 
                     self.moves.push(entry);
@@ -766,12 +770,28 @@ impl AbkBook {
 
         /* Calculate and update ABK header statistics */
         self.win_percent_white = if total_games > 0 {
-            (f64::from(total_white_wins) / f64::from(total_games) * 100.0).round() as u32
+            // SAFETY: Percentage cannot be NaN or infinite, and we ensure the value is within u32 range.
+            unsafe {
+                ((f64::from(total_white_wins) / f64::from(total_games) * 100.0)
+                    .max(0.0)
+                    .min(f64::from(u32::MAX)))
+                .round()
+                .trunc()
+                .to_int_unchecked()
+            }
         } else {
             0
         };
         self.win_percent_black = if total_games > 0 {
-            (f64::from(total_black_wins) / f64::from(total_games) * 100.0).round() as u32
+            // SAFETY: Percentage cannot be NaN or infinite, and we ensure the value is within u32 range.
+            unsafe {
+                ((f64::from(total_black_wins) / f64::from(total_games) * 100.0)
+                    .max(0.0)
+                    .min(f64::from(u32::MAX)))
+                .round()
+                .trunc()
+                .to_int_unchecked()
+            }
         } else {
             0
         };
@@ -945,7 +965,11 @@ impl AbkBook {
         SBookMoveEntry {
             from: move_bytes[0],
             to: move_bytes[1],
-            promotion: move_bytes[2] as i8,
+            // 0 none, +-1 rook, +-2 knight, +-3 bishop, +-4 queen
+            promotion: match i16::from(move_bytes[2]) {
+                128..=132 | 380..=383 => (i16::from(move_bytes[2]) - 128).try_into().unwrap_or(0),
+                _ => 0,
+            },
             priority,
             ngames,
             nwon,
@@ -983,19 +1007,14 @@ impl AbkBook {
     /// `SBookMoveEntry` instances to be sorted.
     pub fn sort_entries(&self, entries: &mut [SBookMoveEntry]) {
         entries.sort_unstable_by_key(|entry| {
-            (
-                std::cmp::Reverse(entry.priority),
-                std::cmp::Reverse(
-                    (f64::from(entry.nwon)
-                        + f64::from(
-                            entry
-                                .ngames
-                                .saturating_sub(entry.nwon)
-                                .saturating_sub(entry.nlost),
-                        ) * 0.5)
-                        .round() as u64,
-                ),
-            )
+            std::cmp::Reverse((
+                entry.priority,
+                entry.nwon * 2
+                    + entry
+                        .ngames
+                        .saturating_sub(entry.nwon)
+                        .saturating_sub(entry.nlost),
+            ))
         });
     }
 

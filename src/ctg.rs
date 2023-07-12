@@ -1056,13 +1056,19 @@ impl ByteBoard {
         let mut occurrence = num;
 
         for x in 0..8 {
+            // SAFETY: Loop bounds guarantee safe conversion in range.
+            let ux: usize = unsafe { x.try_into().unwrap_unchecked() };
+
             for y in 0..8 {
-                let index = (7 - y) * 8 + x;
+                // SAFETY: Loop bounds guarantee safe conversion in range.
+                let uy: usize = unsafe { y.try_into().unwrap_unchecked() };
+
+                let index = (7 - uy) * 8 + ux;
                 if self.bytes[index] != piece_byte {
                     continue;
                 }
                 if occurrence == 1 {
-                    return Some((y * 8 + x) as i32);
+                    return Some(y * 8 + x);
                 }
                 occurrence -= 1;
             }

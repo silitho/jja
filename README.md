@@ -374,6 +374,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- enable the lint `#![deny(clippy::cast_precision_loss)]` for jja library and fix
+  offending code.
 - edit learned to use buffered I/O, rather than direct I/O during PGN conversion to
   improve efficiency, especially with huge opening books.
 - edit learned to display a progress bar during PGN conversion.
