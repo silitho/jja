@@ -372,7 +372,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
-## ?
+## 0.7.0
 
 - enable the lint `#![deny(clippy::cast_precision_loss)]` for jja library and fix
   offending code.
@@ -421,7 +421,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
   **breaking change**.
 - find now memory maps the OBK opening book files rather than reading the whole file
   into memory at once for efficiency. This caused a change in public function
-  signatures `jja::obkbook::ObkBook::{read_moves,traverse_tree,tree}` which is a
+  signatures of `jja::obkbook::ObkBook::{read_moves,traverse_tree,tree}` which is a
   **breaking change**.
 - dump learned `binary` format to dump PGNs in PostgreSQL binary output format. This
   brings in a dependency on crate `pgcopy`.
