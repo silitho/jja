@@ -6,19 +6,25 @@ packages:
 - llvm
 - libunwind-dev
 - openssl
-- cargo
 sources:
 - https://git.sr.ht/~alip/jja
 tasks:
 - init: |
     uname -a
     gcc --version
+- rust: |
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup.sh
+    chmod +x rustup.sh
+    ./rustup.sh -y
+    source ~/.cargo/env
     rustc --version
     rustc --print cfg
 - build: |
+    source ~/.cargo/env
     cd jja
     cargo build --release -vv -j$(nproc) --no-default-features --features i18n
     strip target/release/jja
 - test: |
+    source ~/.cargo/env
     cd jja
     cargo test --release -vv -j$(nproc) --no-default-features --features i18n
