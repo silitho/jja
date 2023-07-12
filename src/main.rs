@@ -5282,7 +5282,7 @@ fn any2pgn(
 
     pb.finish_with_message(tr!(
         "Successfully converted the chess file to a PGN with {} variations.",
-        pb.position()
+        style(pb.position()).bold().cyan()
     ));
     Ok(())
 }

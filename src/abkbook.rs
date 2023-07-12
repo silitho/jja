@@ -843,8 +843,8 @@ impl AbkBook {
                         eprintln!(
                             "{}",
                             tr!(
-                                "Error making move key:{:#x} uci:{} with entry:{} in epd:{}: {}",
-                                key,
+                                "Error making move key:{} uci:{} with entry:{} in epd:{}: {}",
+                                format!("{:#x}", key),
                                 uci,
                                 format!("{:?}", book_move),
                                 epd,
