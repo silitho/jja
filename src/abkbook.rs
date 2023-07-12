@@ -14,10 +14,10 @@ use std::path::Path;
 
 use memmap::Mmap;
 
-use shakmaty::fen::Epd;
+use shakmaty::fen::{Epd, Fen};
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
-use shakmaty::{Chess, EnPassantMode, Position};
+use shakmaty::{Chess, Color, EnPassantMode, Position};
 
 use console::style;
 use indicatif::ProgressBar;
@@ -25,7 +25,7 @@ use indicatif::ProgressBar;
 use termtree::Tree;
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
-use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
 use crate::tr;
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
@@ -346,6 +346,184 @@ impl AbkBook {
             None
         } else {
             Some(ret)
+        }
+    }
+
+    /// Writes all possible games contained in an Arena opening book to a PGN file.
+    ///
+    /// This function traverses the Arena book, which is a type of opening book, and writes all
+    /// possible games to the output file in PGN format. A game is considered "possible" if it
+    /// follows a path of moves in the book from the given starting position to a position with no
+    /// more book moves. Each game is written as a separate round, and the rounds are numbered
+    /// consecutively starting from 1.
+    ///
+    /// The `output` argument is a mutable reference to a `Write` trait object where the generated PGN will be written.
+    /// The `event`, `site`, `date`, `white`, `black`, and `result` arguments are used to fill in the corresponding PGN tags for each game.
+    /// The `max_ply` argument determines the limit of variation depth in plies.
+    ///
+    /// # Errors
+    ///
+    /// This function will panic if writing to the output file fails.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the disk is full or the file isn't writable.
+    #[allow(clippy::too_many_arguments)]
+    pub fn write_pgn(
+        &self,
+        output: &mut dyn std::io::Write,
+        position: &Chess,
+        event: &str,
+        site: &str,
+        date: &str,
+        white: &str,
+        black: &str,
+        result: &str,
+        max_ply: usize,
+    ) {
+        let fen_header: String;
+        let fen = if *position == Chess::default() {
+            None
+        } else {
+            fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+            Some(&fen_header)
+        };
+        let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
+        self._write_pgn(
+            output,
+            position,
+            &mut posmap,
+            &mut Vec::new(),
+            fen,
+            &mut 1,
+            event,
+            site,
+            date,
+            white,
+            black,
+            result,
+            max_ply,
+            position.turn(),
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn _write_pgn(
+        &self,
+        output: &mut dyn std::io::Write,
+        position: &Chess,
+        posmap: &mut ZobristHashSet,
+        move_history: &mut Vec<San>,
+        fen: Option<&String>,
+        round: &mut usize,
+        event: &str,
+        site: &str,
+        date: &str,
+        white: &str,
+        black: &str,
+        result: &str,
+        max_ply: usize,
+        initial_color: Color,
+    ) {
+        // Return if the maximum ply is reached
+        if move_history.len() == max_ply {
+            return;
+        }
+
+        if let Some(mut entries) = self.lookup_moves(position, None) {
+            entries.sort_unstable_by_key(|entry| {
+                std::cmp::Reverse((entry.priority, entry.nwon, entry.ngames))
+            });
+
+            for entry in entries {
+                let mov = match Uci::from(entry).to_move(position) {
+                    Ok(mov) => mov,
+                    Err(_) => continue, // TODO: warn about illegal move?
+                };
+                let san = San::from_move(position, &mov);
+                move_history.push(san);
+                let mut new_position = position.clone();
+                new_position.play_unchecked(&mov);
+
+                // If the new position has been seen before, skip it to avoid infinite recursion.
+                let hash = zobrist_hash(&new_position);
+                if posmap.contains(&hash) {
+                    move_history.pop();
+                    continue;
+                }
+                posmap.insert(hash);
+
+                // Recursively generate all games starting from the new position.
+                self._write_pgn(
+                    output,
+                    &new_position,
+                    posmap,
+                    move_history,
+                    fen,
+                    round,
+                    event,
+                    site,
+                    date,
+                    white,
+                    black,
+                    result,
+                    max_ply,
+                    initial_color,
+                );
+
+                // Undo the move and remove it from the move history.
+                move_history.pop();
+            }
+        } else {
+            // This is a leaf node.
+            if !move_history.is_empty() {
+                let opening = move_history
+                    .iter()
+                    .enumerate()
+                    .map(|(i, san)| {
+                        let move_number = i / 2 + 1;
+                        let move_text = san.to_string();
+                        match (initial_color, i, i % 2) {
+                            (Color::White, _, 0) => format!("{}. {} ", move_number, move_text),
+                            (Color::Black, 0, 0) => format!("{}... {} ", move_number, move_text),
+                            (Color::Black, _, 1) => format!("{}. {} ", move_number + 1, move_text),
+                            _ => format!("{} ", move_text),
+                        }
+                    })
+                    .collect::<String>();
+
+                let fen_header = if let Some(fen) = fen {
+                    format!("[FEN \"{}\"]\n[Setup \"1\"]\n", fen)
+                } else {
+                    String::new()
+                };
+
+                writeln!(
+                    output,
+                    "[Event \"{}\"]\n\
+                    [Site \"{}\"]\n\
+                    [Date \"{}\"]\n\
+                    [Round \"{}\"]\n\
+                    [White \"{}\"]\n\
+                    [Black \"{}\"]\n\
+                    [Result \"{}\"]\n{}\
+                    [Annotator \"{} v{}\"]",
+                    event,
+                    site,
+                    date,
+                    round,
+                    white,
+                    black,
+                    result,
+                    fen_header,
+                    crate::built_info::PKG_NAME,
+                    crate::built_info::PKG_VERSION,
+                )
+                .unwrap();
+
+                writeln!(output, "\n{} {}\n", opening.trim(), result).unwrap();
+                *round += 1;
+            }
         }
     }
 

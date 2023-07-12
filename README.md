@@ -374,6 +374,15 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit now uses a much more efficient PGN converter implementation which does not
+  load the whole tree of variations in memory. This makes it possible to convert
+  huge opening book files into PGN without running out of system memory. Moreover,
+  the PGN converter now respects the `-f, --fen`, and `-p, --pgn` arguments of `jja
+  edit` so it is possible to convert a subtree of the opening book into PGN. See the
+  respective issues [#14](https://todo.sr.ht/~alip/jja/14), and
+  [#16](https://todo.sr.ht/~alip/jja/16) for more details. This change deprecates
+  the function `jja::chess::pgn_from_tree`, it is recommended to use the new
+  `write_pgn` function of the respective opening book file.
 - `jja::polyglotbook::PolyGlotBook` implementation has seen many improvements to be
   a leaner interface. `PolyGlotBook::get{,_key}` functions no longer panic on
   invalid indexes, rather return an `Option<BookEntry>` rather than a `BookEntry`.

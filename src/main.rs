@@ -91,7 +91,7 @@ use jja::brainlearn::{
 };
 use jja::brainlearnfile::BrainLearnFile;
 use jja::built_info;
-use jja::chess::{edit_comment, get_board_lines, lines_from_tree, pgn_from_tree, ChessMove, ROOT};
+use jja::chess::{edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT};
 use jja::ctg::{colored_uci, Nag};
 use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
@@ -5158,55 +5158,6 @@ fn any2pgn(
     let pos: Chess = epd.into_position(CastlingMode::Standard)?;
     let max_ply = 1024;
 
-    eprintln!("{}", tr!("Creating output PGN file..."));
-    let mut output_file: Box<dyn Write + Send> = Box::new(
-        fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(output_filename)?,
-    );
-    eprintln!("{}", tr!("Success creating output PGN file."));
-
-    /* Opening tree */
-    eprintln!(
-        "{}",
-        tr!("Generating a tree of all variations in the book...")
-    );
-    let ce = console::colors_enabled();
-    console::set_colors_enabled(false); // Avoid CTG move colours in PGN
-    let tree = match input_ext {
-        "abk" => {
-            let db = AbkBook::open(input_filename)?;
-            db.tree(&pos, max_ply, None)
-        }
-        "bin" => {
-            let db = PolyGlotBook::open(input_filename)?;
-            db.tree(&pos, max_ply)
-        }
-        "ctg" => {
-            let mut db = CtgBook::open(input_filename)?;
-            db.tree(&pos, max_ply)
-        }
-        "exp" => {
-            let mut db = BrainLearnFile::open(input_filename)?;
-            let pb = get_progress_bar(db.num_entries as u64)?;
-            db.load(None, Some(&pb));
-            db.tree(&pos, max_ply)
-        }
-        "obk" => {
-            let mut db = ObkBook::open(input_filename)?;
-            let pb = get_progress_bar(db.move_count as u64)?;
-            db.load(Some(&pb));
-            db.tree(&pos, max_ply)
-        }
-        _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
-    };
-    console::set_colors_enabled(ce);
-    eprintln!(
-        "{}",
-        tr!("Success generating a tree of all variations in the book.")
-    );
-
     /* Event defaults to book name */
     let event = if let Some(event) = roster.0 {
         event
@@ -5247,22 +5198,92 @@ fn any2pgn(
         date_string.as_str()
     };
 
-    eprintln!(
-        "{}",
-        tr!("Saving the opening tree into the given PGN file...")
+    eprintln!("{}", tr!("Creating output PGN file..."));
+    let mut output_file: Box<dyn Write + Send> = Box::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)?,
     );
-    pgn_from_tree(
-        &tree,
-        &mut output_file,
-        event,
-        site,
-        date,
-        roster.3,
-        roster.4,
-        roster.5,
-        max_ply,
-    )?;
-    eprintln!("{}", tr!("Saving done."));
+    eprintln!("{}", tr!("Success creating output PGN file."));
+
+    match input_ext {
+        "abk" => {
+            let db = AbkBook::open(input_filename)?;
+            db.write_pgn(
+                &mut output_file,
+                &pos,
+                event,
+                site,
+                date,
+                roster.3,
+                roster.4,
+                roster.5,
+                max_ply,
+            );
+        }
+        "bin" => {
+            let db = PolyGlotBook::open(input_filename)?;
+            db.write_pgn(
+                &mut output_file,
+                &pos,
+                event,
+                site,
+                date,
+                roster.3,
+                roster.4,
+                roster.5,
+                max_ply,
+            );
+        }
+        "ctg" => {
+            let mut db = CtgBook::open(input_filename)?;
+            db.write_pgn(
+                &mut output_file,
+                &pos,
+                event,
+                site,
+                date,
+                roster.3,
+                roster.4,
+                roster.5,
+                max_ply,
+            );
+        }
+        "exp" => {
+            let mut db = BrainLearnFile::open(input_filename)?;
+            let pb = get_progress_bar(db.num_entries as u64)?;
+            db.load(None, Some(&pb));
+            db.write_pgn(
+                &mut output_file,
+                &pos,
+                event,
+                site,
+                date,
+                roster.3,
+                roster.4,
+                roster.5,
+                max_ply,
+            );
+        }
+        "obk" => {
+            let mut db = ObkBook::open(input_filename)?;
+            let pb = get_progress_bar(db.move_count as u64)?;
+            db.load(Some(&pb));
+            db.write_pgn(
+                &mut output_file,
+                &pos,
+                event,
+                site,
+                date,
+                roster.3,
+                roster.4,
+                roster.5,
+                max_ply,
+            );
+        }
+        _ => unreachable!("{}", tr!("Invalid chess file extension `{}'.", input_ext)),
+    }
 
     Ok(())
 }

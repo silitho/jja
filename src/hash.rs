@@ -14,6 +14,7 @@ use shakmaty::{Chess, EnPassantMode};
 
 use crate::abk::SBookMoveEntry;
 use crate::brainlearn::ExperienceEntry;
+use crate::obk::ObkMoveEntry;
 use crate::polyglot::BookEntry;
 use crate::tr;
 
@@ -121,6 +122,9 @@ pub type BookEntryHashMap = HashMap<u64, Vec<BookEntry>, ZobristHasherBuilder>;
 
 /// A `HashMap` with Zobrist hashers for `ExperienceEntry` data.
 pub type ExperienceEntryHashMap = HashMap<u64, Vec<ExperienceEntry>, ZobristHasherBuilder>;
+
+/// A `HashMap` with Zobrist hashers for `ObkMoveEntry` data.
+pub type ObkMoveEntryHashMap = HashMap<u64, Vec<ObkMoveEntry>, ZobristHasherBuilder>;
 
 /// A `HashMap` with Zobrist hashers for `SBookMoveEntry` data.
 pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;
