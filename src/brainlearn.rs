@@ -52,7 +52,7 @@ lazy_static! {
 # Exit without saving to abort the action.
 ",
             i32::MIN,
-            i32::MAX,
+            i32::MAX
         )
     };
 }
