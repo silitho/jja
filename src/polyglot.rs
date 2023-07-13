@@ -239,9 +239,9 @@ pub fn format_bin_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
 /// A `Result<(), io::Error>` indicating success or failure.
 pub fn bin_entry_to_file<W: Write>(mut f: W, entry: &BookEntry) -> io::Result<()> {
     int_to_file(&mut f, 8, entry.key)?;
-    int_to_file(&mut f, 2, entry.mov as u64)?;
-    int_to_file(&mut f, 2, entry.weight as u64)?;
-    int_to_file(&mut f, 4, entry.learn as u64)?;
+    int_to_file(&mut f, 2, u64::from(entry.mov))?;
+    int_to_file(&mut f, 2, u64::from(entry.weight))?;
+    int_to_file(&mut f, 4, u64::from(entry.learn))?;
     Ok(())
 }
 
@@ -424,13 +424,15 @@ pub fn from_move(mov: Move) -> u16 {
 /// An `Option<Move>` containing the corresponding `Move` object if it is legal in the given position,
 /// otherwise `None`.
 pub fn to_move(position: &dyn Position, book_move: u16) -> Option<Move> {
+    let book_move = u32::from(book_move);
+
     let to_ = Square::from_coords(
-        File::new(book_move as u32 & 0x7),
-        Rank::new((book_move as u32 >> 3) & 0x07),
+        File::new(book_move & 0x7),
+        Rank::new((book_move >> 3) & 0x07),
     );
     let from_ = Square::from_coords(
-        File::new((book_move as u32 >> 6) & 0x7),
-        Rank::new((book_move as u32 >> 9) & 0x07),
+        File::new((book_move >> 6) & 0x7),
+        Rank::new((book_move >> 9) & 0x07),
     );
     let promotion_role = match book_move >> 12 {
         0 => None,

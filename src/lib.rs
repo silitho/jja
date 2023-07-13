@@ -19,7 +19,7 @@
 #![deny(clippy::borrow_as_ptr)]
 #![deny(clippy::branches_sharing_code)]
 #![deny(clippy::case_sensitive_file_extension_comparisons)]
-//#![deny(clippy::cast_lossless)]
+#![deny(clippy::cast_lossless)]
 //#![deny(clippy::cast_possible_truncation)]
 //#![deny(clippy::cast_possible_wrap)]
 #![deny(clippy::cast_precision_loss)]

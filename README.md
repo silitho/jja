@@ -372,6 +372,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- enable the lint `#![deny(clippy::cast_lossless)]` for jja library and fix
+  offending code.
+
 ## 0.7.0
 
 - enable the lint `#![deny(clippy::cast_precision_loss)]` for jja library and fix

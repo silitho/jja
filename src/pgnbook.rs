@@ -371,7 +371,7 @@ impl Visitor for OpeningBookMaker {
                             self.report_invalid_hashcode_error(value);
                             return;
                         }
-                        hcode = new_hcode | (val as u64);
+                        hcode = new_hcode | u64::from(val);
                     }
                     None => {
                         self.report_invalid_hashcode_error(value);

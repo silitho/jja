@@ -85,7 +85,7 @@ impl CtgEntry {
         if self.avg_rating_games == 0 {
             0.0
         } else {
-            self.avg_rating_score as f64 / self.avg_rating_games as f64
+            f64::from(self.avg_rating_score) / f64::from(self.avg_rating_games)
         }
     }
 
@@ -96,7 +96,7 @@ impl CtgEntry {
         if self.perf_rating_games == 0 {
             0.0
         } else {
-            self.perf_rating_score as f64 / self.perf_rating_games as f64
+            f64::from(self.perf_rating_score) / f64::from(self.perf_rating_games)
         }
     }
 
@@ -756,7 +756,7 @@ impl CtgBook {
 
         // Shift the byte left and add the new bit.
         *byte <<= 1;
-        *byte |= (x as i8).abs(); // Use .abs() to handle the conversion to i8
+        *byte |= i8::from(x).abs(); // Use .abs() to handle the conversion to i8
 
         self.bits_left -= 1;
 
@@ -1255,41 +1255,41 @@ impl CtgBook {
             let win_offset = if invert { offset + 3 } else { offset };
             let loss_offset = if invert { offset } else { offset + 3 };
 
-            entry.draw = ((result[offset + 6] as u32) << 16)
-                | ((result[offset + 7] as u32) << 8)
-                | result[offset + 8] as u32;
-            let win = ((result[win_offset] as u32) << 16)
-                | (result[win_offset + 1] as u32) << 8
-                | result[win_offset + 2] as u32;
-            let loss = ((result[loss_offset] as u32) << 16)
-                | ((result[loss_offset + 1] as u32) << 8)
-                | result[loss_offset + 2] as u32;
+            entry.draw = (u32::from(result[offset + 6]) << 16)
+                | (u32::from(result[offset + 7]) << 8)
+                | u32::from(result[offset + 8]);
+            let win = (u32::from(result[win_offset]) << 16)
+                | (u32::from(result[win_offset + 1]) << 8)
+                | u32::from(result[win_offset + 2]);
+            let loss = (u32::from(result[loss_offset]) << 16)
+                | (u32::from(result[loss_offset + 1]) << 8)
+                | u32::from(result[loss_offset + 2]);
             entry.win = if invert { loss } else { win };
             entry.loss = if invert { win } else { loss };
 
             offset += 9; /* win, draw, loss */
             offset += 4; /* 4 bytes of unknown data */
 
-            entry.avg_rating_games = ((result[offset] as u32) << 16)
-                | ((result[offset + 1] as u32) << 8)
-                | result[offset + 2] as u32;
+            entry.avg_rating_games = (u32::from(result[offset]) << 16)
+                | (u32::from(result[offset + 1]) << 8)
+                | u32::from(result[offset + 2]);
             offset += 3;
 
-            entry.avg_rating_score = ((result[offset] as u32) << 24)
-                | ((result[offset + 1] as u32) << 16)
-                | ((result[offset + 2] as u32) << 8)
-                | result[offset + 3] as u32;
+            entry.avg_rating_score = (u32::from(result[offset]) << 24)
+                | (u32::from(result[offset + 1]) << 16)
+                | (u32::from(result[offset + 2]) << 8)
+                | u32::from(result[offset + 3]);
             offset += 4;
 
-            entry.perf_rating_games = ((result[offset] as u32) << 16)
-                | ((result[offset + 1] as u32) << 8)
-                | result[offset + 2] as u32;
+            entry.perf_rating_games = (u32::from(result[offset]) << 16)
+                | (u32::from(result[offset + 1]) << 8)
+                | u32::from(result[offset + 2]);
             offset += 3;
 
-            entry.perf_rating_score = ((result[offset] as u32) << 24)
-                | ((result[offset + 1] as u32) << 16)
-                | ((result[offset + 2] as u32) << 8)
-                | result[offset + 3] as u32;
+            entry.perf_rating_score = (u32::from(result[offset]) << 24)
+                | (u32::from(result[offset + 1]) << 16)
+                | (u32::from(result[offset + 2]) << 8)
+                | u32::from(result[offset + 3]);
             offset += 4;
 
             entry.recommendation = result[offset];

@@ -94,7 +94,7 @@ impl BrainLearnFile {
 
                 let depth = i32::from_le_bytes(slice[8..12].try_into().unwrap());
                 if let Some(depth_cutoff) = depth_cutoff {
-                    if depth <= depth_cutoff as i32 {
+                    if depth <= i32::from(depth_cutoff) {
                         if let Some(pb) = progress_bar {
                             pb.inc(1);
                         }

@@ -1224,7 +1224,7 @@ pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
     let mut tmp: i16 = 0;
 
     for ch in ptr.iter().take(len) {
-        let ch: i16 = *ch as i16;
+        let ch = i16::from(*ch);
         tmp += ((0x0f - (ch & 0x0f)) << 2) + 1;
         hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
         tmp += ((0xf0 - (ch & 0xf0)) >> 2) + 1;

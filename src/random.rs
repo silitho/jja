@@ -105,7 +105,7 @@ pub fn play_random_book_game(
                         MoveSelection::UniformRandom => entries.choose(&mut rng).unwrap(),
                         MoveSelection::WeightedRandom => {
                             // We add +1 to the weight here to avoid AllWeightsZero errors.
-                            entries.choose_weighted(&mut rng, |entry| entry.weight as u32 + 1)?
+                            entries.choose_weighted(&mut rng, |entry| u32::from(entry.weight).saturating_add(1))?
                         }
                     };
                     to_move(&pos, chosen.mov).ok_or_else(|| {

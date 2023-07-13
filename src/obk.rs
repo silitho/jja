@@ -60,12 +60,12 @@ impl From<ObkMoveEntry> for Uci {
     /// rank and file information from the `ObkMoveEntry`.
     fn from(obk_move: ObkMoveEntry) -> Self {
         let from = Square::from_coords(
-            shakmaty::File::new(obk_move.from_file as u32),
-            shakmaty::Rank::new(obk_move.from_rank as u32),
+            shakmaty::File::new(u32::from(obk_move.from_file)),
+            shakmaty::Rank::new(u32::from(obk_move.from_rank)),
         );
         let to = Square::from_coords(
-            shakmaty::File::new(obk_move.to_file as u32),
-            shakmaty::Rank::new(obk_move.to_rank as u32),
+            shakmaty::File::new(u32::from(obk_move.to_file)),
+            shakmaty::Rank::new(u32::from(obk_move.to_rank)),
         );
 
         Uci::Normal {
@@ -83,12 +83,12 @@ impl From<ObkMoveEntry> for Uci {
 /// rank and file information from the `ObkMoveEntry`.
 pub fn uci_from_obk_move_and_position(obk_move: ObkMoveEntry, pos: &Chess) -> Uci {
     let from = Square::from_coords(
-        shakmaty::File::new(obk_move.from_file as u32),
-        shakmaty::Rank::new(obk_move.from_rank as u32),
+        shakmaty::File::new(u32::from(obk_move.from_file)),
+        shakmaty::Rank::new(u32::from(obk_move.from_rank)),
     );
     let to = Square::from_coords(
-        shakmaty::File::new(obk_move.to_file as u32),
-        shakmaty::Rank::new(obk_move.to_rank as u32),
+        shakmaty::File::new(u32::from(obk_move.to_file)),
+        shakmaty::Rank::new(u32::from(obk_move.to_rank)),
     );
 
     // Check if the move is a pawn promotion

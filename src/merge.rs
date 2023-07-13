@@ -80,5 +80,5 @@ pub fn weighted_average_weight(
 
     let weighted_sum =
         entry1_weight * normalized_book1_weight + entry2_weight * normalized_book2_weight;
-    weighted_sum.min(u16::MAX as f64).round() as u16
+    weighted_sum.min(f64::from(u16::MAX)).round() as u16
 }

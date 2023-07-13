@@ -125,7 +125,7 @@ impl ObkBook {
                 "Parsing and loading OBK opening book entries into memory."
             ));
             pb.set_message(tr!("Loading:"));
-            pb.set_length(self.move_count as u64);
+            pb.set_length(u64::from(self.move_count));
             pb.set_position(0);
         }
 
@@ -276,7 +276,7 @@ impl ObkBook {
                     }
                 };
                 let mov = from_uci(uci, is_king_on_start_square(&pos));
-                let weight = entry.weight as u16;
+                let weight = u16::from(entry.weight);
 
                 let book_entry = BookEntry {
                     key,
