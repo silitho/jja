@@ -372,8 +372,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
-## ?
+## 0.7.1
 
+- fix build with `i18n` feature disabled.
 - enable the lint `#![deny(clippy::cast_lossless)]` for jja library and fix
   offending code.
 
