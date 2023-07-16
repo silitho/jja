@@ -1149,7 +1149,8 @@ Use a regex match if/when you can.
                 ),
         )
         .subcommand(
-            Command::new("hash")
+            Command::new("digest")
+                .alias("hash") /* TODO: Remove with next major version after 0.7 */
                 .about(tr!("Calculate Zobrist of the given chess position"))
                 .arg(
                     Arg::new("hash-stockfish")
@@ -1281,11 +1282,11 @@ Use a regex match if/when you can.
     let mut epd: Option<String> = None;
     let (subcommand, submatches) = matches.subcommand().expect("missing subcommand");
 
-    if let "edit" | "find" | "hash" | "match" | "play" = subcommand {
+    if let "edit" | "find" | "digest" | "match" | "play" = subcommand {
         let (fen_id, pgn_id) = match subcommand {
             "edit" => ("edit-fen", "edit-pgn"),
             "find" => ("find-fen", "find-pgn"),
-            "hash" => ("hash-fen", "hash-pgn"),
+            "digest" => ("hash-fen", "hash-pgn"),
             "match" => ("match-fen", "match-pgn"),
             _ => ("play-fen", "play-pgn"), // play
         };
@@ -1325,7 +1326,7 @@ Use a regex match if/when you can.
             print_quote(idx, porcelain);
             return Ok(());
         }
-        "hash" => {
+        "digest" => {
             let chess960 = submatches.get_flag("hash-chess960");
             let stockfish = submatches.get_flag("hash-stockfish");
             let hex = submatches.get_flag("hash-hex");

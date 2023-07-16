@@ -372,6 +372,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- `hash` subcommand has been renamed to `digest`. The former will work as an alias
+  until the next major version bump.
+
 ## 0.7.1
 
 - fix build with `i18n` feature disabled.
