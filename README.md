@@ -374,6 +374,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- `jja::chess::deserialize_chess` function now panics on invalid piece indexes
+  rather than silently continuing.
 - `hash` subcommand has been renamed to `digest`. The former will work as an alias
   until the next major version bump.
 

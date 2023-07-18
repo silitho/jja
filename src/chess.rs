@@ -209,6 +209,10 @@ pub fn serialize_chess(chess: &Chess) -> [u64; 5] {
 /// target square file index (bits 5 to 8, 0 means no en passant square, 1-8 are for
 /// files 'a' to 'h' respectively).
 ///
+/// # Panics
+///
+/// This function panics upon encountering an undefined piece index in the array.
+///
 /// # Errors
 ///
 /// If the input array cannot be properly converted into a `Chess` object,
@@ -236,6 +240,9 @@ pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
             let bit_offset = (square_index % 16) * 4;
             let piece_val = ((arr[arr_index as usize] >> bit_offset) & 0xF) as u8;
             let piece = match piece_val {
+                0 => {
+                    continue;
+                }
                 1 => Piece {
                     color: Color::Black,
                     role: Role::Pawn,
@@ -284,7 +291,16 @@ pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
                     color: Color::White,
                     role: Role::King,
                 },
-                _ => continue,
+                n => {
+                    panic!(
+                        "{}",
+                        tr!(
+                            "Invalid piece index {} while deserializing {}. Please report a bug!",
+                            n,
+                            format!("{:?}", arr)
+                        )
+                    );
+                }
             };
             board.set_piece_at(square, piece);
         }
