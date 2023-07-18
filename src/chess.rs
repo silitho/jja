@@ -19,7 +19,7 @@ use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{
-    Bitboard, Board, Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File,
+    Bitboard, Board, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File,
     FromSetup, Piece, Position, PositionError, Rank, Role, Setup, Square,
 };
 
@@ -315,18 +315,50 @@ pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
     };
 
     let castling_bits = (arr[4] >> 1) & 0xF;
-    let mut castles = Castles::default();
-    if (castling_bits & 1) == 0 {
-        castles.discard_rook(Square::H1);
+    let wrooks: Bitboard = board
+        .by_piece(Piece {
+            color: Color::White,
+            role: Role::Rook,
+        })
+        .into_iter()
+        .filter(|&square| square.rank() == Rank::First)
+        .collect();
+    let brooks: Bitboard = board
+        .by_piece(Piece {
+            color: Color::Black,
+            role: Role::Rook,
+        })
+        .into_iter()
+        .filter(|&square| square.rank() == Rank::Eighth)
+        .collect();
+    let mut castling_rights = Bitboard::EMPTY;
+    if (castling_bits & 1) != 0 {
+        /* White kingside castling */
+        castling_rights |= wrooks
+            .into_iter()
+            .max_by_key(|&square| square.file())
+            .expect("missing white kingside rook");
     }
-    if (castling_bits & 2) == 0 {
-        castles.discard_rook(Square::A1);
+    if (castling_bits & 2) != 0 {
+        /* White queenside castling */
+        castling_rights |= wrooks
+            .into_iter()
+            .min_by_key(|&square| square.file())
+            .expect("missing white queenside rook");
     }
-    if (castling_bits & 4) == 0 {
-        castles.discard_rook(Square::H8);
+    if (castling_bits & 4) != 0 {
+        /* Black kingside castling */
+        castling_rights |= brooks
+            .into_iter()
+            .max_by_key(|&square| square.file())
+            .expect("missing black kingside rook");
     }
-    if (castling_bits & 8) == 0 {
-        castles.discard_rook(Square::A8);
+    if (castling_bits & 8) != 0 {
+        /* Black queenside castling */
+        castling_rights |= brooks
+            .into_iter()
+            .min_by_key(|&square| square.file())
+            .expect("missing black queenside rook");
     }
 
     let ep_file = ((arr[4] >> 5) & 0xF) as u32;
@@ -340,28 +372,19 @@ pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
         None
     };
 
-    /*
-    eprintln!(
-        "turn: {:?}, castles: {:?}, deserialize: {:?}",
-        turn,
-        u64::from(castles.castling_rights()),
-        ep_square
-    );
-    */
-
     let setup = Setup {
         board,
         promoted: Bitboard::EMPTY, // No promoted pieces in standard chess
         pockets: None,             // No pockets in standard chess
         turn,
-        castling_rights: castles.castling_rights(),
+        castling_rights,
         ep_square,
         remaining_checks: None, // No remaining checks in standard chess
         halfmoves: 0,           // Reset the halfmove clock
         fullmoves: NonZeroU32::new(1).unwrap(), // Assume we're at the first move
     };
 
-    Chess::from_setup(setup, CastlingMode::Standard)
+    Chess::from_setup(setup, CastlingMode::Chess960)
 }
 
 /// Generates a table containing opening lines from a given tree of opening moves.
@@ -820,6 +843,28 @@ mod tests {
             Epd::from_ascii(b"rnbqkbnr/ppp3pp/4p3/3pPp2/3P4/8/PPP2PPP/RNBQKBNR w KQkq f6 0 1")
                 .unwrap();
         let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
+        let vec = serialize_chess(&pos);
+        let pos_new = deserialize_chess(vec).unwrap();
+        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        assert_eq!(epd, epd_new);
+    }
+
+    #[test]
+    fn test_chess_serialize_ignore_chess960_castling() {
+        let epd =
+            Epd::from_ascii(b"nrbknbrq/pppppppp/8/8/8/8/PPPPPPPP/NRBKNBRQ w KQkq - 0 1").unwrap();
+        let pos: Chess = epd.clone().into_position(CastlingMode::Chess960).unwrap();
+        let vec = serialize_chess(&pos);
+        let pos_new = deserialize_chess(vec).unwrap();
+        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        assert_eq!(epd, epd_new);
+    }
+
+    #[test]
+    fn test_chess_serialize_castling_with_other_rook_on_non_back_rank() {
+        let epd = Epd::from_ascii(b"r2qkb2/ppp2pp1/2n1p1b1/3P4/7r/1PB2B2/P1P1Q3/2KR3R w q - 0 1")
+            .unwrap();
+        let pos: Chess = epd.clone().into_position(CastlingMode::Chess960).unwrap();
         let vec = serialize_chess(&pos);
         let pos_new = deserialize_chess(vec).unwrap();
         let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
