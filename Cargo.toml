@@ -27,7 +27,8 @@ i18n = ["dep:i18n-embed", "dep:rust-embed", "dep:tr"]
 no-default-features = true
 
 [dependencies]
-benchmarking = "0.4.12"
+anyhow = "1.0"
+benchmarking = "0.4"
 bzip2 = "0.4"
 clap = { version = "4.3", features = ["env", "unicode", "color"] }
 console = { version = "0.15", features = ["windows-console-colors"] }

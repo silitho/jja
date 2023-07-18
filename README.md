@@ -374,6 +374,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- restore learned experimental EPD output support. This may be used in a pipeline
+  with dump, e.g: `jja dump -fcsv file.pgn | jja restore file.epd` to create an
+  Extended Position Description file of all the positions in the given Portable Game
+  Notation file. The EPD entries include the Zobrist hash of the positions in the `id`
+  field.
 - fix deserializing of Chess960 castling rights in `jja::chess::deserialize_chess`.
 - `jja::chess::deserialize_chess` function now panics on invalid piece indexes
   rather than silently continuing.

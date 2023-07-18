@@ -63,6 +63,8 @@ use std::sync::{
     Arc, Mutex,
 };
 
+use anyhow::Context;
+
 use indicatif::ProgressBar;
 
 use is_terminal::IsTerminal;
@@ -91,7 +93,9 @@ use jja::brainlearn::{
 };
 use jja::brainlearnfile::BrainLearnFile;
 use jja::built_info;
-use jja::chess::{edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT};
+use jja::chess::{
+    deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT,
+};
 use jja::ctg::{colored_uci, Nag};
 use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
@@ -2547,6 +2551,13 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::err
          * When it is stable, the extension is going to be jja-1.
          */
         return jjadb_restore(path);
+    } else if ext == "epd" {
+        /*
+         * TODO: Again this processes the relatively undocumented and
+         * experimental CSV output format. When it is stable, we are going to
+         * document this restore feature.
+         */
+        return Ok(epd_restore(path)?);
     }
 
     eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
@@ -2920,6 +2931,81 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.set_message("All done.");
 
     Ok(retval?) /* Ok if all is fine, Err if a hash collision is found. */
+}
+
+/// `epd_restore` function takes a filename and saves all entries read from
+/// standard input into the given Extended Position Description file.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the Extended Position Description file.
+fn epd_restore(filename: &str) -> anyhow::Result<()> {
+    /* Progress bar */
+    let pb = get_progress_bar(0).expect(&tr!("Error creating progress bar"));
+
+    /* Output */
+    pb.println(tr!("Creating output EPD file..."));
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(filename)?,
+    );
+    pb.println(tr!("Success creating output EPD file."));
+
+    /*
+     * Read from standard input, and save to a BTreeMap so we also handle
+     * unsorted entries gracefully.
+     */
+    pb.println(tr!("Reading PGN dump in CSV format from standard input..."));
+    pb.set_message(tr!("Reading:"));
+    let reader = Csv::from_reader(io::stdin().lock())
+        .delimiter(b',')
+        .has_header(false); /* TODO: Make this user-configurable. */
+    let mut count = 0;
+    for record_result in reader {
+        count += 1;
+        let record = record_result.context(tr!("Error reading CSV entry on line {}.", count))?;
+        let columns: Vec<&str> = record
+            .columns()
+            .context(tr!("Cannot convert CSV record to UTF-8 on line {}.", count))?
+            .collect();
+
+        /* Step 0: Validate format */
+        if columns.len() != 6 {
+            return Err(anyhow::anyhow!(tr!(
+                "Error: CSV entry on line {} does not have enough columns.",
+                count
+            )));
+        }
+
+        /* Step 1: First column is a Zobrist hash casted to an i64 integer. */
+        let hash = columns[0].parse::<i64>().context(tr!(
+            "Error parsing column 1 as integer in CSV entry on line {}.",
+            count
+        ))? as u64;
+
+        /* Step 2: Colums 2..=6 is a serialized chess position */
+        let mut position_arr = [0u64; 5];
+        for index in 1..=5 {
+            let item = columns[index].parse::<i64>().context(tr!(
+                "Error parsing column {} as integer in CSV entry on line {}.",
+                index + 1,
+                count
+            ))? as u64;
+            position_arr[index - 1] = item;
+        }
+        let pos = deserialize_chess(position_arr)?;
+
+        /* Step 3: Format & output as Extended Position Description. */
+        let epd = Epd::from_position(pos, EnPassantMode::PseudoLegal); /* PseudoLegal because Zobrist! */
+        writeln!(output_file, "{} id {:#x}", epd, hash)
+            .context(tr!("Error writing to output EPD file."))?;
+
+        pb.inc(1);
+    }
+    pb.println(tr!("Success writing {} entries to output EPD file.", count));
+
+    Ok(())
 }
 
 /// `command_edit` function takes several parameters and edits a given

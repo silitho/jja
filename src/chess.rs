@@ -19,8 +19,8 @@ use shakmaty::fen::Epd;
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{
-    Bitboard, Board, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File,
-    FromSetup, Piece, Position, PositionError, Rank, Role, Setup, Square,
+    Bitboard, Board, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File, FromSetup,
+    Piece, Position, PositionError, Rank, Role, Setup, Square,
 };
 
 use console::style;
