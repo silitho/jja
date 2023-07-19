@@ -97,7 +97,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 }
 
 /// The maximum number of quotes in the predefined list.
-pub const QUOTE_MAX: usize = 1917;
+pub const QUOTE_MAX: usize = 1916;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
@@ -4552,10 +4552,6 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"I never have heard somebody talking about games which are educationable or with logic like chess for example. Nobody watch it from the people which watch football and are good at math. Why they don't do it??"#,
         r#"Deyth Banger"#,
-    ),
-    (
-        r#"Screams and laughter simultaneously rent the air. Women were being physically harassed by the soldiers who had just killed their husbands, fathers and brothers. After the battle, men would win but the women always lost."#,
-        r#"Sandeep Sharma, Let The Game Begin"#,
     ),
     (
         r#"Everyone have a game, everyone is playing in his own game and his own game he is the king the others are the other figures from the chess."#,
