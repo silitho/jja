@@ -10,6 +10,8 @@ use std::fmt::{self, Display, Formatter};
 use std::fs::File;
 use std::io::{stdout, Read, StdoutLock};
 
+use anyhow::{bail, Context};
+
 use indicatif::ProgressBar;
 
 use pgcopy::Encoder;
@@ -87,17 +89,21 @@ impl<'a> PositionTracker<'a> {
         }
     }
 
-    fn write_header(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    fn write_header(&mut self) -> anyhow::Result<()> {
         if let Some(encoder) = self.postgres_enc.as_mut() {
-            encoder.write_header()?;
+            encoder
+                .write_header()
+                .context(tr!("Failed to write PostgreSQL binary header"))?;
         }
 
         Ok(())
     }
 
-    fn write_trailer(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    fn write_trailer(&mut self) -> anyhow::Result<()> {
         if let Some(encoder) = self.postgres_enc.as_mut() {
-            encoder.write_trailer()?;
+            encoder
+                .write_trailer()
+                .context(tr!("Failed to write PostgreSQL binary trailer"))?;
         }
 
         Ok(())
@@ -292,7 +298,7 @@ pub fn pgn2epd(pgn: &str) -> String {
 /// array with the exact same structure as the JSON array except in CSV format the numbers are
 /// cast into signed 64-bit numbers, whereas in JSON output they're unsigned 64-bit numbers.
 /// Compressed PGN files are supported.
-pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std::error::Error>> {
+pub fn pgn_dump(file_name: &str, format: OutputFormat) -> anyhow::Result<()> {
     eprintln!(
         "{}",
         tr!(
@@ -305,7 +311,10 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
     let file = match File::open(file_name) {
         Ok(file) => file,
         Err(err) => {
-            return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+            bail!(
+                "{}",
+                tr!("Failed to open PGN file `{}': {}", file_name, err)
+            );
         }
     };
 
@@ -315,7 +324,10 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
             Box::new(match zstd::Decoder::new(file) {
                 Ok(decoder) => decoder,
                 Err(err) => {
-                    return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+                    bail!(
+                        "{}",
+                        tr!("Failed to open PGN file `{}': {}", file_name, err)
+                    );
                 }
             })
         } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("bz2")) {
@@ -328,14 +340,17 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> Result<(), Box<dyn std
             Box::new(match lz4::Decoder::new(file) {
                 Ok(decoder) => decoder,
                 Err(err) => {
-                    return Err(tr!("Failed to open PGN file `{}': {}", file_name, err).into());
+                    bail!(
+                        "{}",
+                        tr!("Failed to open PGN file `{}': {}", file_name, err)
+                    );
                 }
             })
         } else {
             Box::new(file)
         };
 
-    let progress_bar = get_progress_bar(0)?;
+    let progress_bar = get_progress_bar(0);
     progress_bar.set_message(tr!("Dumping:"));
 
     let encoder: Option<Encoder<StdoutLock>> = match format {

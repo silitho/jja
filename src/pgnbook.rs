@@ -9,7 +9,7 @@
 use std::{
     collections::{HashMap, HashSet},
     fs::File,
-    io::{self, Cursor, Read, Write},
+    io::{Cursor, Read, Write},
     mem,
     path::Path,
     sync::{
@@ -17,6 +17,8 @@ use std::{
         Arc,
     },
 };
+
+use anyhow::{bail, Context};
 
 use console::style;
 use indicatif::ProgressBar;
@@ -504,7 +506,7 @@ impl Visitor for OpeningBookMaker {
 /// * `parsed_filter_expr`: Optional filter expression to filter headers.
 ///
 /// # Returns
-/// A `Result` containing a `GameBase` representing the opening book, or an error if there was a
+/// An `Result` containing a `GameBase` representing the opening book, or an error if there was a
 /// problem creating the book.
 #[allow(clippy::too_many_arguments)]
 pub fn create_opening_book(
@@ -522,7 +524,7 @@ pub fn create_opening_book(
     max_open_files: i32,
     parsed_filter_expr: Option<Vec<FilterComponent>>,
     progress_bar: Option<ProgressBar>,
-) -> Result<GameBase, Box<dyn std::error::Error>> {
+) -> anyhow::Result<GameBase> {
     let mut db_options = rocksdb::Options::default();
     db_options.create_if_missing(true);
     db_options.set_error_if_exists(true);
@@ -572,8 +574,16 @@ pub fn create_opening_book(
     }
     */
 
-    let opening_book = rocksdb::DB::open(&db_options, db_path)?;
-    opening_book.create_cf("opening_book", &db_options)?;
+    let opening_book = rocksdb::DB::open(&db_options, db_path)
+        .with_context(|| tr!("Failed to open RocksDB database `{}'.", db_path.display()))?;
+    opening_book
+        .create_cf("opening_book", &db_options)
+        .with_context(|| {
+            tr!(
+                "Failed to create column family in RocksDB database `{}'.",
+                db_path.display()
+            )
+        })?;
 
     let opening_book = Arc::new(opening_book);
     let opening_base = GameBase {
@@ -587,7 +597,8 @@ pub fn create_opening_book(
     let interrupted_clone = Arc::clone(&interrupted);
     ctrlc::set_handler(move || {
         interrupted_clone.store(true, Ordering::SeqCst);
-    })?;
+    })
+    .context(tr!("Failed to set up interrupt handler."))?;
 
     // Distribute the thread count evenly between book and parser threads.
     let mut thread_count_ppgn = (threads + 1) / 2; // Add 1 to the numerator to ensure rounding up
@@ -677,7 +688,8 @@ pub fn create_opening_book(
                         .write(batch)
                         .expect("Failed to write batch merge operation");
                 }
-            })?;
+            })
+            .context(tr!("Failed to spawn book thread `{}'.", i))?;
         book_threads.push(book_thread);
     }
 
@@ -685,7 +697,8 @@ pub fn create_opening_book(
     let parser_pool = ThreadPoolBuilder::new()
         .num_threads(thread_count_ppgn)
         .thread_name(|i| format!("jja-parser-{}", i))
-        .build()?;
+        .build()
+        .context(tr!("Failed to build PGN parser thread pool."))?;
 
     let pgn_files_par_iter = parser_pool.install(|| {
         pgn_files
@@ -791,7 +804,7 @@ pub fn create_opening_book(
 
     drop(send); // Close the sender so receivers can exit gracefully.
     for book_thread in book_threads {
-        book_thread.join().unwrap();
+        book_thread.join().expect("join book thread");
     }
 
     if interrupted.load(Ordering::SeqCst) {
@@ -803,10 +816,7 @@ pub fn create_opening_book(
             "{}",
             tr!("Cleaning up the temporary database. This may take a while.")
         );
-        return Err(Box::new(io::Error::new(
-            io::ErrorKind::Interrupted,
-            tr!("operation was interrupted"),
-        )));
+        bail!("{}", tr!("Operation was interrupted."));
     }
 
     if let Some(progress_bar) = progress_bar {

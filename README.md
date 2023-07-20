@@ -374,6 +374,26 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- The function `jja::abkbook::AbkBook::traverse_book_and_merge` function now returns
+  nothing rather than `Result<(), Box<dyn std::error::Error>>` which is a **breaking
+  change**.
+- The function `jja::chess::lines_from_tree` now returns a `Table` rather than a
+  `Result<Table, Box<dyn std::error::Error>>` which is a **breaking change**.
+- Use `anyhow` crate for error handling. This is mainly used in the main code, and
+  not the library code but there are points where the library code is changed, and
+  there are **breaking changes**: `jja::pgnbook::create_opening_book` now returns an
+  `anyhow::Result<GameBase>`, rather than
+  `Result<GameBase, Box<dyn std::error::Error>>`. Similarly the function
+  `jja::pgn::pgn_dump` now returns `anyhow::Result<()>` rather than
+  `Result<(), Box<dyn std::error::Error>>`.
+- The functions `jja::system::get_progress_{bar,spinner}` now return a `ProgressBar`
+  rather than a `Result<ProgressBar, Box<dyn std::error::Error>>`. These functions
+  now panic when there is an error in the template, which shouldn't happen normally.
+  This change is a **breaking change**.
+- The function `jja::system::edit_tempfile` now returns `EditTempfileError` on error
+  rather than `Box<dyn std::error::Error>`. Moreover the `EditTempfileError` enum
+  has a new member `EditTempfileError::InputOutputError(std::io::Error)`. These
+  changes are in the public API and hence are **breaking changes**.
 - restore learned experimental EPD output support. This may be used in a pipeline
   with dump, e.g: `jja dump -fcsv file.pgn | jja restore file.epd` to create an
   Extended Position Description file of all the positions in the given Portable Game

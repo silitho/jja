@@ -397,12 +397,8 @@ pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
 ///
 /// # Returns
 ///
-/// * `Result<Table, Box<dyn std::error::Error>>` - Returns a `Result` containing a
-///   a `Table` if successful, or an `Error` if there was an issue.
-pub fn lines_from_tree(
-    tree: &Tree<String>,
-    max_ply: u16,
-) -> Result<Table, Box<dyn std::error::Error>> {
+/// * Returns a `Table`.
+pub fn lines_from_tree(tree: &Tree<String>, max_ply: u16) -> Table {
     let mut table = Table::new();
 
     // Set the table headers
@@ -445,7 +441,7 @@ pub fn lines_from_tree(
 
     traverse_tree(tree, &mut table, &mut vec![], max_ply, is_white_to_move);
 
-    Ok(table)
+    table
 }
 
 /// Generates a PGN file from the given opening tree.

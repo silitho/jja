@@ -646,24 +646,17 @@ impl AbkBook {
     /// * `pos: &Chess` - The starting position for the traversal.
     /// * `moves: &mut SBookMoveEntryHashMap` - The hashmap of moves to merge.
     /// * `progress_bar: Option<&ProgressBar>` - An optional progress bar to report progress.
-    ///
-    /// # Returns
-    ///
-    /// * `Result<(), Box<dyn std::error::Error>>` - Returns a `Result`
-    /// containing an empty tuple if successful, or an `Error` if there
-    /// was an issue.
     pub fn traverse_book_and_merge(
         &mut self,
         pos: &Chess,
         moves: &mut SBookMoveEntryHashMap,
         progress_bar: Option<&ProgressBar>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) {
         self.book_depth = 0;
         self.moves = Vec::new();
         let initial_zobrist = zobrist_hash(pos);
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist, progress_bar);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
-        Ok(())
     }
 
     fn traverse_book_and_merge_helper(

@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::fmt;
-use std::io::stdout;
+use std::io::{self, stdout};
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 
 use dialoguer::Editor;
@@ -31,6 +31,8 @@ pub enum EditTempfileError {
     /// An error variant indicating that the edited contents are identical to the original
     /// contents.
     IdenticalContents,
+    /// An error variant indicating that there was an input/output error when editing the file.
+    InputOutputError(io::Error),
 }
 
 impl fmt::Display for EditTempfileError {
@@ -39,6 +41,13 @@ impl fmt::Display for EditTempfileError {
             EditTempfileError::EmptyBuffer => write!(f, "{}", tr!("Empty buffer after editing")),
             EditTempfileError::IdenticalContents => {
                 write!(f, "{}", tr!("Contents are identical after editing"))
+            }
+            EditTempfileError::InputOutputError(err) => {
+                write!(
+                    f,
+                    "{}",
+                    tr!("Input output error during edit: {}", format!("{:?}", err))
+                )
             }
         }
     }
@@ -76,7 +85,7 @@ lazy_static! {
 ///
 /// # Returns
 ///
-/// * `Result<String, Box<dyn std::error::Error>>` - Returns a `Result` containing a `String` with
+/// * `Result<String, EditTempFileError>` - Returns a `Result` containing a `String` with
 /// the edited content of the temporary file if successful, or an error if there was an issue.
 ///
 /// # Errors
@@ -86,7 +95,7 @@ lazy_static! {
 pub fn edit_tempfile(
     contents: Option<String>,
     extension: Option<String>,
-) -> Result<String, Box<dyn std::error::Error>> {
+) -> Result<String, EditTempfileError> {
     let mut editor = Editor::new();
     let editor = editor
         .require_save(true)
@@ -94,13 +103,16 @@ pub fn edit_tempfile(
         .extension(&extension.unwrap_or(".jja-tmp".to_string()));
     let contents = contents.unwrap_or("".to_string());
 
-    let buf = if let Some(buf) = editor.edit(&contents)? {
+    let buf = if let Some(buf) = editor
+        .edit(&contents)
+        .map_err(EditTempfileError::InputOutputError)?
+    {
         buf
     } else {
         if *IS_TTY {
             print_quote(None, false);
         }
-        return Err(EditTempfileError::EmptyBuffer.into());
+        return Err(EditTempfileError::EmptyBuffer);
     };
 
     let mut hasher = Sha256::new();
@@ -115,7 +127,7 @@ pub fn edit_tempfile(
         if *IS_TTY {
             print_quote(None, false);
         }
-        return Err(EditTempfileError::IdenticalContents.into());
+        return Err(EditTempfileError::IdenticalContents);
     }
 
     Ok(buf)
@@ -157,12 +169,9 @@ pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
 }
 
 /// Creates and returns a progress bar with a specified size.
-///
-/// # Errors
-/// Returns an error if the progress bar cannot be created.
-pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Error>> {
+pub fn get_progress_bar(size: u64) -> ProgressBar {
     if !DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-        return Ok(ProgressBar::hidden());
+        return ProgressBar::hidden();
     }
 
     let st = ProgressStyle::default_bar()
@@ -172,23 +181,21 @@ pub fn get_progress_bar(size: u64) -> Result<ProgressBar, Box<dyn std::error::Er
             " {per_sec:.bold.green}",
             " [{wide_bar:.cyan/blue}]",
             " [{elapsed_precise:.yellow}] ETA {eta_precise}"
-        ))?
+        ))
+        .expect(&tr!("Error in progress bar template, please report a bug!"))
         .progress_chars("=>-");
 
     let pb = ProgressBar::new(size);
     pb.set_style(st);
     pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
 
-    Ok(pb)
+    pb
 }
 
 /// Creates and returns a progress spinner.
-///
-/// # Errors
-/// Returns an error if the progress spinner cannot be created.
-pub fn get_progress_spinner() -> Result<ProgressBar, Box<dyn std::error::Error>> {
+pub fn get_progress_spinner() -> ProgressBar {
     if !DISPLAY_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) {
-        return Ok(ProgressBar::hidden());
+        return ProgressBar::hidden();
     }
 
     let st = ProgressStyle::default_spinner()
@@ -197,12 +204,15 @@ pub fn get_progress_spinner() -> Result<ProgressBar, Box<dyn std::error::Error>>
             " [{pos:.bold.yellow}/?]",
             " {per_sec:.bold.green}",
             " [{elapsed_precise:.yellow}]"
-        ))?
+        ))
+        .expect(&tr!(
+            "Error in progress spinner template, please report a bug!"
+        ))
         .tick_chars("-\\|/x");
 
     let pb = ProgressBar::new_spinner();
     pb.set_style(st);
     pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
 
-    Ok(pb)
+    pb
 }

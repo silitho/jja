@@ -63,7 +63,7 @@ use std::sync::{
     Arc, Mutex,
 };
 
-use anyhow::Context;
+use anyhow::{anyhow, bail, Context, Result};
 
 use indicatif::ProgressBar;
 
@@ -225,7 +225,7 @@ impl clap::builder::TypedValueParser for QuoteIndexValueParser {
 
 // The main function for the application.
 #[allow(clippy::cognitive_complexity)]
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<()> {
     // Reset SIGPIPE to default.
     // TODO: use unix_sigpipe macro when it's stable:
     // https://doc.rust-lang.org/beta/unstable-book/language-features/unix-sigpipe.html
@@ -238,8 +238,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         nix::sys::signal::signal(
             nix::sys::signal::Signal::SIGPIPE,
             nix::sys::signal::SigHandler::SigDfl,
-        )?
-    };
+        )
+    }
+    .context(tr!("Failed to set SIGPIPE signal handler to default."))?;
 
     // Initialize Stockfish Zobrist tables
     jja::stockfish::zobrist::init();
@@ -1359,7 +1360,7 @@ Use a regex match if/when you can.
                 // To save on arguments, we use the value 0 to mean no benchmark.
                 iteration = 0;
             }
-            command_hash(
+            command_digest(
                 porcelain,
                 stockfish,
                 hex,
@@ -1369,16 +1370,19 @@ Use a regex match if/when you can.
                 chess960,
                 iteration,
                 &epd.unwrap(),
-            )?
+            )
+            .context(tr!("digest subcommand failed"))?;
         }
         "info" => {
             let file = submatches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
-            command_info(porcelain, path)?
+            command_info(porcelain, path)
+                .with_context(|| tr!("info subcommand failed for file `{}'.", path.display()))?;
         }
         "open" => {
             let eco = submatches.get_one::<String>("open-eco").expect("ECO code");
-            command_open(porcelain, eco)?;
+            command_open(porcelain, eco)
+                .with_context(|| tr!("open subcommand failed for ECO `{}'.", eco))?;
         }
         "dump" => {
             let file = submatches
@@ -1395,14 +1399,21 @@ Use a regex match if/when you can.
                 "json" => OutputFormat::Json,
                 _ => unreachable!(),
             };
-            command_dump(porcelain, path, format)?
+            command_dump(porcelain, path, format).with_context(|| {
+                tr!(
+                    "Failed to dump file `{}' with format `{}'.",
+                    path.display(),
+                    format
+                )
+            })?;
         }
         "restore" => {
             let file = submatches
                 .get_one::<String>("restore-output")
                 .expect("output file");
             let path = Path::new(file);
-            command_restore(porcelain, path)?
+            command_restore(porcelain, path)
+                .with_context(|| tr!("Failed to restore file `{}'.", path.display()))?;
         }
         "edit" => {
             let file = submatches
@@ -1412,12 +1423,9 @@ Use a regex match if/when you can.
 
             let in_place = submatches.contains_id("edit-in-place");
             let suffix = if in_place {
-                match submatches.try_get_one::<String>("edit-in-place") {
-                    Ok(None) => Some("".to_string()),
-                    Ok(suffix) => suffix.cloned(),
-                    Err(e) => {
-                        return Err(Box::new(e));
-                    }
+                match submatches.try_get_one::<String>("edit-in-place")? {
+                    None => Some("".to_string()),
+                    suffix => suffix.cloned(),
                 }
             } else {
                 None
@@ -1595,7 +1603,8 @@ Use a regex match if/when you can.
                 input,
                 output,
                 &epd.unwrap(),
-            )?
+            )
+            .with_context(|| tr!("Editing file `{}' failed.", input.display()))?;
         }
         "find" => {
             let file = submatches
@@ -1635,7 +1644,8 @@ Use a regex match if/when you can.
                 hash.copied(),
                 line_ply,
                 tree_ply,
-            )?
+            )
+            .with_context(|| tr!("Finding in file `{}' failed.", path.display()))?;
         }
         "make" => {
             let input_files = submatches
@@ -1714,8 +1724,7 @@ Use a regex match if/when you can.
                 Some(filter_expr) => match parse_filter_expression(filter_expr) {
                     Ok(expr) => Some(expr),
                     Err(e) => {
-                        eprintln!("{}", tr!("Error parsing filter expression: {}", e));
-                        std::process::exit(1);
+                        bail!("{}", tr!("Error parsing filter expression: {}", e));
                     }
                 },
                 None => None,
@@ -1743,7 +1752,8 @@ Use a regex match if/when you can.
                 scale_weights,
                 (*win_factor, *draw_factor, *loss_factor),
                 parsed_filter_expr,
-            )?
+            )
+            .context(tr!("Failed to make opening book."))?;
         }
         "merge" => {
             let input_file1 = Path::new(
@@ -1805,7 +1815,14 @@ Use a regex match if/when you can.
                 output_file,
                 strategy,
                 cutoff,
-            )?
+            )
+            .with_context(|| {
+                tr!(
+                    "Merging file `{}' into file `{}' failed.",
+                    input_file1.display(),
+                    input_file2.display()
+                )
+            })?;
         }
         "match" => {
             let epd = epd.unwrap();
@@ -1841,38 +1858,51 @@ Use a regex match if/when you can.
                 .and_then(|s| s.to_str())
                 .map(|s| s.to_ascii_lowercase());
 
-            let temp_dir = tempfile::tempdir()?;
+            let temp_dir =
+                tempfile::tempdir().context(tr!("Failed to create temporary directory."))?;
 
-            let mut file1 = file1.to_string();
+            let mut file1_str = file1.to_string();
             if path1_ext.as_deref() != Some("bin") {
                 let temp_file_path1 = temp_dir.path().join("book1.bin");
                 {
-                    let args1 = ["edit", &file1, "-o", temp_file_path1.to_str().unwrap()];
+                    let args1 = ["edit", file1, "-o", temp_file_path1.to_str().unwrap()];
                     let cmd_builder1 = jja_call(&args1);
-                    let status1 = cmd_builder1().status()?;
+                    let status1 = cmd_builder1()
+                        .status()
+                        .with_context(|| tr!("jja-edit exited abnormally for file `{}'.", file1))?;
                     if !status1.success() {
-                        return Err(Box::new(io::Error::from(io::ErrorKind::Other)));
+                        bail!(
+                            "{}",
+                            tr!("Error converting the first book to Polyglot format.")
+                        );
                     }
                 }
-                file1 = temp_file_path1.to_str().unwrap().to_string();
+                file1_str = temp_file_path1.to_str().unwrap().to_string();
             }
 
-            let mut file2 = file2.to_string();
+            let mut file2_str = file2.to_string();
             if path2_ext.as_deref() != Some("bin") {
                 let temp_file_path2 = temp_dir.path().join("book2.bin");
                 {
-                    let args2 = ["edit", &file2, "-o", temp_file_path2.to_str().unwrap()];
+                    let args2 = ["edit", file2, "-o", temp_file_path2.to_str().unwrap()];
                     let cmd_builder2 = jja_call(&args2);
-                    let status2 = cmd_builder2().status()?;
+                    let status2 = cmd_builder2()
+                        .status()
+                        .with_context(|| tr!("jja-edit exited abnormally for file `{}'.", file2))?;
                     if !status2.success() {
-                        return Err(Box::new(io::Error::from(io::ErrorKind::Other)));
+                        bail!(
+                            "{}",
+                            tr!("Error converting the second book to Polyglot format.")
+                        );
                     }
                 }
-                file2 = temp_file_path2.to_str().unwrap().to_string();
+                file2_str = temp_file_path2.to_str().unwrap().to_string();
             }
 
-            let book1 = PolyGlotBook::open(file1)?;
-            let book2 = PolyGlotBook::open(file2)?;
+            let book1 = PolyGlotBook::open(file1_str)
+                .with_context(|| tr!("Failed to open PolyGlot file `{}'.", file1))?;
+            let book2 = PolyGlotBook::open(file2_str)
+                .with_context(|| tr!("Failed to open PolyGlot file `{}'.", file2))?;
 
             command_play_book_match(
                 porcelain,
@@ -1884,7 +1914,14 @@ Use a regex match if/when you can.
                 Arc::new(book2),
                 &epd,
                 *nthreads as usize,
-            )?;
+            )
+            .with_context(|| {
+                tr!(
+                    "Failed to play match with file `{}' versus file `{}'.",
+                    file1,
+                    file2
+                )
+            })?;
 
             // The temporary files are automatically deleted when they go out of scope
         }
@@ -1906,14 +1943,21 @@ Use a regex match if/when you can.
                     .expect("play book");
                 let path_ext = Path::new(file)
                     .extension()
-                    .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+                    .ok_or(anyhow!("{}", tr!("Path `{}' has no file extension.", file)))?
                     .to_str()
-                    .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+                    .ok_or(anyhow!(
+                        "{}",
+                        tr!("Path `{}' has invalid UTF-8 in file extension.", file)
+                    ))?
                     .to_ascii_lowercase();
                 if path_ext == "bin" {
-                    let db = PolyGlotBook::open(file)?;
-                    let epd = Epd::from_ascii(epd.as_bytes())?;
-                    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+                    let db = PolyGlotBook::open(file)
+                        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", file))?;
+                    let epd = Epd::from_ascii(epd.as_bytes())
+                        .context(tr!("Failed to parse invalid FEN."))?;
+                    let pos: Chess = epd
+                        .into_position(CastlingMode::Standard)
+                        .context(tr!("Failed to parse illegal FEN."))?;
 
                     let mut candidate_moves = Vec::new();
                     if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
@@ -1924,14 +1968,17 @@ Use a regex match if/when you can.
                         }
                     }
                     if candidate_moves.is_empty() {
-                        eprintln!("Position does not exist in the book!");
-                        std::process::exit(1);
+                        bail!(tr!("Position does not exist in the book!"));
                     }
                     Some(candidate_moves)
                 } else if path_ext == "ctg" {
-                    let mut db = CtgBook::open(file)?;
-                    let epd = Epd::from_ascii(epd.as_bytes())?;
-                    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+                    let mut db = CtgBook::open(file)
+                        .with_context(|| tr!("Failed to open CTG file `{}'.", file))?;
+                    let epd = Epd::from_ascii(epd.as_bytes())
+                        .context(tr!("Failed to parse invalid FEN."))?;
+                    let pos: Chess = epd
+                        .into_position(CastlingMode::Standard)
+                        .context(tr!("Failed to parse illegal FEN."))?;
 
                     let mut candidate_moves = Vec::new();
                     if let Some(entries) = db.lookup_moves(&pos) {
@@ -1940,19 +1987,18 @@ Use a regex match if/when you can.
                         }
                     }
                     if candidate_moves.is_empty() {
-                        eprintln!("Position does not exist in the book!");
-                        std::process::exit(1);
+                        bail!(tr!("Position does not exist in the book!"));
                     }
                     Some(candidate_moves)
                 } else {
-                    eprintln!("Unknown opening book format `{}'", path_ext);
-                    std::process::exit(1);
+                    bail!(tr!("Unknown opening book format `{}'", path_ext));
                 }
             } else {
                 None
             };
 
-            command_play(porcelain, *count, chess960, candidate_moves, &epd)?
+            command_play(porcelain, *count, chess960, candidate_moves, &epd)
+                .context(tr!("play subcommand failed."))?;
         }
         _ => unreachable!(
             "{}",
@@ -1964,7 +2010,7 @@ Use a regex match if/when you can.
 }
 
 #[allow(clippy::too_many_arguments)]
-fn command_hash(
+fn command_digest(
     porcelain: bool,
     stockfish: bool,
     hex: bool,
@@ -1974,14 +2020,16 @@ fn command_hash(
     chess960: bool,
     benchmark_iterations: u32,
     epd_str: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let epd = Epd::from_ascii(epd_str.as_bytes())?;
+) -> Result<()> {
+    let epd = Epd::from_ascii(epd_str.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
     let castling_mode = if chess960 {
         CastlingMode::Chess960
     } else {
         CastlingMode::Standard
     };
-    let pos: Chess = epd.into_position(castling_mode)?;
+    let pos: Chess = epd
+        .into_position(castling_mode)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     if benchmark_iterations > 0 {
         if porcelain {
@@ -2035,7 +2083,8 @@ fn command_hash(
                     let _hash = zobrist128_hash(&pos);
                 });
             }
-        })?;
+        })
+        .context(tr!("Failed to benchmark different hash algorithms."))?;
 
         if porcelain {
             println!(
@@ -2256,10 +2305,14 @@ fn command_hash(
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
-fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let stat = fs::metadata(path)?;
+fn command_info(_porcelain: bool, path: &Path) -> Result<()> {
+    let stat = fs::metadata(path)
+        .with_context(|| tr!("Failed to read metadata for file `{}'.", path.display()))?;
     if !stat.is_file() {
-        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
+        bail!(
+            "{}",
+            tr!("Path `{}' is not a regular file.", path.display())
+        );
     }
     let size = stat.len();
 
@@ -2268,13 +2321,23 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
      */
     let ext = path
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", path.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                path.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let path = path
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let path = path.to_str().ok_or(anyhow!(
+        "{}",
+        tr!("Path `{}' has invalid UTF-8 in file name.", path.display())
+    ))?;
 
     println!("{}", tr!("# jja Chess File Information"));
     println!("{}", tr!("Path: {}", path));
@@ -2296,12 +2359,15 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error:
         return ctg_info(path);
     }
 
-    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+    Err(anyhow!(
+        "{}",
+        tr!("Unsupported chess file extension `{}'.", ext)
+    ))
 }
 
-fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db = AbkBook::open(filename)?;
+fn abk_info(filename: &str) -> Result<()> {
+    let db =
+        AbkBook::open(filename).with_context(|| tr!("Failed to open ABK file `{}'.", filename))?;
 
     println!("{}", tr!("## jja ABK File Information"));
     println!("{}", tr!("Author: \"{}\"", db.author));
@@ -2344,8 +2410,9 @@ fn abk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db: ObkBook = ObkBook::open(filename)?;
+fn obk_info(filename: &str) -> Result<()> {
+    let db: ObkBook =
+        ObkBook::open(filename).with_context(|| tr!("Failed to open OBK file `{}'.", filename))?;
 
     println!("{}", tr!("## jja OBK File Information"));
     println!("{}", tr!("Version: {}", db.version));
@@ -2364,8 +2431,9 @@ fn obk_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the CTG file.
-fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgBook::open(filename)?;
+fn ctg_info(filename: &str) -> Result<()> {
+    let mut db =
+        CtgBook::open(filename).with_context(|| tr!("Failed to open CTG file `{}'.", filename))?;
 
     println!("{}", tr!("## jja CTG File Information"));
     println!("{}", tr!("Total pages: {}", db.total_pages()));
@@ -2381,8 +2449,9 @@ fn ctg_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the Brainlearn file.
-fn brainlearn_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db = BrainLearnFile::open(filename)?;
+fn brainlearn_info(filename: &str) -> Result<()> {
+    let db = BrainLearnFile::open(filename)
+        .with_context(|| tr!("Failed to open BrainLearn file `{}'.", filename))?;
 
     println!("{}", tr!("## jja BrainLearn File Information"));
     println!("{}", tr!("Number of entries: {}", db.num_entries));
@@ -2395,8 +2464,9 @@ fn brainlearn_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the Polyglot file.
-fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let db = PolyGlotBook::open(filename)?;
+fn polyglot_info(filename: &str) -> Result<()> {
+    let db = PolyGlotBook::open(filename)
+        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", filename))?;
 
     println!("{}", tr!("## jja PolyGlot File Information"));
     println!("{}", tr!("Number of entries: {}", db.num_entries));
@@ -2410,7 +2480,7 @@ fn polyglot_info(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// # Arguments
 /// * `porcelain: bool` - If true, prints output in a machine-readable format.
 /// * `eco: &str` - The ECO code prefix to filter the results.
-fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn command_open(porcelain: bool, eco: &str) -> Result<()> {
     if porcelain {
         println!("*,eco,pgn");
         for item in ECO.iter().take(ECO_MAX) {
@@ -2450,23 +2520,29 @@ fn command_open(porcelain: bool, eco: &str) -> Result<(), Box<dyn std::error::Er
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
 /// * `format: &str` - Format of the dump (PGN only), one of `csv`, or `json`.
-fn command_dump(
-    _porcelain: bool,
-    path: &Path,
-    format: OutputFormat,
-) -> Result<(), Box<dyn std::error::Error>> {
+fn command_dump(_porcelain: bool, path: &Path, format: OutputFormat) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
     let ext = path
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", path.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                path.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let path = path
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let path = path.to_str().ok_or(anyhow!(
+        "{}",
+        tr!("Path `{}' has invalid UTF-8 in file name.", path.display())
+    ))?;
 
     if ext == "bin" {
         return polyglot_dump(path);
@@ -2479,11 +2555,17 @@ fn command_dump(
         || ext == "gz"
         || ext == "lz4"
     {
-        return pgn_dump(path, format);
+        return pgn_dump(path, format).context(tr!(
+            "Failed to dump PGN file `{}' with format `{}'",
+            path,
+            format
+        ));
     }
 
-    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+    Err(anyhow!(
+        "{}",
+        tr!("Unsupported chess file extension `{}'.", ext)
+    ))
 }
 
 /// `brainlearn_dump` function takes a filename and dumps all entries in the given Brainlearn
@@ -2491,10 +2573,11 @@ fn command_dump(
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the Brainlearn experience file.
-fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let pb = get_progress_bar(0)?;
+fn brainlearn_dump(filename: &str) -> Result<()> {
+    let pb = get_progress_bar(0);
 
-    let mut db = BrainLearnFile::open(filename)?;
+    let mut db = BrainLearnFile::open(filename)
+        .with_context(|| tr!("Failed to open BrainLearn file `{}'.", filename))?;
     db.load(None, Some(&pb));
 
     for entries in db.data.values() {
@@ -2511,8 +2594,9 @@ fn brainlearn_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the Polyglot file.
-fn polyglot_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = PolyGlotBook::open(filename)?;
+fn polyglot_dump(filename: &str) -> Result<()> {
+    let mut db = PolyGlotBook::open(filename)
+        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", filename))?;
 
     for entry in db.into_iter() {
         println!("{}", entry);
@@ -2527,19 +2611,29 @@ fn polyglot_dump(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
-fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+fn command_restore(_porcelain: bool, path: &Path) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
     let ext = path
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", path.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                path.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let path = path
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let path = path.to_str().ok_or(anyhow!(
+        "{}",
+        tr!("Path `{}' has invalid UTF-8 in file name.", path.display())
+    ))?;
 
     if ext == "bin" {
         return polyglot_restore(path);
@@ -2557,11 +2651,13 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::err
          * experimental CSV output format. When it is stable, we are going to
          * document this restore feature.
          */
-        return Ok(epd_restore(path)?);
+        return epd_restore(path);
     }
 
-    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+    Err(anyhow!(
+        "{}",
+        tr!("Unsupported chess file extension `{}'.", ext)
+    ))
 }
 
 /// `brainlearn_restore` function takes a filename and saves all entries read from the standard
@@ -2569,9 +2665,9 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<(), Box<dyn std::err
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the Brainlearn experience file.
-fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn brainlearn_restore(filename: &str) -> Result<()> {
     /* Progress bar */
-    let pb = get_progress_bar(0)?;
+    let pb = get_progress_bar(0);
 
     /* Output */
     pb.println(tr!("Creating output BrainLearn experience file..."));
@@ -2579,7 +2675,13 @@ fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> 
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(filename)?,
+            .open(filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output BrainLearn experience file `{}'.",
+                    filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output BrainLearn experience file."));
 
@@ -2595,9 +2697,19 @@ fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> 
     let mut count = 0;
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
-        let line = line?;
-        let entry: ExperienceEntry = serde_json::from_str(&line)?;
-        exp_entry_to_file(&mut output_file, &entry)?;
+        let line = line.context(tr!("Failed to read a line from standard input."))?;
+        let entry: ExperienceEntry = serde_json::from_str(&line).with_context(|| {
+            tr!(
+                "Failed to convert line to BrainLearn experience file entry: `{}'.",
+                line
+            )
+        })?;
+        exp_entry_to_file(&mut output_file, &entry).with_context(|| {
+            tr!(
+                "Failed to write to output BrainLearn experience file `{}'.",
+                filename
+            )
+        })?;
         count += 1;
         pb.inc(1);
     }
@@ -2614,9 +2726,9 @@ fn brainlearn_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> 
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the Polyglot file.
-fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn polyglot_restore(filename: &str) -> Result<()> {
     /* Progress bar */
-    let pb = get_progress_bar(0)?;
+    let pb = get_progress_bar(0);
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
@@ -2624,7 +2736,13 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(filename)?,
+            .open(filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output PolyGlot opening book `{}'.",
+                    filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
@@ -2638,8 +2756,13 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut entries = BTreeMap::new();
     let mut count = 0;
     for line in stdin.lock().lines() {
-        let line = line?;
-        let entry: BookEntry = serde_json::from_str(&line)?;
+        let line = line.context(tr!("Failed to read a line from standard input."))?;
+        let entry: BookEntry = serde_json::from_str(&line).with_context(|| {
+            tr!(
+                "Failed to convert line to PolyGlot opening book entry: `{}'.",
+                line
+            )
+        })?;
         entries
             .entry(entry.key)
             .or_insert_with(Vec::new)
@@ -2652,7 +2775,7 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         count
     ));
     pb.finish_and_clear();
-    let pb = get_progress_bar(count)?;
+    let pb = get_progress_bar(count);
 
     /*
      * Write entries to the output book, we do no processing other than reverse
@@ -2667,7 +2790,12 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         }
         moves.sort_unstable_by_key(|mov| Reverse(mov.weight));
         for entry in moves.iter() {
-            bin_entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    filename
+                )
+            })?;
             pb.inc(1);
         }
     }
@@ -2682,19 +2810,22 @@ fn polyglot_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the JJA Sqlite Database.
-fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn jjadb_restore(filename: &str) -> Result<()> {
     /* Progress bar */
-    let pb = get_progress_bar(0)?;
+    let pb = get_progress_bar(0);
 
     /* Output */
     pb.println(tr!("Opening connection to output JJA database..."));
     pb.set_message(tr!("Opening..."));
-    let mut conn = rusqlite::Connection::open(filename)?;
-    conn.set_db_config(rusqlite::config::DbConfig::SQLITE_DBCONFIG_DEFENSIVE, false)?;
+    let mut conn = rusqlite::Connection::open(filename)
+        .with_context(|| tr!("Failed to open JJA database `{}'.", filename))?;
+    conn.set_db_config(rusqlite::config::DbConfig::SQLITE_DBCONFIG_DEFENSIVE, false)
+        .context(tr!("Failed to set JJA database defensive mode to false."))?;
     conn.set_db_config(
         rusqlite::config::DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA,
         true,
-    )?;
+    )
+    .context(tr!("Failed to set JJA database trusted schema to true."))?;
 
     /*
      * Set database user_version to JJA major version.
@@ -2704,7 +2835,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         .parse::<i64>()
         .expect("die die die my darling, don't utter a single word!");
     let sql = format!("PRAGMA user_version = {}", version); /* SAFETY: SQLi should not be possible as version is i64. */
-    conn.execute(&sql, [])?;
+    conn.execute(&sql, [])
+        .with_context(|| tr!("Failed to set JJA database user version to `{}'.", version))?;
     pb.println(tr!("Success connecting to the output JJA database."));
 
     /* Set progress handler to display progress bar updates during Sqlite progression. */
@@ -2732,14 +2864,17 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         p4 INTEGER NOT NULL,
         PRIMARY KEY (id, p0, p1, p2, p3, p4) ON CONFLICT IGNORE) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS p_idx ON p(id);",
-    )?;
+    )
+    .context(tr!("Failed to create JJA database tables and indexes."))?;
     pb.println(tr!("Success preparing output JJA database."));
 
     /* Count entries, to compare with the inserted entries afterwards */
     pb.println(tr!("Counting position entries in the JJA database..."));
     pb.set_message(tr!("Counting:"));
     pb.set_position(0);
-    let count_null: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
+    let count_null: i64 = conn
+        .query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))
+        .context(tr!("Failed to count JJA database position table rows."))?;
     pb.println(tr!(
         "Found {} position entries in the JJA database.",
         count_null
@@ -2757,7 +2892,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         PRAGMA locking_mode = EXCLUSIVE;
         PRAGMA temp_store = MEMORY;
         PRAGMA mmap_size=999999999;",
-    )?;
+    )
+    .context(tr!("Failed to prepare JJA database for batch insert."))?;
     pb.println(tr!("Success preparing JJA database for batch insert."));
 
     /*
@@ -2774,8 +2910,11 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     ));
 
     const BATCH_SIZE: usize = 100_000;
-    let mut transaction =
-        conn.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
+    let mut transaction = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)
+        .context(tr!(
+            "Failed to create exclusive transaction in JJA database."
+        ))?;
     let stdin = io::stdin();
     let mut count_insert = 0;
 
@@ -2784,7 +2923,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     ctrlc::set_handler(move || {
         interrupted_clone.store(true, Ordering::SeqCst);
-    })?;
+    })
+    .context(tr!("Failed to set up interrupt handler."))?;
 
     let mut loop_interrupted = false;
     for line in stdin.lock().lines() {
@@ -2797,20 +2937,27 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
             break;
         }
 
-        let line = line?;
+        let line = line.context(tr!("Failed to read a line from standard input."))?;
 
-        let entry: [u64; 6] = serde_json::from_str(&line)?;
-        transaction.execute(
-            "INSERT INTO p (id,p0,p1,p2,p3,p4) VALUES (?1,?2,?3,?4,?5,?6)",
-            (
-                entry[0] as i64,
-                entry[1] as i64,
-                entry[2] as i64,
-                entry[3] as i64,
-                entry[4] as i64,
-                entry[5] as i64,
-            ),
-        )?;
+        let entry: [u64; 6] = serde_json::from_str(&line).with_context(|| tr!("Failed to convert line to a series of integers representing a chess position: `{}'.", line))?;
+        transaction
+            .execute(
+                "INSERT INTO p (id,p0,p1,p2,p3,p4) VALUES (?1,?2,?3,?4,?5,?6)",
+                (
+                    entry[0] as i64,
+                    entry[1] as i64,
+                    entry[2] as i64,
+                    entry[3] as i64,
+                    entry[4] as i64,
+                    entry[5] as i64,
+                ),
+            )
+            .with_context(|| {
+                tr!(
+                    "Failed to insert position entry `{}' to JJA database.",
+                    format!("{:?}", entry)
+                )
+            })?;
 
         if count_insert > 0 && count_insert % BATCH_SIZE == 0 {
             /*
@@ -2820,11 +2967,16 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
             ));
             */
             pb.set_message(tr!("Committing batch..."));
-            transaction.commit()?;
+            transaction
+                .commit()
+                .context(tr!("Failed to commit transaction to JJA database."))?;
             pb.set_message(tr!("Committed."));
 
-            transaction =
-                conn.transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)?;
+            transaction = conn
+                .transaction_with_behavior(rusqlite::TransactionBehavior::Exclusive)
+                .context(tr!(
+                    "Failed to create exclusive transaction in JJA database."
+                ))?;
             /*
             pb.println(tr!(
                 "Successfuly committed batch, continuing with insert..."
@@ -2837,7 +2989,9 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
         pb.inc(1);
     }
     pb.set_message(tr!("Committing..."));
-    transaction.commit()?;
+    transaction
+        .commit()
+        .context(tr!("Failed to commit transaction to JJA database."))?;
     pb.set_message(tr!("Committed."));
 
     pb.println(tr!(
@@ -2867,7 +3021,9 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Counting position entries in the JJA database..."));
     pb.set_message(tr!("Counting:"));
     pb.set_position(0);
-    let count_done: i64 = conn.query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))?;
+    let count_done: i64 = conn
+        .query_row("SELECT COUNT(id) FROM p", (), |row| row.get(0))
+        .context(tr!("Failed to count JJA database position table rows."))?;
     pb.println(tr!(
         "Found {} position entries in the JJA database.",
         count_done
@@ -2878,8 +3034,11 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     ));
     pb.set_message(tr!("Searching:"));
     pb.set_position(0);
-    let count_uniq: i64 =
-        conn.query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))?;
+    let count_uniq: i64 = conn
+        .query_row("SELECT COUNT(DISTINCT id) FROM p", (), |row| row.get(0))
+        .context(tr!(
+            "Failed to count JJA database position table unique rows."
+        ))?;
 
     let mut retval = Ok(());
     if count_done != count_uniq {
@@ -2892,25 +3051,33 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 
         /* Print out the colliding IDs */
         pb.println(tr!(
-            "Querying for duplicate Zobrist hashes in the database..."
+            "Querying for duplicate Zobrist hashes in the JJA database..."
         ));
         pb.set_message(tr!("Querying:"));
         pb.set_position(0);
-        let mut stmt = conn.prepare(
-            "
+        let mut stmt = conn
+            .prepare(
+                "
             SELECT id, COUNT(id) as count
             FROM p
             GROUP BY id
             HAVING count > 1
         ",
-        )?;
-        let rows = stmt.query_map([], |row| {
-            let id: i64 = row.get(0)?;
-            let count: i64 = row.get(1)?;
-            Ok((id, count))
-        })?;
+            )
+            .context(tr!(
+                "Failed to query for duplicate Zobrist hashes in the JJA database."
+            ))?;
+        let rows = stmt
+            .query_map([], |row| {
+                let id: i64 = row.get(0)?;
+                let count: i64 = row.get(1)?;
+                Ok((id, count))
+            })
+            .context(tr!(
+                "Failed to read duplicate Zobrist hashes from the JJA database."
+            ))?;
         for row in rows {
-            let (id, count) = row?;
+            let (id, count) = row.context(tr!("Failed to read row from the JJA database."))?;
             pb.println(tr!(
                 "Duplicate Zobrist hash: {}, count: {}",
                 format!("{:#x}", id as u64),
@@ -2926,7 +3093,8 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
     pb.println(tr!("Optimizing the JJA database..."));
     pb.set_message(tr!("Optimizing..."));
     pb.set_position(0);
-    conn.execute("PRAGMA OPTIMIZE", ())?;
+    conn.execute("PRAGMA OPTIMIZE", ())
+        .context(tr!("Failed to optimize the JJA database."))?;
     pb.println(tr!("Success optimizing the JJA database."));
     pb.set_message("All done.");
 
@@ -2940,7 +3108,7 @@ fn jjadb_restore(filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 /// * `filename: &str` - The filename of the Extended Position Description file.
 fn epd_restore(filename: &str) -> anyhow::Result<()> {
     /* Progress bar */
-    let pb = get_progress_bar(0).expect(&tr!("Error creating progress bar"));
+    let pb = get_progress_bar(0);
 
     /* Output */
     pb.println(tr!("Creating output EPD file..."));
@@ -2948,7 +3116,8 @@ fn epd_restore(filename: &str) -> anyhow::Result<()> {
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(filename)?,
+            .open(filename)
+            .with_context(|| tr!("Failed to create output EPD file `{}'.", filename))?,
     );
     pb.println(tr!("Success creating output EPD file."));
 
@@ -2994,7 +3163,12 @@ fn epd_restore(filename: &str) -> anyhow::Result<()> {
             ))? as u64;
             position_arr[index - 1] = item;
         }
-        let pos = deserialize_chess(position_arr)?;
+        let pos = deserialize_chess(position_arr).with_context(|| {
+            tr!(
+                "Failed to deserialize chess position array: `{}'.",
+                format!("{:?}", position_arr)
+            )
+        })?;
 
         /* Step 3: Format & output as Extended Position Description. */
         let epd = Epd::from_position(pos, EnPassantMode::PseudoLegal); /* PseudoLegal because Zobrist! */
@@ -3049,29 +3223,38 @@ fn command_edit(
     input: &Path,
     output: Option<&Path>,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
     let input_ext = input
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", input.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                input.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let input_path = input
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let input_path = input.to_str().ok_or(anyhow!(
+        "{}",
+        tr!("Path `{}' has invalid UTF-8 in file name.", input.display())
+    ))?;
 
     if output.is_none() && input_ext != "abk" && input_ext != "bin" && input_ext != "exp" {
-        eprintln!(
+        bail!(
             "{}",
             tr!(
                 "In place editing is not supported for {} books.",
                 input_ext.to_ascii_uppercase()
             )
         );
-        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
     }
 
     let output_ext;
@@ -3082,12 +3265,25 @@ fn command_edit(
     if let Some(output) = output {
         output_ext = output
             .extension()
-            .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+            .ok_or(anyhow!(
+                "{}",
+                tr!("Path `{}' has no file extension.", output.display())
+            ))?
             .to_str()
-            .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
-        output_path = output
-            .to_str()
-            .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+            .ok_or(anyhow!(
+                "{}",
+                tr!(
+                    "Path `{}' has invalid UTF-8 in file extension.",
+                    output.display()
+                )
+            ))?;
+        output_path = output.to_str().ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file name.",
+                output.display()
+            )
+        ))?;
     } else {
         /* In place editing, create a temporary file in the same directory. */
         output_temp =
@@ -3102,7 +3298,8 @@ fn command_edit(
             let tmp = tmp_clone.lock().unwrap();
             fs::remove_file(&*tmp).unwrap();
             std::process::exit(1);
-        })?;
+        })
+        .context(tr!("Failed to set up interrupt handler."))?;
 
         output_ptmp = tmp.lock().unwrap().to_string();
 
@@ -3188,7 +3385,7 @@ fn command_edit(
             epd,
         ),
         _ => {
-            eprintln!(
+            bail!(
                 "{}",
                 tr!(
                     "Unsupported chess file conversion `{}' => `{}' for edit.",
@@ -3196,7 +3393,6 @@ fn command_edit(
                     output_ext
                 )
             );
-            Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
         }
     }
 }
@@ -3224,19 +3420,32 @@ fn command_make(
     scale_weights: bool,
     wdl_factor: (f64, f64, f64),
     parsed_filter_expr: Option<Vec<FilterComponent>>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
     let output_ext = output_file
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", output_file.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                output_file.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let output_path = output_file
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let output_path = output_file.to_str().ok_or(anyhow!(
+        "{}",
+        tr!(
+            "Path `{}' has invalid UTF-8 in file name.",
+            output_file.display()
+        )
+    ))?;
 
     if output_ext == "bin" {
         return polyglot_make(
@@ -3266,11 +3475,20 @@ fn command_make(
 
     let input_ext = Path::new(&input_files[0])
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", input_files[0])
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                input_files[0]
+            )
+        ))?
         .to_ascii_lowercase();
-    eprintln!(
+    bail!(
         "{}",
         tr!(
             "Unsupported make action `{}' => `{}'.",
@@ -3278,7 +3496,6 @@ fn command_make(
             output_ext
         ),
     );
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
 /// Merges two input files into a single output file.
@@ -3294,7 +3511,7 @@ fn command_make(
 /// The function relies on file extensions to determine the file types and does not handle invalid
 /// UTF-8 in file extensions. It currently supports merging of "bin", and "exp" file types only.
 ///
-/// Returns a `Result<(), Box<dyn std::error::Error>>`
+/// Returns a `Result<()>`
 fn command_merge(
     porcelain: bool,
     input1: &Path,
@@ -3302,39 +3519,78 @@ fn command_merge(
     output: &Path,
     strategy: MergeStrategy,
     cutoff: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
     let input1_ext = input1
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", input1.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                input1.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let input1_path = input1
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let input1_path = input1.to_str().ok_or(anyhow!(
+        "{}",
+        tr!(
+            "Path `{}' has invalid UTF-8 in file name.",
+            input1.display()
+        )
+    ))?;
 
     let input2_ext = input2
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", input2.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                input2.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let input2_path = input2
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let input2_path = input2.to_str().ok_or(anyhow!(
+        "{}",
+        tr!(
+            "Path `{}' has invalid UTF-8 in file name.",
+            input2.display()
+        )
+    ))?;
 
     let output_ext = output
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", output.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                output.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let output_path = output
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let output_path = output.to_str().ok_or(anyhow!(
+        "{}",
+        tr!(
+            "Path `{}' has invalid UTF-8 in file name.",
+            output.display()
+        )
+    ))?;
 
     if input1_ext == "bin" && input2_ext == "bin" && output_ext == "bin" {
         return polyglot_merge(
@@ -3356,7 +3612,7 @@ fn command_merge(
         );
     }
 
-    eprintln!(
+    bail!(
         "{}",
         tr!(
             "Unsupported merge action `{}' + `{}' => `{}'.",
@@ -3365,7 +3621,6 @@ fn command_merge(
             output_ext
         )
     );
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
 }
 
 /// `command_find` function takes a `Path` reference and an EPD,
@@ -3383,26 +3638,35 @@ fn command_find(
     hash: Option<u64>,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
     let ext = path
         .extension()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!("Path `{}' has no file extension.", path.display())
+        ))?
         .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?
+        .ok_or(anyhow!(
+            "{}",
+            tr!(
+                "Path `{}' has invalid UTF-8 in file extension.",
+                path.display()
+            )
+        ))?
         .to_ascii_lowercase();
-    let path = path
-        .to_str()
-        .ok_or(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))?;
+    let path = path.to_str().ok_or(anyhow!(
+        "{}",
+        tr!("Path `{}' has invalid UTF-8 in file name.", path.display())
+    ))?;
 
     if hash.is_some() && ext != "bin" && ext != "exp" {
-        eprintln!(
+        bail!(
             "{}",
             tr!("Search by Zobrist hash is only supported for `bin', and `exp' books.")
         );
-        return Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)));
     }
 
     if ext == "abk" {
@@ -3417,8 +3681,10 @@ fn command_find(
         return ctg_find(porcelain, path, epd, line_ply, tree_ply);
     }
 
-    eprintln!("{}", tr!("Unsupported chess file extension `{}'.", ext));
-    Err(Box::new(io::Error::from(io::ErrorKind::InvalidInput)))
+    Err(anyhow!(
+        "{}",
+        tr!("Unsupported chess file extension `{}'.", ext)
+    ))
 }
 
 /// Searches for a given position in the opening book of a chess game.
@@ -3431,7 +3697,7 @@ fn command_find(
 /// The function searches for the position in the opening book and returns the corresponding moves
 /// with their statistics.
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>> indicating the success or failure of the
+/// Returns a Result<()> indicating the success or failure of the
 /// searching operation.
 fn abk_find(
     porcelain: bool,
@@ -3439,15 +3705,16 @@ fn abk_find(
     epd: &str,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let db: AbkBook = AbkBook::open(filename)?;
+) -> Result<()> {
+    let db: AbkBook =
+        AbkBook::open(filename).with_context(|| tr!("Failed to open ABK file `{}'.", filename))?;
 
     let epd = Epd::from_ascii(epd.as_bytes())?;
     let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
 
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply, None);
-        print!("{}", lines_from_tree(&tree, line_ply)?);
+        print!("{}", lines_from_tree(&tree, line_ply));
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
         print!("{}", db.tree(&pos, tree_ply, None));
@@ -3505,11 +3772,10 @@ fn abk_find(
         return Ok(());
     }
 
-    eprintln!(
+    bail!(
         "{}",
         tr!("Position `{}' not found in file `{}'.", epd, filename)
     );
-    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
 /// Finds moves in an opening book file for a given EPD position.
@@ -3522,23 +3788,27 @@ fn abk_find(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Result indicating whether the operation was successful.
+/// * `Result<()>` - Result indicating whether the operation was successful.
 fn obk_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: ObkBook = ObkBook::open(filename)?;
+) -> Result<()> {
+    let mut db: ObkBook =
+        ObkBook::open(filename).with_context(|| tr!("Failed to open OBK file `{}'.", filename))?;
     db.load(None);
 
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply);
-        print!("{}", lines_from_tree(&tree, line_ply)?);
+        print!("{}", lines_from_tree(&tree, line_ply));
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
         print!("{}", db.tree(&pos, tree_ply));
@@ -3551,11 +3821,10 @@ fn obk_find(
         db.moves.iter().filter(|entry| entry.key == key).collect();
 
     if entries.is_empty() {
-        eprintln!(
+        bail!(
             "{}",
             tr!("Position `{}' not found in file `{}'.", epd, filename)
         );
-        return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
     }
 
     /* Reverse sort by weight */
@@ -3653,22 +3922,25 @@ fn obk_find(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the CTG opening book.
+/// * `Result<()>` - Returns an error if there's an issue searching the CTG opening book.
 fn ctg_find(
     porcelain: bool,
     filename: &str,
     epd: &str,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgBook::open(filename)?;
-    let epd_obj = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd_obj.into_position(CastlingMode::Standard)?;
+) -> Result<()> {
+    let mut db =
+        CtgBook::open(filename).with_context(|| tr!("Failed to open CTG file `{}'.", filename))?;
+    let epd_obj = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd_obj
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply);
 
-        print!("{}", lines_from_tree(&tree, line_ply)?);
+        print!("{}", lines_from_tree(&tree, line_ply));
         return Ok(());
     } else if let Some(tree_ply) = tree_ply {
         print!("{}", db.tree(&pos, tree_ply));
@@ -3677,11 +3949,10 @@ fn ctg_find(
 
     if let Some(mut moves) = db.lookup_moves(&pos) {
         if moves.is_empty() {
-            eprintln!(
+            bail!(
                 "{}",
                 tr!("Position `{}' is a leaf node in file `{}'.", epd, filename)
             );
-            return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
         }
         if porcelain {
             println!("{}", tr!("*,uci,nag,win,draw,loss,avg,perf,recommendation"));
@@ -3750,11 +4021,10 @@ fn ctg_find(
         return Ok(());
     }
 
-    eprintln!(
+    bail!(
         "{}",
         tr!("Position `{}' not found in file `{}'.", epd, filename)
     );
-    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
 /// Find moves in a Brainlearn experience file and print them in a table or porcelain format.
@@ -3768,7 +4038,7 @@ fn ctg_find(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the Brainlearn experience file.
+/// * `Result<()>` - Returns an error if there's an issue searching the Brainlearn experience file.
 fn brainlearn_find(
     porcelain: bool,
     filename: &str,
@@ -3776,10 +4046,11 @@ fn brainlearn_find(
     hash: Option<u64>,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let pb = get_progress_bar(0)?;
+) -> Result<()> {
+    let pb = get_progress_bar(0);
 
-    let mut db = BrainLearnFile::open(filename)?;
+    let mut db = BrainLearnFile::open(filename)
+        .with_context(|| tr!("Failed to open BrainLearn file `{}'.", filename))?;
     db.load(None, Some(&pb));
 
     /* Handle find --hash=<ZOBRIST-HASH> */
@@ -3790,22 +4061,34 @@ fn brainlearn_find(
             }
             return Ok(());
         } else {
-            return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
+            bail!(
+                "{}",
+                tr!(
+                    "Hash `{}' not found in file `{}'.",
+                    format!("{:#x}", hash),
+                    filename
+                )
+            );
         }
     }
 
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply);
-        let table = lines_from_tree(&tree, line_ply)?;
+        let table = lines_from_tree(&tree, line_ply);
         let mut stdout = io::stdout();
-        return Ok(write!(&mut stdout, "{table}")?);
+        return write!(&mut stdout, "{table}")
+            .context(tr!("Failed to write table to standard output."));
     } else if let Some(tree_ply) = tree_ply {
         let tree = db.tree(&pos, tree_ply);
         let mut stdout = io::stdout();
-        return Ok(write!(&mut stdout, "{tree}")?);
+        return write!(&mut stdout, "{tree}")
+            .context(tr!("Failed to write table to standard output."));
     }
 
     if let Some(mut entries) = db.lookup_moves(stockfish_hash(&pos)) {
@@ -3838,8 +4121,14 @@ fn brainlearn_find(
                     tblent.push(Cell::new(&format!("{}", perf)));
                     table.add_row(Row::new(tblent));
                 } else {
-                    // TODO: i18n
-                    eprintln!("Failed to convert entry `{entry:?}' to move in position `{epd}'.");
+                    eprintln!(
+                        "{}",
+                        tr!(
+                            "Failed to convert entry `{}' to move in position `{}'.",
+                            format!("{:?}", entry),
+                            epd
+                        )
+                    );
                 }
                 i += 1;
             }
@@ -3849,11 +4138,10 @@ fn brainlearn_find(
         return Ok(());
     }
 
-    eprintln!(
+    bail!(
         "{}",
         tr!("Position `{}' not found in file `{}'.", epd, filename)
     );
-    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
 /// Find moves in a Polyglot opening book and print them in a table or porcelain format.
@@ -3867,7 +4155,7 @@ fn brainlearn_find(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue searching the Polyglot opening book.
+/// * `Result<()>` - Returns an error if there's an issue searching the Polyglot opening book.
 fn polyglot_find(
     porcelain: bool,
     filename: &str,
@@ -3875,8 +4163,9 @@ fn polyglot_find(
     hash: Option<u64>,
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let db = PolyGlotBook::open(filename)?;
+) -> Result<()> {
+    let db = PolyGlotBook::open(filename)
+        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", filename))?;
 
     /* Handle find --hash=<ZOBRIST-HASH> */
     if let Some(hash) = hash {
@@ -3886,22 +4175,34 @@ fn polyglot_find(
             }
             return Ok(());
         } else {
-            return Err(Box::new(io::Error::from(io::ErrorKind::NotFound)));
+            bail!(
+                "{}",
+                tr!(
+                    "Hash `{}' not found in file `{}'.",
+                    format!("{:#x}", hash),
+                    filename
+                )
+            );
         }
     }
 
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     if let Some(line_ply) = line_ply {
         let tree = db.tree(&pos, line_ply);
-        let table = lines_from_tree(&tree, line_ply)?;
+        let table = lines_from_tree(&tree, line_ply);
         let mut stdout = io::stdout();
-        return Ok(write!(&mut stdout, "{table}")?);
+        return write!(&mut stdout, "{table}")
+            .context(tr!("Failed to write table to standard output."));
     } else if let Some(tree_ply) = tree_ply {
         let tree = db.tree(&pos, tree_ply);
         let mut stdout = io::stdout();
-        return Ok(write!(&mut stdout, "{tree}")?);
+        return write!(&mut stdout, "{tree}")
+            .context(tr!("Failed to write table to standard output."));
     }
 
     if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
@@ -3928,8 +4229,14 @@ fn polyglot_find(
                     tblent.push(Cell::new(&format!("{}", learn)));
                     table.add_row(Row::new(tblent));
                 } else {
-                    // TODO: i18n
-                    eprintln!("Failed to convert entry `{entry:?}' to move in position `{epd}'.");
+                    eprintln!(
+                        "{}",
+                        tr!(
+                            "Failed to convert entry `{}' to move in position `{}'.",
+                            format!("{:?}", entry),
+                            epd
+                        )
+                    );
                 }
                 i += 1;
             }
@@ -3939,11 +4246,10 @@ fn polyglot_find(
         return Ok(());
     }
 
-    eprintln!(
+    bail!(
         "{}",
         tr!("Position `{}' not found in file `{}'.", epd, filename)
     );
-    Err(Box::new(io::Error::from(io::ErrorKind::NotFound)))
 }
 
 /// Edits an opening book of a chess game by applying various options.
@@ -3960,7 +4266,7 @@ fn polyglot_find(
 /// The function edits the input opening book according to the provided options and writes the result
 /// to the specified output file.
 ///
-/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
+/// Returns a `Result<()>` indicating the success or failure of the
 /// editing operation.
 fn abk2bin(
     _porcelain: bool,
@@ -3970,11 +4276,12 @@ fn abk2bin(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: AbkBook = AbkBook::open(input_filename)?;
+) -> Result<()> {
+    let mut db: AbkBook = AbkBook::open(input_filename)
+        .with_context(|| tr!("Failed to open ABK file `{}'.", input_filename))?;
 
     /* Progress bar */
-    let pb = get_progress_bar(db.book_moves as u64)?;
+    let pb = get_progress_bar(db.book_moves as u64);
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
@@ -3982,7 +4289,13 @@ fn abk2bin(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
@@ -3990,8 +4303,11 @@ fn abk2bin(
     let tree = db.traverse_book(Some(&pb));
 
     /* Write all entries starting from root to the output book. */
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN"))?;
 
     /* This returns a BookEntryHashMap, the keys are unsorted.
      * Unfortunately we have to deal with this because we cannot
@@ -4006,7 +4322,7 @@ fn abk2bin(
         .collect();
 
     pb.finish_and_clear();
-    let pb = get_progress_bar(book.len() as u64)?;
+    let pb = get_progress_bar(book.len() as u64);
 
     pb.println(tr!(
         "Found {} chess positions in the ABK input file.",
@@ -4040,7 +4356,12 @@ fn abk2bin(
             if !edit_learn {
                 entry.learn = 0;
             }
-            bin_entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?;
         }
         pb.inc(1);
     }
@@ -4060,19 +4381,26 @@ fn abk2abk(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* Make a backup for in-place editing if requested */
     if let Some(ref suffix) = suffix {
         if !suffix.is_empty() {
             /* --in-place=SUFFIX given */
             let backup = Path::new(input_filename).with_extension(suffix);
-            std::fs::copy(input_filename, backup.as_path())?;
+            std::fs::copy(input_filename, backup.as_path()).with_context(|| {
+                tr!(
+                    "Failed to backup Arena opening book `{}' to `{}'.",
+                    input_filename,
+                    backup.display()
+                )
+            })?;
         }
     }
 
-    let mut db: AbkBook = AbkBook::open(input_filename)?;
+    let mut db: AbkBook = AbkBook::open(input_filename)
+        .with_context(|| tr!("Failed to open ABK file `{}'.", input_filename))?;
 
-    let pb = get_progress_bar(db.book_moves as u64)?;
+    let pb = get_progress_bar(db.book_moves as u64);
     pb.println(tr!("Creating output Arena opening book..."));
 
     /* Output */
@@ -4084,7 +4412,11 @@ fn abk2abk(
          * and drop it on interruption. */
         output_file = output_file.create_new(true);
     }
-    let mut output_file = BufWriter::new(output_file.open(output_filename)?);
+    let mut output_file = BufWriter::new(
+        output_file
+            .open(output_filename)
+            .with_context(|| tr!("Failed to open output file `{}'.", output_filename))?,
+    );
 
     pb.println(tr!("Success creating output Arena opening book."));
 
@@ -4112,8 +4444,11 @@ fn abk2abk(
     pb.set_message(tr!("Searching:"));
 
     let epd_str = epd;
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
     let edit_key = zobrist_hash(&pos);
     let entries = match db.lookup_moves(&pos, Some(&pb)) {
         None => Vec::new(),
@@ -4142,7 +4477,8 @@ fn abk2abk(
         format_abk_entries(entries),
         *ABK_EDIT_COMMENT
     ));
-    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))?;
+    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))
+        .context(tr!("Failed to edit temporary file."))?;
 
     // Remove empty lines and lines starting with '#' (comment lines)
     let contents = contents.as_bytes();
@@ -4168,26 +4504,48 @@ fn abk2abk(
     pb.println(tr!("Parsing user submitted CSV file..."));
 
     let mut entries_edit = Vec::new();
-    for record_result in reader {
-        let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
-        let mut columns = record.columns().expect("cannot convert csv record to utf8");
+    for (count, record_result) in reader.enumerate() {
+        let count = count + 1;
+        let record = record_result.with_context(|| {
+            tr!(
+                "Failed to read record `{}' in user submitted CSV file.",
+                count
+            )
+        })?;
+        let mut columns = record.columns().with_context(|| {
+            tr!(
+                "Failed to convert record `{}' to UTF-8 in user submitted CSV file.",
+                count
+            )
+        })?;
 
         let uci = Uci::from_ascii(
             columns
                 .nth(1)
-                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                .ok_or(anyhow!(
+                    "{}",
+                    tr!(
+                        "Failed to read column 1 of record `{}' in user submitted CSV file.",
+                        count
+                    )
+                ))?
                 .as_bytes(),
-        )?;
+        )
+        .with_context(|| {
+            tr!(
+                "Failed to convert column 1 of record `{}' to UCI in user submitted CSV file.",
+                count
+            )
+        })?;
         /* check for legality */
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
                 pb.finish_with_message(tr!("Illegal move: `{}'", uci));
-                eprintln!(
+                bail!(
                     "{}",
-                    tr!("Illegal move `{}' in position `{}': {}", uci, epd, err)
+                    tr!("Illegal move `{}' in position `{}' for record `{}' in user submitted CSV file.: {}", uci, epd, count, err)
                 );
-                return Err(Box::new(err));
             }
         };
 
@@ -4220,23 +4578,23 @@ fn abk2abk(
             priority: str::parse::<u8>(
                 columns
                     .next()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
+                    .ok_or(anyhow!("{}", tr!("Failed to read column 2, the column of priority, of record `{}' in user submitted CSV file.", count)))?
+            ).with_context(|| tr!("Failed to convert column 2, the column of priority, of record `{}' to integer in user submitted CSV file.", count))?,
             ngames: str::parse::<u32>(
                 columns
                     .next()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
+                    .ok_or(anyhow!("{}", tr!("Failed to read column 3, the column of number of games, of record `{}' in user submitted CSV file.", count)))?
+            ).with_context(|| tr!("Failed to convert column 3, the column of number of games, of record `{}' to integer in user submitted CSV file.", count))?,
             nwon: str::parse::<u32>(
                 columns
                     .next()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
+                    .ok_or(anyhow!("{}", tr!("Failed to read column 4, the column of number of wins, of record `{}' in user submitted CSV file.", count)))?
+            ).with_context(|| tr!("Failed to convert column 4, the column of number of wins, of record `{}' to integer in user submitted CSV file.", count))?,
             nlost: str::parse::<u32>(
                 columns
                     .next()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
+                    .ok_or(anyhow!("{}", tr!("Failed to read column 5, the column of number of losses, of record `{}' in user submitted CSV file.", count)))?
+            ).with_context(|| tr!("Failed to convert column 5, the column of number of losses, of record `{}' to integer in user submitted CSV file.", count))?,
         });
     }
 
@@ -4270,10 +4628,13 @@ fn abk2abk(
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
      */
-    let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
-    let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
+    let epd_root =
+        Epd::from_ascii(ROOT.as_bytes()).expect("ROOT is invalid FEN, please report a bug!");
+    let pos: Chess = epd_root
+        .into_position(CastlingMode::Standard)
+        .expect("ROOT is illegal FEN, please report a bug!");
 
-    db.traverse_book_and_merge(&pos, &mut book, Some(&pb))?;
+    db.traverse_book_and_merge(&pos, &mut book, Some(&pb));
 
     pb.set_position(0);
     pb.set_length(db.book_moves as u64);
@@ -4284,7 +4645,13 @@ fn abk2abk(
         style(db.book_depth).bold().cyan()
     ));
 
-    db.write_file(&mut output_file, Some(&pb))?;
+    db.write_file(&mut output_file, Some(&pb))
+        .with_context(|| {
+            tr!(
+                "Failed to write output Arena opening book `{}'.",
+                output_filename
+            )
+        })?;
 
     pb.finish_with_message(tr!("Copying done."));
 
@@ -4293,13 +4660,20 @@ fn abk2abk(
 
     let filename = if suffix.is_some() {
         /* in-place editing, rename output to input */
-        std::fs::rename(output_filename, input_filename)?;
+        std::fs::rename(output_filename, input_filename).with_context(|| {
+            tr!(
+                "Failed to rename file `{}' to `{}'.",
+                output_filename,
+                input_filename
+            )
+        })?;
         input_filename
     } else {
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)
+        .context(tr!("find subcommand failed."))?;
     Ok(())
 }
 
@@ -4314,12 +4688,13 @@ fn ctg2abk(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgBook::open(input_filename)?;
+) -> Result<()> {
+    let mut db = CtgBook::open(input_filename)
+        .with_context(|| tr!("Failed to open CTG file `{}'.", input_filename))?;
     let num = db.total_positions()?;
 
     /* Progress bar */
-    let pb = get_progress_bar(num as u64)?;
+    let pb = get_progress_bar(num as u64);
 
     /* Output */
     pb.println(tr!("Creating output Arena opening book..."));
@@ -4327,7 +4702,13 @@ fn ctg2abk(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output Arena opening book `{}'.",
+                    output_filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output Arena opening book."));
 
@@ -4344,7 +4725,7 @@ fn ctg2abk(
     ));
     pb.finish_and_clear();
 
-    let pb = get_progress_bar(tree.len() as u64)?;
+    let pb = get_progress_bar(tree.len() as u64);
     pb.println(tr!(
         "Converting {} CTG book entries to ABK book entries.",
         style(tree.len()).bold().cyan()
@@ -4441,10 +4822,13 @@ fn ctg2abk(
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
      */
-    let epd_root = Epd::from_ascii(ROOT.as_bytes())?;
-    let pos: Chess = epd_root.into_position(CastlingMode::Standard)?;
+    let epd_root =
+        Epd::from_ascii(ROOT.as_bytes()).expect("ROOT is invalid FEN, please report a bug!");
+    let pos: Chess = epd_root
+        .into_position(CastlingMode::Standard)
+        .expect("ROOT is illegal FEN, please report a bug!");
 
-    outbook.traverse_book_and_merge(&pos, &mut book, Some(&pb))?;
+    outbook.traverse_book_and_merge(&pos, &mut book, Some(&pb));
     // TODO: Do we want to make this customizable?
     outbook.use_book_half_move = outbook.book_depth + 1;
 
@@ -4457,12 +4841,19 @@ fn ctg2abk(
     pb.set_position(0);
     pb.set_length(outbook.book_moves as u64);
 
-    outbook.write_file(&mut output_file, Some(&pb))?;
+    outbook
+        .write_file(&mut output_file, Some(&pb))
+        .with_context(|| {
+            tr!(
+                "Failed to write output Arena opening book `{}'.",
+                output_filename
+            )
+        })?;
 
     pb.println(tr!("Success writing entries to the output book."));
     pb.finish_with_message(tr!("Writing done."));
 
-    command_info(!*IS_TTY, Path::new(output_filename))?;
+    command_info(!*IS_TTY, Path::new(output_filename)).context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
@@ -4480,7 +4871,7 @@ fn ctg2abk(
 /// The function edits the input opening book according to the provided options and writes the result
 /// to the specified output file.
 ///
-/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
+/// Returns a `Result<()>` indicating the success or failure of the
 /// editing operation.
 fn obk2bin(
     _porcelain: bool,
@@ -4490,11 +4881,12 @@ fn obk2bin(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db: ObkBook = ObkBook::open(input_filename)?;
+) -> Result<()> {
+    let mut db: ObkBook = ObkBook::open(input_filename)
+        .with_context(|| tr!("Failed to open OBK file `{}'.", input_filename))?;
 
     /* Progress bar */
-    let pb = get_progress_bar(db.move_count as u64)?;
+    let pb = get_progress_bar(db.move_count as u64);
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
@@ -4502,7 +4894,13 @@ fn obk2bin(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
@@ -4519,8 +4917,11 @@ fn obk2bin(
         style(db.moves.len()).bold().cyan()
     ));
 
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     pb.println(tr!(
         "Searching entries starting from root `{}'...",
@@ -4579,7 +4980,12 @@ fn obk2bin(
             if !edit_learn {
                 entry.learn = 0;
             }
-            bin_entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?;
         }
         pb.inc(1);
     }
@@ -4605,7 +5011,7 @@ fn obk2bin(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the CTG opening book.
+/// * `Result<()>` - Returns an error if there's an issue editing the CTG opening book.
 #[allow(clippy::too_many_arguments)]
 fn ctg2bin(
     _porcelain: bool,
@@ -4617,12 +5023,18 @@ fn ctg2bin(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut db = CtgBook::open(input_filename)?;
-    let num = db.total_positions()?;
+) -> Result<()> {
+    let mut db = CtgBook::open(input_filename)
+        .with_context(|| tr!("Failed to open CTG file `{}'.", input_filename))?;
+    let num = db.total_positions().with_context(|| {
+        tr!(
+            "Failed to count total number of positions in CTG file `{}'.",
+            input_filename
+        )
+    })?;
 
     /* Progress bar */
-    let pb = get_progress_bar(num as u64)?;
+    let pb = get_progress_bar(num as u64);
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
@@ -4630,7 +5042,13 @@ fn ctg2bin(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
@@ -4765,7 +5183,12 @@ fn ctg2bin(
             if scale_weights {
                 entry.weight = (scale * entry.weight as f64) as u16;
             }
-            bin_entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?;
         }
     }
 
@@ -4774,7 +5197,7 @@ fn ctg2bin(
     ));
     pb.finish_with_message(tr!("Saving done."));
 
-    command_info(!*IS_TTY, Path::new(output_filename))?;
+    command_info(!*IS_TTY, Path::new(output_filename)).context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
@@ -4793,7 +5216,7 @@ fn ctg2bin(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the Polyglot opening book.
+/// * `Result<()>` - Returns an error if there's an issue editing the Polyglot opening book.
 #[allow(clippy::too_many_arguments)]
 fn bin2bin(
     _porcelain: bool,
@@ -4804,7 +5227,7 @@ fn bin2bin(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* Make a backup for in-place editing if requested */
     if let Some(ref suffix) = suffix {
         if !suffix.is_empty() {
@@ -4814,10 +5237,14 @@ fn bin2bin(
         }
     }
 
-    let db = PolyGlotBook::open(input_filename)?;
+    let db = PolyGlotBook::open(input_filename)
+        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", input_filename))?;
     let epd_str = epd;
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.clone().into_position(CastlingMode::Standard)?;
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .clone()
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
     let edit_key = zobrist_hash(&pos);
     let entries = db.lookup_moves(edit_key).unwrap_or(Vec::new());
 
@@ -4838,9 +5265,10 @@ fn bin2bin(
         format_bin_entries(&pos, entries),
         *POLYGLOT_EDIT_COMMENT
     ));
-    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))?;
+    let contents = edit_tempfile(Some(contents), Some(".csv".to_string()))
+        .context(tr!("Failed to edit temporary file."))?;
 
-    let pb = get_progress_bar(db.num_entries as u64)?;
+    let pb = get_progress_bar(db.num_entries as u64);
 
     // Remove empty lines and lines starting with '#' (comment lines)
     let contents = contents.as_bytes();
@@ -4865,26 +5293,48 @@ fn bin2bin(
 
     pb.println(tr!("Parsing user submitted CSV file..."));
     let mut entries_edit = Vec::new();
-    for record_result in reader {
-        let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
-        let mut columns = record.columns().expect("cannot convert csv record to utf8");
+    for (count, record_result) in reader.enumerate() {
+        let count = count + 1;
+        let record = record_result.with_context(|| {
+            tr!(
+                "Failed to read record `{}' in user submitted CSV file.",
+                count
+            )
+        })?;
+        let mut columns = record.columns().with_context(|| {
+            tr!(
+                "Failed to convert record `{}' to UTF-8 in user submitted CSV file.",
+                count
+            )
+        })?;
 
         let uci = Uci::from_ascii(
             columns
                 .nth(1)
-                .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
+                .ok_or(anyhow!(
+                    "{}",
+                    tr!(
+                        "Failed to read column 1 of record `{}' in user submitted CSV file.",
+                        count
+                    )
+                ))?
                 .as_bytes(),
-        )?;
+        )
+        .with_context(|| {
+            tr!(
+                "Failed to convert column 1 of record `{}' to UCI in user submitted CSV file.",
+                count
+            )
+        })?;
         /* check for legality */
         match uci.to_move(&pos) {
             Ok(_) => {}
             Err(err) => {
                 pb.finish_with_message(tr!("Illegal move: `{}'", uci));
-                eprintln!(
+                bail!(
                     "{}",
-                    tr!("Illegal move `{}' in position `{}': {}", uci, epd, err)
+                    tr!("Illegal move `{}' in position `{}' for record `{}' in user submitted CSV file.: {}", uci, epd, count, err)
                 );
-                return Err(Box::new(err));
             }
         };
 
@@ -4894,13 +5344,13 @@ fn bin2bin(
             weight: str::parse::<u16>(
                 columns
                     .next()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
+                    .ok_or(anyhow!("{}", tr!("Failed to read column 2, the column of weight, of record `{}' in user submitted CSV file.", count)))?
+            ).with_context(|| tr!("Failed to convert column 2, the column of weight, of record `{}' to integer in user submitted CSV file.", count))?,
             learn: str::parse::<u32>(
                 columns
                     .next()
-                    .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?,
-            )?,
+                    .ok_or(anyhow!("{}", tr!("Failed to read column 3, the column of learn, of record `{}' in user submitted CSV file.", count)))?
+            ).with_context(|| tr!("Failed to convert column 3, the column of learn, of record `{}' to integer in user submitted CSV file.", count))?,
         });
     }
     pb.println(tr!(
@@ -4918,7 +5368,12 @@ fn bin2bin(
          * and drop it on interruption. */
         output_file = output_file.create_new(true);
     }
-    let mut output_file = BufWriter::new(output_file.open(output_filename)?);
+    let mut output_file = BufWriter::new(output_file.open(output_filename).with_context(|| {
+        tr!(
+            "Failed to create output PolyGlot opening book `{}'.",
+            output_filename
+        )
+    })?);
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
     pb.println(tr!(
@@ -4934,7 +5389,10 @@ fn bin2bin(
         let group_entries = match result {
             Ok(entries) => entries,
             Err(e) => {
-                return Err(Box::new(e));
+                bail!(
+                    "{}",
+                    tr!("Failed to read PolyGlot entry: {}.", format!("{:?}", e))
+                );
             }
         };
 
@@ -4949,7 +5407,10 @@ fn bin2bin(
                     scale_weights,
                     &mut output_file,
                     &pb,
-                )?;
+                )
+                .context(tr!(
+                    "Failed to save user submitted edits to the output PolyGlot opening book."
+                ))?;
                 edit_saved = true;
                 continue; // Skip to next group after saving edits
             }
@@ -4961,7 +5422,10 @@ fn bin2bin(
                     scale_weights,
                     &mut output_file,
                     &pb,
-                )?;
+                )
+                .context(tr!(
+                    "Failed to save user submitted edits to the output PolyGlot opening book."
+                ))?;
                 edit_saved = true;
             }
             _ => { /* do nothing */ }
@@ -4991,7 +5455,12 @@ fn bin2bin(
             // Rescale the weight of the entry if needed
             entry.weight = (scale * entry.weight as f64) as u16;
 
-            bin_entry_to_file(&mut output_file, &entry)?;
+            bin_entry_to_file(&mut output_file, &entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?;
             pb.inc(1);
         }
     }
@@ -5007,7 +5476,10 @@ fn bin2bin(
             scale_weights,
             &mut output_file,
             &pb,
-        )?;
+        )
+        .context(tr!(
+            "Failed to save user submitted edits to the output PolyGlot opening book."
+        ))?;
     }
 
     pb.println(tr!(
@@ -5020,7 +5492,13 @@ fn bin2bin(
 
     let filename = if suffix.is_some() {
         /* in-place editing, rename output to input */
-        std::fs::rename(output_filename, input_filename)?;
+        std::fs::rename(output_filename, input_filename).with_context(|| {
+            tr!(
+                "Failed to rename file `{}' to `{}'.",
+                output_filename,
+                input_filename
+            )
+        })?;
         input_filename
     } else {
         output_filename
@@ -5043,7 +5521,7 @@ fn bin2bin(
 ///
 /// # Returns
 ///
-/// * `Result<(), Box<dyn std::error::Error>>` - Returns an error if there's an issue editing the Polyglot opening book.
+/// * `Result<()>` - Returns an error if there's an issue editing the Polyglot opening book.
 #[allow(clippy::too_many_arguments)]
 fn exp2exp(
     _porcelain: bool,
@@ -5052,7 +5530,7 @@ fn exp2exp(
     input_filename: &str,
     output_filename: &str,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* Make a backup for in-place editing if requested */
     if let Some(ref suffix) = suffix {
         if !suffix.is_empty() {
@@ -5062,8 +5540,9 @@ fn exp2exp(
         }
     }
 
-    let mut db = BrainLearnFile::open(input_filename)?;
-    let pb = get_progress_bar(db.num_entries as u64)?;
+    let mut db = BrainLearnFile::open(input_filename)
+        .with_context(|| tr!("Failed to open BrainLearn file `{}'.", input_filename))?;
+    let pb = get_progress_bar(db.num_entries as u64);
     let cutoff = if preserve_null { None } else { Some(0) };
     db.load(cutoff, Some(&pb));
 
@@ -5130,11 +5609,10 @@ fn exp2exp(
             Ok(mov) => mov,
             Err(err) => {
                 pb.finish_with_message(tr!("Illegal move: `{}'", uci));
-                eprintln!(
+                bail!(
                     "{}",
                     tr!("Illegal move `{}' in position `{}': {}", uci, epd, err)
                 );
-                return Err(Box::new(err));
             }
         };
 
@@ -5179,7 +5657,12 @@ fn exp2exp(
          * and drop it on interruption. */
         output_file = output_file.create_new(true);
     }
-    let mut output_file = BufWriter::new(output_file.open(output_filename)?);
+    let mut output_file = BufWriter::new(output_file.open(output_filename).with_context(|| {
+        tr!(
+            "Failed to create output BrainLearn experience file `{}'.",
+            output_filename
+        )
+    })?);
     pb.println(tr!("Success creating output BrainLearn experience file."));
 
     pb.println(tr!(
@@ -5212,13 +5695,20 @@ fn exp2exp(
 
     let filename = if suffix.is_some() {
         /* in-place editing, rename output to input */
-        std::fs::rename(output_filename, input_filename)?;
+        std::fs::rename(output_filename, input_filename).with_context(|| {
+            tr!(
+                "Failed to rename file `{}' to `{}'.",
+                output_filename,
+                input_filename
+            )
+        })?;
         input_filename
     } else {
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)?;
+    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)
+        .context(tr!("find subcommand failed."))?;
     Ok(())
 }
 
@@ -5229,9 +5719,11 @@ fn any2pgn(
     output_filename: &str,
     roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str),
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let epd = Epd::from_ascii(epd.as_bytes())?;
-    let pos: Chess = epd.into_position(CastlingMode::Standard)?;
+) -> Result<()> {
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .into_position(CastlingMode::Standard)
+        .context(tr!("Failed to parse illegal FEN."))?;
     let max_ply = 1024;
 
     /* Event defaults to book name */
@@ -5264,29 +5756,31 @@ fn any2pgn(
     let date = if let Some(date) = roster.2 {
         date
     } else {
-        let mtime = std::fs::metadata(input_filename)?
+        let mtime = std::fs::metadata(input_filename).with_context(|| tr!("Failed to read metadata for file `{}'.", input_filename))?
             .modified()
             .unwrap_or(std::time::SystemTime::now())
-            .duration_since(std::time::SystemTime::UNIX_EPOCH)?
+            .duration_since(std::time::SystemTime::UNIX_EPOCH).with_context(|| tr!("Failed to calculate last modified time of file `{}', clock may have gone backwards!", input_filename))?
             .as_secs();
         let (year, month, day) = seconds_to_ymd(mtime);
         date_string = format!("{}.{:02}.{:02}", year, month, day);
         date_string.as_str()
     };
 
-    let pb = get_progress_bar(0)?;
+    let pb = get_progress_bar(0);
     pb.println(tr!("Creating output PGN file..."));
     let mut output_file: Box<dyn Write + Send> = Box::new(BufWriter::new(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| tr!("Failed to create output PGN file `{}'", output_filename))?,
     ));
     pb.println(tr!("Success creating output PGN file."));
 
     match input_ext {
         "abk" => {
-            let mut db = AbkBook::open(input_filename)?;
+            let mut db = AbkBook::open(input_filename)
+                .with_context(|| tr!("Failed to open ABK file `{}'.", input_filename))?;
             db.write_pgn(
                 &mut output_file,
                 &pos,
@@ -5301,7 +5795,8 @@ fn any2pgn(
             );
         }
         "bin" => {
-            let db = PolyGlotBook::open(input_filename)?;
+            let db = PolyGlotBook::open(input_filename)
+                .with_context(|| tr!("Failed to open PolyGlot file `{}'.", input_filename))?;
             db.write_pgn(
                 &mut output_file,
                 &pos,
@@ -5316,7 +5811,8 @@ fn any2pgn(
             );
         }
         "ctg" => {
-            let mut db = CtgBook::open(input_filename)?;
+            let mut db = CtgBook::open(input_filename)
+                .with_context(|| tr!("Failed to open CTG file `{}'.", input_filename))?;
             db.write_pgn(
                 &mut output_file,
                 &pos,
@@ -5331,7 +5827,8 @@ fn any2pgn(
             );
         }
         "exp" => {
-            let mut db = BrainLearnFile::open(input_filename)?;
+            let mut db = BrainLearnFile::open(input_filename)
+                .with_context(|| tr!("Failed to open BrainLearn file `{}'.", input_filename))?;
             pb.set_length(db.num_entries as u64);
             db.load(None, Some(&pb));
             db.write_pgn(
@@ -5348,7 +5845,8 @@ fn any2pgn(
             );
         }
         "obk" => {
-            let mut db = ObkBook::open(input_filename)?;
+            let mut db = ObkBook::open(input_filename)
+                .with_context(|| tr!("Failed to open OBK file `{}'.", input_filename))?;
             pb.set_length(db.move_count as u64);
             db.load(Some(&pb));
             db.write_pgn(
@@ -5416,7 +5914,7 @@ fn save_user_submitted_edits<W: Write>(
     scale_weights: bool,
     output_file: &mut BufWriter<W>,
     pb: &ProgressBar,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     pb.println(tr!("Saving user submitted edits to the output file."));
 
     // rescaling
@@ -5438,7 +5936,8 @@ fn save_user_submitted_edits<W: Write>(
         if scale_weights {
             entry.weight = (scale * entry.weight as f64) as u16;
         }
-        bin_entry_to_file(&mut *output_file, entry)?;
+        bin_entry_to_file(&mut *output_file, entry)
+            .context(tr!("Failed to write to output PolyGlot opening book."))?;
         pb.inc(1);
     }
     pb.println(tr!(
@@ -5471,9 +5970,9 @@ fn polyglot_make(
     scale_weights: bool,
     wdl_factor: (f64, f64, f64),
     parsed_filter_expr: Option<Vec<FilterComponent>>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<()> {
     /* Progress Bar */
-    let pb = get_progress_spinner()?;
+    let pb = get_progress_spinner();
 
     /* Output */
     pb.println(tr!("Creating output PolyGlot opening book..."));
@@ -5481,7 +5980,13 @@ fn polyglot_make(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?,
     );
     pb.println(tr!("Success creating output PolyGlot opening book."));
 
@@ -5528,7 +6033,10 @@ fn polyglot_make(
         max_open_files,
         parsed_filter_expr,
         Some(pb.clone()),
-    )?;
+    )
+    .context(tr!(
+        "Failed to create PolyGlot opening book out of PGN files."
+    ))?;
     pb.finish_with_message(tr!("Parsing done."));
 
     let book_cf = Arc::clone(&base.book.cf_handle("opening_book").unwrap());
@@ -5536,7 +6044,7 @@ fn polyglot_make(
         .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
         .count();
 
-    let pb = get_progress_bar(book_len as u64)?;
+    let pb = get_progress_bar(book_len as u64);
     pb.println(tr!(
         "Found {} unique positions in the input PGN files.",
         style(book_len).bold().cyan()
@@ -5595,7 +6103,7 @@ fn polyglot_make(
     pb.finish_with_message(tr!("Filtering done."));
 
     let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
-    let pb = get_progress_bar(book_len as u64)?;
+    let pb = get_progress_bar(book_len as u64);
 
     pb.println(tr!(
         "Saving {} filtered entries to the output book.",
@@ -5636,7 +6144,12 @@ fn polyglot_make(
                 },
                 learn: 0,
             };
-            bin_entry_to_file(&mut output_file, &entry)?;
+            bin_entry_to_file(&mut output_file, &entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?;
             pb.inc(1);
         }
     }
@@ -5659,7 +6172,7 @@ fn polyglot_make(
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
 ///
-/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
+/// Returns a `Result<()>` indicating the success or failure of the
 /// merging operation.
 fn polyglot_merge(
     _porcelain: bool,
@@ -5668,21 +6181,29 @@ fn polyglot_merge(
     output_filename: &str,
     strategy: MergeStrategy,
     weight_cutoff: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut input1 = PolyGlotBook::open(input1_filename)?;
-    let mut input2 = PolyGlotBook::open(input2_filename)?;
+) -> Result<()> {
+    let mut input1 = PolyGlotBook::open(input1_filename)
+        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", input1_filename))?;
+    let mut input2 = PolyGlotBook::open(input2_filename)
+        .with_context(|| tr!("Failed to open PolyGlot file `{}'.", input2_filename))?;
 
     let mut output_file = BufWriter::new(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?,
     );
 
     let mut map1: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
     let mut map2: BTreeMap<u64, Vec<BookEntry>> = BTreeMap::new();
 
-    let pb = get_progress_bar(input1.num_entries as u64)?;
+    let pb = get_progress_bar(input1.num_entries as u64);
     pb.set_message(tr!("Reading:"));
     pb.println(tr!("Reading entries from the first input book."));
 
@@ -5775,7 +6296,12 @@ fn polyglot_merge(
     for entries in map1.values_mut() {
         entries.sort_unstable_by_key(|entry| entry.weight);
         for entry in entries.iter().rev() {
-            bin_entry_to_file(&mut output_file, entry)?;
+            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+                tr!(
+                    "Failed to write to output PolyGlot opening book `{}'.",
+                    output_filename
+                )
+            })?;
             pb.inc(1);
         }
     }
@@ -5798,7 +6324,7 @@ fn polyglot_merge(
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
 ///
-/// Returns a `Result<(), Box<dyn std::error::Error>>` indicating the success or failure of the
+/// Returns a `Result<()>` indicating the success or failure of the
 /// merging operation.
 fn brainlearn_merge(
     _porcelain: bool,
@@ -5807,19 +6333,35 @@ fn brainlearn_merge(
     output_filename: &str,
     strategy: MergeStrategy,
     depth_cutoff: Option<u16>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut input1 = BrainLearnFile::open(input1_filename)?;
-    let mut input2 = BrainLearnFile::open(input2_filename)?;
+) -> Result<()> {
+    let mut input1 = BrainLearnFile::open(input1_filename).with_context(|| {
+        tr!(
+            "Failed to open BrainLearn experience file `{}'.",
+            input1_filename
+        )
+    })?;
+    let mut input2 = BrainLearnFile::open(input2_filename).with_context(|| {
+        tr!(
+            "Failed to open BrainLearn experience file `{}'.",
+            input2_filename
+        )
+    })?;
 
     let mut output_file = BufWriter::new(
         fs::OpenOptions::new()
             .create_new(true)
             .write(true)
-            .open(output_filename)?,
+            .open(output_filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output BrainLearn experience file `{}'.",
+                    output_filename
+                )
+            })?,
     );
 
     // Load both files into memory.
-    let pb = get_progress_bar(0)?;
+    let pb = get_progress_bar(0);
     input1.load(depth_cutoff, Some(&pb));
     input2.load(depth_cutoff, Some(&pb));
 
@@ -5868,7 +6410,13 @@ fn brainlearn_merge(
     // Write the merged entries to the output file.
     for entries in input1.data.values_mut() {
         for entry in entries {
-            exp_entry_to_file(&mut output_file, entry)?;
+            exp_entry_to_file(&mut output_file, entry).with_context(|| {
+                tr!(
+                    "Failed to write to output BrainLearn experience file `{}'.",
+                    output_filename
+                )
+            })?;
+
             pb.inc(1);
         }
     }
@@ -5892,21 +6440,23 @@ fn brainlearn_merge(
 ///
 /// # Returns
 ///
-/// Returns a `Result<(), Box<dyn std::error::Error>>`, where the `Err` variant contains the error encountered, if any.
+/// Returns a `Result<()>`, where the `Err` variant contains the error encountered, if any.
 fn command_play(
     porcelain: bool,
     count: u64,
     chess960: bool,
     candidate_moves: Option<Vec<Uci>>,
     epd: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let epd = Epd::from_ascii(epd.as_bytes())?;
+) -> Result<()> {
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
     let castling_mode = if chess960 {
         CastlingMode::Chess960
     } else {
         CastlingMode::Standard
     };
-    let position: Chess = epd.into_position(castling_mode)?;
+    let position: Chess = epd
+        .into_position(castling_mode)
+        .context(tr!("Failed to parse illegal FEN."))?;
     let my_color: Color = position.turn();
 
     let candidate_moves: Vec<Move> = match candidate_moves {
@@ -5930,9 +6480,10 @@ fn command_play(
     // Set the Ctrl+C handler
     ctrlc::set_handler(move || {
         interrupted_clone.store(true, Ordering::SeqCst);
-    })?;
+    })
+    .context(tr!("Failed to set up interrupt handler."))?;
 
-    let pb = get_progress_bar(count)?;
+    let pb = get_progress_bar(count);
     pb.println(tr!(
         "Starting playout with {} candidate moves.",
         candidate_moves.len()
@@ -6037,7 +6588,7 @@ fn command_play(
 ///
 /// # Returns
 ///
-/// Returns a Result<(), Box<dyn std::error::Error>>, where the Err variant contains the error encountered, if any.
+/// Returns a Result<()>, where the Err variant contains the error encountered, if any.
 #[allow(clippy::too_many_arguments)]
 fn command_play_book_match(
     porcelain: bool,
@@ -6049,21 +6600,24 @@ fn command_play_book_match(
     book2: Arc<PolyGlotBook>,
     epd: &str,
     nthreads: usize,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let epd = Epd::from_ascii(epd.as_bytes())?;
+) -> Result<()> {
+    let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
     let castling_mode = if chess960 {
         CastlingMode::Chess960
     } else {
         CastlingMode::Standard
     };
-    let position: Chess = epd.into_position(castling_mode)?;
+    let position: Chess = epd
+        .into_position(castling_mode)
+        .context(tr!("Failed to parse illegal FEN."))?;
 
     let interrupted = Arc::new(AtomicBool::new(false));
     let interrupted_clone = Arc::clone(&interrupted);
 
     ctrlc::set_handler(move || {
         interrupted_clone.store(true, Ordering::SeqCst);
-    })?;
+    })
+    .context(tr!("Failed to set up interrupt handler."))?;
 
     let n = Arc::new(AtomicUsize::new(0));
     let wdl = Arc::new(Mutex::new((0, 0, 0))); // (wins, draws, losses) for book1
@@ -6079,7 +6633,7 @@ fn command_play_book_match(
         .name("jja-report".to_string())
         .spawn(move || {
             /* Progress Bar */
-            let pb = get_progress_bar(count as u64).expect("progress bar");
+            let pb = get_progress_bar(count as u64);
             pb.set_message(tr!("Playing book match:"));
 
             let mut ngames = 0;
@@ -6105,7 +6659,8 @@ fn command_play_book_match(
             }
 
             pb.finish_with_message(tr!("Book match done."));
-        })?;
+        })
+        .context(tr!("Failed to spawn jja-report thread."))?;
 
     for i in 0..nthreads {
         let n = Arc::clone(&n);
@@ -6168,15 +6723,18 @@ fn command_play_book_match(
                     book1_starts_game = !book1_starts_game;
                     n.fetch_add(1, Ordering::SeqCst);
                 }
-            })?;
+            })
+            .with_context(|| tr!("Failed to spawn jja-rand thread `{}'.", i))?;
 
         threads.push(thread);
     }
 
     for thread in threads {
-        thread.join().unwrap();
+        thread.join().expect(&tr!("Error joining jja-rand thread."));
     }
-    report.join().unwrap();
+    report
+        .join()
+        .expect(&tr!("Error joining jja-report thread."));
 
     let wdl = Arc::try_unwrap(wdl).unwrap().into_inner().unwrap();
 
