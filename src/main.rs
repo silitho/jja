@@ -2862,7 +2862,7 @@ fn jjadb_restore(filename: &str) -> Result<()> {
         p2 INTEGER NOT NULL,
         p3 INTEGER NOT NULL,
         p4 INTEGER NOT NULL,
-        PRIMARY KEY (id, p0, p1, p2, p3, p4) ON CONFLICT IGNORE) WITHOUT ROWID;
+        PRIMARY KEY (p0, p1, p2, p3, p4) ON CONFLICT IGNORE) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS p_idx ON p(id);",
     )
     .context(tr!("Failed to create JJA database tables and indexes."))?;
