@@ -691,47 +691,51 @@ impl CtgBook {
 
         let pagebuf = &self.ctg_file[page_start..page_end];
 
-        let mut pos = 4;
-        let page_end = i16::from_be_bytes([pagebuf[2], pagebuf[3]]) as usize;
-
         // SAFETY: We are creating a slice from a raw pointer. This is safe because we ensure that
         // 'self.position' is valid and that 'self.pos_len' is within the bounds of
-        // 'self.position'.  We are not modifying the original 'self.position' data and no data
+        // 'self.position'. We are not modifying the original 'self.position' data and no data
         // races can occur as we only have a const reference to the original data.
         let position_u8 = unsafe {
             std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize)
         };
 
-        while pos < page_end {
-            if pos + self.pos_len as usize >= pagebuf.len() {
-                break;
-            }
-            if pagebuf[pos] != position_u8[0]
-                || &pagebuf[pos..pos + self.pos_len as usize] != position_u8
+        let mut pos = 4;
+        while let Some(&byte) = pagebuf.get(pos) {
+            let offset = (byte & 0x1f) as usize;
+
+            if pagebuf.get(pos) != Some(&position_u8[0])
+                || pagebuf.get(pos..pos + self.pos_len as usize) != Some(position_u8)
             {
-                let offset = (pagebuf[pos] & 0x1f) as usize;
                 pos += offset;
                 if pos >= pagebuf.len() {
                     break;
                 }
-                pos += pagebuf[pos] as usize;
+
+                // SAFETY: At this point, we have checked that 'pos' is a valid index for 'pagebuf'.
+                pos += unsafe { *pagebuf.get_unchecked(pos) as usize };
                 pos += 33;
+
                 if pos >= pagebuf.len() {
                     break;
                 }
+
                 continue;
             }
-            let offset = (pagebuf[pos] & 0x1f) as usize;
+
             pos += offset;
-            if pos >= pagebuf.len() {
+
+            if let Some(&len_byte) = pagebuf.get(pos) {
+                let len = len_byte as usize + 33;
+
+                if pos + len > pagebuf.len() {
+                    break;
+                }
+
+                result[..len].copy_from_slice(&pagebuf[pos..pos + len]);
+                return true;
+            } else {
                 break;
             }
-            let len = pagebuf[pos] as usize + 33;
-            if pos + len > pagebuf.len() {
-                break;
-            }
-            result[..len].copy_from_slice(&pagebuf[pos..pos + len]);
-            return true;
         }
 
         false
