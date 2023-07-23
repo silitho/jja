@@ -5554,7 +5554,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Aristotle"#,
     ),
     (
-        r#"[...] you cannot make a great painter or a musician unless the gifts of paiting or music are inmate in the person."#,
+        r#"[...] you cannot make a great painter or a musician unless the gifts of painting or music are innate in the person."#,
         r#"Alekhine"#,
     ),
     (
