@@ -701,17 +701,35 @@ impl CtgBook {
         let position_u8 = unsafe {
             std::slice::from_raw_parts(self.position.as_ptr() as *const u8, self.pos_len as usize)
         };
+
         while pos < page_end {
+            if pos + self.pos_len as usize >= pagebuf.len() {
+                break;
+            }
             if pagebuf[pos] != position_u8[0]
                 || &pagebuf[pos..pos + self.pos_len as usize] != position_u8
             {
-                pos += (pagebuf[pos] & 0x1f) as usize;
+                let offset = (pagebuf[pos] & 0x1f) as usize;
+                pos += offset;
+                if pos >= pagebuf.len() {
+                    break;
+                }
                 pos += pagebuf[pos] as usize;
                 pos += 33;
+                if pos >= pagebuf.len() {
+                    break;
+                }
                 continue;
             }
-            pos += (pagebuf[pos] & 0x1f) as usize;
+            let offset = (pagebuf[pos] & 0x1f) as usize;
+            pos += offset;
+            if pos >= pagebuf.len() {
+                break;
+            }
             let len = pagebuf[pos] as usize + 33;
+            if pos + len > pagebuf.len() {
+                break;
+            }
             result[..len].copy_from_slice(&pagebuf[pos..pos + len]);
             return true;
         }

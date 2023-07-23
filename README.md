@@ -374,6 +374,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- **Important fix** in `jja::ctgbook::CtgBook::read_page` function to prevent panics
+  due to out-of-bounds access. This fixes search & conversion with some huge CTG
+  books.
 - The function `jja::abkbook::AbkBook::traverse_book_and_merge` function now returns
   nothing rather than `Result<(), Box<dyn std::error::Error>>` which is a **breaking
   change**.
