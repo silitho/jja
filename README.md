@@ -374,6 +374,15 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- The default values of some weight conversion arguments to `jja edit` have been
+  changed to be more intuitive, in that default value of `--color-weight-green` has
+  been changed from `10000` to `65520`, `--color-weight-blue` from `1000` to
+  `32768`, `--nag-weight-good` from `9000` to `65280`, `--nag-weight-hard` from
+  `10000` to `65520`, `--nag-weight-interesting` from `7500` to `61440`,
+  `--nag-weight--forced` from `10000` to `65520`, and `--nag-weight-only` from
+  `10000` to `65520`. The new defaults are empirical, and advanced users are
+  recommended to use `--color-weight-*`, and `--nag-weight-*` arguments with `jja
+  edit` for fine-tuning during `CTG->BIN` or `CTG->ABK` conversions.
 - **Important fix** in `jja::ctgbook::CtgBook::read_page` function to prevent panics
   due to out-of-bounds access. This fixes search & conversion with some huge CTG
   books.

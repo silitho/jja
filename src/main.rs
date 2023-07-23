@@ -447,14 +447,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 .arg(
                     Arg::new("color-weight-green")
                         .long("color-weight-green")
-                        .default_value("10000")
+                        .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for green (recommended) moves.")),
                 )
                 .arg(
                     Arg::new("color-weight-blue")
                         .long("color-weight-blue")
-                        .default_value("1000")
+                        .default_value("32768")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for blue (neutral) moves.")),
                 )
@@ -468,7 +468,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 .arg(
                     Arg::new("nag-weight-good")
                         .long("nag-weight-good")
-                        .default_value("9000")
+                        .default_value("65280")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for good moves (aka \"!\" or $1)")),
                 )
@@ -482,7 +482,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 .arg(
                     Arg::new("nag-weight-hard")
                         .long("nag-weight-hard")
-                        .default_value("10000")
+                        .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for hard moves (aka \"!!\" or $3)")),
                 )
@@ -496,7 +496,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 .arg(
                     Arg::new("nag-weight-interesting")
                         .long("nag-weight-interesting")
-                        .default_value("7500")
+                        .default_value("61440")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for interesting moves (aka \"!?\" or $5)")),
                 )
@@ -510,14 +510,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 .arg(
                     Arg::new("nag-weight-forced")
                         .long("nag-weight-forced")
-                        .default_value("10000")
+                        .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
                     Arg::new("nag-weight-only")
                         .long("nag-weight-only")
-                        .default_value("10000")
+                        .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for only moves (aka \"□\" or $8)")),
                 )
