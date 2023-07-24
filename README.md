@@ -374,6 +374,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- The function `jja::polyglot::from_move` now takes argument a *reference* to a
+  `shakmarty::Move` rather than a `shakmaty::Move` which is a **breaking change**.
 - The default values of some weight conversion arguments to `jja edit` have been
   changed to be more intuitive, in that default value of `--color-weight-green` has
   been changed from `10000` to `65520`, `--color-weight-blue` from `1000` to

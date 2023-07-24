@@ -464,7 +464,7 @@ impl Visitor for OpeningBookMaker {
 
             let hash = zobrist_hash(&self.game.position);
             self.game.position.play_unchecked(&mov);
-            self.game.data.moves.push((hash, from_move(mov), wtm));
+            self.game.data.moves.push((hash, from_move(&mov), wtm));
         }
     }
 

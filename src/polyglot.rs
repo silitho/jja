@@ -344,12 +344,12 @@ pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
 ///
 /// # Arguments
 ///
-/// * `mov` - The `shakmaty::Move` to be converted.
+/// * `mov` - Reference to a `shakmaty::Move` to be converted.
 ///
 /// # Returns
 ///
 /// A `u16` representing the compact form of the `shakmaty::Move`.
-pub fn from_move(mov: Move) -> u16 {
+pub fn from_move(mov: &Move) -> u16 {
     // Match the shakmaty::Move variant
     match mov {
         // Normal move (including promotions)
