@@ -201,6 +201,9 @@ impl PolyGlotBook {
     ///
     /// The `output` argument is a mutable reference to a `Write` trait object where the generated PGN will be written.
     /// The `event`, `site`, `date`, `white`, `black`, and `result` arguments are used to fill in the corresponding PGN tags for each game.
+    /// The `look_ahead` argument determines how many number of plies to look ahead on book lookup
+    /// misses. This is useful to create PGN out of books created with `--only-black` or
+    /// `only-white` (currently only 0 and 1 are implemented, panics on other values).
     /// The `max_ply` argument determines the limit of variation depth in plies.
     /// The `progress_bar` is an optional reference to a progress bar to report progress.
     ///
@@ -222,6 +225,7 @@ impl PolyGlotBook {
         white: &str,
         black: &str,
         result: &str,
+        look_ahead: usize,
         max_ply: usize,
         progress_bar: Option<&ProgressBar>,
     ) {
@@ -252,6 +256,7 @@ impl PolyGlotBook {
             white,
             black,
             result,
+            look_ahead,
             max_ply,
             position.turn(),
             progress_bar,
@@ -276,6 +281,7 @@ impl PolyGlotBook {
         white: &str,
         black: &str,
         result: &str,
+        look_ahead: usize,
         max_ply: usize,
         initial_color: Color,
         progress_bar: Option<&ProgressBar>,
@@ -285,7 +291,49 @@ impl PolyGlotBook {
             return;
         }
 
-        if let Some(mut entries) = self.lookup_moves(zobrist_hash(position)) {
+        let hash = zobrist_hash(position);
+        let entries = match look_ahead {
+            0 => self.lookup_moves(hash),
+            1 => {
+                let mut entries = self.lookup_moves(hash).unwrap_or(Vec::new());
+                for move_ in position.legal_moves() {
+                    let pgmove = from_move(&move_);
+                    if entries.iter().any(|entry| entry.mov == pgmove) {
+                        continue; // Move already in the book!
+                    }
+
+                    let mut p = position.clone();
+                    p.play_unchecked(&move_);
+                    if self.lookup_moves(zobrist_hash(&p)).is_none() {
+                        continue; // Checked next ply without success.
+                    }
+
+                    entries.push(BookEntry {
+                        key: hash,
+                        mov: pgmove,
+                        weight: 1,
+                        learn: 0,
+                    });
+                }
+
+                if entries.is_empty() {
+                    None
+                } else {
+                    Some(entries)
+                }
+            }
+            n => {
+                unimplemented!(
+                    "{}",
+                    tr!(
+                        "--look-ahead={} is not implemented (use 0..=1), please report a bug if you need it!",
+                        n
+                    )
+                );
+            }
+        };
+
+        if let Some(mut entries) = entries {
             // Sort the moves by their weight in reverse order.
             entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.weight));
 
@@ -321,6 +369,7 @@ impl PolyGlotBook {
                     white,
                     black,
                     result,
+                    look_ahead,
                     max_ply,
                     initial_color,
                     progress_bar,

@@ -445,6 +445,20 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .conflicts_with("edit-scale") // This is not necessarily a conflict, but makes little sense.
                 )
                 .arg(
+                    Arg::new("edit-look-ahead")
+                        .long("look-ahead")
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(usize))
+                        .help(tr!("Look ahead this number of plies on book lookup misses during PGN generation (useful for books generated with --only-black|white)"))
+                )
+                .arg(
+                    Arg::new("edit-max-ply")
+                        .long("max-ply")
+                        .default_value("1024")
+                        .value_parser(clap::value_parser!(usize))
+                        .help(tr!("Specify the maximum ply limit during PGN generation"))
+                )
+                .arg(
                     Arg::new("color-weight-green")
                         .long("color-weight-green")
                         .default_value("65520")
@@ -1445,6 +1459,12 @@ Use a regex match if/when you can.
             let scale_weights = submatches.get_flag("edit-scale");
             let rescale_weights = submatches.get_flag("edit-rescale");
             let preserve_null = submatches.get_flag("edit-preserve-null");
+            let look_ahead = submatches
+                .get_one::<usize>("edit-look-ahead")
+                .expect("look ahead");
+            let max_ply = submatches
+                .get_one::<usize>("edit-max-ply")
+                .expect("max ply");
 
             /* Book metadata for ABK books */
             let book_author = submatches
@@ -1585,6 +1605,8 @@ Use a regex match if/when you can.
                 edit_learn,
                 scale_weights,
                 rescale_weights,
+                *look_ahead,
+                *max_ply,
                 color_priorities,
                 nag_priorities,
                 color_weights,
@@ -3191,6 +3213,8 @@ fn epd_restore(filename: &str) -> anyhow::Result<()> {
 /// * `edit_learn: bool` - Whether to preserve CTG nags and ABK priorities in the learn field.
 /// * `scale_weights: bool` - Whether to globally scale weights to fit into 16 bits.
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
+/// * `look_ahead: usize` - Look ahead this number of plies on book lookup misses.
+/// * `max_ply: usize` - Maximum number of plies.
 /// * `color_priorities: ColorPriority` - Convert CTG color recommendations to ABK priorities
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
 /// * `color_weights: ColorWeight` - Convert CTG color recommendations to Polyglot weights
@@ -3211,6 +3235,8 @@ fn command_edit(
     edit_learn: bool,
     scale_weights: bool,
     rescale_weights: bool,
+    look_ahead: usize,
+    max_ply: usize,
     color_priorities: ColorPriority,
     nag_priorities: NagPriority,
     color_weights: ColorWeight,
@@ -3383,6 +3409,8 @@ fn command_edit(
             output_path,
             roster,
             epd,
+            look_ahead,
+            max_ply,
         ),
         _ => {
             bail!(
@@ -5712,6 +5740,7 @@ fn exp2exp(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn any2pgn(
     _porcelain: bool,
     input_ext: &str,
@@ -5719,12 +5748,13 @@ fn any2pgn(
     output_filename: &str,
     roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str),
     epd: &str,
+    look_ahead: usize,
+    max_ply: usize,
 ) -> Result<()> {
     let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
     let pos: Chess = epd
         .into_position(CastlingMode::Standard)
         .context(tr!("Failed to parse illegal FEN."))?;
-    let max_ply = 1024;
 
     /* Event defaults to book name */
     let event = if let Some(event) = roster.0 {
@@ -5806,6 +5836,7 @@ fn any2pgn(
                 roster.3,
                 roster.4,
                 roster.5,
+                look_ahead,
                 max_ply,
                 Some(&pb),
             );
