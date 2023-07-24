@@ -56,7 +56,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{self, stderr, BufRead, BufWriter, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::str;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -75,12 +75,14 @@ use prettytable::{Attr, Cell, Row, Table};
 
 use quick_csv::Csv;
 
-use shakmaty::fen::Epd;
+use shakmaty::fen::{Epd, Fen};
+use shakmaty::san::SanPlus;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
+use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
 
-use clap::{Arg, ArgAction, Command};
+use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
 use humansize::{format_size, DECIMAL};
 
@@ -1253,6 +1255,70 @@ Use a regex match if/when you can.
                 )
         )
         .subcommand(
+            Command::new("probe").about(tr!("Probe Syzygy tablebases"))
+                .after_help(tr!("
+This subcommand is a stand-alone Syzygy tablebase probe tool. The subcommand
+takes as input a FEN string representation of a chess position and outputs a
+PGN representation of the probe result.
+
+In addition to the standard fields, the output PGN represents the
+following information:
+- Result: \"1-0\" (white wins), \"1/2-1/2\" (draw), or \"0-1\" (black wins)
+- The Win-Draw-Loss (WDL) value for the next move: \"Win\", \"Draw\",
+  \"Loss\", \"CursedWin\" (win but 50-move draw) or \"BlessedLoss\" (loss
+  but 50-move draw)
+- The Distance-To-Zero (DTZ) value (in plys) for the next move
+
+The PGN contains a pseudo \"principle variation\" of Syzygy vs. Syzygy for the
+input position. Each PV move is rational with respect to preserving the WDL
+value. The PV does not represent the shortest mate nor the most natural human
+moves.
+
+This subcommand is based on the awesome Fathom tool which is:
+Copyright (c) 2013-2018 Ronald de Man
+Copyright (c) 2015 basil00
+Copyright (c) 2016-2020 by Jon Dart
+"))
+                .arg(
+                    Arg::new("probe-fen")
+                        .required(true)
+                        .num_args(1)
+                        .value_name("FEN")
+                        .help(tr!("Probe the given position in FEN format")),
+                )
+                .arg(
+                    Arg::new("probe-path")
+                        .short('p')
+                        .long("path")
+                        .required(true)
+                        .env("SYZYGY_PATH")
+                        .value_name("SYZYGY-PATH")
+                        .value_parser(PathBufValueParser::new())
+                        .action(ArgAction::Append)
+                        .help(tr!("Specify path to Syzygy tablebases, may be specified multiple times"))
+                )
+                .arg(
+                    Arg::new("probe-header")
+                        .long("no-header")
+                        .action(ArgAction::SetFalse)
+                        .help(tr!("Avoid printing PGN headers")),
+                )
+                .arg(
+                    Arg::new("probe-test")
+                        .short('t')
+                        .long("test")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Print the results only, useful for scripts"))
+                )
+                .arg(
+                    Arg::new("probe-fast")
+                        .short('f')
+                        .long("fast")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("When used with --test, report WDL without disambiguation"))
+                )
+        )
+        .subcommand(
             Command::new("open").about(tr!("Browse ECO classification")).arg(
                 Arg::new("open-eco")
                     .short('e')
@@ -1392,6 +1458,25 @@ Use a regex match if/when you can.
             let path = Path::new(file);
             command_info(porcelain, path)
                 .with_context(|| tr!("info subcommand failed for file `{}'.", path.display()))?;
+        }
+        "probe" => {
+            let fen = submatches.get_one::<String>("probe-fen").expect("FEN");
+            let header = submatches.get_flag("probe-header");
+            let test = submatches.get_flag("probe-test");
+            let fast = submatches.get_flag("probe-fast");
+
+            // Add tablebase directories.
+            let mut tablebase = Tablebase::new();
+            for path in submatches
+                .get_many::<PathBuf>("probe-path")
+                .unwrap_or_default()
+            {
+                tablebase.add_directory(path).with_context(|| {
+                    tr!("Failed to add tablebase directory `{}'.", path.display())
+                })?;
+            }
+            command_probe(porcelain, fen, &tablebase, header, test, fast)
+                .with_context(|| tr!("probe subcommand failed for FEN `{}'.", fen))?;
         }
         "open" => {
             let eco = submatches.get_one::<String>("open-eco").expect("ECO code");
@@ -2492,6 +2577,160 @@ fn polyglot_info(filename: &str) -> Result<()> {
 
     println!("{}", tr!("## jja PolyGlot File Information"));
     println!("{}", tr!("Number of entries: {}", db.num_entries));
+
+    Ok(())
+}
+
+/// `command_probe` function takes a FEN, and a `Tablebase` as argument
+/// and prints the principled variation.
+///
+/// # Arguments
+/// * `_porcelain: bool` - If true, prints output in a machine-readable format.
+/// * `fen: &str` - The position in FEN format to probe.
+/// * `tablebase: &Tablebase` - Reference to tablebases.
+/// * `header: bool` - If true, printing PGN headers.
+/// * `test: bool` - Print results only, useful for scripts.
+/// * `fast: bool` - When used with `test`, report WDL without disambiguation.
+fn command_probe(
+    _porcelain: bool,
+    fen: &str,
+    tablebase: &Tablebase<Chess>,
+    header: bool,
+    test: bool,
+    fast: bool,
+) -> Result<()> {
+    let fen = Fen::from_ascii(fen.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let mut pos: Chess = fen
+        .clone()
+        .into_position(CastlingMode::Chess960)
+        .context(tr!("Failed to parse illegal FEN."))?;
+
+    let material = Material::from_board(pos.board());
+    let wdl = tablebase
+        .probe_wdl(&pos)
+        .with_context(|| tr!("Failed to probe WDL for position `{}'", fen))?;
+
+    if test && fast {
+        let stm = pos.turn();
+        println!(
+            "{}",
+            match wdl {
+                AmbiguousWdl::Draw | AmbiguousWdl::CursedWin | AmbiguousWdl::BlessedLoss =>
+                    "1/2-1/2",
+                AmbiguousWdl::Win | AmbiguousWdl::MaybeWin => stm.fold_wb("1-0", "0-1"),
+                AmbiguousWdl::Loss | AmbiguousWdl::MaybeLoss => stm.fold_wb("0-1", "1-0"),
+            }
+        );
+        return Ok(());
+    }
+
+    let dtz = tablebase
+        .probe_dtz(&pos)
+        .with_context(|| tr!("Failed to probe DTZ for position `{}'", fen))?;
+
+    let pb = get_progress_spinner();
+    pb.println(tr!(
+        "Enumerating the principled variation for position `{}'",
+        fen
+    ));
+    pb.set_message(tr!("Probing:"));
+
+    let mut movetext = Vec::new();
+    let mut force_movenumber = true;
+
+    loop {
+        if pos.is_checkmate() {
+            movetext.push("{ Checkmate }".to_owned());
+            break;
+        }
+        if pos.is_stalemate() {
+            movetext.push("{ Stalemate }".to_owned());
+            break;
+        }
+        if pos.is_insufficient_material() {
+            movetext.push("{ Insufficient material }".to_owned());
+            break;
+        }
+        if pos.is_variant_end() {
+            movetext.push("{ Variant end }".to_owned());
+            break;
+        }
+
+        if pos.halfmoves() == 100 {
+            movetext.push("{ Draw claimed }".to_owned());
+            force_movenumber = true;
+        } else if pos.halfmoves() == 0 {
+            movetext.push(match tablebase.probe_dtz(&pos)? {
+                MaybeRounded::Precise(dtz) => format!(
+                    "{{ {} with DTZ {} }}",
+                    Material::from_board(pos.board()),
+                    i32::from(dtz)
+                ),
+                MaybeRounded::Rounded(dtz) => format!(
+                    "{{ {} with DTZ {} or {} }}",
+                    Material::from_board(pos.board()),
+                    i32::from(dtz),
+                    i32::from(dtz.add_plies(1))
+                ),
+            });
+            force_movenumber = true;
+        }
+
+        let (bestmove, dtz) = tablebase.best_move(&pos)?.expect("has moves");
+        pb.inc(1);
+        if dtz.is_zero() {
+            movetext.push("{ Tablebase draw }".to_owned());
+            break;
+        }
+
+        match pos.turn() {
+            Color::White => movetext.push(format!("{}.", pos.fullmoves())),
+            Color::Black if force_movenumber => movetext.push(format!("{}...", pos.fullmoves())),
+            _ => (),
+        }
+
+        movetext.push(SanPlus::from_move_and_play_unchecked(&mut pos, &bestmove).to_string());
+        force_movenumber = false;
+    }
+    pb.finish_with_message(tr!("Probing done."));
+
+    let result = pos.outcome().unwrap_or(Outcome::Draw);
+
+    movetext.push(result.to_string());
+
+    if test {
+        println!("{result}");
+    } else {
+        if header {
+            println!("[Event \"{material}\"]");
+            println!("[Site \"\"]");
+            println!("[Date \"????.??.??\"]");
+            println!("[Round \"-\"]");
+            println!("[White \"Syzygy\"]");
+            println!("[Black \"Syzygy\"]");
+            println!("[Result \"{result}\"]");
+            println!("[FEN \"{fen}\"]");
+            println!(
+                "[Annotator \"{} v{}\"]",
+                jja::built_info::PKG_NAME,
+                jja::built_info::PKG_VERSION
+            );
+            println!("[WDL \"{wdl:?}\"]");
+            match dtz {
+                MaybeRounded::Precise(dtz) => println!("[DTZ \"{}\"]", i32::from(dtz)),
+                MaybeRounded::Rounded(dtz) => println!(
+                    "[DTZ \"{} or {}\"]",
+                    i32::from(dtz),
+                    i32::from(dtz.add_plies(1))
+                ),
+            }
+            println!();
+        }
+        println!("{}", movetext.join(" "));
+        if header {
+            println!();
+        }
+    }
 
     Ok(())
 }

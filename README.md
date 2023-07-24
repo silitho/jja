@@ -374,6 +374,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- new subcommand `probe` which can be used to probe Syzygy tablebases up to 7
+  pieces. This is almost functionally identical to the awesome Fathom tool, but also
+  offers some alternative modes such as `--test --fast` to skip walking the DTZ line
+  at the cost of misevaluating `MaybeWin` and `MaybeLoss` positions.
 - edit learned two new command line options `--max-ply=<PLY>`, and
   `--look-ahead=<PLY>`. The former limits PGN generation to a certain number of
   plies, and defaults to `1024`. The latter is used to specify the number of plies
