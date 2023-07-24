@@ -52,7 +52,7 @@
 //! Main entry point.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{self, stderr, BufRead, BufWriter, Write};
@@ -104,7 +104,7 @@ use jja::eco::{ECO, ECO_MAX};
 use jja::error::HashCollision;
 use jja::hash::{
     zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash,
-    SBookMoveEntryHashMap, ZobristHasherBuilder,
+    SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
 };
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
@@ -2637,6 +2637,7 @@ fn command_probe(
 
     let mut movetext = Vec::new();
     let mut force_movenumber = true;
+    let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
     loop {
         if pos.is_checkmate() {
@@ -2678,10 +2679,6 @@ fn command_probe(
 
         let (bestmove, dtz) = tablebase.best_move(&pos)?.expect("has moves");
         pb.inc(1);
-        if dtz.is_zero() {
-            movetext.push("{ Tablebase draw }".to_owned());
-            break;
-        }
 
         match pos.turn() {
             Color::White => movetext.push(format!("{}.", pos.fullmoves())),
@@ -2690,6 +2687,21 @@ fn command_probe(
         }
 
         movetext.push(SanPlus::from_move_and_play_unchecked(&mut pos, &bestmove).to_string());
+
+        /* Check for repetitions and break as necessary. */
+        let hash = zobrist_hash(&pos);
+        match posmap.get(&hash) {
+            Some(_) => {
+                if dtz.is_zero() {
+                    movetext.push("{ Tablebase draw }".to_owned());
+                    break;
+                }
+            }
+            None => {
+                posmap.insert(hash);
+            }
+        }
+
         force_movenumber = false;
     }
     pb.finish_with_message(tr!("Probing done."));
