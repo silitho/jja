@@ -374,6 +374,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- dump learned `-e`, `--elements` to specify a list of elements to dump which
+  defaults to `id, position`. This option works only for PGN dumps.
 - new subcommand `probe` which can be used to probe Syzygy tablebases up to 7
   pieces. This is almost functionally identical to the awesome Fathom tool, but also
   offers some alternative modes such as `--test --fast` to skip walking the DTZ line

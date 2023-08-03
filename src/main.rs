@@ -109,7 +109,7 @@ use jja::hash::{
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::{pgn2epd, pgn_dump, OutputFormat};
+use jja::pgn::{pgn2epd, pgn_dump, DumpElement, OutputFormat};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
@@ -362,6 +362,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .value_name("format")
                         .value_parser(["binary", "csv", "json"])
                         .help(tr!("Choose dump format (for PGN only)"))
+                )
+                .arg(
+                    Arg::new("dump-elements")
+                        .short('e')
+                        .long("elements")
+                        .action(ArgAction::Append)
+                        .default_values(["id", "pos"])
+                        .value_parser(["id", "sf", "p", "pos", "position", "z8", "z16", "z32", "z64", "z64sf", "zobrist8", "zobrist16", "zobrist32", "zobrist64", "zobrist64sf"])
+                        .help(tr!("Choose dump elements (for PGN only)"))
                 )
         )
         .subcommand(
@@ -1498,7 +1507,13 @@ Copyright (c) 2016-2020 by Jon Dart
                 "json" => OutputFormat::Json,
                 _ => unreachable!(),
             };
-            command_dump(porcelain, path, format).with_context(|| {
+            /* The order of the dump elements is irrelevant. */
+            let elements = submatches
+                .get_many::<String>("dump-elements")
+                .expect("dump elements")
+                .map(|elem| elem.parse::<DumpElement>().expect("dump element"))
+                .collect();
+            command_dump(porcelain, path, format, &elements).with_context(|| {
                 tr!(
                     "Failed to dump file `{}' with format `{}'.",
                     path.display(),
@@ -2793,7 +2808,13 @@ fn command_open(porcelain: bool, eco: &str) -> Result<()> {
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
 /// * `format: &str` - Format of the dump (PGN only), one of `csv`, or `json`.
-fn command_dump(_porcelain: bool, path: &Path, format: OutputFormat) -> Result<()> {
+/// * `elements: Vec<DumpElement>` - Elements to be included in the dump (PGN only).
+fn command_dump(
+    _porcelain: bool,
+    path: &Path,
+    format: OutputFormat,
+    elements: &Vec<DumpElement>,
+) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
@@ -2828,7 +2849,7 @@ fn command_dump(_porcelain: bool, path: &Path, format: OutputFormat) -> Result<(
         || ext == "gz"
         || ext == "lz4"
     {
-        return pgn_dump(path, format).context(tr!(
+        return pgn_dump(path, format, elements).context(tr!(
             "Failed to dump PGN file `{}' with format `{}'",
             path,
             format

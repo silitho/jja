@@ -9,6 +9,7 @@
 use std::fmt::{self, Display, Formatter};
 use std::fs::File;
 use std::io::{stdout, Read, StdoutLock};
+use std::str::FromStr;
 
 use anyhow::{bail, Context};
 
@@ -22,7 +23,8 @@ use shakmaty::fen::{Epd, Fen};
 use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
 
 use crate::chess::serialize_chess;
-use crate::hash::zobrist_hash;
+use crate::hash::{zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash};
+use crate::stockfish::stockfish_hash;
 use crate::system::get_progress_bar;
 use crate::tr;
 
@@ -47,6 +49,52 @@ impl Display for OutputFormat {
     }
 }
 
+/// Dump elements for `pgn_dump` function.
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+pub enum DumpElement {
+    /// Represents a Zobrist8 hash of the position.
+    Zobrist8,
+    /// Represents a Zobrist16 hash of the position.
+    Zobrist16,
+    /// Represents a Zobrist32 hash of the position.
+    Zobrist32,
+    /// Represents a Zobrist64 hash of the position.
+    Zobrist64,
+    /// Represents a Stockfish compatible Zobrist64 hash of the position.
+    Zobrist64SF,
+    /// Represents a serialized array of the position.
+    Position,
+}
+
+impl Display for DumpElement {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            DumpElement::Zobrist8 => write!(f, "zobrist8"),
+            DumpElement::Zobrist16 => write!(f, "zobrist16"),
+            DumpElement::Zobrist32 => write!(f, "zobrist8"),
+            DumpElement::Zobrist64 => write!(f, "zobrist64"),
+            DumpElement::Zobrist64SF => write!(f, "zobrist64sf"),
+            DumpElement::Position => write!(f, "position"),
+        }
+    }
+}
+
+impl FromStr for DumpElement {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "z8" | "zobrist8" => Ok(DumpElement::Zobrist8),
+            "z16" | "zobrist16" => Ok(DumpElement::Zobrist16),
+            "z32" | "zobrist32" => Ok(DumpElement::Zobrist32),
+            "id" | "z64" | "zobrist64" => Ok(DumpElement::Zobrist64),
+            "sf" | "z64sf" | "zobrist64sf" => Ok(DumpElement::Zobrist64SF),
+            "p" | "pos" | "position" => Ok(DumpElement::Position),
+            _ => Err(()),
+        }
+    }
+}
+
 /// `PositionTracker` is a struct that represents a chess position and tracks its validity.
 ///
 /// # Fields
@@ -59,6 +107,7 @@ struct PositionTracker<'a> {
     init: bool,
     valid: bool,
     format: Option<OutputFormat>,
+    elements: Option<&'a Vec<DumpElement>>,
     progress_bar: Option<&'a ProgressBar>,
     postgres_enc: Option<Encoder<StdoutLock<'a>>>,
 }
@@ -70,17 +119,20 @@ impl<'a> PositionTracker<'a> {
     /// # Arguments
     ///
     /// - `format: Option<OutputFormat>`: Optional output format.
+    /// - `elements: Option<DumpElement>`: Optional list of elements.
     /// - `progress_bar: Option<&ProgressBar>`: Optional progress bar.
     ///
     /// # Returns
     /// A new instance of `PositionTracker`.
     fn new(
         format: Option<OutputFormat>,
+        elements: Option<&'a Vec<DumpElement>>,
         encoder: Option<Encoder<StdoutLock<'a>>>,
         progress_bar: Option<&'a ProgressBar>,
     ) -> Self {
         PositionTracker {
             format,
+            elements,
             progress_bar,
             postgres_enc: encoder,
             position: Chess::default(),
@@ -111,36 +163,58 @@ impl<'a> PositionTracker<'a> {
 
     fn dump_position(&mut self) {
         if let Some(format) = self.format {
-            let key = zobrist_hash(&self.position);
-            let vec = serialize_chess(&self.position);
+            let mut elements = Vec::new();
+            if let Some(dump_elements) = self.elements {
+                for dump_element in dump_elements {
+                    match dump_element {
+                        DumpElement::Zobrist8 => {
+                            elements.push(u64::from(zobrist8_hash(&self.position)));
+                        }
+                        DumpElement::Zobrist16 => {
+                            elements.push(u64::from(zobrist16_hash(&self.position)));
+                        }
+                        DumpElement::Zobrist32 => {
+                            elements.push(u64::from(zobrist32_hash(&self.position)));
+                        }
+                        DumpElement::Zobrist64 => {
+                            elements.push(zobrist_hash(&self.position));
+                        }
+                        DumpElement::Zobrist64SF => {
+                            elements.push(stockfish_hash(&self.position));
+                        }
+                        DumpElement::Position => {
+                            elements.extend(serialize_chess(&self.position));
+                        }
+                    }
+                }
+            } else {
+                elements.push(zobrist_hash(&self.position));
+                elements.extend(serialize_chess(&self.position));
+            }
 
             match format {
                 OutputFormat::Binary => {
                     // SAFETY: output format guarantees postgres_enc is Some.
                     let enc = unsafe { self.postgres_enc.as_mut().unwrap_unchecked() };
-                    enc.write_tuple(6).expect("pgcopy write tuple");
-                    enc.write_bigint(key as i64).expect("pgcopy write key");
-                    for item in &vec {
-                        enc.write_bigint(*item as i64)
-                            .expect("pgcopy write array item");
+                    enc.write_tuple(elements.len() as i16)
+                        .expect("pgcopy write tuple");
+                    for element in elements {
+                        enc.write_bigint(element as i64)
+                            .expect("pgcopy write element");
                     }
                 }
                 OutputFormat::Csv => {
-                    println!(
-                        "{},{},{},{},{},{}",
-                        key as i64,
-                        vec[0] as i64,
-                        vec[1] as i64,
-                        vec[2] as i64,
-                        vec[3] as i64,
-                        vec[4] as i64
-                    );
+                    for (idx, element) in elements.into_iter().enumerate() {
+                        print!("{}{}", if idx == 0 { "" } else { "," }, element as i64);
+                    }
+                    println!();
                 }
                 OutputFormat::Json => {
-                    println!(
-                        "[{},{},{},{},{},{}]",
-                        key, vec[0], vec[1], vec[2], vec[3], vec[4]
-                    );
+                    print!("[");
+                    for (idx, element) in elements.into_iter().enumerate() {
+                        print!("{}{}", if idx == 0 { "" } else { "," }, element);
+                    }
+                    println!("]");
                 }
             }
 
@@ -280,7 +354,7 @@ impl Visitor for PositionTracker<'_> {
 pub fn pgn2epd(pgn: &str) -> String {
     let mut reader = BufferedReader::new_cursor(pgn);
 
-    let mut tracker: PositionTracker<'_> = PositionTracker::new(None, None, None);
+    let mut tracker: PositionTracker<'_> = PositionTracker::new(None, None, None, None);
     let position = reader
         .read_game(&mut tracker)
         .expect("pgn")
@@ -298,7 +372,11 @@ pub fn pgn2epd(pgn: &str) -> String {
 /// array with the exact same structure as the JSON array except in CSV format the numbers are
 /// cast into signed 64-bit numbers, whereas in JSON output they're unsigned 64-bit numbers.
 /// Compressed PGN files are supported.
-pub fn pgn_dump(file_name: &str, format: OutputFormat) -> anyhow::Result<()> {
+pub fn pgn_dump(
+    file_name: &str,
+    format: OutputFormat,
+    elements: &Vec<DumpElement>,
+) -> anyhow::Result<()> {
     eprintln!(
         "{}",
         tr!(
@@ -358,7 +436,8 @@ pub fn pgn_dump(file_name: &str, format: OutputFormat) -> anyhow::Result<()> {
         _ => None,
     };
 
-    let mut tracker = PositionTracker::new(Some(format), encoder, Some(&progress_bar));
+    let mut tracker =
+        PositionTracker::new(Some(format), Some(elements), encoder, Some(&progress_bar));
     tracker.write_header()?;
     BufferedReader::new(uncompressed).read_all(&mut tracker)?;
     tracker.write_trailer()?;
