@@ -232,7 +232,7 @@ differences:
 
 1. ___jja___ may directly read compressed
 [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm) files
-.pgn.{bz2,gz,lz4,zst}
+.pgn.{bz2,gz,lz4,xz,zst}
 2. ___jja___ can process
 [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm) files bigger
 than your system's available memory, by persisting statistics in a temporary

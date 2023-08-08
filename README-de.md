@@ -230,7 +230,7 @@ Unterschieden:
 
 1. ___jja___ kann direkt komprimierte
 [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm)-Dateien
-.pgn.{bz2, gz, lz4, zst} lesen.
+.pgn.{bz2,gz,lz4,xz,zst} lesen.
 2. ___jja___ kann
 [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm)-Dateien
 verarbeiten, die größer sind als der verfügbare Speicher Ihres Systems, indem
