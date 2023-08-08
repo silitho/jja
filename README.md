@@ -379,6 +379,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- quote now matches at word boundaries unless the given quote pattern includes the
+  wildcard characters `.`, `?`, or `*`.
 - jja now ignores invalid castling rights and en passant squares in PGN games' FEN
   header rather than skipping the game.
 - edit learned to dump all positions in a PGN file to an output EPD file. Compressed

@@ -63,7 +63,12 @@ pub fn print_quote(idx: Option<usize>, porcelain: bool) {
 /// Returns a `Result<Option<usize>, Box<dyn regex::Error>>` indicating the success or failure
 /// of the search operation.
 pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
-    let regex = RegexBuilder::new(pattern).case_insensitive(true).build()?;
+    let mut pattern = String::from(pattern);
+    if !pattern.chars().any(|ch| ch == '.' || ch == '?' || ch == '*') {
+        // Match at word boundaries unless wildcard is specified.
+        pattern.insert_str(0, r"\b");
+    }
+    let regex = RegexBuilder::new(&pattern).case_insensitive(true).build()?;
     let mut matches = Vec::new();
 
     for (i, quote) in QUOTE.iter().enumerate().take(QUOTE_MAX) {
