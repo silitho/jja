@@ -381,7 +381,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 - edit learned to dump all positions in a PGN file to an output EPD file. Compressed
   PGN files are supported, hence the usage is
-  `jja edit source.pgn{,.bzip2,gz,lz4,xz,zst} output.epd`.
+  `jja edit source.pgn{,.bzip2,gz,lz4,xz,zst} -o output.epd`.
 - dump learned `-e`, `--elements` to specify a list of elements to dump which
   defaults to `id, position`. This option works only for PGN dumps.
 - new subcommand `probe` which can be used to probe Syzygy tablebases up to 7
