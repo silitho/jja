@@ -54,8 +54,8 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
-use std::fs;
-use std::io::{self, stderr, BufRead, BufWriter, Write};
+use std::fs::{self, File};
+use std::io::{self, stderr, BufRead, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::str;
 use std::sync::{
@@ -75,12 +75,16 @@ use prettytable::{Attr, Cell, Row, Table};
 
 use quick_csv::Csv;
 
+use pgn_reader::BufferedReader;
+
 use shakmaty::fen::{Epd, Fen};
 use shakmaty::san::SanPlus;
 use shakmaty::uci::Uci;
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
 use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
+
+use stdio_override::StdoutOverride;
 
 use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
@@ -109,7 +113,7 @@ use jja::hash::{
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
-use jja::pgn::{pgn2epd, pgn_dump, DumpElement, OutputFormat};
+use jja::pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
@@ -1398,7 +1402,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 .join(" ")
         } else if has_pgn {
             /* has_pgn */
-            pgn2epd(submatches.get_one::<String>(pgn_id).expect("missing PGN"))
+            pgn::pgn2epd(submatches.get_one::<String>(pgn_id).expect("missing PGN"))
         } else {
             /* default to start position */
             String::from(ROOT)
@@ -3680,6 +3684,9 @@ fn command_edit(
             look_ahead,
             max_ply,
         ),
+        ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "epd") => {
+            pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
+        }
         _ => {
             bail!(
                 "{}",
@@ -6005,6 +6012,85 @@ fn exp2exp(
 
     command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)
         .context(tr!("find subcommand failed."))?;
+    Ok(())
+}
+
+fn pgn2epd(
+    _porcelain: bool,
+    input_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+) -> Result<()> {
+    /* Progress bar */
+    let pb = get_progress_bar(0);
+
+    /* Output */
+    pb.println(tr!("Creating output EPD file..."));
+    let output_file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)
+        .with_context(|| tr!("Failed to create output EPD file `{}'.", output_filename))?;
+    pb.println(tr!("Success creating output EPD file."));
+
+    // XXX: This is a hack so as to be able to use PositionTracker
+    // with this function in a simple manner.
+    let guard = StdoutOverride::override_raw(output_file)?;
+
+    pb.println(tr!("Opening PGN file..."));
+    let file = match File::open(input_filename) {
+        Ok(file) => file,
+        Err(err) => {
+            bail!(
+                "{}",
+                tr!("Failed to open PGN file `{}': {}", input_filename, err)
+            );
+        }
+    };
+
+    let uncompressed: Box<dyn Read + Send> = if input_ext.eq_ignore_ascii_case("zst") {
+        Box::new(match zstd::Decoder::new(file) {
+            Ok(decoder) => decoder,
+            Err(err) => {
+                bail!(
+                    "{}",
+                    tr!("Failed to open PGN file `{}': {}", input_filename, err)
+                );
+            }
+        })
+    } else if input_ext.eq_ignore_ascii_case("bz2") {
+        Box::new(bzip2::read::MultiBzDecoder::new(file))
+    } else if input_ext.eq_ignore_ascii_case("xz") {
+        Box::new(xz2::read::XzDecoder::new(file))
+    } else if input_ext.eq_ignore_ascii_case("gz") {
+        Box::new(flate2::read::GzDecoder::new(file))
+    } else if input_ext.eq_ignore_ascii_case("lz4") {
+        Box::new(match lz4::Decoder::new(file) {
+            Ok(decoder) => decoder,
+            Err(err) => {
+                bail!(
+                    "{}",
+                    tr!("Failed to open PGN file `{}': {}", input_filename, err)
+                );
+            }
+        })
+    } else {
+        Box::new(file)
+    };
+
+    pb.println(tr!("Success opening PGN file."));
+    pb.set_message(tr!("Dumping:"));
+    let mut tracker = PositionTracker::new(Some(OutputFormat::Epd), None, None, Some(&pb));
+    BufferedReader::new(uncompressed).read_all(&mut tracker)?;
+    drop(guard); // Switch back the standard output override.
+
+    let count = pb.position();
+    pb.println(tr!(
+        "Successfully dumped {} positions from PGN file `{}' in format EPD to output file `{}'.",
+        count,
+        input_filename,
+        output_filename
+    ));
     Ok(())
 }
 

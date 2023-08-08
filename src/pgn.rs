@@ -37,6 +37,8 @@ pub enum OutputFormat {
     Csv,
     /// Represents the JSON output format.
     Json,
+    /// Represents the EPD output format.
+    Epd,
 }
 
 impl Display for OutputFormat {
@@ -45,6 +47,7 @@ impl Display for OutputFormat {
             OutputFormat::Binary => write!(f, "BIN"),
             OutputFormat::Csv => write!(f, "CSV"),
             OutputFormat::Json => write!(f, "JSON"),
+            OutputFormat::Epd => write!(f, "EPD"),
         }
     }
 }
@@ -102,7 +105,7 @@ impl FromStr for DumpElement {
 /// * `init`: A boolean that indicates whether the initial position of the game was processed.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
 /// * `format`: A `Option<OutputFormat>` representing the optional output format.
-struct PositionTracker<'a> {
+pub struct PositionTracker<'a> {
     position: Chess,
     init: bool,
     valid: bool,
@@ -124,7 +127,7 @@ impl<'a> PositionTracker<'a> {
     ///
     /// # Returns
     /// A new instance of `PositionTracker`.
-    fn new(
+    pub fn new(
         format: Option<OutputFormat>,
         elements: Option<&'a Vec<DumpElement>>,
         encoder: Option<Encoder<StdoutLock<'a>>>,
@@ -163,6 +166,20 @@ impl<'a> PositionTracker<'a> {
 
     fn dump_position(&mut self) {
         if let Some(format) = self.format {
+            if format == OutputFormat::Epd {
+                // TODO: Add context from PGN headers into c0 & c1 fields like pgn-extract.
+                // TODO: Use --elements to let the user pick which EPD fields to print.
+                println!(
+                    "{} id {:#x};",
+                    Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal),
+                    zobrist_hash(&self.position)
+                );
+                if let Some(progress_bar) = &self.progress_bar {
+                    progress_bar.inc(1);
+                }
+                return;
+            }
+
             let mut elements = Vec::new();
             if let Some(dump_elements) = self.elements {
                 for dump_element in dump_elements {
@@ -216,6 +233,8 @@ impl<'a> PositionTracker<'a> {
                     }
                     println!("]");
                 }
+                // OutputFormat::Epd has already been handled above.
+                _ => unreachable!(),
             }
 
             if let Some(progress_bar) = &self.progress_bar {
@@ -448,7 +467,7 @@ pub fn pgn_dump(
     eprintln!(
         "{}",
         tr!(
-            "Successfully dumped {} positions from PGN file `{} in format {} to standard output.",
+            "Successfully dumped {} positions from PGN file `{}' in format {} to standard output.",
             count,
             file_name,
             format

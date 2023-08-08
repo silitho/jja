@@ -21,8 +21,6 @@ proprietary [CTG](https://www.chessprogramming.org/CTG) format to the free and o
 [PolyGlot](http://hgm.nubati.net/book_format.html) format. Overtime they intend to
 add support for other chess file formats (
 [cbh](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats),
-[epd](https://www.chessprogramming.org/Extended_Position_Description),
-[pgn](https://www.chessprogramming.org/Portable_Game_Notation),
 [si4](https://www.chessprogramming.org/SCID#Database_Format),
 [si5](https://www.chessprogramming.org/SCID#Database_Format)
 and so on).
@@ -72,6 +70,13 @@ As of version 0.5.0, ___jja___ supports exporting all the supported opening book
 formats to [PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm). To
 use this functionality, specify an output file with `pgn` extension as an argument
 to `jja edit`.
+
+As of version 0.8.0, ___jja___ supports exporting all positions in a
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm) file into an
+output [EPD](https://www.chessprogramming.org/Extended_Position_Description) file.
+To use this functionality, specify an input file with `pgn` extension (or a
+compressed pgn: `pgn.bz2`, `pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`) and an output
+file with `epd` extension as arguments to `jja edit`.
 
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
@@ -374,6 +379,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit learned to dump all positions in a PGN file to an output EPD file. Compressed
+  PGN files are supported, hence the usage is
+  `jja edit source.pgn{,.bzip2,gz,lz4,xz,zst} output.epd`.
 - dump learned `-e`, `--elements` to specify a list of elements to dump which
   defaults to `id, position`. This option works only for PGN dumps.
 - new subcommand `probe` which can be used to probe Syzygy tablebases up to 7
