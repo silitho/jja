@@ -20,7 +20,7 @@ use pgcopy::Encoder;
 use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 
 use shakmaty::fen::{Epd, Fen};
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, PositionError};
 
 use crate::chess::serialize_chess;
 use crate::hash::{zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash};
@@ -274,7 +274,11 @@ impl Visitor for PositionTracker<'_> {
             }
         };
 
-        self.position = match fen.into_position(CastlingMode::Chess960) {
+        self.position = match fen
+            .into_position(CastlingMode::Chess960)
+            .or_else(PositionError::ignore_invalid_ep_square)
+            .or_else(PositionError::ignore_invalid_castling_rights)
+        {
             Ok(pos) => pos,
             Err(err) => {
                 eprintln!(

@@ -29,7 +29,9 @@ use rayon::ThreadPoolBuilder;
 use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
 
 use shakmaty::fen::{Epd, Fen};
-use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position};
+use shakmaty::{
+    CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position, PositionError,
+};
 
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
@@ -320,7 +322,11 @@ impl Visitor for OpeningBookMaker {
                 }
             };
 
-            self.game.position = match fen.into_position(CastlingMode::Chess960) {
+            self.game.position = match fen
+                .into_position(CastlingMode::Chess960)
+                .or_else(PositionError::ignore_invalid_ep_square)
+                .or_else(PositionError::ignore_invalid_castling_rights)
+            {
                 Ok(pos) => pos,
                 Err(err) => {
                     let msg = format!(
