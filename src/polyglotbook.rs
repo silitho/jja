@@ -236,7 +236,6 @@ impl PolyGlotBook {
             fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
-        let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
         if let Some(progress_bar) = progress_bar {
             progress_bar.set_message(tr!("Writing:"));
@@ -246,7 +245,7 @@ impl PolyGlotBook {
         self._write_pgn(
             output,
             position,
-            &mut posmap,
+            &HashSet::with_hasher(ZobristHasherBuilder),
             &mut Vec::new(),
             fen,
             &mut 1,
@@ -271,7 +270,7 @@ impl PolyGlotBook {
         &self,
         output: &mut dyn std::io::Write,
         position: &Chess,
-        posmap: &mut ZobristHashSet,
+        posmap: &ZobristHashSet,
         move_history: &mut Vec<San>,
         fen: Option<&String>,
         round: &mut usize,
@@ -290,6 +289,10 @@ impl PolyGlotBook {
         if move_history.len() == max_ply {
             return;
         }
+
+        // Each recursive call gets a localized copy of visited positions, preventing global skips.
+        // TODO: This is a relatively memory-intensive operation but does the right thing.
+        let mut posmap = posmap.clone();
 
         let hash = zobrist_hash(position);
         let entries = match look_ahead {
@@ -359,7 +362,7 @@ impl PolyGlotBook {
                 self._write_pgn(
                     output,
                     &new_position,
-                    posmap,
+                    &posmap,
                     move_history,
                     fen,
                     round,
