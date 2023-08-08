@@ -331,8 +331,8 @@ pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
             // We now combine all the pieces of information into a single 16-bit integer
             (p << 12) + (fr << 9) + (ff << 6) + (tr << 3) + tf
         }
-        // We can't handle 'put' moves in this function
-        _ => unreachable!(),
+        // Uci::Put is not supported and should not be used with this function
+        Uci::Put { .. } => unreachable!(),
     }
 }
 
