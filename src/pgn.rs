@@ -8,7 +8,7 @@
 
 use std::fmt::{self, Display, Formatter};
 use std::fs::File;
-use std::io::{stdout, Read, StdoutLock};
+use std::io::{stdout, Read, StdoutLock, Write};
 use std::str::FromStr;
 
 use anyhow::{bail, Context};
@@ -104,11 +104,14 @@ impl FromStr for DumpElement {
 /// * `position`: A `Chess` struct representing the current chess position.
 /// * `init`: A boolean that indicates whether the initial position of the game was processed.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
+/// * `output`: Writer for all text output. If `PositionTracker::new` was called with
+/// `None` as output argument, then this writer is going to direct to the standard output.
 /// * `format`: A `Option<OutputFormat>` representing the optional output format.
 pub struct PositionTracker<'a> {
     position: Chess,
     init: bool,
     valid: bool,
+    output: Box<dyn Write + 'a>,
     format: Option<OutputFormat>,
     elements: Option<&'a Vec<DumpElement>>,
     progress_bar: Option<&'a ProgressBar>,
@@ -121,19 +124,30 @@ impl<'a> PositionTracker<'a> {
     ///
     /// # Arguments
     ///
+    /// - `output: Option<Box<dyn Write + 'a>>`: Optional writer for text output, for Postgresql
+    /// binary output use the encoder argument. If `None`, the text output will be sent to the
+    /// standard output.
     /// - `format: Option<OutputFormat>`: Optional output format.
     /// - `elements: Option<DumpElement>`: Optional list of elements.
+    /// - `encoder: Option<Encoder<StdoutLock<'a>>>`: Optional Postgresql encoder.
     /// - `progress_bar: Option<&ProgressBar>`: Optional progress bar.
     ///
     /// # Returns
     /// A new instance of `PositionTracker`.
     pub fn new(
+        output: Option<Box<dyn Write + 'a>>,
         format: Option<OutputFormat>,
         elements: Option<&'a Vec<DumpElement>>,
         encoder: Option<Encoder<StdoutLock<'a>>>,
         progress_bar: Option<&'a ProgressBar>,
     ) -> Self {
+        let output = match output {
+            Some(file) => file,
+            None => Box::new(stdout()),
+        };
+
         PositionTracker {
+            output,
             format,
             elements,
             progress_bar,
@@ -169,11 +183,14 @@ impl<'a> PositionTracker<'a> {
             if format == OutputFormat::Epd {
                 // TODO: Add context from PGN headers into c0 & c1 fields like pgn-extract.
                 // TODO: Use --elements to let the user pick which EPD fields to print.
-                println!(
-                    "{} id {:#x};",
+                write!(
+                    self.output,
+                    "{} id {:#x};\n",
                     Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal),
                     zobrist_hash(&self.position)
-                );
+                )
+                .expect("epd write");
+
                 if let Some(progress_bar) = &self.progress_bar {
                     progress_bar.inc(1);
                 }
@@ -220,6 +237,9 @@ impl<'a> PositionTracker<'a> {
                             .expect("pgcopy write element");
                     }
                 }
+                // TODO: Honour self.output rather than printing directly to standard output.
+                // Currently there is no CLI argument to specify such output so until then we do
+                // not implement it here either to keep things simple.
                 OutputFormat::Csv => {
                     for (idx, element) in elements.into_iter().enumerate() {
                         print!("{}{}", if idx == 0 { "" } else { "," }, element as i64);
@@ -377,7 +397,7 @@ impl Visitor for PositionTracker<'_> {
 pub fn pgn2epd(pgn: &str) -> String {
     let mut reader = BufferedReader::new_cursor(pgn);
 
-    let mut tracker: PositionTracker<'_> = PositionTracker::new(None, None, None, None);
+    let mut tracker: PositionTracker<'_> = PositionTracker::new(None, None, None, None, None);
     let position = reader
         .read_game(&mut tracker)
         .expect("pgn")
@@ -459,8 +479,13 @@ pub fn pgn_dump(
         _ => None,
     };
 
-    let mut tracker =
-        PositionTracker::new(Some(format), Some(elements), encoder, Some(&progress_bar));
+    let mut tracker = PositionTracker::new(
+        None,
+        Some(format),
+        Some(elements),
+        encoder,
+        Some(&progress_bar),
+    );
     tracker.write_header()?;
     BufferedReader::new(uncompressed).read_all(&mut tracker)?;
     tracker.write_trailer()?;

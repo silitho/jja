@@ -84,8 +84,6 @@ use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, Z
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
 use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
 
-use stdio_override::StdoutOverride;
-
 use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
 use humansize::{format_size, DECIMAL};
@@ -6026,16 +6024,14 @@ fn pgn2epd(
 
     /* Output */
     pb.println(tr!("Creating output EPD file..."));
-    let output_file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(output_filename)
-        .with_context(|| tr!("Failed to create output EPD file `{}'.", output_filename))?;
+    let output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(output_filename)
+            .with_context(|| tr!("Failed to create output EPD file `{}'.", output_filename))?,
+    );
     pb.println(tr!("Success creating output EPD file."));
-
-    // XXX: This is a hack so as to be able to use PositionTracker
-    // with this function in a simple manner.
-    let guard = StdoutOverride::override_raw(output_file)?;
 
     pb.println(tr!("Opening PGN file..."));
     let file = match File::open(input_filename) {
@@ -6080,9 +6076,14 @@ fn pgn2epd(
 
     pb.println(tr!("Success opening PGN file."));
     pb.set_message(tr!("Dumping:"));
-    let mut tracker = PositionTracker::new(Some(OutputFormat::Epd), None, None, Some(&pb));
+    let mut tracker = PositionTracker::new(
+        Some(Box::new(output_file)),
+        Some(OutputFormat::Epd),
+        None,
+        None,
+        Some(&pb),
+    );
     BufferedReader::new(uncompressed).read_all(&mut tracker)?;
-    drop(guard); // Switch back the standard output override.
 
     let count = pb.position();
     pb.println(tr!(
