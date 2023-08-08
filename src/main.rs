@@ -2703,18 +2703,14 @@ fn command_probe(
 
         movetext.push(SanPlus::from_move_and_play_unchecked(&mut pos, &bestmove).to_string());
 
-        /* Check for repetitions and break as necessary. */
+        /*
+         * Check for repetitions and break as necessary: If the set did
+         * have the key present, and DTZ is zero, return Tablebase Draw.
+         */
         let hash = zobrist_hash(&pos);
-        match posmap.get(&hash) {
-            Some(_) => {
-                if dtz.is_zero() {
-                    movetext.push("{ Tablebase draw }".to_owned());
-                    break;
-                }
-            }
-            None => {
-                posmap.insert(hash);
-            }
+        if !posmap.insert(hash) && dtz.is_zero() {
+            movetext.push("{ Tablebase draw }".to_owned());
+            break;
         }
 
         force_movenumber = false;
