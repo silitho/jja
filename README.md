@@ -13,6 +13,7 @@ Swiss army knife for chess file formats
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 [![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
 [![maintenance-status](https://img.shields.io/badge/maintenance-actively--developed-brightgreen.svg)](https://git.sr.ht/~alip/jja)
+[![latest packaged version(s)](https://repology.org/badge/latest-versions/jja.svg)](https://repology.org/project/jja/versions)
 
 This is ___jja___, a command line utility to interact with various chess file
 formats. It is still in its early stages of development. The initial intention
@@ -167,7 +168,7 @@ latest version from [chesswob.org](https://chesswob.org/jja), verify the
 [signature](https://en.wikipedia.org/wiki/Digital_signature):
 
 ```
-$> export JJA_VERSION=0.6.1
+$> export JJA_VERSION=0.7.1
 $> export JJA_FLAVOUR=glibc
 $> curl https://keybase.io/alip/pgp_keys.asc | gpg --import
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
@@ -191,6 +192,10 @@ Finally you may download the builds of the latest git version via the
 `windows`, `linux-glibc`, and `linux-musl`. Simply browse to the latest build and
 download the artifact listed on the left. Note: these artifacts are kept for 90
 days.
+
+# Packaging Status
+
+[![Packaging status](https://repology.org/badge/vertical-allrepos/jja.svg)](https://repology.org/project/jja/versions)
 
 # License
 

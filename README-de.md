@@ -13,6 +13,7 @@ Schweizer Taschenmesser für Schachdateiformate
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 [![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
 [![maintenance-status](https://img.shields.io/badge/maintenance-actively--developed-brightgreen.svg)](https://git.sr.ht/~alip/jja)
+[![latest packaged version(s)](https://repology.org/badge/latest-versions/jja.svg)](https://repology.org/project/jja/versions)
 
 Dies ist ___jja___, ein Befehlszeilen-Utility, um mit verschiedenen
 Schach-Dateiformaten zu interagieren. Es befindet sich noch in den frühen
