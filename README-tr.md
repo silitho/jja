@@ -4,6 +4,7 @@ Satranç dosya formatları için İsviçre çakısı
 ============================================
 [![Jin, Jîyan, Azadî](https://img.shields.io/badge/Jin,%20J%C3%AEyan,%20Azad%C3%AE!-8A2BE2)](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
+[![repology](https://repology.org/badge/latest-versions/jja.svg)](https://repology.org/project/jja/versions)
 [![msrv](https://img.shields.io/badge/rustc-1.64%2B-green?style=plastic)](https://blog.rust-lang.org/2022/09/22/Rust-1.64.0.html)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
@@ -13,7 +14,6 @@ Satranç dosya formatları için İsviçre çakısı
 [![license](https://img.shields.io/crates/l/jja.svg)](https://git.sr.ht/~alip/jja/tree/main/item/COPYING)
 [![dependency status](https://deps.rs/repo/sourcehut/~alip/jja/status.svg)](https://deps.rs/repo/sourcehut/~alip/jja)
 [![maintenance-status](https://img.shields.io/badge/maintenance-actively--developed-brightgreen.svg)](https://git.sr.ht/~alip/jja)
-[![latest packaged version(s)](https://repology.org/badge/latest-versions/jja.svg)](https://repology.org/project/jja/versions)
 
 ___jja___, çeşitli satranç dosya formatlarıyla etkileşimde bulunmak için bir
 komut satırı yardımcı programıdır. Halen gelişimin erken aşamalarındadır.
