@@ -414,7 +414,6 @@ impl CtgBook {
             fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
-        let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
         if let Some(progress_bar) = progress_bar {
             progress_bar.set_message(tr!("Writing:"));
@@ -424,7 +423,7 @@ impl CtgBook {
         self._write_pgn(
             output,
             position,
-            &mut posmap,
+            &HashSet::with_hasher(ZobristHasherBuilder),
             &mut Vec::new(),
             fen,
             &mut 1,
@@ -450,7 +449,7 @@ impl CtgBook {
         &mut self,
         output: &mut dyn std::io::Write,
         position: &Chess,
-        posmap: &mut ZobristHashSet,
+        position_set: &ZobristHashSet,
         move_history: &mut Vec<String>,
         fen: Option<&String>,
         round: &mut usize,
@@ -469,6 +468,10 @@ impl CtgBook {
             return;
         }
 
+        // Each recursive call gets a localized copy of visited positions, preventing global skips.
+        // TODO: This is a relatively memory-intensive operation but does the right thing.
+        let mut position_set = position_set.clone();
+
         if let Some(mut entries) = self.lookup_moves(position) {
             sort_ctg_moves(&mut entries);
 
@@ -484,17 +487,17 @@ impl CtgBook {
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
-                if posmap.contains(&hash) {
+                if !position_set.insert(hash) {
+                    // Insert returned false, the set already contained this value.
                     move_history.pop();
                     continue;
                 }
-                posmap.insert(hash);
 
                 // Recursively generate all games starting from the new position.
                 self._write_pgn(
                     output,
                     &new_position,
-                    posmap,
+                    &position_set,
                     move_history,
                     fen,
                     round,

@@ -384,6 +384,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- **important fix** in PGN generation to skip some lines due to the incorrect usage
+  of the repetition tracker. This effects PGN generation from all supported opening
+  book formats (`abk`, `bin`, `ctg`, `exp`, `obk`) so users are highly recommended
+  to re-export their previously exported PGNs using `jja edit
+  book.{abk,bin,ctg,exp,obk} -o book.pgn`.
 - bump MSRV (minimal supported Rust version) from `1.64` to `1.70`.
 - quote now matches at word boundaries unless the given quote pattern includes the
   wildcard characters `.`, `?`, or `*`.

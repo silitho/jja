@@ -347,13 +347,12 @@ impl ObkBook {
             fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
-        let mut posmap: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
         // Prepare move lookup table for faster lookups.
         // TODO: Do we want to store them by default in a HashMap, rather than Vec?
-        let mut movmap: ObkMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
+        let mut move_map: ObkMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
         for entry in &self.moves {
-            movmap
+            move_map
                 .entry(entry.key)
                 .or_insert_with(Vec::new)
                 .push(*entry);
@@ -367,8 +366,8 @@ impl ObkBook {
         Self::_write_pgn(
             output,
             position,
-            &mut posmap,
-            &movmap,
+            &HashSet::with_hasher(ZobristHasherBuilder),
+            &move_map,
             &mut Vec::new(),
             fen,
             &mut 1,
@@ -391,8 +390,8 @@ impl ObkBook {
     fn _write_pgn(
         output: &mut dyn std::io::Write,
         position: &Chess,
-        posmap: &mut ZobristHashSet,
-        movmap: &ObkMoveEntryHashMap,
+        position_set: &ZobristHashSet,
+        move_map: &ObkMoveEntryHashMap,
         move_history: &mut Vec<San>,
         fen: Option<&String>,
         round: &mut usize,
@@ -411,7 +410,11 @@ impl ObkBook {
             return;
         }
 
-        if let Some(entries) = movmap.get(&zobrist_hash(position)) {
+        // Each recursive call gets a localized copy of visited positions, preventing global skips.
+        // TODO: This is a relatively memory-intensive operation but does the right thing.
+        let mut position_set = position_set.clone();
+
+        if let Some(entries) = move_map.get(&zobrist_hash(position)) {
             let mut entries = entries.clone();
             entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
 
@@ -427,18 +430,18 @@ impl ObkBook {
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
-                if posmap.contains(&hash) {
+                if !position_set.insert(hash) {
+                    // Insert returned false, the set already contained this value.
                     move_history.pop();
                     continue;
                 }
-                posmap.insert(hash);
 
                 // Recursively generate all games starting from the new position.
                 Self::_write_pgn(
                     output,
                     &new_position,
-                    posmap,
-                    movmap,
+                    &position_set,
+                    move_map,
                     move_history,
                     fen,
                     round,
