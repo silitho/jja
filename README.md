@@ -384,6 +384,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `pgn-reader` crate from `0.24` to `0.25`
+- upgrade `shakmaty` crate from `0.25` to `0.26`
+- upgrade `tempfile` create from `3.6` to `3.7`
 - **important fix** in PGN generation to avoid skip some lines due to the incorrect
   usage of the repetition tracker. This effects PGN generation from all supported
   opening book formats (`abk`, `bin`, `ctg`, `exp`, `obk`) so users are highly
