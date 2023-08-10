@@ -122,7 +122,8 @@ or [BrainLearn](https://github.com/amchess/BrainLearn) file from a stream of
   opening books.
 - Use `jja match` to arrange book matches using random playouts.
 - Use `jja play` to make random playouts, optionally using books.
-- Use `jja hash` to calculate Zobrist hash of a given chess position.
+- Use `jja digest` to calculate Zobrist hash of a given chess position.
+- Use `jja perft` to calculate node count from a given position up to a given depth.
 - Use `jja open` to browse [ECO](https://www.chessprogramming.org/ECO)
   classification.
 - Use `jja quote` to print a chess quote.
@@ -384,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- new `perft` subcommand to count legal move paths of a given length
 - upgrade `pgn-reader` crate from `0.24` to `0.25`
 - upgrade `shakmaty` crate from `0.25` to `0.26`
 - upgrade `tempfile` create from `3.6` to `3.7`

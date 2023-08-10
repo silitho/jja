@@ -62,6 +62,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex,
 };
+use std::time::Instant;
 
 use anyhow::{anyhow, bail, Context, Result};
 
@@ -1266,6 +1267,33 @@ Use a regex match if/when you can.
                 )
         )
         .subcommand(
+            Command::new("perft").about(tr!("Count legal move paths of a given length"))
+                .arg(
+                    Arg::new("perft-depth")
+                        .required(true)
+                        .num_args(1)
+                        .value_name("DEPTH")
+                        .value_parser(clap::value_parser!(u64).range(1..=u64::from(u32::MAX)))
+                        .help(tr!("Specify perft depth")),
+                )
+                .arg(
+                    Arg::new("perft-fen")
+                        .short('f')
+                        .long("fen")
+                        .num_args(1)
+                        .value_name("EPD")
+                        .help(tr!("Calculate perft for the given position in EPD format")),
+                )
+                .arg(
+                    Arg::new("perft-pgn")
+                        .short('p')
+                        .long("pgn")
+                        .num_args(1)
+                        .value_name("PGN")
+                        .help(tr!("Calculate perft for the leaf node of the given PGN line")),
+                )
+        )
+        .subcommand(
             Command::new("probe").about(tr!("Probe Syzygy tablebases"))
                 .after_help(tr!("
 This subcommand is a stand-alone Syzygy tablebase probe tool. The subcommand
@@ -1378,11 +1406,12 @@ Copyright (c) 2016-2020 by Jon Dart
     let mut epd: Option<String> = None;
     let (subcommand, submatches) = matches.subcommand().expect("missing subcommand");
 
-    if let "edit" | "find" | "digest" | "match" | "play" = subcommand {
+    if let "edit" | "find" | "digest" | "perft" | "match" | "play" = subcommand {
         let (fen_id, pgn_id) = match subcommand {
             "edit" => ("edit-fen", "edit-pgn"),
             "find" => ("find-fen", "find-pgn"),
             "digest" => ("hash-fen", "hash-pgn"),
+            "perft" => ("perft-fen", "perft-pgn"),
             "match" => ("match-fen", "match-pgn"),
             _ => ("play-fen", "play-pgn"), // play
         };
@@ -1463,6 +1492,12 @@ Copyright (c) 2016-2020 by Jon Dart
                 &epd.unwrap(),
             )
             .context(tr!("digest subcommand failed"))?;
+        }
+        "perft" => {
+            let depth = *submatches
+                .get_one::<u64>("perft-depth")
+                .expect("perft depth") as u32;
+            command_perft(porcelain, depth, &epd.unwrap())?;
         }
         "info" => {
             let file = submatches.get_one::<String>("input").expect("input file");
@@ -2420,6 +2455,30 @@ fn command_digest(
         }
         _ => unreachable!("{}", tr!("invalid Zobrist hash bits `{}'", bits)),
     };
+    Ok(())
+}
+
+fn command_perft(
+    _porcelain: bool,
+    depth: u32,
+    epd_str: &str,
+) -> Result<()> {
+    let epd = Epd::from_ascii(epd_str.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
+    let pos: Chess = epd
+        .into_position(CastlingMode::Chess960)
+        .context(tr!("Failed to parse illegal FEN."))?;
+
+    /*
+     * Calculate perft
+     * TODO: Implement a more performant version.
+     */
+    let key = zobrist_hash(&pos);
+    let now = Instant::now();
+    let acn = shakmaty::perft(&pos, depth);
+    let acs = now.elapsed().as_secs();
+    let epd = Epd::from_position(pos, EnPassantMode::PseudoLegal);
+    println!("{} id {:#x} acd {} acn {} acs {}", epd, key, depth, acn, acs);
+
     Ok(())
 }
 
