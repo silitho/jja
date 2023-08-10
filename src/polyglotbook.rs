@@ -352,11 +352,11 @@ impl PolyGlotBook {
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
-                if posmap.contains(&hash) {
+                if !posmap.insert(hash) {
+                    // Insert returned false, the set already contained this value.
                     move_history.pop();
                     continue;
                 }
-                posmap.insert(hash);
 
                 // Recursively generate all games starting from the new position.
                 self._write_pgn(
