@@ -270,7 +270,7 @@ impl PolyGlotBook {
         &self,
         output: &mut dyn std::io::Write,
         position: &Chess,
-        posmap: &ZobristHashSet,
+        position_set: &ZobristHashSet,
         move_history: &mut Vec<San>,
         fen: Option<&String>,
         round: &mut usize,
@@ -292,7 +292,7 @@ impl PolyGlotBook {
 
         // Each recursive call gets a localized copy of visited positions, preventing global skips.
         // TODO: This is a relatively memory-intensive operation but does the right thing.
-        let mut posmap = posmap.clone();
+        let mut position_set = position_set.clone();
 
         let hash = zobrist_hash(position);
         let entries = match look_ahead {
@@ -352,7 +352,7 @@ impl PolyGlotBook {
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
-                if !posmap.insert(hash) {
+                if !position_set.insert(hash) {
                     // Insert returned false, the set already contained this value.
                     move_history.pop();
                     continue;
@@ -362,7 +362,7 @@ impl PolyGlotBook {
                 self._write_pgn(
                     output,
                     &new_position,
-                    &posmap,
+                    &position_set,
                     move_history,
                     fen,
                     round,
