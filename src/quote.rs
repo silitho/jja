@@ -64,7 +64,10 @@ pub fn print_quote(idx: Option<usize>, porcelain: bool) {
 /// of the search operation.
 pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
     let mut pattern = String::from(pattern);
-    if !pattern.chars().any(|ch| ch == '.' || ch == '?' || ch == '*') {
+    if !pattern
+        .chars()
+        .any(|ch| ch == '.' || ch == '?' || ch == '*')
+    {
         // Match at word boundaries unless wildcard is specified.
         pattern.insert_str(0, r"\b");
     }
