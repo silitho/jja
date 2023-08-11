@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: jja 0.6.1\n"
+"Project-Id-Version: jja 0.7.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-07-12 16:26+0000\n"
+"POT-Creation-Date: 2023-08-11 09:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,29 +33,41 @@ msgstr ""
 msgid "Loading done."
 msgstr ""
 
-#: src/brainlearnfile.rs:193 src/obkbook.rs:363 src/main.rs:2582
-#: src/main.rs:2650 src/main.rs:4368 src/main.rs:5102 src/main.rs:5685
-#: src/main.rs:5779 src/polyglotbook.rs:238 src/abkbook.rs:397
-#: src/ctgbook.rs:420
+#: src/brainlearnfile.rs:192 src/obkbook.rs:362 src/main.rs:3047
+#: src/main.rs:3136 src/main.rs:5199 src/main.rs:6032 src/main.rs:6738
+#: src/main.rs:6853 src/polyglotbook.rs:241 src/abkbook.rs:396
+#: src/ctgbook.rs:419
 msgid "Writing:"
 msgstr ""
 
-#: src/brainlearnfile.rs:215 src/obkbook.rs:386 src/main.rs:4376
-#: src/main.rs:5696 src/main.rs:5789 src/polyglotbook.rs:260 src/abkbook.rs:420
-#: src/ctgbook.rs:442
+#: src/brainlearnfile.rs:214 src/obkbook.rs:385 src/main.rs:5214
+#: src/main.rs:6754 src/main.rs:6869 src/polyglotbook.rs:264 src/abkbook.rs:419
+#: src/ctgbook.rs:441
 msgid "Writing done."
 msgstr ""
 
-#: src/system.rs:39
+#: src/system.rs:41
 msgid "Empty buffer after editing"
 msgstr ""
 
-#: src/system.rs:41
+#: src/system.rs:43
 msgid "Contents are identical after editing"
 msgstr ""
 
-#: src/system.rs:143
+#: src/system.rs:49
+msgid "Input output error during edit: {}"
+msgstr ""
+
+#: src/system.rs:155
 msgid "Failed to get user information"
+msgstr ""
+
+#: src/system.rs:185
+msgid "Error in progress bar template, please report a bug!"
+msgstr ""
+
+#: src/system.rs:209
+msgid "Error in progress spinner template, please report a bug!"
 msgstr ""
 
 #: src/error.rs:21
@@ -112,64 +124,90 @@ msgstr ""
 msgid "Invalid UCI move"
 msgstr ""
 
-#: src/chess.rs:573
+#: src/chess.rs:298
+msgid "Invalid piece index {} while deserializing {}. Please report a bug!"
+msgstr ""
+
+#: src/chess.rs:608
 msgid "# key: "
 msgstr ""
 
-#: src/chess.rs:574
+#: src/chess.rs:609
 msgid "# epd: "
 msgstr ""
 
-#: src/chess.rs:575
+#: src/chess.rs:610
 msgid "# san: "
 msgstr ""
 
-#: src/chess.rs:576
+#: src/chess.rs:611
 msgid "# uci: "
 msgstr ""
 
-#: src/pgnbook.rs:61
+#: src/pgnbook.rs:65
 msgid "Error removing the database directory: {}"
 msgstr ""
 
-#: src/pgnbook.rs:306
+#: src/pgnbook.rs:310
 msgid "Skipping invalid FEN header in game {}: {} ({})."
 msgstr ""
 
-#: src/pgnbook.rs:705
+#: src/pgnbook.rs:584
+msgid "Failed to open RocksDB database `{}'."
+msgstr ""
+
+#: src/pgnbook.rs:589
+msgid "Failed to create column family in RocksDB database `{}'."
+msgstr ""
+
+#: src/pgnbook.rs:607 src/main.rs:3278 src/main.rs:3657 src/main.rs:6929
+#: src/main.rs:7065
+msgid "Failed to set up interrupt handler."
+msgstr ""
+
+#: src/pgnbook.rs:698
+msgid "Failed to spawn book thread `{}'."
+msgstr ""
+
+#: src/pgnbook.rs:707
+msgid "Failed to build PGN parser thread pool."
+msgstr ""
+
+#: src/pgnbook.rs:724
 msgid "Opening input PGN file `{}'..."
 msgstr ""
 
-#: src/pgnbook.rs:711 src/pgnbook.rs:721 src/pgnbook.rs:735 src/pgn.rs:308
-#: src/pgn.rs:318 src/pgn.rs:331
+#: src/pgnbook.rs:730 src/pgnbook.rs:740 src/pgnbook.rs:754 src/main.rs:6101
+#: src/main.rs:6112 src/main.rs:6128 src/pgn.rs:437 src/pgn.rs:450
+#: src/pgn.rs:466
 msgid "Failed to open PGN file `{}': {}"
 msgstr ""
 
-#: src/pgnbook.rs:757
+#: src/pgnbook.rs:776
 msgid "Stopping to parse PGN input file `{}' at game {} due to error: {}."
 msgstr ""
 
-#: src/pgnbook.rs:786
+#: src/pgnbook.rs:805
 msgid "Failed to parse PGN: {}."
 msgstr ""
 
-#: src/pgnbook.rs:801
+#: src/pgnbook.rs:820
 msgid "Failed to read all games, process interrupted."
 msgstr ""
 
-#: src/pgnbook.rs:804
+#: src/pgnbook.rs:823
 msgid "Cleaning up the temporary database. This may take a while."
 msgstr ""
 
-#: src/pgnbook.rs:808
-msgid "operation was interrupted"
+#: src/pgnbook.rs:825
+msgid "Operation was interrupted."
 msgstr ""
 
-#: src/pgnbook.rs:814
+#: src/pgnbook.rs:830
 msgid "Success reading {} games, with {} filtered out, in {} input PGN files."
 msgstr ""
 
-#: src/pgnbook.rs:820
+#: src/pgnbook.rs:836
 msgid "Compacting the temporary rocksdb database. This may take a while."
 msgstr ""
 
@@ -185,7 +223,7 @@ msgstr ""
 msgid "Parsing and loading OBK opening book entries into memory."
 msgstr ""
 
-#: src/obkbook.rs:158 src/main.rs:3506 src/main.rs:3545
+#: src/obkbook.rs:158 src/main.rs:4222 src/main.rs:4261
 msgid "Unexpected null move or put move in book?"
 msgstr ""
 
@@ -197,259 +235,277 @@ msgstr ""
 msgid "Success loading {} OBK opening book entries into memory."
 msgstr ""
 
-#: src/main.rs:165
+#: src/main.rs:174
 msgid "Unable to parse quote index"
 msgstr ""
 
-#: src/main.rs:178
+#: src/main.rs:187
 msgid "Invalid value '{}' for quote index: '{} is not in 0..{}'"
 msgstr ""
 
-#: src/main.rs:192
+#: src/main.rs:201
 msgid "Unable to parse quote index: {}"
 msgstr ""
 
-#: src/main.rs:205
+#: src/main.rs:214
 msgid "Unable to find quote with the given regular expression `{}'"
 msgstr ""
 
-#: src/main.rs:214
+#: src/main.rs:223
 msgid "Invalid regular expression `{}': {}"
 msgstr ""
 
-#: src/main.rs:276
+#: src/main.rs:248
+msgid "Failed to set SIGPIPE signal handler to default."
+msgstr ""
+
+#: src/main.rs:286
 msgid "jja: swiss army knife for chess file formats"
 msgstr ""
 
-#: src/main.rs:301
+#: src/main.rs:311
 msgid "Give the output in an easy-to-parse format for scripts"
 msgstr ""
 
-#: src/main.rs:317
+#: src/main.rs:327
 msgid "Run verbosely, may be specified multiple times"
 msgstr ""
 
-#: src/main.rs:324
+#: src/main.rs:334
 msgid "Specify maximum number of threads"
 msgstr ""
 
-#: src/main.rs:331
+#: src/main.rs:341
 msgid "Show brief information about the given file"
 msgstr ""
 
-#: src/main.rs:342
+#: src/main.rs:352
 msgid "Dump all entries in an opening book"
 msgstr ""
 
-#: src/main.rs:348 src/main.rs:368 src/main.rs:675
+#: src/main.rs:358 src/main.rs:387 src/main.rs:708
 msgid "Path to the chess file"
 msgstr ""
 
-#: src/main.rs:357
+#: src/main.rs:367
 msgid "Choose dump format (for PGN only)"
 msgstr ""
 
-#: src/main.rs:362
+#: src/main.rs:376
+msgid "Choose dump elements (for PGN only)"
+msgstr ""
+
+#: src/main.rs:381
 msgid "Restore entries from a previous dump into a new opening book"
 msgstr ""
 
-#: src/main.rs:373
+#: src/main.rs:392
 msgid "Edit the given chess file"
 msgstr ""
 
-#: src/main.rs:379
+#: src/main.rs:398
 msgid "Path to the input chess file"
 msgstr ""
 
-#: src/main.rs:387 src/main.rs:998
+#: src/main.rs:406 src/main.rs:1031
 msgid "Path to the output chess file"
 msgstr ""
 
-#: src/main.rs:395 src/main.rs:683
+#: src/main.rs:414 src/main.rs:716
 msgid "Query the given position in EPD format"
 msgstr ""
 
-#: src/main.rs:403 src/main.rs:691
+#: src/main.rs:422 src/main.rs:724
 msgid "Query the leaf node of the given PGN line"
 msgstr ""
 
-#: src/main.rs:414
+#: src/main.rs:433
 msgid "edit files in place (makes backup if SUFFIX supplied)"
 msgstr ""
 
-#: src/main.rs:421 src/main.rs:881
+#: src/main.rs:440 src/main.rs:914
 msgid "Preserve moves with zero weights in the output book"
 msgstr ""
 
-#: src/main.rs:427
+#: src/main.rs:446
 msgid "Avoid preserving CTG nags and ABK priorities in the learn field"
 msgstr ""
 
-#: src/main.rs:433 src/main.rs:887
+#: src/main.rs:452 src/main.rs:920
 msgid "Avoid scaling weights globally to fit into 16 bits"
 msgstr ""
 
-#: src/main.rs:439
+#: src/main.rs:458
 msgid "Rescale weights of all entries in the PolyGlot book"
 msgstr ""
 
-#: src/main.rs:447
+#: src/main.rs:466
+msgid ""
+"Look ahead this number of plies on book lookup misses during PGN generation "
+"(useful for books generated with --only-black|white)"
+msgstr ""
+
+#: src/main.rs:473
+msgid "Specify the maximum ply limit during PGN generation"
+msgstr ""
+
+#: src/main.rs:480
 msgid "Specify weight for green (recommended) moves."
 msgstr ""
 
-#: src/main.rs:454
+#: src/main.rs:487
 msgid "Specify weight for blue (neutral) moves."
 msgstr ""
 
-#: src/main.rs:461
+#: src/main.rs:494
 msgid "Specify weight for red (unrecommended) moves."
 msgstr ""
 
-#: src/main.rs:468
+#: src/main.rs:501
 msgid "Specify weight for good moves (aka \"!\" or $1)"
 msgstr ""
 
-#: src/main.rs:475
+#: src/main.rs:508
 msgid "Specify weight for bad moves (aka \"?\" or $2)"
 msgstr ""
 
-#: src/main.rs:482
+#: src/main.rs:515
 msgid "Specify weight for hard moves (aka \"!!\" or $3)"
 msgstr ""
 
-#: src/main.rs:489
+#: src/main.rs:522
 msgid "Specify weight for very bad moves (aka \"??\" or $4)"
 msgstr ""
 
-#: src/main.rs:496
+#: src/main.rs:529
 msgid "Specify weight for interesting moves (aka \"!?\" or $5)"
 msgstr ""
 
-#: src/main.rs:503
+#: src/main.rs:536
 msgid "Specify weight for dubious moves (aka \"?!\" or $6)"
 msgstr ""
 
-#: src/main.rs:510
+#: src/main.rs:543
 msgid "Specify weight for forced moves (aka \"□\" or $7)"
 msgstr ""
 
-#: src/main.rs:517
+#: src/main.rs:550
 msgid "Specify weight for only moves (aka \"□\" or $8)"
 msgstr ""
 
-#: src/main.rs:524
+#: src/main.rs:557
 msgid "Specify priority for green (recommended) moves."
 msgstr ""
 
-#: src/main.rs:531
+#: src/main.rs:564
 msgid "Specify priority for blue (neutral) moves."
 msgstr ""
 
-#: src/main.rs:538
+#: src/main.rs:571
 msgid "Specify priority for red (unrecommended) moves."
 msgstr ""
 
-#: src/main.rs:545
+#: src/main.rs:578
 msgid "Specify priority for good moves (aka \"!\" or $1)"
 msgstr ""
 
-#: src/main.rs:552
+#: src/main.rs:585
 msgid "Specify priority for bad moves (aka \"?\" or $2)"
 msgstr ""
 
-#: src/main.rs:559
+#: src/main.rs:592
 msgid "Specify priority for hard moves (aka \"!!\" or $3)"
 msgstr ""
 
-#: src/main.rs:566
+#: src/main.rs:599
 msgid "Specify priority for very bad moves (aka \"??\" or $4)"
 msgstr ""
 
-#: src/main.rs:573
+#: src/main.rs:606
 msgid "Specify priority for interesting moves (aka \"!?\" or $5)"
 msgstr ""
 
-#: src/main.rs:580
+#: src/main.rs:613
 msgid "Specify priority for dubious moves (aka \"?!\" or $6)"
 msgstr ""
 
-#: src/main.rs:587
+#: src/main.rs:620
 msgid "Specify priority for forced moves (aka \"□\" or $7)"
 msgstr ""
 
-#: src/main.rs:594
+#: src/main.rs:627
 msgid "Specify priority for only moves (aka \"□\" or $8)"
 msgstr ""
 
-#: src/main.rs:600
+#: src/main.rs:633
 msgid "Specify book author for ABK books"
 msgstr ""
 
-#: src/main.rs:606
+#: src/main.rs:639
 msgid "Specify book comment for ABK books"
 msgstr ""
 
-#: src/main.rs:612
+#: src/main.rs:645
 msgid "Specify the priority probability used for move selection for ABK books"
 msgstr ""
 
-#: src/main.rs:618
+#: src/main.rs:651
 msgid ""
 "Specify the number of games probability used for move selection for ABK books"
 msgstr ""
 
-#: src/main.rs:624
+#: src/main.rs:657
 msgid ""
 "Specify the win percentage probability used for move selection for ABK books"
 msgstr ""
 
-#: src/main.rs:630
+#: src/main.rs:663
 msgid "Specify the Event tag for PGN output, defaults to book name"
 msgstr ""
 
-#: src/main.rs:636
+#: src/main.rs:669
 msgid "Specify the Site tag for PGN output, defaults to host name"
 msgstr ""
 
-#: src/main.rs:642
+#: src/main.rs:675
 msgid "Specify the Date tag for PGN output, defaults to last modification date"
 msgstr ""
 
-#: src/main.rs:649
+#: src/main.rs:682
 msgid "Specify the Black tag for PGN output"
 msgstr ""
 
-#: src/main.rs:656
+#: src/main.rs:689
 msgid "Specify the White tag for PGN output"
 msgstr ""
 
-#: src/main.rs:664
+#: src/main.rs:697
 msgid "Specify the Result tag for PGN output"
 msgstr ""
 
-#: src/main.rs:669
+#: src/main.rs:702
 msgid "Query the given file"
 msgstr ""
 
-#: src/main.rs:704
+#: src/main.rs:737
 msgid ""
 "Query the given position using its Zobrist hash (supported for bin, and exp "
 "books only)"
 msgstr ""
 
-#: src/main.rs:715
+#: src/main.rs:748
 msgid "Display the variations as a table of opening lines"
 msgstr ""
 
-#: src/main.rs:725
+#: src/main.rs:758
 msgid "Display the variations as an opening tree"
 msgstr ""
 
-#: src/main.rs:730
+#: src/main.rs:763
 msgid "Compile PGN files into an opening book"
 msgstr ""
 
-#: src/main.rs:731
+#: src/main.rs:764
 msgid ""
 "## FILTER EXPRESSIONS\n"
 "The filter expression string should contain filter conditions, which consist "
@@ -514,970 +570,1571 @@ msgid ""
 "Use a regex match if/when you can.\n"
 msgstr ""
 
-#: src/main.rs:790
+#: src/main.rs:823
 msgid "Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}"
 msgstr ""
 
-#: src/main.rs:800
+#: src/main.rs:833
 msgid "Specify the maximum ply-depth of lines included in the book"
 msgstr ""
 
-#: src/main.rs:810
+#: src/main.rs:843
 msgid ""
 "Specifies the minimum number of games that have to contain this move for it "
 "to be included in the book"
 msgstr ""
 
-#: src/main.rs:822
+#: src/main.rs:855
 msgid ""
 "Specifies the minimum score (or weight) this move should have received for "
 "it to be included in the book. The score is 2*(wins)+(draws), globally "
 "scaled to fit into 16 bits"
 msgstr ""
 
-#: src/main.rs:834
+#: src/main.rs:867
 msgid ""
 "Specifies the minimum number of wins this move should have won for it to be "
 "included in the book"
 msgstr ""
 
-#: src/main.rs:844
+#: src/main.rs:877
 msgid ""
 "Specifies minimum number of pieces for a position to be include in the book"
 msgstr ""
 
-#: src/main.rs:852
+#: src/main.rs:885
 msgid "Include only moves for white in the book"
 msgstr ""
 
-#: src/main.rs:860
+#: src/main.rs:893
 msgid "Include only moves for black in the book"
 msgstr ""
 
-#: src/main.rs:867
+#: src/main.rs:900
 msgid "Honour HashCode tag to skip duplicate games"
 msgstr ""
 
-#: src/main.rs:874
+#: src/main.rs:907
 msgid ""
 "Set all weights to 1. In other words, all moves will be selected with equal "
 "probability"
 msgstr ""
 
-#: src/main.rs:895
+#: src/main.rs:928
 msgid "Win factor in score calculation"
 msgstr ""
 
-#: src/main.rs:903
+#: src/main.rs:936
 msgid "Draw factor in score calculation"
 msgstr ""
 
-#: src/main.rs:911
+#: src/main.rs:944
 msgid "Loss factor in score calculation"
 msgstr ""
 
-#: src/main.rs:919
+#: src/main.rs:952
 msgid "Path to the output chess opening book file (.bin)"
 msgstr ""
 
-#: src/main.rs:928
+#: src/main.rs:961
 msgid "Write batch size per thread in number of games"
 msgstr ""
 
-#: src/main.rs:938
+#: src/main.rs:971
 msgid "Choose compression type for the temporary database"
 msgstr ""
 
-#: src/main.rs:948
+#: src/main.rs:981
 msgid "The compression factor to use with compression"
 msgstr ""
 
-#: src/main.rs:958
+#: src/main.rs:991
 msgid ""
 "Sets the number of open files per thread that can be used by the temporary "
 "database. Value -1 means files opened are always kept open (may result in "
 "too many files errors)."
 msgstr ""
 
-#: src/main.rs:968
+#: src/main.rs:1001
 msgid "Filter games by combining tag criteria with operators"
 msgstr ""
 
-#: src/main.rs:973
+#: src/main.rs:1006
 msgid "Merge two opening books"
 msgstr ""
 
-#: src/main.rs:981 src/main.rs:1039
+#: src/main.rs:1014 src/main.rs:1072
 msgid "First opening book"
 msgstr ""
 
-#: src/main.rs:990 src/main.rs:1047
+#: src/main.rs:1023 src/main.rs:1080
 msgid "Second opening book"
 msgstr ""
 
-#: src/main.rs:1006
+#: src/main.rs:1039
 msgid "Merge strategy"
 msgstr ""
 
-#: src/main.rs:1013
+#: src/main.rs:1046
 msgid "Book 1 weight for merge strategy weighted average, aka `wavg'"
 msgstr ""
 
-#: src/main.rs:1020
+#: src/main.rs:1053
 msgid "Book 2 weight for merge strategy weighted average, aka `wavg'"
 msgstr ""
 
-#: src/main.rs:1027
+#: src/main.rs:1060
 msgid "Moves less than this weight/depth will not be included in the book"
 msgstr ""
 
-#: src/main.rs:1032
+#: src/main.rs:1065
 msgid "Arrange book matches using random playouts"
 msgstr ""
 
-#: src/main.rs:1055 src/main.rs:1107
+#: src/main.rs:1088 src/main.rs:1140
 msgid "Count of playouts, 0 to play until interrupted"
 msgstr ""
 
-#: src/main.rs:1063 src/main.rs:1115
+#: src/main.rs:1096 src/main.rs:1148
 msgid "Start from this position in EPD format"
 msgstr ""
 
-#: src/main.rs:1071 src/main.rs:1123
+#: src/main.rs:1104 src/main.rs:1156
 msgid "Start from the leaf node of the given PGN line"
 msgstr ""
 
-#: src/main.rs:1078 src/main.rs:1130 src/main.rs:1193
+#: src/main.rs:1111 src/main.rs:1163 src/main.rs:1227
 msgid "Activate Chess960 (aka \"Fischer Random\") mode"
 msgstr ""
 
-#: src/main.rs:1088
+#: src/main.rs:1121
 msgid "Specify book move selection algoritm"
 msgstr ""
 
-#: src/main.rs:1095
+#: src/main.rs:1128
 msgid "Prefer irreversible moves during random move selection"
 msgstr ""
 
-#: src/main.rs:1100
+#: src/main.rs:1133
 msgid "Make random playouts, optionally using books"
 msgstr ""
 
-#: src/main.rs:1138
+#: src/main.rs:1171
 msgid "Specify an opening book to pick the candidates moves"
 msgstr ""
 
-#: src/main.rs:1147
+#: src/main.rs:1180
 msgid "Specify candidate move in UCI format, may be specified multiple times"
 msgstr ""
 
-#: src/main.rs:1153
+#: src/main.rs:1187
 msgid "Calculate Zobrist of the given chess position"
 msgstr ""
 
-#: src/main.rs:1162
+#: src/main.rs:1196
 msgid "Calculate Stockfish compatible Zobrist hash"
 msgstr ""
 
-#: src/main.rs:1170
+#: src/main.rs:1204
 msgid "Calculate hash for the given position in EPD format"
 msgstr ""
 
-#: src/main.rs:1178
+#: src/main.rs:1212
 msgid "Calculate hash for the leaf node of the given PGN line"
 msgstr ""
 
-#: src/main.rs:1186
+#: src/main.rs:1220
 msgid "Number of bits in the Zobrist hash"
 msgstr ""
 
-#: src/main.rs:1201
+#: src/main.rs:1235
 msgid "Set when to include the en passant square in hash calculation"
 msgstr ""
 
-#: src/main.rs:1209
+#: src/main.rs:1243
 msgid "Print hash as a signed decimal number"
 msgstr ""
 
-#: src/main.rs:1217
+#: src/main.rs:1251
 msgid "Print hash as hexadecimal, rather than decimal"
 msgstr ""
 
-#: src/main.rs:1224
+#: src/main.rs:1258
 msgid "Benchmark different chess hash implementations"
 msgstr ""
 
-#: src/main.rs:1232
+#: src/main.rs:1266
 msgid "Number of iterations to use during benchmarking"
 msgstr ""
 
-#: src/main.rs:1236
+#: src/main.rs:1270
+msgid "Count legal move paths of a given length"
+msgstr ""
+
+#: src/main.rs:1277
+msgid "Specify perft depth"
+msgstr ""
+
+#: src/main.rs:1285
+msgid "Calculate perft for the given position in EPD format"
+msgstr ""
+
+#: src/main.rs:1293
+msgid "Calculate perft for the leaf node of the given PGN line"
+msgstr ""
+
+#: src/main.rs:1297
+msgid "Probe Syzygy tablebases"
+msgstr ""
+
+#: src/main.rs:1298
+msgid ""
+"\n"
+"This subcommand is a stand-alone Syzygy tablebase probe tool. The "
+"subcommand\n"
+"takes as input a FEN string representation of a chess position and outputs "
+"a\n"
+"PGN representation of the probe result.\n"
+"\n"
+"In addition to the standard fields, the output PGN represents the\n"
+"following information:\n"
+"- Result: \"1-0\" (white wins), \"1/2-1/2\" (draw), or \"0-1\" (black wins)\n"
+"- The Win-Draw-Loss (WDL) value for the next move: \"Win\", \"Draw\",\n"
+"  \"Loss\", \"CursedWin\" (win but 50-move draw) or \"BlessedLoss\" (loss\n"
+"  but 50-move draw)\n"
+"- The Distance-To-Zero (DTZ) value (in plys) for the next move\n"
+"\n"
+"The PGN contains a pseudo \"principle variation\" of Syzygy vs. Syzygy for "
+"the\n"
+"input position. Each PV move is rational with respect to preserving the WDL\n"
+"value. The PV does not represent the shortest mate nor the most natural "
+"human\n"
+"moves.\n"
+"\n"
+"This subcommand is based on the awesome Fathom tool which is:\n"
+"Copyright (c) 2013-2018 Ronald de Man\n"
+"Copyright (c) 2015 basil00\n"
+"Copyright (c) 2016-2020 by Jon Dart\n"
+msgstr ""
+
+#: src/main.rs:1326
+msgid "Probe the given position in FEN format"
+msgstr ""
+
+#: src/main.rs:1337
+msgid "Specify path to Syzygy tablebases, may be specified multiple times"
+msgstr ""
+
+#: src/main.rs:1343
+msgid "Avoid printing PGN headers"
+msgstr ""
+
+#: src/main.rs:1350
+msgid "Print the results only, useful for scripts"
+msgstr ""
+
+#: src/main.rs:1357
+msgid "When used with --test, report WDL without disambiguation"
+msgstr ""
+
+#: src/main.rs:1361
 msgid "Browse ECO classification"
 msgstr ""
 
-#: src/main.rs:1243
+#: src/main.rs:1368
 msgid "Specify (partial) ECO code"
 msgstr ""
 
-#: src/main.rs:1248
+#: src/main.rs:1373
 msgid "Print a chess quote"
 msgstr ""
 
-#: src/main.rs:1254
+#: src/main.rs:1379
 msgid ""
 "Specify the index of the quote to display, range: 0 ≤ idx < {}, or a search "
 "term as a case-insensitive regular expression"
 msgstr ""
 
-#: src/main.rs:1686
+#: src/main.rs:1494
+msgid "digest subcommand failed"
+msgstr ""
+
+#: src/main.rs:1506
+msgid "info subcommand failed for file `{}'."
+msgstr ""
+
+#: src/main.rs:1521
+msgid "Failed to add tablebase directory `{}'."
+msgstr ""
+
+#: src/main.rs:1525
+msgid "probe subcommand failed for FEN `{}'."
+msgstr ""
+
+#: src/main.rs:1530
+msgid "open subcommand failed for ECO `{}'."
+msgstr ""
+
+#: src/main.rs:1555
+msgid "Failed to dump file `{}' with format `{}'."
+msgstr ""
+
+#: src/main.rs:1567
+msgid "Failed to restore file `{}'."
+msgstr ""
+
+#: src/main.rs:1766
+msgid "Editing file `{}' failed."
+msgstr ""
+
+#: src/main.rs:1807
+msgid "Finding in file `{}' failed."
+msgstr ""
+
+#: src/main.rs:1860
 msgid "unexpected value for compression type"
 msgstr ""
 
-#: src/main.rs:1712
+#: src/main.rs:1886
 msgid "Error parsing filter expression: {}"
 msgstr ""
 
-#: src/main.rs:1774
+#: src/main.rs:1915
+msgid "Failed to make opening book."
+msgstr ""
+
+#: src/main.rs:1948
 msgid ""
 "Weighted average, aka `wavg', merge strategy requires --weight1, and --"
 "weight2"
 msgstr ""
 
-#: src/main.rs:1784
+#: src/main.rs:1958
 msgid "Invalid merge strategy"
 msgstr ""
 
-#: src/main.rs:1821
+#: src/main.rs:1980
+msgid "Merging file `{}' into file `{}' failed."
+msgstr ""
+
+#: src/main.rs:2002
 msgid "Invalid move selection algorithm"
 msgstr ""
 
-#: src/main.rs:1954
+#: src/main.rs:2021
+msgid "Failed to create temporary directory."
+msgstr ""
+
+#: src/main.rs:2031 src/main.rs:2050
+msgid "jja-edit exited abnormally for file `{}'."
+msgstr ""
+
+#: src/main.rs:2035
+msgid "Error converting the first book to Polyglot format."
+msgstr ""
+
+#: src/main.rs:2054
+msgid "Error converting the second book to Polyglot format."
+msgstr ""
+
+#: src/main.rs:2062 src/main.rs:2064 src/main.rs:2114 src/main.rs:2652
+#: src/main.rs:2950 src/main.rs:4528 src/main.rs:5601 src/main.rs:6243
+#: src/main.rs:6631 src/main.rs:6633
+msgid "Failed to open PolyGlot file `{}'."
+msgstr ""
+
+#: src/main.rs:2079
+msgid "Failed to play match with file `{}' versus file `{}'."
+msgstr ""
+
+#: src/main.rs:2105 src/main.rs:2509 src/main.rs:2882 src/main.rs:2973
+#: src/main.rs:3589 src/main.rs:3625 src/main.rs:3791 src/main.rs:3840
+#: src/main.rs:3890 src/main.rs:3913 src/main.rs:3936 src/main.rs:4009
+msgid "Path `{}' has no file extension."
+msgstr ""
+
+#: src/main.rs:2109 src/main.rs:2515 src/main.rs:2888 src/main.rs:2979
+#: src/main.rs:3595 src/main.rs:3631 src/main.rs:3797 src/main.rs:3846
+#: src/main.rs:3896 src/main.rs:3919 src/main.rs:3942 src/main.rs:4015
+msgid "Path `{}' has invalid UTF-8 in file extension."
+msgstr ""
+
+#: src/main.rs:2116 src/main.rs:2137 src/main.rs:2183 src/main.rs:2466
+#: src/main.rs:2678 src/main.rs:4163 src/main.rs:4295 src/main.rs:4435
+#: src/main.rs:4549 src/main.rs:4666 src/main.rs:4807 src/main.rs:5280
+#: src/main.rs:5603 src/main.rs:6168 src/main.rs:6896 src/main.rs:7049
+msgid "Failed to parse invalid FEN."
+msgstr ""
+
+#: src/main.rs:2119 src/main.rs:2140 src/main.rs:2191 src/main.rs:2469
+#: src/main.rs:2682 src/main.rs:4167 src/main.rs:4298 src/main.rs:4439
+#: src/main.rs:4553 src/main.rs:4811 src/main.rs:5284 src/main.rs:5607
+#: src/main.rs:6171 src/main.rs:6904 src/main.rs:7057
+msgid "Failed to parse illegal FEN."
+msgstr ""
+
+#: src/main.rs:2130 src/main.rs:2149
+msgid "Position does not exist in the book!"
+msgstr ""
+
+#: src/main.rs:2135 src/main.rs:2619 src/main.rs:4294 src/main.rs:5053
+#: src/main.rs:5388 src/main.rs:6260
+msgid "Failed to open CTG file `{}'."
+msgstr ""
+
+#: src/main.rs:2153
+msgid "Unknown opening book format `{}'"
+msgstr ""
+
+#: src/main.rs:2160
+msgid "play subcommand failed."
+msgstr ""
+
+#: src/main.rs:2164
 msgid "Exhausted list of subcommands and subcommand_required prevents `None`"
 msgstr ""
 
-#: src/main.rs:1985
+#: src/main.rs:2197
 msgid "# jja Hash Function Benchmark"
 msgstr ""
 
-#: src/main.rs:1986
+#: src/main.rs:2198
 msgid "Position: {}"
 msgstr ""
 
-#: src/main.rs:1990
+#: src/main.rs:2202
 msgid "Iterations: {}"
 msgstr ""
 
-#: src/main.rs:2070 src/main.rs:2083 src/main.rs:2096 src/main.rs:2109
-#: src/main.rs:2122 src/main.rs:2135
+#: src/main.rs:2246
+msgid "Failed to benchmark different hash algorithms."
+msgstr ""
+
+#: src/main.rs:2283 src/main.rs:2296 src/main.rs:2309 src/main.rs:2322
+#: src/main.rs:2335 src/main.rs:2348
 msgid "{} hash function takes {} to run with speed {}/s."
 msgstr ""
 
-#: src/main.rs:2157
+#: src/main.rs:2370
 msgid "{} hash function is {} times faster than {} hash function."
 msgstr ""
 
-#: src/main.rs:2243
+#: src/main.rs:2456
 msgid "invalid Zobrist hash bits `{}'"
 msgstr ""
 
-#: src/main.rs:2274
+#: src/main.rs:2493 src/main.rs:6203
+msgid "Failed to read metadata for file `{}'."
+msgstr ""
+
+#: src/main.rs:2497
+msgid "Path `{}' is not a regular file."
+msgstr ""
+
+#: src/main.rs:2522 src/main.rs:2895 src/main.rs:2986 src/main.rs:3602
+#: src/main.rs:3638 src/main.rs:3805 src/main.rs:3904 src/main.rs:3927
+#: src/main.rs:3950 src/main.rs:4022
+msgid "Path `{}' has invalid UTF-8 in file name."
+msgstr ""
+
+#: src/main.rs:2525
 msgid "# jja Chess File Information"
 msgstr ""
 
-#: src/main.rs:2275
+#: src/main.rs:2526
 msgid "Path: {}"
 msgstr ""
 
-#: src/main.rs:2278
+#: src/main.rs:2529
 msgid "Size: {} ({} bytes)"
 msgstr ""
 
-#: src/main.rs:2280
+#: src/main.rs:2531
 msgid "Type: {}"
 msgstr ""
 
-#: src/main.rs:2294 src/main.rs:2480 src/main.rs:2551 src/main.rs:3333
+#: src/main.rs:2547 src/main.rs:2918 src/main.rs:3010 src/main.rs:4046
 msgid "Unsupported chess file extension `{}'."
 msgstr ""
 
-#: src/main.rs:2301
+#: src/main.rs:2553 src/main.rs:4070 src/main.rs:4641 src/main.rs:4761
+#: src/main.rs:6227
+msgid "Failed to open ABK file `{}'."
+msgstr ""
+
+#: src/main.rs:2555
 msgid "## jja ABK File Information"
 msgstr ""
 
-#: src/main.rs:2302
+#: src/main.rs:2556
 msgid "Author: \"{}\""
 msgstr ""
 
-#: src/main.rs:2303
+#: src/main.rs:2557
 msgid "Comment: \"{}\""
 msgstr ""
 
-#: src/main.rs:2304
+#: src/main.rs:2558
 msgid "Book Depth: {}"
 msgstr ""
 
-#: src/main.rs:2305
+#: src/main.rs:2559
 msgid "Book Moves: {}"
 msgstr ""
 
-#: src/main.rs:2306
+#: src/main.rs:2560
 msgid "Minimum number of games: {}"
 msgstr ""
 
-#: src/main.rs:2307
+#: src/main.rs:2561
 msgid "Minimum number of wins: {}"
 msgstr ""
 
-#: src/main.rs:2310
+#: src/main.rs:2564
 msgid "Win percentage for white: {}"
 msgstr ""
 
-#: src/main.rs:2314
+#: src/main.rs:2568
 msgid "Win percentage for black: {}"
 msgstr ""
 
-#: src/main.rs:2318
+#: src/main.rs:2572
 msgid "Priority probability: {}"
 msgstr ""
 
-#: src/main.rs:2323
+#: src/main.rs:2577
 msgid "Number of games for probability move selection: {}"
 msgstr ""
 
-#: src/main.rs:2330
+#: src/main.rs:2584
 msgid "Win percentage for probability move selection: {}"
 msgstr ""
 
-#: src/main.rs:2336
+#: src/main.rs:2590
 msgid "Maximum half move depth: {}"
 msgstr ""
 
-#: src/main.rs:2345
+#: src/main.rs:2598 src/main.rs:4160 src/main.rs:5246 src/main.rs:6294
+msgid "Failed to open OBK file `{}'."
+msgstr ""
+
+#: src/main.rs:2600
 msgid "## jja OBK File Information"
 msgstr ""
 
-#: src/main.rs:2346
+#: src/main.rs:2601
 msgid "Version: {}"
 msgstr ""
 
-#: src/main.rs:2347
+#: src/main.rs:2602
 msgid "Move count: {}"
 msgstr ""
 
-#: src/main.rs:2349
+#: src/main.rs:2604
 msgid "Text notes count: {}"
 msgstr ""
 
-#: src/main.rs:2351
+#: src/main.rs:2606
 msgid "Text notes count: N/A"
 msgstr ""
 
-#: src/main.rs:2365
+#: src/main.rs:2621
 msgid "## jja CTG File Information"
 msgstr ""
 
-#: src/main.rs:2366
+#: src/main.rs:2622
 msgid "Total pages: {}"
 msgstr ""
 
-#: src/main.rs:2369
+#: src/main.rs:2625
 msgid "Number of positions: {}"
 msgstr ""
 
-#: src/main.rs:2382
+#: src/main.rs:2637 src/main.rs:2931 src/main.rs:4413 src/main.rs:5904
+#: src/main.rs:6276
+msgid "Failed to open BrainLearn file `{}'."
+msgstr ""
+
+#: src/main.rs:2639
 msgid "## jja BrainLearn File Information"
 msgstr ""
 
-#: src/main.rs:2383 src/main.rs:2397
+#: src/main.rs:2640 src/main.rs:2655
 msgid "Number of entries: {}"
 msgstr ""
 
-#: src/main.rs:2396
+#: src/main.rs:2654
 msgid "## jja PolyGlot File Information"
 msgstr ""
 
-#: src/main.rs:2565 src/main.rs:5086
+#: src/main.rs:2687
+msgid "Failed to probe WDL for position `{}'"
+msgstr ""
+
+#: src/main.rs:2705
+msgid "Failed to probe DTZ for position `{}'"
+msgstr ""
+
+#: src/main.rs:2709
+msgid "Enumerating the principled variation for position `{}'"
+msgstr ""
+
+#: src/main.rs:2712
+msgid "Probing:"
+msgstr ""
+
+#: src/main.rs:2779
+msgid "Probing done."
+msgstr ""
+
+#: src/main.rs:2910
+msgid "Failed to dump PGN file `{}' with format `{}'"
+msgstr ""
+
+#: src/main.rs:3024 src/main.rs:6011
 msgid "Creating output BrainLearn experience file..."
 msgstr ""
 
-#: src/main.rs:2572 src/main.rs:5096
+#: src/main.rs:3032 src/main.rs:6022 src/main.rs:6802
+msgid "Failed to create output BrainLearn experience file `{}'."
+msgstr ""
+
+#: src/main.rs:3037 src/main.rs:6026
 msgid "Success creating output BrainLearn experience file."
 msgstr ""
 
-#: src/main.rs:2580
+#: src/main.rs:3045
 msgid ""
 "Parsing BrainLearn file dump from standard input, and writing them to the "
 "output book..."
 msgstr ""
 
-#: src/main.rs:2593
+#: src/main.rs:3051 src/main.rs:3110 src/main.rs:3291
+msgid "Failed to read a line from standard input."
+msgstr ""
+
+#: src/main.rs:3054
+msgid "Failed to convert line to BrainLearn experience file entry: `{}'."
+msgstr ""
+
+#: src/main.rs:3060 src/main.rs:6860
+msgid "Failed to write to output BrainLearn experience file `{}'."
+msgstr ""
+
+#: src/main.rs:3068
 msgid ""
 "Success restoring {} BrainLearn experience file entries from standard input."
 msgstr ""
 
-#: src/main.rs:2610 src/main.rs:3893 src/main.rs:4413 src/main.rs:4541
-#: src/main.rs:4825 src/main.rs:5392
+#: src/main.rs:3085 src/main.rs:4647 src/main.rs:5252 src/main.rs:5400
+#: src/main.rs:5722 src/main.rs:6423
 msgid "Creating output PolyGlot opening book..."
 msgstr ""
 
-#: src/main.rs:2617 src/main.rs:3900 src/main.rs:4420 src/main.rs:4548
-#: src/main.rs:4835 src/main.rs:5399
+#: src/main.rs:3093 src/main.rs:4655 src/main.rs:5260 src/main.rs:5408
+#: src/main.rs:5733 src/main.rs:6431 src/main.rs:6642
+msgid "Failed to create output PolyGlot opening book `{}'."
+msgstr ""
+
+#: src/main.rs:3098 src/main.rs:4660 src/main.rs:5265 src/main.rs:5413
+#: src/main.rs:5737 src/main.rs:6436
 msgid "Success creating output PolyGlot opening book."
 msgstr ""
 
-#: src/main.rs:2623
+#: src/main.rs:3104
 msgid "Reading PolyGlot dump from standard input..."
 msgstr ""
 
-#: src/main.rs:2624 src/main.rs:5599
+#: src/main.rs:3105 src/main.rs:3480 src/main.rs:6652
 msgid "Reading:"
 msgstr ""
 
-#: src/main.rs:2639
+#: src/main.rs:3113
+msgid "Failed to convert line to PolyGlot opening book entry: `{}'."
+msgstr ""
+
+#: src/main.rs:3125
 msgid ""
 "Success reading {} PolyGlot book entries from standard input into memory."
 msgstr ""
 
-#: src/main.rs:2649
+#: src/main.rs:3135
 msgid "Writing output PolyGlot opening book..."
 msgstr ""
 
-#: src/main.rs:2663
+#: src/main.rs:3146 src/main.rs:4721 src/main.rs:5345 src/main.rs:5548
+#: src/main.rs:5820 src/main.rs:6594 src/main.rs:6746
+msgid "Failed to write to output PolyGlot opening book `{}'."
+msgstr ""
+
+#: src/main.rs:3154
 msgid "Success writing output PolyGlot opening book."
 msgstr ""
 
-#: src/main.rs:2678
+#: src/main.rs:3169
 msgid "Opening connection to output JJA database..."
 msgstr ""
 
-#: src/main.rs:2679
+#: src/main.rs:3170
 msgid "Opening..."
 msgstr ""
 
-#: src/main.rs:2696
+#: src/main.rs:3172
+msgid "Failed to open JJA database `{}'."
+msgstr ""
+
+#: src/main.rs:3174
+msgid "Failed to set JJA database defensive mode to false."
+msgstr ""
+
+#: src/main.rs:3179
+msgid "Failed to set JJA database trusted schema to true."
+msgstr ""
+
+#: src/main.rs:3190
+msgid "Failed to set JJA database user version to `{}'."
+msgstr ""
+
+#: src/main.rs:3191
 msgid "Success connecting to the output JJA database."
 msgstr ""
 
-#: src/main.rs:2709
+#: src/main.rs:3204
 msgid "Preparing output JJA database..."
 msgstr ""
 
-#: src/main.rs:2710 src/main.rs:2738
+#: src/main.rs:3205 src/main.rs:3236
 msgid "Preparing:"
 msgstr ""
 
-#: src/main.rs:2724
+#: src/main.rs:3219
+msgid "Failed to create JJA database tables and indexes."
+msgstr ""
+
+#: src/main.rs:3220
 msgid "Success preparing output JJA database."
 msgstr ""
 
-#: src/main.rs:2727 src/main.rs:2855
+#: src/main.rs:3223 src/main.rs:3372
 msgid "Counting position entries in the JJA database..."
 msgstr ""
 
-#: src/main.rs:2728 src/main.rs:2856
+#: src/main.rs:3224 src/main.rs:3373
 msgid "Counting:"
 msgstr ""
 
-#: src/main.rs:2732 src/main.rs:2860
+#: src/main.rs:3228 src/main.rs:3377
+msgid "Failed to count JJA database position table rows."
+msgstr ""
+
+#: src/main.rs:3230 src/main.rs:3379
 msgid "Found {} position entries in the JJA database."
 msgstr ""
 
-#: src/main.rs:2737
+#: src/main.rs:3235
 msgid "Preparing JJA database for batch insert..."
 msgstr ""
 
-#: src/main.rs:2749
+#: src/main.rs:3247
+msgid "Failed to prepare JJA database for batch insert."
+msgstr ""
+
+#: src/main.rs:3248
 msgid "Success preparing JJA database for batch insert."
 msgstr ""
 
-#: src/main.rs:2754 src/main.rs:2821
+#: src/main.rs:3253 src/main.rs:3336
 msgid "Inserting:"
 msgstr ""
 
-#: src/main.rs:2758
+#: src/main.rs:3257
 msgid "Reading PGN dump from standard input and inserting into JJA database..."
 msgstr ""
 
-#: src/main.rs:2761
+#: src/main.rs:3260
 msgid "Use ^C to interrupt the process and commit the changes so far."
 msgstr ""
 
-#: src/main.rs:2782
+#: src/main.rs:3267 src/main.rs:3329
+msgid "Failed to create exclusive transaction in JJA database."
+msgstr ""
+
+#: src/main.rs:3285
 msgid "Interrupted by user, committing entries to the database..."
 msgstr ""
 
-#: src/main.rs:2810
+#: src/main.rs:3293
+msgid ""
+"Failed to convert line to a series of integers representing a chess "
+"position: `{}'."
+msgstr ""
+
+#: src/main.rs:3308
+msgid "Failed to insert position entry `{}' to JJA database."
+msgstr ""
+
+#: src/main.rs:3320
 msgid "Committing batch..."
 msgstr ""
 
-#: src/main.rs:2812 src/main.rs:2829
+#: src/main.rs:3323 src/main.rs:3345
+msgid "Failed to commit transaction to JJA database."
+msgstr ""
+
+#: src/main.rs:3324 src/main.rs:3346
 msgid "Committed."
 msgstr ""
 
-#: src/main.rs:2827
+#: src/main.rs:3342
 msgid "Committing..."
 msgstr ""
 
-#: src/main.rs:2832
+#: src/main.rs:3349
 msgid "Success inserting {} entries to the JJA output database."
 msgstr ""
 
-#: src/main.rs:2865
+#: src/main.rs:3384
 msgid "Searching for Zobrist hash collisions in the JJA database..."
 msgstr ""
 
-#: src/main.rs:2867 src/main.rs:4025 src/main.rs:4250 src/main.rs:4442
-#: src/main.rs:4553
+#: src/main.rs:3386 src/main.rs:4804 src/main.rs:5078 src/main.rs:5290
+#: src/main.rs:5418
 msgid "Searching:"
 msgstr ""
 
-#: src/main.rs:2876
+#: src/main.rs:3391
+msgid "Failed to count JJA database position table unique rows."
+msgstr ""
+
+#: src/main.rs:3398
 msgid "WARNING: Detected {} Zobrist hash collisions in the JJA database!"
 msgstr ""
 
-#: src/main.rs:2883
-msgid "Querying for duplicate Zobrist hashes in the database..."
+#: src/main.rs:3405
+msgid "Querying for duplicate Zobrist hashes in the JJA database..."
 msgstr ""
 
-#: src/main.rs:2885
+#: src/main.rs:3407
 msgid "Querying:"
 msgstr ""
 
-#: src/main.rs:2903
+#: src/main.rs:3419
+msgid "Failed to query for duplicate Zobrist hashes in the JJA database."
+msgstr ""
+
+#: src/main.rs:3428
+msgid "Failed to read duplicate Zobrist hashes from the JJA database."
+msgstr ""
+
+#: src/main.rs:3431
+msgid "Failed to read row from the JJA database."
+msgstr ""
+
+#: src/main.rs:3433
 msgid "Duplicate Zobrist hash: {}, count: {}"
 msgstr ""
 
-#: src/main.rs:2910
+#: src/main.rs:3440
 msgid "Detected no Zobrist hash collisions in the JJA database."
 msgstr ""
 
-#: src/main.rs:2914
+#: src/main.rs:3444
 msgid "Optimizing the JJA database..."
 msgstr ""
 
-#: src/main.rs:2915
+#: src/main.rs:3445
 msgid "Optimizing..."
 msgstr ""
 
-#: src/main.rs:2918
+#: src/main.rs:3448
+msgid "Failed to optimize the JJA database."
+msgstr ""
+
+#: src/main.rs:3449
 msgid "Success optimizing the JJA database."
 msgstr ""
 
-#: src/main.rs:2983
+#: src/main.rs:3465 src/main.rs:6085
+msgid "Creating output EPD file..."
+msgstr ""
+
+#: src/main.rs:3471 src/main.rs:6091
+msgid "Failed to create output EPD file `{}'."
+msgstr ""
+
+#: src/main.rs:3473 src/main.rs:6093
+msgid "Success creating output EPD file."
+msgstr ""
+
+#: src/main.rs:3479
+msgid "Reading PGN dump in CSV format from standard input..."
+msgstr ""
+
+#: src/main.rs:3487
+msgid "Error reading CSV entry on line {}."
+msgstr ""
+
+#: src/main.rs:3490
+msgid "Cannot convert CSV record to UTF-8 on line {}."
+msgstr ""
+
+#: src/main.rs:3496
+msgid "Error: CSV entry on line {} does not have enough columns."
+msgstr ""
+
+#: src/main.rs:3503
+msgid "Error parsing column 1 as integer in CSV entry on line {}."
+msgstr ""
+
+#: src/main.rs:3511
+msgid "Error parsing column {} as integer in CSV entry on line {}."
+msgstr ""
+
+#: src/main.rs:3519
+msgid "Failed to deserialize chess position array: `{}'."
+msgstr ""
+
+#: src/main.rs:3527
+msgid "Error writing to output EPD file."
+msgstr ""
+
+#: src/main.rs:3531
+msgid "Success writing {} entries to output EPD file."
+msgstr ""
+
+#: src/main.rs:3609
 msgid "In place editing is not supported for {} books."
 msgstr ""
 
-#: src/main.rs:3107
+#: src/main.rs:3751
 msgid "Unsupported chess file conversion `{}' => `{}' for edit."
 msgstr ""
 
-#: src/main.rs:3189
+#: src/main.rs:3854
 msgid "Unsupported make action `{}' => `{}'."
 msgstr ""
 
-#: src/main.rs:3275
+#: src/main.rs:3978
 msgid "Unsupported merge action `{}' + `{}' => `{}'."
 msgstr ""
 
-#: src/main.rs:3316
+#: src/main.rs:4028
 msgid "Search by Zobrist hash is only supported for `bin', and `exp' books."
 msgstr ""
 
-#: src/main.rs:3377
+#: src/main.rs:4091
 msgid "*,uci,games,win,loss,priority"
 msgstr ""
 
-#: src/main.rs:3396 src/main.rs:3515 src/main.rs:3626 src/main.rs:3734
-#: src/main.rs:3827 src/main.rs:5910
+#: src/main.rs:4110 src/main.rs:4231 src/main.rs:4344 src/main.rs:4464
+#: src/main.rs:4575 src/main.rs:6993
 msgid "UCI"
 msgstr ""
 
-#: src/main.rs:3397
+#: src/main.rs:4111
 msgid "Games"
 msgstr ""
 
-#: src/main.rs:3398 src/main.rs:3628 src/main.rs:5911
+#: src/main.rs:4112 src/main.rs:4346 src/main.rs:6994
 msgid "Win"
 msgstr ""
 
-#: src/main.rs:3399 src/main.rs:3630 src/main.rs:5913
+#: src/main.rs:4113 src/main.rs:4348 src/main.rs:6996
 msgid "Loss"
 msgstr ""
 
-#: src/main.rs:3400
+#: src/main.rs:4114
 msgid "Priority"
 msgstr ""
 
-#: src/main.rs:3423 src/main.rs:3469 src/main.rs:3668 src/main.rs:3767
-#: src/main.rs:3857
+#: src/main.rs:4137 src/main.rs:4186 src/main.rs:4386 src/main.rs:4503
+#: src/main.rs:4611
 msgid "Position `{}' not found in file `{}'."
 msgstr ""
 
-#: src/main.rs:3478
+#: src/main.rs:4194
 msgid "*,uci,weight"
 msgstr ""
 
-#: src/main.rs:3516 src/main.rs:3828
+#: src/main.rs:4232 src/main.rs:4576
 msgid "Weight"
 msgstr ""
 
-#: src/main.rs:3595
+#: src/main.rs:4314
 msgid "Position `{}' is a leaf node in file `{}'."
 msgstr ""
 
-#: src/main.rs:3600
+#: src/main.rs:4318
 msgid "*,uci,nag,win,draw,loss,avg,perf,recommendation"
 msgstr ""
 
-#: src/main.rs:3627
+#: src/main.rs:4345
 msgid "NAG"
 msgstr ""
 
-#: src/main.rs:3629 src/main.rs:5912
+#: src/main.rs:4347 src/main.rs:6995
 msgid "Draw"
 msgstr ""
 
-#: src/main.rs:3631
+#: src/main.rs:4349
 msgid "Average"
 msgstr ""
 
-#: src/main.rs:3632 src/main.rs:3737
+#: src/main.rs:4350 src/main.rs:4467
 msgid "Performance"
 msgstr ""
 
-#: src/main.rs:3633
+#: src/main.rs:4351
 msgid "Recommendation"
 msgstr ""
 
-#: src/main.rs:3735
+#: src/main.rs:4427 src/main.rs:4541
+msgid "Hash `{}' not found in file `{}'."
+msgstr ""
+
+#: src/main.rs:4446 src/main.rs:4451 src/main.rs:4560 src/main.rs:4565
+msgid "Failed to write table to standard output."
+msgstr ""
+
+#: src/main.rs:4465
 msgid "Depth"
 msgstr ""
 
-#: src/main.rs:3736
+#: src/main.rs:4466
 msgid "Score"
 msgstr ""
 
-#: src/main.rs:3829
+#: src/main.rs:4487 src/main.rs:4595
+msgid "Failed to convert entry `{}' to move in position `{}'."
+msgstr ""
+
+#: src/main.rs:4577
 msgid "Learn"
 msgstr ""
 
-#: src/main.rs:3925
+#: src/main.rs:4670
+msgid "Failed to parse illegal FEN"
+msgstr ""
+
+#: src/main.rs:4688
 msgid "Found {} chess positions in the ABK input file."
 msgstr ""
 
-#: src/main.rs:3929
+#: src/main.rs:4692
 msgid "Saving entries starting from root `{}' to the output book."
 msgstr ""
 
-#: src/main.rs:3932 src/main.rs:4471 src/main.rs:4570 src/main.rs:5517
+#: src/main.rs:4695 src/main.rs:5319 src/main.rs:5435 src/main.rs:6557
 msgid "Saving:"
 msgstr ""
 
-#: src/main.rs:3961 src/main.rs:4500 src/main.rs:4688 src/main.rs:5557
+#: src/main.rs:4729 src/main.rs:5353 src/main.rs:5558 src/main.rs:6602
 msgid "Saving done."
 msgstr ""
 
-#: src/main.rs:3989 src/main.rs:4238
+#: src/main.rs:4752
+msgid "Failed to backup Arena opening book `{}' to `{}'."
+msgstr ""
+
+#: src/main.rs:4764 src/main.rs:5060
 msgid "Creating output Arena opening book..."
 msgstr ""
 
-#: src/main.rs:4002 src/main.rs:4245
+#: src/main.rs:4778
+msgid "Failed to open output file `{}'."
+msgstr ""
+
+#: src/main.rs:4781 src/main.rs:5073
 msgid "Success creating output Arena opening book."
 msgstr ""
 
-#: src/main.rs:4022
+#: src/main.rs:4801
 msgid "Searching position `{}' in the opening book."
 msgstr ""
 
-#: src/main.rs:4048
+#: src/main.rs:4830
 msgid "# jja: abk edit screen\n"
 msgstr ""
 
-#: src/main.rs:4081 src/main.rs:4779 src/main.rs:5029
+#: src/main.rs:4841 src/main.rs:5629
+msgid "Failed to edit temporary file."
+msgstr ""
+
+#: src/main.rs:4864 src/main.rs:5654 src/main.rs:5955
 msgid "Parsing user submitted CSV file..."
 msgstr ""
 
-#: src/main.rs:4098 src/main.rs:4795 src/main.rs:5045
+#: src/main.rs:4871 src/main.rs:5660
+msgid "Failed to read record `{}' in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4877 src/main.rs:5666
+msgid "Failed to convert record `{}' to UTF-8 in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4888 src/main.rs:5677
+msgid "Failed to read column 1 of record `{}' in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4896 src/main.rs:5685
+msgid ""
+"Failed to convert column 1 of record `{}' to UCI in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4904 src/main.rs:5693 src/main.rs:5971
 msgid "Illegal move: `{}'"
 msgstr ""
 
-#: src/main.rs:4101 src/main.rs:4798 src/main.rs:5048
-msgid "Illegal move `{}' in position `{}': {}"
+#: src/main.rs:4907 src/main.rs:5696
+msgid ""
+"Illegal move `{}' in position `{}' for record `{}' in user submitted CSV "
+"file.: {}"
 msgstr ""
 
-#: src/main.rs:4157 src/main.rs:4820 src/main.rs:5076
+#: src/main.rs:4941
+msgid ""
+"Failed to read column 2, the column of priority, of record `{}' in user "
+"submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4942
+msgid ""
+"Failed to convert column 2, the column of priority, of record `{}' to "
+"integer in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4946
+msgid ""
+"Failed to read column 3, the column of number of games, of record `{}' in "
+"user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4947
+msgid ""
+"Failed to convert column 3, the column of number of games, of record `{}' to "
+"integer in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4951
+msgid ""
+"Failed to read column 4, the column of number of wins, of record `{}' in "
+"user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4952
+msgid ""
+"Failed to convert column 4, the column of number of wins, of record `{}' to "
+"integer in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4956
+msgid ""
+"Failed to read column 5, the column of number of losses, of record `{}' in "
+"user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4957
+msgid ""
+"Failed to convert column 5, the column of number of losses, of record `{}' "
+"to integer in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:4962 src/main.rs:5717 src/main.rs:6001
 msgid "Success parsing user submitted CSV file with {} entries."
 msgstr ""
 
-#: src/main.rs:4161 src/main.rs:4424 src/abkbook.rs:833
+#: src/main.rs:4966 src/main.rs:5269 src/abkbook.rs:829
 msgid "Traversing the input opening book. This may take a while."
 msgstr ""
 
-#: src/main.rs:4163 src/main.rs:4426 src/abkbook.rs:835
+#: src/main.rs:4968 src/main.rs:5271 src/abkbook.rs:831
 msgid "Traversing:"
 msgstr ""
 
-#: src/main.rs:4177 src/main.rs:4349
+#: src/main.rs:4982 src/main.rs:5177
 msgid "Sorting:"
 msgstr ""
 
-#: src/main.rs:4179
+#: src/main.rs:4984
 msgid "Sorting and indexing {} moves in the memory."
 msgstr ""
 
-#: src/main.rs:4193 src/main.rs:4841
+#: src/main.rs:5001 src/main.rs:5743
 msgid "Copying:"
 msgstr ""
 
-#: src/main.rs:4195
+#: src/main.rs:5003
 msgid ""
 "Copying {} entries from input book to the output book with maximum depth {}."
 msgstr ""
 
-#: src/main.rs:4202 src/main.rs:4929 src/main.rs:5121
+#: src/main.rs:5011 src/main.rs:5208
+msgid "Failed to write output Arena opening book `{}'."
+msgstr ""
+
+#: src/main.rs:5016 src/main.rs:5848 src/main.rs:6051
 msgid "Copying done."
 msgstr ""
 
-#: src/main.rs:4248
+#: src/main.rs:5025 src/main.rs:5857 src/main.rs:6060
+msgid "Failed to rename file `{}' to `{}'."
+msgstr ""
+
+#: src/main.rs:5036 src/main.rs:6071
+msgid "find subcommand failed."
+msgstr ""
+
+#: src/main.rs:5068
+msgid "Failed to create output Arena opening book `{}'."
+msgstr ""
+
+#: src/main.rs:5076
 msgid "Searching for positions in the CTG input file. This may take a while."
 msgstr ""
 
-#: src/main.rs:4255
+#: src/main.rs:5083
 msgid "Found {} chess positions in the CTG input file."
 msgstr ""
 
-#: src/main.rs:4262
+#: src/main.rs:5090
 msgid "Converting {} CTG book entries to ABK book entries."
 msgstr ""
 
-#: src/main.rs:4265
+#: src/main.rs:5093
 msgid "Converting:"
 msgstr ""
 
-#: src/main.rs:4319
+#: src/main.rs:5147
 msgid "Unexpected UCI `{}' in CTG entry"
 msgstr ""
 
-#: src/main.rs:4343
+#: src/main.rs:5171
 msgid "Success converting {} CTG book entries to ABK book entries."
 msgstr ""
 
-#: src/main.rs:4347
+#: src/main.rs:5175
 msgid "Sorting and indexing ABK book entries in the memory..."
 msgstr ""
 
-#: src/main.rs:4365
+#: src/main.rs:5196
 msgid "Writing {} ABK book entries to the output book..."
 msgstr ""
 
-#: src/main.rs:4375
+#: src/main.rs:5213
 msgid "Success writing entries to the output book."
 msgstr ""
 
-#: src/main.rs:4431
+#: src/main.rs:5216 src/main.rs:5560
+msgid "info subcommand failed."
+msgstr ""
+
+#: src/main.rs:5276
 msgid "Found {} moves in the input opening book."
 msgstr ""
 
-#: src/main.rs:4439
+#: src/main.rs:5287
 msgid "Searching entries starting from root `{}'..."
 msgstr ""
 
-#: src/main.rs:4463
+#: src/main.rs:5311
 msgid "Found {} chess positions in the OBK input file."
 msgstr ""
 
-#: src/main.rs:4468
+#: src/main.rs:5316
 msgid "Saving entries starting from root `{}' to the output book..."
 msgstr ""
 
-#: src/main.rs:4551
+#: src/main.rs:5391
+msgid "Failed to count total number of positions in CTG file `{}'."
+msgstr ""
+
+#: src/main.rs:5416
 msgid ""
 "Searching for move entries in the CTG input file. This may take a while."
 msgstr ""
 
-#: src/main.rs:4559
+#: src/main.rs:5424
 msgid "Found {} positions in the CTG input file."
 msgstr ""
 
-#: src/main.rs:4567
+#: src/main.rs:5432
 msgid "Saving {} positions from input book to the output book..."
 msgstr ""
 
-#: src/main.rs:4686 src/main.rs:4927 src/main.rs:5119
+#: src/main.rs:5556 src/main.rs:5846 src/main.rs:6049
 msgid "Success copying entries from the input book to the output book."
 msgstr ""
 
-#: src/main.rs:4744
+#: src/main.rs:5618
 msgid "# jja: polyglot edit screen\n"
 msgstr ""
 
-#: src/main.rs:4838
+#: src/main.rs:5707
+msgid ""
+"Failed to read column 2, the column of weight, of record `{}' in user "
+"submitted CSV file."
+msgstr ""
+
+#: src/main.rs:5708
+msgid ""
+"Failed to convert column 2, the column of weight, of record `{}' to integer "
+"in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:5712
+msgid ""
+"Failed to read column 3, the column of learn, of record `{}' in user "
+"submitted CSV file."
+msgstr ""
+
+#: src/main.rs:5713
+msgid ""
+"Failed to convert column 3, the column of learn, of record `{}' to integer "
+"in user submitted CSV file."
+msgstr ""
+
+#: src/main.rs:5740
 msgid "Copying {} entries from input book to the output book."
 msgstr ""
 
-#: src/main.rs:4996
+#: src/main.rs:5754
+msgid "Failed to read PolyGlot entry: {}."
+msgstr ""
+
+#: src/main.rs:5772 src/main.rs:5787 src/main.rs:5841
+msgid ""
+"Failed to save user submitted edits to the output PolyGlot opening book."
+msgstr ""
+
+#: src/main.rs:5922
 msgid "# jja: brainlearn edit screen\n"
 msgstr ""
 
-#: src/main.rs:5099
+#: src/main.rs:5974
+msgid "Illegal move `{}' in position `{}': {}"
+msgstr ""
+
+#: src/main.rs:6029
 msgid "Writing {} entries to the output book."
 msgstr ""
 
-#: src/main.rs:5191
+#: src/main.rs:6095
+msgid "Opening PGN file..."
+msgstr ""
+
+#: src/main.rs:6136
+msgid "Success opening PGN file."
+msgstr ""
+
+#: src/main.rs:6137 src/pgn.rs:475
+msgid "Dumping:"
+msgstr ""
+
+#: src/main.rs:6149
+msgid ""
+"Successfully dumped {} positions from PGN file `{}' in format EPD to output "
+"file `{}'."
+msgstr ""
+
+#: src/main.rs:6206
+msgid ""
+"Failed to calculate last modified time of file `{}', clock may have gone "
+"backwards!"
+msgstr ""
+
+#: src/main.rs:6214
 msgid "Creating output PGN file..."
 msgstr ""
 
-#: src/main.rs:5198
+#: src/main.rs:6220
+msgid "Failed to create output PGN file `{}'"
+msgstr ""
+
+#: src/main.rs:6222
 msgid "Success creating output PGN file."
 msgstr ""
 
-#: src/main.rs:5280
+#: src/main.rs:6310
 msgid "Invalid chess file extension `{}'."
 msgstr ""
 
-#: src/main.rs:5284
+#: src/main.rs:6314
 msgid "Successfully converted the chess file to a PGN with {} variations."
 msgstr ""
 
-#: src/main.rs:5333
+#: src/main.rs:6363
 msgid "Saving user submitted edits to the output file."
 msgstr ""
 
 #. rescaling
-#: src/main.rs:5336
+#: src/main.rs:6366
 msgid "Rescaling user submitted move weights."
 msgstr ""
 
-#: src/main.rs:5358
+#: src/main.rs:6385
+msgid "Failed to write to output PolyGlot opening book."
+msgstr ""
+
+#: src/main.rs:6389
 msgid "Success saving {} moves submitted by the user to the output file."
 msgstr ""
 
-#: src/main.rs:5403
+#: src/main.rs:6440
 msgid ""
 "Parsing the input PGN files using {} threads with max ply {}, filter_side:"
 "{}..."
 msgstr ""
 
-#: src/main.rs:5408
+#: src/main.rs:6445
 msgid "Parsing:"
 msgstr ""
 
-#: src/main.rs:5416
+#: src/main.rs:6453
 msgid "Found existing jja rocksdb database located at `{}'."
 msgstr ""
 
-#: src/main.rs:5420
+#: src/main.rs:6457
 msgid "Is there another instance of jja running?"
 msgstr ""
 
-#: src/main.rs:5423
+#: src/main.rs:6460
 msgid "If not, please remove the temporary directory and try again."
 msgstr ""
 
-#: src/main.rs:5425
+#: src/main.rs:6462
 msgid "Cowardly refusing to continue."
 msgstr ""
 
-#: src/main.rs:5445
+#: src/main.rs:6483
+msgid "Failed to create PolyGlot opening book out of PGN files."
+msgstr ""
+
+#: src/main.rs:6485
 msgid "Parsing done."
 msgstr ""
 
-#: src/main.rs:5454
+#: src/main.rs:6494
 msgid "Found {} unique positions in the input PGN files."
 msgstr ""
 
-#: src/main.rs:5462
+#: src/main.rs:6502
 msgid ""
 "Filtering the positions based on min_games:{} min_score:{} min_wins:{} "
 "preserve_null:{} wdl_factor:({},{},{})"
 msgstr ""
 
-#: src/main.rs:5471
+#: src/main.rs:6511
 msgid "Filtering:"
 msgstr ""
 
-#: src/main.rs:5508
+#: src/main.rs:6548
 msgid "Filtering done."
 msgstr ""
 
-#: src/main.rs:5514
+#: src/main.rs:6554
 msgid "Saving {} filtered entries to the output book."
 msgstr ""
 
-#: src/main.rs:5600
+#: src/main.rs:6653
 msgid "Reading entries from the first input book."
 msgstr ""
 
-#: src/main.rs:5617
+#: src/main.rs:6670
 msgid "Reading entries from the second input book."
 msgstr ""
 
-#: src/main.rs:5634 src/main.rs:5741
+#: src/main.rs:6687 src/main.rs:6815
 msgid "Merging entries from both books."
 msgstr ""
 
-#: src/main.rs:5635 src/main.rs:5742
+#: src/main.rs:6688 src/main.rs:6816
 msgid "Merging:"
 msgstr ""
 
-#: src/main.rs:5684 src/main.rs:5778
+#: src/main.rs:6737 src/main.rs:6852
 msgid "Writing entries to the output book."
 msgstr ""
 
-#: src/main.rs:5831
+#: src/main.rs:6784 src/main.rs:6790
+msgid "Failed to open BrainLearn experience file `{}'."
+msgstr ""
+
+#: src/main.rs:6913
 msgid "Illegal UCI move `{}': {}"
 msgstr ""
 
-#: src/main.rs:5850
+#: src/main.rs:6933
 msgid "Starting playout with {} candidate moves."
 msgstr ""
 
-#: src/main.rs:5853
+#: src/main.rs:6936
 msgid "Performing random playout:"
 msgstr ""
 
-#: src/main.rs:5883
+#: src/main.rs:6966
 msgid "Random playout done."
 msgstr ""
 
-#: src/main.rs:5902
+#: src/main.rs:6985
 msgid "uci,win,draw,loss"
 msgstr ""
 
-#: src/main.rs:5996
+#: src/main.rs:7082
 msgid "Playing book match:"
 msgstr ""
 
-#: src/main.rs:6008
+#: src/main.rs:7094
 msgid "Score: Book1 +{} ={} -{} Book2 => {}"
 msgstr ""
 
-#: src/main.rs:6020
+#: src/main.rs:7106
 msgid "Book match done."
 msgstr ""
 
-#: src/main.rs:6098
+#: src/main.rs:7108
+msgid "Failed to spawn jja-report thread."
+msgstr ""
+
+#: src/main.rs:7172
+msgid "Failed to spawn jja-rand thread `{}'."
+msgstr ""
+
+#: src/main.rs:7178
+msgid "Error joining jja-rand thread."
+msgstr ""
+
+#: src/main.rs:7182
+msgid "Error joining jja-report thread."
+msgstr ""
+
+#: src/main.rs:7188
 msgid "book,games,win,draw,loss,score"
 msgstr ""
 
-#: src/main.rs:6102
+#: src/main.rs:7192
 msgid "book1,{},{},{},{},{}"
 msgstr ""
 
-#: src/main.rs:6113
+#: src/main.rs:7203
 msgid "book2,{},{},{},{},{}"
 msgstr ""
 
-#: src/main.rs:6123
+#: src/main.rs:7213
 msgid "Book"
 msgstr ""
 
-#: src/main.rs:6125
+#: src/main.rs:7215
 msgid "Book 1"
 msgstr ""
 
-#: src/main.rs:6133
+#: src/main.rs:7223
 msgid "Book 2"
+msgstr ""
+
+#: src/polyglotbook.rs:332
+msgid ""
+"--look-ahead={} is not implemented (use 0..=1), please report a bug if you "
+"need it!"
 msgstr ""
 
 #: src/pgnfilt.rs:326
@@ -1556,23 +2213,23 @@ msgid ""
 "0x42, 0x4B]'."
 msgstr ""
 
-#: src/abkbook.rs:282 src/abkbook.rs:823
+#: src/abkbook.rs:282 src/abkbook.rs:819
 msgid "Opening book file is not memory mapped."
 msgstr ""
 
-#: src/abkbook.rs:802
+#: src/abkbook.rs:798
 msgid "Failed to traverse some positions, {} positions unreachable!"
 msgstr ""
 
-#: src/abkbook.rs:866
+#: src/abkbook.rs:862
 msgid "Error making move key:{} uci:{} with entry:{} in epd:{}: {}"
 msgstr ""
 
-#: src/abkbook.rs:909
+#: src/abkbook.rs:905
 msgid "Traversal done."
 msgstr ""
 
-#: src/abkbook.rs:911
+#: src/abkbook.rs:907
 msgid "Found {} positions in the input opening book."
 msgstr ""
 
@@ -1588,30 +2245,34 @@ msgstr ""
 msgid "ZobristHasher should only be used for u64 keys"
 msgstr ""
 
-#: src/pgn.rs:168
+#: src/pgn.rs:165
+msgid "Failed to write PostgreSQL binary header"
+msgstr ""
+
+#: src/pgn.rs:175
+msgid "Failed to write PostgreSQL binary trailer"
+msgstr ""
+
+#: src/pgn.rs:287
 msgid "Skipping invalid FEN header: {} ({})."
 msgstr ""
 
-#: src/pgn.rs:184
+#: src/pgn.rs:307
 msgid "Skipping illegal FEN header: {} ({})."
 msgstr ""
 
-#: src/pgn.rs:229
+#: src/pgn.rs:352
 msgid "illegal SAN move `{}' in position `{}': {}"
 msgstr ""
 
-#: src/pgn.rs:299
+#: src/pgn.rs:426
 msgid ""
 "Dumping all positions in PGN file `{}' in format {} to standard output..."
 msgstr ""
 
-#: src/pgn.rs:339
-msgid "Dumping:"
-msgstr ""
-
-#: src/pgn.rs:357
+#: src/pgn.rs:499
 msgid ""
-"Successfully dumped {} positions from PGN file `{} in format {} to standard "
+"Successfully dumped {} positions from PGN file `{}' in format {} to standard "
 "output."
 msgstr ""
 
@@ -1641,6 +2302,6 @@ msgid ""
 "# Exit without saving to abort the action.\n"
 msgstr ""
 
-#: src/random.rs:119
+#: src/random.rs:121
 msgid "Failed to convert the chosen entry `{:?}' in position `{}'."
 msgstr ""
