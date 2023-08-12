@@ -383,7 +383,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
-## ?
+## 0.8.0
 
 - new `perft` subcommand to count legal move paths of a given length
 - upgrade `pgn-reader` crate from `0.24` to `0.25`
