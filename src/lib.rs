@@ -50,9 +50,6 @@
 //! The main module contains various sub-modules related to chess file formats, opening databases,
 //! ECO classification, text editing, and other utilities.
 
-#[macro_use]
-extern crate lazy_static;
-
 // I18n
 // When the "i18n" feature is enabled, use the tr macro from the tr crate
 #[cfg(feature = "i18n")]

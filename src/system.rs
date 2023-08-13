@@ -56,12 +56,10 @@ impl fmt::Display for EditTempfileError {
 impl std::error::Error for EditTempfileError {}
 
 /* TTY handling */
-lazy_static! {
-    /// A global boolean variable indicating whether stdout is a TTY.
-    /// Initialized lazily with `std::io::stdout().is_terminal()`.
-    /// The system call will be executed only once, when `IS_TTY` is accessed for the first time.
-    pub static ref IS_TTY: bool = stdout().is_terminal();
-}
+/// A global boolean variable indicating whether stdout is a TTY.
+/// Initialized lazily with `std::io::stdout().is_terminal()`.
+/// The system call will be executed only once, when `IS_TTY` is accessed for the first time.
+pub static IS_TTY: Lazy<bool> = Lazy::new(|| stdout().is_terminal());
 
 /// Progress bar handling
 pub static DISPLAY_PROGRESS: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(true));
@@ -69,10 +67,9 @@ pub static DISPLAY_PROGRESS: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(tru
 /// Multithreading
 pub static NPROC: Lazy<AtomicUsize> = Lazy::new(|| AtomicUsize::new(num_cpus::get()));
 
-lazy_static! {
-    /// Number of threads as a string
-    pub static ref NPROC_STR: String = NPROC.load(std::sync::atomic::Ordering::SeqCst).to_string();
-}
+/// Number of threads as a string
+pub static NPROC_STR: Lazy<String> =
+    Lazy::new(|| NPROC.load(std::sync::atomic::Ordering::SeqCst).to_string());
 
 /// `edit_tempfile` allows the user to edit a temporary file using their system's default text editor.
 ///

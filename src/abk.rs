@@ -13,6 +13,8 @@
 use std::cmp::PartialEq;
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use once_cell::sync::Lazy;
+
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
@@ -36,15 +38,14 @@ pub const FIELDS: [&str; 64] = [
     "a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7", "a8", "b8", "c8", "d8", "e8", "f8", "g8", "h8",
 ];
 
-lazy_static! {
-    /// A static string containing comments about the CSV file format used for Arena book entries.
-    ///
-    /// This string contains detailed information about the file format, UCI moves, and the role of
-    /// priority, ngames, nwon and nlost fields in the book entries. It can be used as a comment in
-    /// a CSV file or displayed to users when editing Arena book entries.
-    pub static ref ABK_EDIT_COMMENT: String = {
-        tr!(
-            "#
+/// A static string containing comments about the CSV file format used for Arena book entries.
+///
+/// This string contains detailed information about the file format, UCI moves, and the role of
+/// priority, ngames, nwon and nlost fields in the book entries. It can be used as a comment in
+/// a CSV file or displayed to users when editing Arena book entries.
+pub static ABK_EDIT_COMMENT: Lazy<String> = Lazy::new(|| {
+    tr!(
+        "#
 # The file is in CSV (comma-separated-values) format.
 # Lines starting with `#' are comments and ignored.
 #
@@ -66,11 +67,10 @@ lazy_static! {
 # If you delete all the moves the position will be removed from the book.
 # Exit without saving to abort the action.
 ",
-            u8::MAX,
-            i32::MAX
-        )
-    };
-}
+        u8::MAX,
+        i32::MAX
+    )
+});
 
 /// `NagPriority` is a structure to store priorities associated with
 /// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).

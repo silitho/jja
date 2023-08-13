@@ -15,6 +15,8 @@
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read, Write};
 
+use once_cell::sync::Lazy;
+
 use serde::de::{self, Deserialize, Deserializer, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeTuple, Serializer};
 
@@ -27,15 +29,14 @@ use crate::tr;
 /// Size of a Polyglot book entry in bytes.
 pub const BOOK_ENTRY_SIZE: usize = std::mem::size_of::<BookEntry>();
 
-lazy_static! {
-    /// A static string containing comments about the CSV file format used for Polyglot book entries.
-    ///
-    /// This string contains detailed information about the file format, UCI moves, and the role of
-    /// weight and learn fields in the book entries. It can be used as a comment in a CSV file or
-    /// displayed to users when editing Polyglot book entries.
-    pub static ref POLYGLOT_EDIT_COMMENT: String = {
-        tr!(
-            "#
+/// A static string containing comments about the CSV file format used for Polyglot book entries.
+///
+/// This string contains detailed information about the file format, UCI moves, and the role of
+/// weight and learn fields in the book entries. It can be used as a comment in a CSV file or
+/// displayed to users when editing Polyglot book entries.
+pub static POLYGLOT_EDIT_COMMENT: Lazy<String> = Lazy::new(|| {
+    tr!(
+        "#
 # The file is in CSV (comma-separated-values) format.
 # Lines starting with `#' are comments and ignored.
 #
@@ -57,11 +58,10 @@ lazy_static! {
 # If you delete all the moves the position will be removed from the book.
 # Exit without saving to abort the action.
 ",
-            u16::MAX,
-            u32::MAX
-        )
-    };
-}
+        u16::MAX,
+        u32::MAX
+    )
+});
 
 /// A struct representing a Polyglot book entry.
 ///

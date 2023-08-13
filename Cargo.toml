@@ -41,7 +41,6 @@ humansize = "2.1"
 i18n-embed = { version = "0.13", default-features = false, features = ["desktop-requester", "gettext-system", "rust-embed", "tr"], optional = true }
 indicatif = "0.17"
 is-terminal = "0.4"
-lazy_static = "1.4"
 lz4 = "1.24"
 memmap = "0.7"
 num_cpus = "1.16"

@@ -874,7 +874,6 @@ dependencies = [
  "i18n-embed",
  "indicatif",
  "is-terminal",
- "lazy_static",
  "lz4",
  "memmap",
  "nix",

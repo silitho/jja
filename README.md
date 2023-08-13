@@ -383,6 +383,12 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- replace the final `lazy_static!` usages with `once_cell` and drop the dependency
+  on `lazy_static` crate. Our usage of `once_cell` is currently in Rust nightly and
+  is hopefully soon going to land in stable Rust.
+
 ## 0.8.0
 
 - new `perft` subcommand to count legal move paths of a given length

@@ -11,6 +11,8 @@
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read, Write};
 
+use once_cell::sync::Lazy;
+
 use serde::de::{self, Deserialize, Deserializer, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeTuple, Serializer};
 
@@ -22,15 +24,14 @@ use crate::tr;
 /// Size of a Brainlearn experience file entry in bytes.
 pub const EXPERIENCE_ENTRY_SIZE: usize = std::mem::size_of::<ExperienceEntry>();
 
-lazy_static! {
-    /// A static string containing comments about the CSV file format used for Brainlearn experience file entries.
-    ///
-    /// This string contains detailed information about the file format, UCI moves, and the role of
-    /// depth, score and performance fields in the experience file entries. It can be used as a
-    /// comment in a CSV file or displayed to users when editing Brainlearn file experience entries.
-    pub static ref BRAINLEARN_EDIT_COMMENT: String = {
-        tr!(
-            "#
+/// A static string containing comments about the CSV file format used for Brainlearn experience file entries.
+///
+/// This string contains detailed information about the file format, UCI moves, and the role of
+/// depth, score and performance fields in the experience file entries. It can be used as a
+/// comment in a CSV file or displayed to users when editing Brainlearn file experience entries.
+pub static BRAINLEARN_EDIT_COMMENT: Lazy<String> = Lazy::new(|| {
+    tr!(
+        "#
 # The file is in CSV (comma-separated-values) format.
 # Lines starting with `#' are comments and ignored.
 #
@@ -51,11 +52,10 @@ lazy_static! {
 # If you delete all the moves the position will be removed from the experience file.
 # Exit without saving to abort the action.
 ",
-            i32::MIN,
-            i32::MAX
-        )
-    };
-}
+        i32::MIN,
+        i32::MAX
+    )
+});
 
 /// A struct representing a Brainlearn experience file entry.
 #[derive(Copy, Clone, Default, Debug)]
