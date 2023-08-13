@@ -115,7 +115,7 @@ impl BrainLearnFile {
                     perf,
                 };
 
-                self.data.entry(key).or_insert_with(Vec::new).push(entry);
+                self.data.entry(key).or_default().push(entry);
 
                 if let Some(pb) = progress_bar {
                     pb.inc(1);
@@ -351,7 +351,7 @@ impl BrainLearnFile {
             parent: &mut Tree<String>,
             ply: u16,
             max_ply: u16,
-            visited_keys: &mut ZobristHashSet,
+            visited_keys: &ZobristHashSet,
         ) {
             if ply >= max_ply {
                 return;
@@ -385,7 +385,7 @@ impl BrainLearnFile {
                         &mut new_tree,
                         ply + 1,
                         max_ply,
-                        &mut new_visited_keys,
+                        &new_visited_keys,
                     );
 
                     parent.push(new_tree);
@@ -403,14 +403,7 @@ impl BrainLearnFile {
         let mut visited_keys: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
         visited_keys.insert(key);
 
-        build_tree(
-            self,
-            position,
-            &mut root_tree,
-            0,
-            max_ply,
-            &mut visited_keys,
-        );
+        build_tree(self, position, &mut root_tree, 0, max_ply, &visited_keys);
 
         root_tree
     }

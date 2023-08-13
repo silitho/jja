@@ -183,9 +183,9 @@ impl<'a> PositionTracker<'a> {
             if format == OutputFormat::Epd {
                 // TODO: Add context from PGN headers into c0 & c1 fields like pgn-extract.
                 // TODO: Use --elements to let the user pick which EPD fields to print.
-                write!(
+                writeln!(
                     self.output,
-                    "{} id {:#x};\n",
+                    "{} id {:#x};",
                     Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal),
                     zobrist_hash(&self.position)
                 )

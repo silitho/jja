@@ -298,7 +298,7 @@ impl PolyGlotBook {
         let entries = match look_ahead {
             0 => self.lookup_moves(hash),
             1 => {
-                let mut entries = self.lookup_moves(hash).unwrap_or(Vec::new());
+                let mut entries = self.lookup_moves(hash).unwrap_or_default();
                 for move_ in position.legal_moves() {
                     let pgmove = from_move(&move_);
                     if entries.iter().any(|entry| entry.mov == pgmove) {
@@ -445,7 +445,7 @@ impl PolyGlotBook {
             parent: &mut Tree<String>,
             ply: u16,
             max_ply: u16,
-            visited_keys: &mut ZobristHashSet,
+            visited_keys: &ZobristHashSet,
         ) {
             if ply >= max_ply {
                 return;
@@ -478,7 +478,7 @@ impl PolyGlotBook {
                         &mut new_tree,
                         ply + 1,
                         max_ply,
-                        &mut new_visited_keys,
+                        &new_visited_keys,
                     );
 
                     parent.push(new_tree);
@@ -496,14 +496,7 @@ impl PolyGlotBook {
         let mut visited_keys: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
         visited_keys.insert(key);
 
-        build_tree(
-            self,
-            position,
-            &mut root_tree,
-            0,
-            max_ply,
-            &mut visited_keys,
-        );
+        build_tree(self, position, &mut root_tree, 0, max_ply, &visited_keys);
 
         root_tree
     }

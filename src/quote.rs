@@ -105,7 +105,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 }
 
 /// The maximum number of quotes in the predefined list.
-pub const QUOTE_MAX: usize = 1916;
+pub const QUOTE_MAX: usize = 1914;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
@@ -1528,9 +1528,8 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"As a rule, pawn endings have a forced character, and they can be worked out conclusively."#,
         r#"Mark Dvoretsky"#,
     ),
-    (r#"As a rule, so-called \"#, r#"positional\"#),
     (
-        r#"sacrifices are considered more difficult, and therefore more praise-worthy than those which are based exclusively on an exact calculation of tactical possibilities."#,
+        r#"As a rule, so-called "positional" sacrifices are considered more difficult, and therefore more praise-worthy than those which are based exclusively on an exact calculation of tactical possibilities."#,
         r#"Alexander Alekhine"#,
     ),
     (
@@ -2023,11 +2022,7 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"Daniel King"#,
     ),
     (
-        r#"He played with enormous energy and great fighting spirit. Offering him a draw was a waste of time. He would decline it politely, but firmly. \"#,
-        r#"No, thank you,\"#,
-    ),
-    (
-        r#"he would say and the fight would go on and on and on."#,
+        r#"He played with enormous energy and great fighting spirit. Offering him a draw was a waste of time. He would decline it politely, but firmly. "No, thank you," he would say and the fight would go on and on and on."#,
         r#"Lubomir Kavalek on Bent Larsen"#,
     ),
     (

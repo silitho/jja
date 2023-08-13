@@ -575,7 +575,7 @@ impl AbkBook {
             parent: &mut Tree<String>,
             ply: u16,
             max_ply: u16,
-            visited_keys: &mut HashSet<u64>,
+            visited_keys: &HashSet<u64>,
             progress_bar: Option<&ProgressBar>,
         ) {
             if ply >= max_ply {
@@ -611,7 +611,7 @@ impl AbkBook {
                     &mut new_tree,
                     ply + 1,
                     max_ply,
-                    &mut new_visited_keys,
+                    &new_visited_keys,
                     progress_bar,
                 );
 
@@ -635,7 +635,7 @@ impl AbkBook {
             &mut root_tree,
             0,
             max_ply,
-            &mut visited_keys,
+            &visited_keys,
             progress_bar,
         );
 

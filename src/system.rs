@@ -98,7 +98,7 @@ pub fn edit_tempfile(
         .require_save(true)
         .trim_newlines(false)
         .extension(&extension.unwrap_or(".jja-tmp".to_string()));
-    let contents = contents.unwrap_or("".to_string());
+    let contents = contents.unwrap_or_default();
 
     let buf = if let Some(buf) = editor
         .edit(&contents)
@@ -142,7 +142,7 @@ pub fn get_username() -> Result<String, Box<dyn std::error::Error>> {
     let username = match user {
         Some(u) => {
             let gecos_str = u.gecos.to_string_lossy().into_owned();
-            let name = gecos_str.split(',').next().unwrap_or("");
+            let name = gecos_str.split(',').next().unwrap_or_default();
             if name.is_empty() {
                 u.name
             } else {

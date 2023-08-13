@@ -352,10 +352,7 @@ impl ObkBook {
         // TODO: Do we want to store them by default in a HashMap, rather than Vec?
         let mut move_map: ObkMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
         for entry in &self.moves {
-            move_map
-                .entry(entry.key)
-                .or_insert_with(Vec::new)
-                .push(*entry);
+            move_map.entry(entry.key).or_default().push(*entry);
         }
 
         if let Some(progress_bar) = progress_bar {
@@ -526,7 +523,7 @@ impl ObkBook {
             parent: &mut Tree<String>,
             ply: u16,
             max_ply: u16,
-            visited_keys: &mut ZobristHashSet,
+            visited_keys: &ZobristHashSet,
         ) {
             if ply >= max_ply {
                 return;
@@ -563,7 +560,7 @@ impl ObkBook {
                     &mut new_tree,
                     ply + 1,
                     max_ply,
-                    &mut new_visited_keys,
+                    &new_visited_keys,
                 );
 
                 parent.push(new_tree);
@@ -586,7 +583,7 @@ impl ObkBook {
             &mut root_tree,
             0,
             max_ply,
-            &mut visited_keys,
+            &visited_keys,
         );
 
         root_tree

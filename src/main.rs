@@ -2458,11 +2458,7 @@ fn command_digest(
     Ok(())
 }
 
-fn command_perft(
-    _porcelain: bool,
-    depth: u32,
-    epd_str: &str,
-) -> Result<()> {
+fn command_perft(_porcelain: bool, depth: u32, epd_str: &str) -> Result<()> {
     let epd = Epd::from_ascii(epd_str.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
     let pos: Chess = epd
         .into_position(CastlingMode::Chess960)
@@ -2477,7 +2473,10 @@ fn command_perft(
     let acn = shakmaty::perft(&pos, depth);
     let acs = now.elapsed().as_secs();
     let epd = Epd::from_position(pos, EnPassantMode::PseudoLegal);
-    println!("{} id {:#x} acd {} acn {} acs {}", epd, key, depth, acn, acs);
+    println!(
+        "{} id {:#x} acd {} acn {} acs {}",
+        epd, key, depth, acn, acs
+    );
 
     Ok(())
 }
@@ -2949,7 +2948,7 @@ fn polyglot_dump(filename: &str) -> Result<()> {
     let mut db = PolyGlotBook::open(filename)
         .with_context(|| tr!("Failed to open PolyGlot file `{}'.", filename))?;
 
-    for entry in db.into_iter() {
+    for entry in &mut db {
         println!("{}", entry);
     }
 
@@ -3140,7 +3139,7 @@ fn polyglot_restore(filename: &str) -> Result<()> {
             continue;
         }
         moves.sort_unstable_by_key(|mov| Reverse(mov.weight));
-        for entry in moves.iter() {
+        for entry in &*moves {
             bin_entry_to_file(&mut output_file, entry).with_context(|| {
                 tr!(
                     "Failed to write to output PolyGlot opening book `{}'.",
@@ -4706,7 +4705,7 @@ fn abk2bin(
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for entry in moves.iter_mut() {
+        for entry in &mut *moves {
             if !preserve_null && entry.weight == 0 {
                 continue;
             }
@@ -5330,7 +5329,7 @@ fn obk2bin(
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for entry in moves.iter_mut() {
+        for entry in &mut *moves {
             if !preserve_null && entry.weight == 0 {
                 continue;
             }
@@ -6374,7 +6373,7 @@ fn save_user_submitted_edits<W: Write>(
     let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
     /* Enter the edited entries */
-    for entry in entries_edit.iter_mut() {
+    for entry in &mut *entries_edit {
         if !preserve_null && entry.weight == 0 {
             continue;
         }
@@ -6570,7 +6569,7 @@ fn polyglot_make(
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for game_entry in moves.iter_mut() {
+        for game_entry in &mut *moves {
             let weight = if uniform { 1 } else { game_entry.weight() };
 
             if !preserve_null && weight == 0 {
@@ -6653,7 +6652,7 @@ fn polyglot_merge(
     pb.println(tr!("Reading entries from the first input book."));
 
     /* Read the first input file */
-    for entry in input1.into_iter() {
+    for entry in &mut input1 {
         if let Some(weight_cutoff) = weight_cutoff {
             if entry.weight < weight_cutoff {
                 pb.inc(1);
@@ -6661,7 +6660,7 @@ fn polyglot_merge(
             }
         }
 
-        map1.entry(entry.key).or_insert_with(Vec::new).push(entry);
+        map1.entry(entry.key).or_default().push(entry);
         pb.inc(1);
     }
 
@@ -6670,7 +6669,7 @@ fn polyglot_merge(
     pb.println(tr!("Reading entries from the second input book."));
 
     /* Read the second input file */
-    for entry in input2.into_iter() {
+    for entry in &mut input2 {
         if let Some(weight_cutoff) = weight_cutoff {
             if entry.weight < weight_cutoff {
                 pb.inc(1);
@@ -6678,7 +6677,7 @@ fn polyglot_merge(
             }
         }
 
-        map2.entry(entry.key).or_insert_with(Vec::new).push(entry);
+        map2.entry(entry.key).or_default().push(entry);
         pb.inc(1);
     }
 
@@ -6692,7 +6691,7 @@ fn polyglot_merge(
         if let Some(entries1) = map1.get_mut(&key) {
             for entry2 in entries2 {
                 let mut found = false;
-                for entry1 in entries1.iter_mut() {
+                for entry1 in &mut *entries1 {
                     if entry1.mov == entry2.mov {
                         // Apply the chosen merge strategy
                         match strategy {
@@ -6820,7 +6819,7 @@ fn brainlearn_merge(
         if let Some(entries1) = input1.data.get_mut(&key) {
             for entry2 in entries2 {
                 let mut found = false;
-                for entry1 in entries1.iter_mut() {
+                for entry1 in &mut *entries1 {
                     if entry1.mov == entry2.mov {
                         // We don't use any merge strategies here yet except `MergeStrategy::Ours`
                         // which is TODO.  For the moment, we just overwrite the statistics
