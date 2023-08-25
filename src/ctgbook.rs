@@ -329,8 +329,15 @@ impl CtgBook {
 
                 for entry in &moves {
                     let mut child_pos = pos.clone();
-                    let mov = match entry.uci.to_move(&child_pos) {
-                        Ok(mov) => mov,
+                    match entry.uci.to_move(&child_pos) {
+                        Ok(mov) => {
+                            child_pos.play_unchecked(&mov);
+
+                            let hash = zobrist_hash(&child_pos);
+                            if visited.insert(hash) {
+                                stack.push(child_pos.clone());
+                            }
+                        }
                         Err(err) => {
                             let epd = format!(
                                 "{}",
@@ -354,15 +361,8 @@ impl CtgBook {
                                     )
                                 );
                             }
-                            continue;
                         }
                     };
-                    child_pos.play_unchecked(&mov);
-
-                    let hash = zobrist_hash(&child_pos);
-                    if visited.insert(hash) {
-                        stack.push(child_pos.clone());
-                    }
                 }
             }
         }
