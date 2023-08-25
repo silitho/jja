@@ -5114,7 +5114,7 @@ fn ctg2abk(
     for (hash, (entries, _)) in tree {
         pb.inc(1);
 
-        let mut moves = Vec::new();
+        let mut moves = Vec::with_capacity(entries.len());
         for entry in entries {
             let priority = match (entry.color(), entry.nag) {
                 (3 /* red */, _) => color_priorities.red,
