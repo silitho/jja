@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::fmt;
-use std::io::{self, stdout};
+use std::io::{self, stdin, stdout, Read};
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 
 use dialoguer::Editor;
@@ -58,8 +58,13 @@ impl std::error::Error for EditTempfileError {}
 /* TTY handling */
 /// A global boolean variable indicating whether stdout is a TTY.
 /// Initialized lazily with `std::io::stdout().is_terminal()`.
-/// The system call will be executed only once, when `IS_TTY` is accessed for the first time.
-pub static IS_TTY: Lazy<bool> = Lazy::new(|| stdout().is_terminal());
+/// The system call will be executed only once, when `STDOUT_IS_TTY` is accessed for the first time.
+pub static STDOUT_IS_TTY: Lazy<bool> = Lazy::new(|| stdout().is_terminal());
+
+/// A global boolean variable indicating whether stdin is a TTY.
+/// Initialized lazily with `std::io::stdin().is_terminal()`.
+/// The system call will be executed only once, when `STDIN_IS_TTY` is accessed for the first time.
+pub static STDIN_IS_TTY: Lazy<bool> = Lazy::new(|| stdin().is_terminal());
 
 /// Progress bar handling
 pub static DISPLAY_PROGRESS: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(true));
@@ -72,6 +77,8 @@ pub static NPROC_STR: Lazy<String> =
     Lazy::new(|| NPROC.load(std::sync::atomic::Ordering::SeqCst).to_string());
 
 /// `edit_tempfile` allows the user to edit a temporary file using their system's default text editor.
+/// If standard input is not a TTY, then this function reads the contents from standard input
+/// instead.
 ///
 /// # Arguments
 ///
@@ -93,6 +100,14 @@ pub fn edit_tempfile(
     contents: Option<String>,
     extension: Option<String>,
 ) -> Result<String, EditTempfileError> {
+    if !*STDIN_IS_TTY {
+        let mut buf = String::new();
+        io::stdin()
+            .read_to_string(&mut buf)
+            .map_err(EditTempfileError::InputOutputError)?;
+        return Ok(buf);
+    }
+
     let mut editor = Editor::new();
     let editor = editor
         .require_save(true)
@@ -106,7 +121,7 @@ pub fn edit_tempfile(
     {
         buf
     } else {
-        if *IS_TTY {
+        if *STDOUT_IS_TTY {
             print_quote(None, false);
         }
         return Err(EditTempfileError::EmptyBuffer);
@@ -121,7 +136,7 @@ pub fn edit_tempfile(
     let hash_data = hasher.finalize();
 
     if hash_orig == hash_data {
-        if *IS_TTY {
+        if *STDOUT_IS_TTY {
             print_quote(None, false);
         }
         return Err(EditTempfileError::IdenticalContents);

@@ -124,8 +124,8 @@ use jja::random::{play_random_book_game, play_random_game, MoveSelection};
 use jja::reexec::jja_call;
 use jja::stockfish::stockfish_hash;
 use jja::system::{
-    edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS, IS_TTY,
-    NPROC, NPROC_STR,
+    edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS, NPROC,
+    NPROC_STR, STDOUT_IS_TTY,
 };
 
 use jja::pgnbook::{
@@ -1391,7 +1391,7 @@ Copyright (c) 2016-2020 by Jon Dart
     /* Porcelain */
     let porcelain = matches.get_one::<String>("porcelain").expect("porcelain");
     let porcelain = if porcelain == "auto" {
-        !*IS_TTY
+        !*STDOUT_IS_TTY
     } else {
         /* csv */
         true
@@ -5031,8 +5031,15 @@ fn abk2abk(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)
-        .context(tr!("find subcommand failed."))?;
+    command_find(
+        !*STDOUT_IS_TTY,
+        Path::new(filename),
+        epd_str,
+        None,
+        None,
+        None,
+    )
+    .context(tr!("find subcommand failed."))?;
     Ok(())
 }
 
@@ -5212,7 +5219,8 @@ fn ctg2abk(
     pb.println(tr!("Success writing entries to the output book."));
     pb.finish_with_message(tr!("Writing done."));
 
-    command_info(!*IS_TTY, Path::new(output_filename)).context(tr!("info subcommand failed."))?;
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+        .context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
@@ -5556,7 +5564,8 @@ fn ctg2bin(
     ));
     pb.finish_with_message(tr!("Saving done."));
 
-    command_info(!*IS_TTY, Path::new(output_filename)).context(tr!("info subcommand failed."))?;
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+        .context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
@@ -5863,7 +5872,14 @@ fn bin2bin(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)?;
+    command_find(
+        !*STDOUT_IS_TTY,
+        Path::new(filename),
+        epd_str,
+        None,
+        None,
+        None,
+    )?;
     Ok(())
 }
 
@@ -6066,8 +6082,15 @@ fn exp2exp(
         output_filename
     };
 
-    command_find(!*IS_TTY, Path::new(filename), epd_str, None, None, None)
-        .context(tr!("find subcommand failed."))?;
+    command_find(
+        !*STDOUT_IS_TTY,
+        Path::new(filename),
+        epd_str,
+        None,
+        None,
+        None,
+    )
+    .context(tr!("find subcommand failed."))?;
     Ok(())
 }
 

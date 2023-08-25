@@ -385,6 +385,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit now reads from standard input rather than spawning the default editor if the
+  standard input does not refer to a terminal, ie is not a TTY. This is useful for
+  programmatic editing of opening books. find output may be piped to edit which
+  makes it practical to write entries from an opening book to another opening book
+  of the same type. Finally this also gives users who are unable to use the editor
+  functionality a chance to edit their opening books by submitting a custom CSV
+  file via standard input.
 - replace the final `lazy_static!` usages with `once_cell` and drop the dependency
   on `lazy_static` crate. Our usage of `once_cell` is currently in Rust nightly and
   is hopefully soon going to land in stable Rust.
