@@ -692,9 +692,6 @@ impl AbkBook {
                 let first_index = self.moves.len();
                 let last_index = first_index + entries.len() - 1;
 
-                // Reserve space in the vector to avoid frequent reallocations
-                self.moves.reserve(entries.len());
-
                 for (idx, mut entry) in entries.into_iter().enumerate() {
                     let current_index = first_index + idx;
                     let uci = Uci::from(entry);
