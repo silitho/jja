@@ -5083,7 +5083,7 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_all(epd, Some(&pb));
+    let mut tree = db.extract_all(epd, Some(&pb));
     let tlen = tree.len();
 
     pb.println(tr!(
@@ -5114,7 +5114,9 @@ fn ctg2abk(
     let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
     book.reserve(tlen); // Reserve space for the HashMap using CTG Tree size.
 
-    for (hash, (entries, _)) in tree {
+    // We use pop_first here to drop CTG Tree elements as we process
+    // them, improving memory efficiency.
+    while let Some((hash, (entries, _))) = tree.pop_first() {
         pb.inc(1);
 
         let mut moves = Vec::with_capacity(entries.len());
