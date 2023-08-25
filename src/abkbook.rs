@@ -656,7 +656,7 @@ impl AbkBook {
         progress_bar: Option<&ProgressBar>,
     ) {
         self.book_depth = 0;
-        self.moves = Vec::new();
+        self.moves.clear();
         let initial_zobrist = zobrist_hash(pos);
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist, progress_bar);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
