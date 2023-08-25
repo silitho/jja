@@ -5116,22 +5116,20 @@ fn ctg2abk(
 
         let mut moves = Vec::new();
         for entry in entries {
-            let priority = match entry.color() {
-                3 /* red */ => color_priorities.red,
-                2 /* blue */ => color_priorities.blue,
-                1 /* green */ => color_priorities.green,
-                0 /* no color */ => match entry.nag {
-                    Some(Nag::Good) => nag_priorities.good,
-                    Some(Nag::Mistake) => nag_priorities.mistake,
-                    Some(Nag::Hard) => nag_priorities.hard,
-                    Some(Nag::Blunder) => nag_priorities.blunder,
-                    Some(Nag::Interesting) => nag_priorities.interesting,
-                    Some(Nag::Dubious) => nag_priorities.dubious,
-                    Some(Nag::Forced) => nag_priorities.forced,
-                    Some(Nag::Only) => nag_priorities.only,
-                    _ => 0,
-                },
-                _ => unreachable!()
+            let priority = match (entry.color(), entry.nag) {
+                (3 /* red */, _) => color_priorities.red,
+                (2 /* blue */, _) => color_priorities.blue,
+                (1 /* green */, _) => color_priorities.green,
+                (0, Some(Nag::Good)) => nag_priorities.good,
+                (0, Some(Nag::Mistake)) => nag_priorities.mistake,
+                (0, Some(Nag::Hard)) => nag_priorities.hard,
+                (0, Some(Nag::Blunder)) => nag_priorities.blunder,
+                (0, Some(Nag::Interesting)) => nag_priorities.interesting,
+                (0, Some(Nag::Dubious)) => nag_priorities.dubious,
+                (0, Some(Nag::Forced)) => nag_priorities.forced,
+                (0, Some(Nag::Only)) => nag_priorities.only,
+                (0, _) => 0,
+                _ => unreachable!(),
             };
 
             let (from, to, promotion) = match entry.uci {
