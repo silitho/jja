@@ -5084,10 +5084,11 @@ fn ctg2abk(
     pb.set_message(tr!("Searching:"));
 
     let tree = db.extract_all(epd, Some(&pb));
+    let tlen = tree.len();
 
     pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
-        style(tree.len()).bold().cyan()
+        style(tlen).bold().cyan()
     ));
     pb.finish_and_clear();
 
@@ -5111,6 +5112,8 @@ fn ctg2abk(
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
 
     let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
+    book.reserve(tlen); // Reserve space for the HashMap using CTG Tree size.
+
     for (hash, (entries, _)) in tree {
         pb.inc(1);
 
