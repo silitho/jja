@@ -5154,7 +5154,7 @@ fn ctg2abk(
                 _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", entry.uci)),
             };
 
-            moves.push(SBookMoveEntry {
+            let new_entry = SBookMoveEntry {
                 from,
                 to,
                 promotion,
@@ -5165,11 +5165,30 @@ fn ctg2abk(
                 flags: 0,
                 next_move: 0,
                 next_sibling: 0,
-            });
-        }
+            };
 
-        // Sort highest priority first
-        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.priority));
+            // Perform a binary search to find the right position for
+            // the new entry based on its priority. We use
+            // `std::cmp::Reverse` because we want higher priorities to
+            // come first, but `binary_search_by_key` finds positions
+            // for ascending order by default.
+            match moves.binary_search_by_key(
+                &std::cmp::Reverse(new_entry.priority),
+                |mov: &SBookMoveEntry| {
+                    // Extract and reverse the priority of the existing
+                    // move for comparison.
+                    std::cmp::Reverse(mov.priority)
+                },
+            ) {
+                // If the exact priority is found, we get its position
+                // with Ok(pos), otherwise, Err(pos) gives the position
+                // where it should be inserted to maintain sort order.
+                Ok(pos) | Err(pos) => {
+                    // Insert the new entry at the determined position.
+                    moves.insert(pos, new_entry)
+                }
+            }
+        }
 
         book.insert(hash, moves);
     }
