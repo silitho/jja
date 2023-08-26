@@ -10,6 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Error, Read};
 use std::path::Path;
@@ -420,15 +421,14 @@ impl CtgBook {
         let mut map: SBookMoveEntryHashMap =
             HashMap::with_capacity_and_hasher(capacity, ZobristHasherBuilder);
         let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
-        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
         while let Some(pos) = stack.pop() {
             let hash = zobrist_hash(&pos);
-            if visited.insert(hash) {
+            if let Entry::Vacant(entry) = map.entry(hash) {
                 if let Some(moves) = self.lookup_moves(&pos) {
                     let mut entries = Vec::with_capacity(moves.len());
-                    for entry in moves {
-                        let priority = match (entry.color(), entry.nag) {
+                    for mov in moves {
+                        let priority = match (mov.color(), mov.nag) {
                             (3 /* red */, _) => color_priorities.red,
                             (2 /* blue */, _) => color_priorities.blue,
                             (1 /* green */, _) => color_priorities.green,
@@ -444,7 +444,7 @@ impl CtgBook {
                             _ => unreachable!(),
                         };
 
-                        let (from, to, promotion) = match entry.uci {
+                        let (from, to, promotion) = match mov.uci {
                             Uci::Normal {
                                 from,
                                 to,
@@ -460,7 +460,7 @@ impl CtgBook {
                                     _ => 0,
                                 },
                             ),
-                            _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", entry.uci)),
+                            _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", mov.uci)),
                         };
 
                         let new_entry = SBookMoveEntry {
@@ -468,9 +468,9 @@ impl CtgBook {
                             to,
                             promotion,
                             priority,
-                            ngames: entry.win + entry.draw + entry.loss,
-                            nwon: entry.win,
-                            nlost: entry.loss,
+                            ngames: mov.win + mov.draw + mov.loss,
+                            nwon: mov.win,
+                            nlost: mov.loss,
                             flags: 0,
                             next_move: 0,
                             next_sibling: 0,
@@ -535,7 +535,7 @@ impl CtgBook {
                         };
                     }
 
-                    map.insert(hash, entries);
+                    entry.insert(entries);
                     if let Some(progress_bar) = progress_bar {
                         progress_bar.inc(1);
                     }
