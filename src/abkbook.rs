@@ -268,7 +268,12 @@ impl AbkBook {
     /// Note, this function returns zero if the ABK opening book file is not memory mapped.
     pub fn total_entries(&self) -> usize {
         if let Some(book) = &self.book {
-            (book.len() - ABK_INDEX_OFFSET) / ABK_ENTRY_LENGTH
+            let len = book.len();
+            if len <= ABK_INDEX_OFFSET {
+                0
+            } else {
+                (len - ABK_INDEX_OFFSET) / ABK_ENTRY_LENGTH
+            }
         } else {
             0
         }
