@@ -383,7 +383,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
-## ?
+## 0.8.1
 
 - upgrade `tempfile` crate from `3.7` to `3.8`.
 - upgrade `clap` crate from `4.3` to `4.4`.
