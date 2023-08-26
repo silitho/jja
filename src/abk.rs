@@ -11,7 +11,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::PartialEq;
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 
 use once_cell::sync::Lazy;
 
@@ -19,7 +19,7 @@ use shakmaty::uci::Uci;
 use shakmaty::{Chess, Position, Role, Square};
 
 use crate::abkbook::AbkBook;
-use crate::hash::{zobrist_hash, BookEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::hash::zobrist_hash;
 use crate::polyglot::{from_uci, is_king_on_start_square, BookEntry};
 use crate::tr;
 
@@ -343,7 +343,7 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
     ret
 }
 
-/// Traverses a tree of moves and builds a `BookEntryHashMap` containing the Zobrist hash of the
+/// Traverses a tree of moves and builds a `BTreeMap` containing the Zobrist hash of the
 /// position as the key and the corresponding moves as the value.
 ///
 /// # Arguments
@@ -354,21 +354,18 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 ///
 /// # Returns
 ///
-/// Returns a `BookEntryHashMap` containing the Zobrist hash of positions and their corresponding moves.
-pub fn traverse_tree(tree: &BTreeMap<u64, Vec<SBookMoveEntry>>, pos: Chess) -> BookEntryHashMap {
-    let mut book: BookEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
+/// Returns a `BTreeMap` containing the Zobrist hash of positions and their corresponding moves.
+pub fn traverse_tree(
+    tree: &BTreeMap<u64, Vec<SBookMoveEntry>>,
+    pos: Chess,
+) -> BTreeMap<u64, Vec<BookEntry>> {
+    let mut book = BTreeMap::new();
     let mut queue = VecDeque::new();
-    let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
+
     let initial_zobrist = zobrist_hash(&pos);
-
     queue.push_back((pos, initial_zobrist));
-    visited.insert(initial_zobrist);
-
     while let Some((pos, key)) = queue.pop_front() {
         if let Some(entries) = tree.get(&key) {
-            if entries.is_empty() {
-                continue;
-            }
             let mut book_entries = Vec::new();
 
             for entry in entries {
@@ -394,7 +391,7 @@ pub fn traverse_tree(tree: &BTreeMap<u64, Vec<SBookMoveEntry>>, pos: Chess) -> B
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
                 let new_zobrist = zobrist_hash(&pos);
-                if visited.insert(new_zobrist) && !book.contains_key(&new_zobrist) {
+                if !book.contains_key(&new_zobrist) {
                     queue.push_back((pos, new_zobrist));
                 }
             }

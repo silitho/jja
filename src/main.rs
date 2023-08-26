@@ -4692,24 +4692,14 @@ fn abk2bin(
         .into_position(CastlingMode::Standard)
         .context(tr!("Failed to parse illegal FEN"))?;
 
-    /* This returns a BookEntryHashMap, the keys are unsorted.
-     * Unfortunately we have to deal with this because we cannot
-     * use a custom hasher with a BTreeMap.
-     */
     let mut book = traverse_tree(&tree, pos);
-    let mut keys: Vec<u64> = book.keys().copied().collect();
-    keys.sort();
-    let mut book: Vec<(u64, Vec<BookEntry>)> = keys
-        .into_iter()
-        .filter_map(|key| book.remove(&key).map(|value| (key, value)))
-        .collect();
-
-    pb.finish_and_clear();
-    let pb = get_progress_bar(book.len() as u64);
+    let book_len = book.len() as u64;
+    pb.set_position(0);
+    pb.set_length(book_len);
 
     pb.println(tr!(
         "Found {} chess positions in the ABK input file.",
-        style(book.len()).bold().cyan()
+        style(book_len).bold().cyan()
     ));
     pb.println(tr!(
         "Saving entries starting from root `{}' to the output book.",
@@ -4718,10 +4708,6 @@ fn abk2bin(
     pb.set_message(tr!("Saving:"));
 
     for (_, moves) in &mut book {
-        if moves.is_empty() {
-            continue;
-        }
-
         // rescaling
         moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
         let max_weight = moves[0].weight;
