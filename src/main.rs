@@ -92,7 +92,7 @@ use console::style;
 use humansize::{format_size, DECIMAL};
 
 use jja::abk::{
-    format_abk_entries, traverse_tree, ColorPriority, NagPriority, SBookMoveEntry,
+    format_abk_entries, traverse_tree, ColorPriority, NagPriority, PackedSBookMoveEntry,
     ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
 };
 use jja::abkbook::AbkBook;
@@ -4937,13 +4937,10 @@ fn abk2abk(
             _ => unreachable!("invalid promotion"),
         };
 
-        entries_edit.push(SBookMoveEntry {
+        entries_edit.push(PackedSBookMoveEntry {
             from,
             to,
             promotion,
-            flags: 0,        // to be filled out later.
-            next_move: 0,    // to be filled out later.
-            next_sibling: 0, // to be filled out later.
             priority: str::parse::<u8>(
                 columns
                     .next()
@@ -4982,7 +4979,14 @@ fn abk2abk(
     pb.set_length(db.book_moves as u64);
     pb.set_position(0);
 
-    let mut book = db.traverse_book(Some(&pb));
+    let book = db.traverse_book(Some(&pb));
+    let mut book: BTreeMap<u64, Vec<PackedSBookMoveEntry>> = book
+        .into_iter()
+        .map(|(key, vec)| {
+            let vec = vec.into_iter().map(PackedSBookMoveEntry::from).collect();
+            (key, vec)
+        })
+        .collect();
 
     let hash = zobrist_hash(&pos);
     book.insert(hash, entries_edit);

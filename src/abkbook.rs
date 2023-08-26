@@ -24,7 +24,7 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
+use crate::abk::{PackedSBookMoveEntry, SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::tr;
 
@@ -666,12 +666,12 @@ impl AbkBook {
     /// # Arguments
     ///
     /// * `pos: &Chess` - The starting position for the traversal.
-    /// * `moves: &mut BTreeMap<u64, Vec<SBookMoveEntry>>` - The btree map of moves to merge.
+    /// * `moves: &mut BTreeMap<u64, Vec<PackedSBookMoveEntry>>` - The btree map of moves to merge.
     /// * `progress_bar: Option<&ProgressBar>` - An optional progress bar to report progress.
     pub fn traverse_book_and_merge(
         &mut self,
         pos: &Chess,
-        moves: &mut BTreeMap<u64, Vec<SBookMoveEntry>>,
+        moves: &mut BTreeMap<u64, Vec<PackedSBookMoveEntry>>,
         progress_bar: Option<&ProgressBar>,
     ) {
         self.book_depth = 0;
@@ -688,7 +688,7 @@ impl AbkBook {
         &mut self,
         pos: &Chess,
         parent_idx: usize,
-        moves: &mut BTreeMap<u64, Vec<SBookMoveEntry>>,
+        moves: &mut BTreeMap<u64, Vec<PackedSBookMoveEntry>>,
         key: u64,
         progress_bar: Option<&ProgressBar>,
     ) {
@@ -708,7 +708,7 @@ impl AbkBook {
                 let first_index = self.moves.len();
                 let last_index = first_index + entries.len() - 1;
 
-                for (idx, mut entry) in entries.into_iter().enumerate() {
+                for (idx, entry) in entries.into_iter().enumerate() {
                     let current_index = first_index + idx;
                     let uci = Uci::from(entry);
                     let chess_move = match uci.to_move(&pos) {
@@ -729,6 +729,19 @@ impl AbkBook {
                             */
                             continue; // Illegal move. Skip it.
                         }
+                    };
+
+                    let mut entry = SBookMoveEntry {
+                        from: entry.from,
+                        to: entry.to,
+                        promotion: entry.promotion,
+                        priority: entry.priority,
+                        ngames: entry.ngames,
+                        nwon: entry.nwon,
+                        nlost: entry.nlost,
+                        flags: 0,
+                        next_move: 0,
+                        next_sibling: 0,
                     };
 
                     // Set next_sibling
@@ -1020,7 +1033,7 @@ impl AbkBook {
     ///
     /// * `entries: &mut [SBookMoveEntry]` - The mutable slice of
     /// `SBookMoveEntry` instances to be sorted.
-    pub fn sort_entries(&self, entries: &mut [SBookMoveEntry]) {
+    pub fn sort_entries(&self, entries: &mut [PackedSBookMoveEntry]) {
         entries.sort_unstable_by_key(|entry| {
             std::cmp::Reverse((
                 entry.priority,

@@ -104,6 +104,30 @@ pub struct ColorPriority {
     pub red: u8,
 }
 
+/// `PackedSBookMoveEntry` represents an entry in the opening book with minimal information.
+///
+/// The struct contains information about a move, such as the origin square, the target square, the
+/// promotion piece, and other statistics (priority, number of games, wins, losses, etc.).
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct PackedSBookMoveEntry {
+    /// The origin square of the move, from 0 to 63 (a1 to h8).
+    pub from: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
+    /// The target square of the move, from 0 to 63 (a1 to h8).
+    pub to: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
+    /// The promotion piece, if any.
+    /// Values: 0 for none, ±1 for rook, ±2 for knight, ±3 for bishop, ±4 for queen.
+    pub promotion: i8, // 0 none, +-1 rook, +-2 knight, +-3 bishop, +-4 queen
+    /// The priority of the move.
+    pub priority: u8, // 0 = bad, >0 better, 9 best
+    /// The number of games in which the move was played.
+    pub ngames: u32, // Number of times games in which move was played
+    /// The number of games in which the move led to a win.
+    pub nwon: u32, // Number of won games for white
+    /// The number of games in which the move led to a loss.
+    pub nlost: u32, // Number of lost games for white
+}
+
 /// `SBookMoveEntry` represents an entry in the opening book.
 ///
 /// The struct contains information about a move, such as the origin square, the target square, the
@@ -134,6 +158,20 @@ pub struct SBookMoveEntry {
     pub next_sibling: u32, // Next alternative move (by same color)
 }
 
+impl From<SBookMoveEntry> for PackedSBookMoveEntry {
+    fn from(entry: SBookMoveEntry) -> Self {
+        PackedSBookMoveEntry {
+            from: entry.from,
+            to: entry.to,
+            promotion: entry.promotion,
+            priority: entry.priority,
+            ngames: entry.ngames,
+            nwon: entry.nwon,
+            nlost: entry.nlost,
+        }
+    }
+}
+
 impl PartialEq for SBookMoveEntry {
     fn eq(&self, other: &Self) -> bool {
         self.from == other.from && self.to == other.to && self.promotion == other.promotion
@@ -145,6 +183,42 @@ impl PartialEq for SBookMoveEntry {
 /// This implementation allows converting an opening book move entry into a UCI format move.
 impl From<SBookMoveEntry> for Uci {
     fn from(entry: SBookMoveEntry) -> Uci {
+        if entry.from >= 64 || entry.to >= 64 {
+            // There're entries such as the one below in HS-Book.abk:
+            // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,
+            // nlost: 0, flags: 0, next_move: 4294967295, next_sibling: 4294967295 }
+            // page end?
+            return Uci::Null;
+        }
+        /* SAFETY: The check in the if condition above guarantees
+         * `entry.from' and `entry.to' are within limits.
+         */
+        let (from, to) = unsafe {
+            (
+                Square::new_unchecked(u32::from(entry.from)),
+                Square::new_unchecked(u32::from(entry.to)),
+            )
+        };
+        let promotion = match entry.promotion {
+            1 | -1 => Some(Role::Rook),
+            2 | -2 => Some(Role::Knight),
+            3 | -3 => Some(Role::Bishop),
+            4 | -4 => Some(Role::Queen),
+            _ => None,
+        };
+        Uci::Normal {
+            from,
+            to,
+            promotion,
+        }
+    }
+}
+
+/// Implement conversion from `PackedSBookMoveEntry` to `Uci`.
+///
+/// This implementation allows converting an opening book move entry into a UCI format move.
+impl From<PackedSBookMoveEntry> for Uci {
+    fn from(entry: PackedSBookMoveEntry) -> Uci {
         if entry.from >= 64 || entry.to >= 64 {
             // There're entries such as the one below in HS-Book.abk:
             // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,

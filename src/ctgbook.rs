@@ -31,7 +31,7 @@ use smallvec::{smallvec, SmallVec};
 
 use termtree::Tree;
 
-use crate::abk::{ColorPriority, NagPriority, SBookMoveEntry};
+use crate::abk::{ColorPriority, NagPriority, PackedSBookMoveEntry};
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::is_king_on_start_square;
@@ -388,7 +388,7 @@ impl CtgBook {
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
-    ) -> BTreeMap<u64, Vec<SBookMoveEntry>> {
+    ) -> BTreeMap<u64, Vec<PackedSBookMoveEntry>> {
         let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
         let root: Chess = epd
             .into_position(CastlingMode::Standard)
@@ -416,9 +416,9 @@ impl CtgBook {
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
-    ) -> BTreeMap<u64, Vec<SBookMoveEntry>> {
-        let mut map: BTreeMap<u64, Vec<SBookMoveEntry>> = BTreeMap::new();
-        let mut stack: Vec<Chess> = vec![root.clone()];
+    ) -> BTreeMap<u64, Vec<PackedSBookMoveEntry>> {
+        let mut map = BTreeMap::new();
+        let mut stack = vec![root.clone()];
 
         while let Some(pos) = stack.pop() {
             let hash = zobrist_hash(&pos);
@@ -461,7 +461,7 @@ impl CtgBook {
                             _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", mov.uci)),
                         };
 
-                        let new_entry = SBookMoveEntry {
+                        let new_entry = PackedSBookMoveEntry {
                             from,
                             to,
                             promotion,
@@ -469,9 +469,6 @@ impl CtgBook {
                             ngames: mov.win + mov.draw + mov.loss,
                             nwon: mov.win,
                             nlost: mov.loss,
-                            flags: 0,
-                            next_move: 0,
-                            next_sibling: 0,
                         };
 
                         // Perform a binary search to find the right position for
@@ -481,7 +478,7 @@ impl CtgBook {
                         // for ascending order by default.
                         match entries.binary_search_by_key(
                             &std::cmp::Reverse(new_entry.priority),
-                            |mov: &SBookMoveEntry| {
+                            |mov: &PackedSBookMoveEntry| {
                                 // Extract and reverse the priority of the existing
                                 // move for comparison.
                                 std::cmp::Reverse(mov.priority)
