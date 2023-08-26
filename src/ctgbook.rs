@@ -295,13 +295,13 @@ impl CtgBook {
     /// # Returns
     ///
     /// A reference to a `CtgTree` with positions.
-    pub fn extract_tree(&mut self, epd: &str, progress_bar: Option<&ProgressBar>) -> CtgTree {
+    pub fn extract_all(&mut self, epd: &str, progress_bar: Option<&ProgressBar>) -> CtgTree {
         let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
         let root: Chess = epd
             .into_position(CastlingMode::Standard)
             .expect("invalid EPD");
 
-        self.extract_tree2(root, progress_bar)
+        self.extract_all2(root, progress_bar)
     }
 
     /// Extracts all positions from the CTG database, starting from the given `root` position as a
@@ -315,7 +315,7 @@ impl CtgBook {
     /// # Returns
     ///
     /// A `CtgTree` with positions.
-    pub fn extract_tree2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
+    pub fn extract_all2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
         let mut tree = BTreeMap::new();
         let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);

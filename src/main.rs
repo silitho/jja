@@ -5367,7 +5367,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_tree(epd, Some(&pb));
+    let tree = db.extract_all(epd, Some(&pb));
     let tlen = tree.len();
 
     pb.println(tr!(

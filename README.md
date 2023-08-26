@@ -397,9 +397,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 - info now prints information about ABK number of entries.
 - New public function `jja::abkbook::AbkBook::total_entries()` to calculate the
   number of entries in an Arena opening book file.
-- Various memory efficiency improvements for `CTG->ABK` conversion. The functions
-  `jja::ctgbook::CtgBook::extract_all{,2}` have been renamed to `extract_tree` and
-  `extract_tree2` which is a **breaking change**.
+- Various memory efficiency improvements for `CTG->ABK` conversion.
 - edit now reads from standard input rather than spawning the default editor if the
   standard input does not refer to a terminal, ie is not a TTY. This is useful for
   programmatic editing of opening books. find output may be piped to edit which
