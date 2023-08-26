@@ -19,6 +19,8 @@ use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{Chess, Color, EnPassantMode, Position};
 
+use smallvec::smallvec;
+
 use console::style;
 use indicatif::ProgressBar;
 
@@ -910,7 +912,7 @@ impl AbkBook {
                             }
                         }
                     })
-                    .or_insert_with(|| vec![book_move]);
+                    .or_insert_with(|| smallvec![book_move]);
 
                 stack.push((new_position, next_move_pointer));
             }

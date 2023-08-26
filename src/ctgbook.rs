@@ -33,7 +33,9 @@ use termtree::Tree;
 
 use crate::abk::{ColorPriority, NagPriority, SBookMoveEntry};
 use crate::ctg::*;
-use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::hash::{
+    zobrist_hash, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder, MOVE_ENTRY_CAPACITY,
+};
 use crate::polyglot::is_king_on_start_square;
 use crate::tr;
 
@@ -426,7 +428,8 @@ impl CtgBook {
             let hash = zobrist_hash(&pos);
             if let Entry::Vacant(entry) = map.entry(hash) {
                 if let Some(moves) = self.lookup_moves(&pos) {
-                    let mut entries = Vec::with_capacity(moves.len());
+                    let mut entries: SmallVec<[SBookMoveEntry; MOVE_ENTRY_CAPACITY]> =
+                        SmallVec::with_capacity(moves.len());
                     for mov in moves {
                         let priority = match (mov.color(), mov.nag) {
                             (3 /* red */, _) => color_priorities.red,
