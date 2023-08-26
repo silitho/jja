@@ -704,6 +704,9 @@ impl AbkBook {
         // Here we assume entries are sorted to avoid repetitive sorting.
         while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
             if let Some(entries) = moves.remove(&key) {
+                // Release capacity previously acquired by the removed item.
+                moves.shrink_to_fit();
+
                 let first_index = self.moves.len();
                 let last_index = first_index + entries.len() - 1;
 
