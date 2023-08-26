@@ -30,7 +30,7 @@ no-default-features = true
 anyhow = "1.0"
 benchmarking = "0.4"
 bzip2 = "0.4"
-clap = { version = "4.3", features = ["env", "unicode", "color"] }
+clap = { version = "4.4", features = ["env", "unicode", "color"] }
 console = { version = "0.15", features = ["windows-console-colors"] }
 crossbeam = { version = "0.8", features = ["crossbeam-channel"] }
 ctrlc = { version = "3.4", features = ["termination"] }
@@ -55,7 +55,7 @@ rayon = "1.7"
 regex = { version = "1.9", default-features = false, features = ["std", "unicode"] }
 rocksdb = { version = "0.21", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
 rusqlite = { version = "0.29", features = ["bundled", "hooks"] }
-rust-embed = { version = "6.8", default-features = false, features = ["debug-embed"], optional = true }
+rust-embed = { version = "8.0", default-features = false, features = ["debug-embed"], optional = true }
 serde = "1.0"
 serde_json = "1.0"
 sha2 = "0.10"
@@ -63,7 +63,7 @@ shakmaty = "0.26"
 shakmaty-syzygy = "0.24"
 shell-escape = "0.1"
 smallvec = "1.11"
-tempfile = "3.7"
+tempfile = "3.8"
 termtree = "0.4"
 textwrap = { version = "0.16", default-features = false }
 tr = { version = "0.1", default-features = false, features = ["gettext"], optional = true }
