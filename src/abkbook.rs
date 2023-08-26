@@ -7,7 +7,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io::{self, BufWriter, Error, ErrorKind, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -25,7 +25,7 @@ use indicatif::ProgressBar;
 use termtree::Tree;
 
 use crate::abk::{SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
-use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::tr;
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
@@ -409,7 +409,7 @@ impl AbkBook {
             fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
-        let move_map: SBookMoveEntryHashMap = self.traverse_book(progress_bar);
+        let move_map = self.traverse_book(progress_bar);
 
         if let Some(progress_bar) = progress_bar {
             progress_bar.set_message(tr!("Writing:"));
@@ -444,7 +444,7 @@ impl AbkBook {
         output: &mut dyn std::io::Write,
         position: &Chess,
         position_set: &ZobristHashSet,
-        move_map: &SBookMoveEntryHashMap,
+        move_map: &BTreeMap<u64, Vec<SBookMoveEntry>>,
         move_history: &mut Vec<San>,
         fen: Option<&String>,
         round: &mut usize,
@@ -666,18 +666,19 @@ impl AbkBook {
     /// # Arguments
     ///
     /// * `pos: &Chess` - The starting position for the traversal.
-    /// * `moves: &mut SBookMoveEntryHashMap` - The hashmap of moves to merge.
+    /// * `moves: &mut BTreeMap<u64, Vec<SBookMoveEntry>>` - The btree map of moves to merge.
     /// * `progress_bar: Option<&ProgressBar>` - An optional progress bar to report progress.
     pub fn traverse_book_and_merge(
         &mut self,
         pos: &Chess,
-        moves: &mut SBookMoveEntryHashMap,
+        moves: &mut BTreeMap<u64, Vec<SBookMoveEntry>>,
         progress_bar: Option<&ProgressBar>,
     ) {
         self.book_depth = 0;
         // Clear, and reserve the total space once to avoid frequent reallocations.
         self.moves.clear();
-        self.moves.reserve(moves.values().map(|vec| vec.len()).sum());
+        self.moves
+            .reserve(moves.values().map(|vec| vec.len()).sum());
         let initial_zobrist = zobrist_hash(pos);
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist, progress_bar);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
@@ -687,7 +688,7 @@ impl AbkBook {
         &mut self,
         pos: &Chess,
         parent_idx: usize,
-        moves: &mut SBookMoveEntryHashMap,
+        moves: &mut BTreeMap<u64, Vec<SBookMoveEntry>>,
         key: u64,
         progress_bar: Option<&ProgressBar>,
     ) {
@@ -704,9 +705,6 @@ impl AbkBook {
         // Here we assume entries are sorted to avoid repetitive sorting.
         while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
             if let Some(entries) = moves.remove(&key) {
-                // Release capacity previously acquired by the removed item.
-                moves.shrink_to_fit();
-
                 let first_index = self.moves.len();
                 let last_index = first_index + entries.len() - 1;
 
@@ -829,13 +827,16 @@ impl AbkBook {
     ///
     /// # Returns
     ///
-    /// Returns a `HashMap` containing the Zobrist hash of positions and their corresponding moves.
-    pub fn traverse_book(&mut self, progress_bar: Option<&ProgressBar>) -> SBookMoveEntryHashMap {
+    /// Returns a `BTreeMap` containing the Zobrist hash of positions and their corresponding moves.
+    pub fn traverse_book(
+        &mut self,
+        progress_bar: Option<&ProgressBar>,
+    ) -> BTreeMap<u64, Vec<SBookMoveEntry>> {
         let book = self
             .book
             .as_ref()
             .expect(&tr!("Opening book file is not memory mapped."));
-        let mut opening_book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
+        let mut opening_book: BTreeMap<u64, Vec<SBookMoveEntry>> = BTreeMap::new();
 
         let initial_position = Chess::default();
         let initial_next_move_pointer = Some(ABK_INDEX_OFFSET); // Start from the first move

@@ -10,8 +10,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::hash_map::Entry;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Error, Read};
 use std::path::Path;
 
@@ -33,7 +33,7 @@ use termtree::Tree;
 
 use crate::abk::{ColorPriority, NagPriority, SBookMoveEntry};
 use crate::ctg::*;
-use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::is_king_on_start_square;
 use crate::tr;
 
@@ -381,14 +381,14 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A reference to a `SBookMoveEntryHashMap` with positions.
+    /// A reference to a `BTreeMap` with positions mapped by Zobrist hash.
     pub fn extract_map(
         &mut self,
         epd: &str,
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
-    ) -> SBookMoveEntryHashMap {
+    ) -> BTreeMap<u64, Vec<SBookMoveEntry>> {
         let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
         let root: Chess = epd
             .into_position(CastlingMode::Standard)
@@ -409,18 +409,16 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A `SBookMoveEntryHashMap` with positions.
+    /// A reference to a `BTreeMap` with positions mapped by Zobrist hash.
     pub fn extract_map2(
         &mut self,
         root: Chess,
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
-    ) -> SBookMoveEntryHashMap {
-        let capacity = self.total_positions().expect("count positions in CTG file");
-        let mut map: SBookMoveEntryHashMap =
-            HashMap::with_capacity_and_hasher(capacity, ZobristHasherBuilder);
-        let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
+    ) -> BTreeMap<u64, Vec<SBookMoveEntry>> {
+        let mut map: BTreeMap<u64, Vec<SBookMoveEntry>> = BTreeMap::new();
+        let mut stack: Vec<Chess> = vec![root.clone()];
 
         while let Some(pos) = stack.pop() {
             let hash = zobrist_hash(&pos);
@@ -542,9 +540,6 @@ impl CtgBook {
                 }
             }
         }
-
-        // Shrink the capacity as much as possible.
-        map.shrink_to_fit();
 
         map
     }
