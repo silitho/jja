@@ -4981,6 +4981,9 @@ fn abk2abk(
         });
     }
 
+    // Sort user submitted entries.
+    db.sort_entries(&mut entries_edit);
+
     pb.println(tr!(
         "Success parsing user submitted CSV file with {} entries.",
         style(entries_edit.len()).bold().cyan()
@@ -5002,9 +5005,9 @@ fn abk2abk(
 
     pb.set_position(0);
     pb.set_length(len as u64);
-    pb.set_message(tr!("Sorting:"));
+    pb.set_message(tr!("Indexing:"));
     pb.println(tr!(
-        "Sorting and indexing {} moves in the memory.",
+        "Indexing {} moves in the memory.",
         style(len).bold().cyan()
     ));
 
@@ -5116,9 +5119,9 @@ fn ctg2abk(
     ));
 
     pb.println(tr!(
-        "Sorting and indexing ABK book entries in the memory..."
+        "Indexing ABK book entries in the memory..."
     ));
-    pb.set_message(tr!("Sorting:"));
+    pb.set_message(tr!("Indexing:"));
 
     pb.set_position(0);
     pb.set_length(book_len as u64);

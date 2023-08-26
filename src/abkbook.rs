@@ -701,15 +701,9 @@ impl AbkBook {
         let mut total_black_wins = 0;
         let mut total_games = 0;
 
+        // Here we assume entries are sorted to avoid repetitive sorting.
         while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
             if let Some(mut entries) = moves.remove(&key) {
-                if entries.is_empty() {
-                    continue;
-                }
-
-                // Sort by weight
-                self.sort_entries(&mut entries);
-
                 let first_index = self.moves.len();
                 let last_index = first_index + entries.len() - 1;
 
