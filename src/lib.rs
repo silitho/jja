@@ -60,9 +60,9 @@ pub use tr::tr;
 #[macro_export]
 macro_rules! tr {
     ($s:expr) => {
-        $s.to_string()
+        $s
     };
-    ($s:expr, $($arg:expr),*) => {
+    ($s:expr, $($arg:expr),* $(,)?) => {
         format!($s, $($arg),*)
     };
 }

@@ -4122,11 +4122,11 @@ fn abk_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Games").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Win").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Loss").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Priority").as_str()).with_style(Attr::Bold),
+                Cell::new(&tr!("UCI")).with_style(Attr::Bold),
+                Cell::new(&tr!("Games")).with_style(Attr::Bold),
+                Cell::new(&tr!("Win")).with_style(Attr::Bold),
+                Cell::new(&tr!("Loss")).with_style(Attr::Bold),
+                Cell::new(&tr!("Priority")).with_style(Attr::Bold),
             ]));
             for (idx, book_move) in moves.iter().enumerate() {
                 let ngames = book_move.ngames;
@@ -4243,8 +4243,8 @@ fn obk_find(
         let mut table = Table::new();
         table.add_row(Row::new(vec![
             Cell::new("*").with_style(Attr::Bold),
-            Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
-            Cell::new(tr!("Weight").as_str()).with_style(Attr::Bold),
+            Cell::new(&tr!("UCI")).with_style(Attr::Bold),
+            Cell::new(&tr!("Weight")).with_style(Attr::Bold),
         ]));
         for (idx, entry) in entries.iter().enumerate() {
             let mut uci = Uci::from(**entry);
@@ -4356,14 +4356,14 @@ fn ctg_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("NAG").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Win").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Draw").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Loss").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Average").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Performance").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Recommendation").as_str()).with_style(Attr::Bold),
+                Cell::new(&tr!("UCI")).with_style(Attr::Bold),
+                Cell::new(&tr!("NAG")).with_style(Attr::Bold),
+                Cell::new(&tr!("Win")).with_style(Attr::Bold),
+                Cell::new(&tr!("Draw")).with_style(Attr::Bold),
+                Cell::new(&tr!("Loss")).with_style(Attr::Bold),
+                Cell::new(&tr!("Average")).with_style(Attr::Bold),
+                Cell::new(&tr!("Performance")).with_style(Attr::Bold),
+                Cell::new(&tr!("Recommendation")).with_style(Attr::Bold),
             ]));
             sort_ctg_moves(&mut moves);
             for entry in &moves {
@@ -4476,10 +4476,10 @@ fn brainlearn_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Depth").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Score").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Performance").as_str()).with_style(Attr::Bold),
+                Cell::new(&tr!("UCI")).with_style(Attr::Bold),
+                Cell::new(&tr!("Depth")).with_style(Attr::Bold),
+                Cell::new(&tr!("Score")).with_style(Attr::Bold),
+                Cell::new(&tr!("Performance")).with_style(Attr::Bold),
             ]));
             let mut i = 1;
             for entry in &entries {
@@ -4587,9 +4587,9 @@ fn polyglot_find(
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
-                Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Weight").as_str()).with_style(Attr::Bold),
-                Cell::new(tr!("Learn").as_str()).with_style(Attr::Bold),
+                Cell::new(&tr!("UCI")).with_style(Attr::Bold),
+                Cell::new(&tr!("Weight")).with_style(Attr::Bold),
+                Cell::new(&tr!("Learn")).with_style(Attr::Bold),
             ]));
             let mut i = 1;
             for entry in &entries {
@@ -4842,7 +4842,7 @@ fn abk2abk(
         .collect::<Vec<String>>()
         .join("\n");
     let mut contents = String::new();
-    contents.push_str(tr!("# jja: abk edit screen\n").as_str());
+    contents.push_str(&tr!("# jja: abk edit screen\n"));
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone(), edit_key));
     contents.push('\n');
@@ -5565,7 +5565,7 @@ fn bin2bin(
         .collect::<Vec<String>>()
         .join("\n");
     let mut contents = String::new();
-    contents.push_str(tr!("# jja: polyglot edit screen\n").as_str());
+    contents.push_str(&tr!("# jja: polyglot edit screen\n"));
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone(), edit_key));
     contents.push('\n');
@@ -5876,7 +5876,7 @@ fn exp2exp(
         .collect::<Vec<String>>()
         .join("\n");
     let mut contents = String::new();
-    contents.push_str(tr!("# jja: brainlearn edit screen\n").as_str());
+    contents.push_str(&tr!("# jja: brainlearn edit screen\n"));
     contents.push_str("# vim: set ft=conf :\n#\n");
     contents.push_str(&edit_comment(pos.clone(), edit_key));
     contents.push('\n');
@@ -6954,10 +6954,10 @@ fn command_play(
     } else {
         let mut table = Table::new();
         table.add_row(Row::new(vec![
-            Cell::new(tr!("UCI").as_str()).with_style(Attr::Bold),
-            Cell::new(tr!("Win").as_str()).with_style(Attr::Bold),
-            Cell::new(tr!("Draw").as_str()).with_style(Attr::Bold),
-            Cell::new(tr!("Loss").as_str()).with_style(Attr::Bold),
+            Cell::new(&tr!("UCI")).with_style(Attr::Bold),
+            Cell::new(&tr!("Win")).with_style(Attr::Bold),
+            Cell::new(&tr!("Draw")).with_style(Attr::Bold),
+            Cell::new(&tr!("Loss")).with_style(Attr::Bold),
         ]));
         table.add_row(row![
             Cell::new("0000"),

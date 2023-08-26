@@ -607,8 +607,8 @@ pub fn edit_comment(position: Chess, key: u64) -> String {
 
     let key_prefix = tr!("# key: ");
     let epd_prefix = tr!("# epd: ");
-    let mut san_line = tr!("# san: ");
-    let mut uci_line = tr!("# uci: ");
+    let mut san_line = tr!("# san: ").to_string();
+    let mut uci_line = tr!("# uci: ").to_string();
 
     for (idx, (san, uci)) in moves.iter().enumerate() {
         if idx != 0 {

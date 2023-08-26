@@ -370,7 +370,9 @@ impl Error for FilterExpressionParseError {}
 
 impl From<()> for FilterExpressionParseError {
     fn from(_: ()) -> Self {
-        FilterExpressionParseError::InvalidField(tr!("Player, Elo, Title or RatingDiff expected"))
+        FilterExpressionParseError::InvalidField(
+            tr!("Player, Elo, Title or RatingDiff expected").to_string(),
+        )
     }
 }
 
