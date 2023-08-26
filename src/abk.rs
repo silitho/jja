@@ -440,7 +440,7 @@ pub fn traverse_tree(
     queue.push_back((pos, initial_zobrist));
     while let Some((pos, key)) = queue.pop_front() {
         if let Some(entries) = tree.get(&key) {
-            let mut book_entries = Vec::new();
+            let mut book_entries = Vec::with_capacity(entries.len());
 
             for entry in entries {
                 let uci = Uci::from(*entry);
