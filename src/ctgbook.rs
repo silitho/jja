@@ -26,6 +26,8 @@ use shakmaty::{
 use console::style;
 use indicatif::ProgressBar;
 
+use smallvec::{smallvec, SmallVec};
+
 use termtree::Tree;
 
 use crate::abk::{ColorPriority, NagPriority, SBookMoveEntry};
@@ -314,62 +316,51 @@ impl CtgBook {
     /// A `CtgTree` with positions.
     pub fn extract_tree2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
         let mut tree = BTreeMap::new();
-        let mut stack: Vec<Chess> = Vec::new();
+        let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
-        stack.push(root.clone());
-
-        let hash = zobrist_hash(&root);
-        visited.insert(hash);
-
         while let Some(pos) = stack.pop() {
-            if let Some(moves) = self.lookup_moves(&pos) {
-                let hash = zobrist_hash(&pos);
-                // Use or_insert_with to avoid cloning unless it's genuinely required
-                let current_moves = tree
-                    .entry(hash)
-                    .or_insert_with(|| (moves, is_king_on_start_square(&pos)));
-                if let Some(progress_bar) = progress_bar {
-                    progress_bar.inc(1);
-                }
-
-                // Iterate directly on the current_moves.0 which is a mutable reference to the moves
-                for entry in &current_moves.0 {
-                    match entry.uci.to_move(&pos) {
-                        Ok(mov) => {
-                            let mut child_pos = pos.clone();
-                            child_pos.play_unchecked(&mov);
-
-                            let hash = zobrist_hash(&child_pos);
-                            if visited.insert(hash) {
-                                stack.push(child_pos.clone());
+            let hash = zobrist_hash(&pos);
+            if visited.insert(hash) {
+                if let Some(moves) = self.lookup_moves(&pos) {
+                    for entry in &moves {
+                        match entry.uci.to_move(&pos) {
+                            Ok(mov) => {
+                                let mut child_pos = pos.clone();
+                                child_pos.play_unchecked(&mov);
+                                stack.push(child_pos);
                             }
-                        }
-                        Err(err) => {
-                            let epd = format!(
-                                "{}",
-                                Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
-                            );
-                            if let Some(progress_bar) = progress_bar {
-                                progress_bar.println(tr!(
-                                    "Skipping illegal move with fen:{} uci:{} err:{}",
-                                    style(epd.to_string()).bold().green(),
-                                    style(entry.uci.to_string()).bold().magenta(),
-                                    style(err).bold().red()
-                                ));
-                            } else {
-                                eprintln!(
+                            Err(err) => {
+                                let epd = format!(
                                     "{}",
-                                    tr!(
-                                        "Skipping illegal move with fen:{} uci:{} err:{:?}",
-                                        epd,
-                                        entry.uci,
-                                        err
-                                    )
+                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
                                 );
+                                if let Some(progress_bar) = progress_bar {
+                                    progress_bar.println(tr!(
+                                        "Skipping illegal move with fen:{} uci:{} err:{}",
+                                        style(epd.to_string()).bold().green(),
+                                        style(entry.uci.to_string()).bold().magenta(),
+                                        style(err).bold().red()
+                                    ));
+                                } else {
+                                    eprintln!(
+                                        "{}",
+                                        tr!(
+                                            "Skipping illegal move with fen:{} uci:{} err:{:?}",
+                                            epd,
+                                            entry.uci,
+                                            err
+                                        )
+                                    );
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
+
+                    tree.insert(hash, (moves, is_king_on_start_square(&pos)));
+                    if let Some(progress_bar) = progress_bar {
+                        progress_bar.inc(1);
+                    }
                 }
             }
         }
@@ -426,19 +417,13 @@ impl CtgBook {
         progress_bar: Option<&ProgressBar>,
     ) -> SBookMoveEntryHashMap {
         let mut map: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
-        let mut stack: Vec<Chess> = Vec::new();
+        let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
-        stack.push(root.clone());
-
-        let hash = zobrist_hash(&root);
-        visited.insert(hash);
-
         while let Some(pos) = stack.pop() {
-            if let Some(moves) = self.lookup_moves(&pos) {
-                let hash = zobrist_hash(&pos);
-                // Use or_insert_with to avoid cloning unless it's genuinely required
-                let current_moves = map.entry(hash).or_insert_with(|| {
+            let hash = zobrist_hash(&pos);
+            if visited.insert(hash) {
+                if let Some(moves) = self.lookup_moves(&pos) {
                     let mut entries = Vec::with_capacity(moves.len());
                     for entry in moves {
                         let priority = match (entry.color(), entry.nag) {
@@ -511,50 +496,47 @@ impl CtgBook {
                             }
                         }
                     }
-                    entries
-                });
-                if let Some(progress_bar) = progress_bar {
-                    progress_bar.inc(1);
-                }
 
-                // Iterate directly on the current_moves which is a mutable reference to the moves
-                for entry in current_moves {
-                    let uci = Uci::from(*entry);
-                    match uci.to_move(&pos) {
-                        Ok(mov) => {
-                            let mut child_pos = pos.clone();
-                            child_pos.play_unchecked(&mov);
-
-                            let hash = zobrist_hash(&child_pos);
-                            if visited.insert(hash) {
-                                stack.push(child_pos.clone());
+                    // Iterate directly on the current_moves which is a mutable reference to the moves
+                    for entry in &entries {
+                        let uci = Uci::from(*entry);
+                        match uci.to_move(&pos) {
+                            Ok(mov) => {
+                                let mut child_pos = pos.clone();
+                                child_pos.play_unchecked(&mov);
+                                stack.push(child_pos);
                             }
-                        }
-                        Err(err) => {
-                            let epd = format!(
-                                "{}",
-                                Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
-                            );
-                            if let Some(progress_bar) = progress_bar {
-                                progress_bar.println(tr!(
-                                    "Skipping illegal move with fen:{} uci:{} err:{}",
-                                    style(epd.to_string()).bold().green(),
-                                    style(uci.to_string()).bold().magenta(),
-                                    style(err).bold().red()
-                                ));
-                            } else {
-                                eprintln!(
+                            Err(err) => {
+                                let epd = format!(
                                     "{}",
-                                    tr!(
-                                        "Skipping illegal move with fen:{} uci:{} err:{:?}",
-                                        epd,
-                                        uci,
-                                        err
-                                    )
+                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
                                 );
+                                if let Some(progress_bar) = progress_bar {
+                                    progress_bar.println(tr!(
+                                        "Skipping illegal move with fen:{} uci:{} err:{}",
+                                        style(epd.to_string()).bold().green(),
+                                        style(uci.to_string()).bold().magenta(),
+                                        style(err).bold().red()
+                                    ));
+                                } else {
+                                    eprintln!(
+                                        "{}",
+                                        tr!(
+                                            "Skipping illegal move with fen:{} uci:{} err:{:?}",
+                                            epd,
+                                            uci,
+                                            err
+                                        )
+                                    );
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
+
+                    map.insert(hash, entries);
+                    if let Some(progress_bar) = progress_bar {
+                        progress_bar.inc(1);
+                    }
                 }
             }
         }
