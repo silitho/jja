@@ -543,6 +543,9 @@ impl CtgBook {
             }
         }
 
+        // Shrink the capacity as much as possible.
+        map.shrink_to_fit();
+
         map
     }
 
