@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Error, Read};
 use std::path::Path;
 
@@ -20,7 +20,7 @@ use shakmaty::fen::{Epd, Fen};
 use shakmaty::san::San;
 use shakmaty::uci::Uci;
 use shakmaty::{
-    Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, Move, Position, Square,
+    Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, Move, Position, Role, Square,
 };
 
 use console::style;
@@ -28,8 +28,9 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
+use crate::abk::{ColorPriority, NagPriority, SBookMoveEntry};
 use crate::ctg::*;
-use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
+use crate::hash::{zobrist_hash, SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::is_king_on_start_square;
 use crate::tr;
 
@@ -280,7 +281,8 @@ impl CtgBook {
         Ok(total_positions)
     }
 
-    /// Extracts all positions from the CTG database, starting from the given EPD string.
+    /// Extracts all positions from the CTG database, starting from the given EPD string as a
+    /// `CtgTree`.
     ///
     /// # Arguments
     ///
@@ -289,17 +291,18 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A reference to a `BTreeMap` with positions.
-    pub fn extract_all(&mut self, epd: &str, progress_bar: Option<&ProgressBar>) -> CtgTree {
+    /// A reference to a `CtgTree` with positions.
+    pub fn extract_tree(&mut self, epd: &str, progress_bar: Option<&ProgressBar>) -> CtgTree {
         let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
         let root: Chess = epd
             .into_position(CastlingMode::Standard)
             .expect("invalid EPD");
 
-        self.extract_all2(root, progress_bar)
+        self.extract_tree2(root, progress_bar)
     }
 
-    /// Extracts all positions from the CTG database, starting from the given `root` position.
+    /// Extracts all positions from the CTG database, starting from the given `root` position as a
+    /// `CtgTree`.
     ///
     /// # Arguments
     ///
@@ -309,7 +312,7 @@ impl CtgBook {
     /// # Returns
     ///
     /// A `CtgTree` with positions.
-    pub fn extract_all2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
+    pub fn extract_tree2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
         let mut tree = BTreeMap::new();
         let mut stack: Vec<Chess> = Vec::new();
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
@@ -372,6 +375,191 @@ impl CtgBook {
         }
 
         tree
+    }
+
+    /// Extracts all positions from the CTG database, starting from the given EPD string as a
+    /// `SBookMoveEntryHashMap`.
+    ///
+    /// # Arguments
+    ///
+    /// * `epd` - A string slice containing the EPD of the initial position.
+    /// * `color_priorities` - CTG colour to ABK priority map
+    /// * `nag_priorities` - CTG NAG to ABK priority map
+    /// * `progress_bar` - An optional progress bar to report progress.
+    ///
+    /// # Returns
+    ///
+    /// A reference to a `SBookMoveEntryHashMap` with positions.
+    pub fn extract_map(
+        &mut self,
+        epd: &str,
+        color_priorities: ColorPriority,
+        nag_priorities: NagPriority,
+        progress_bar: Option<&ProgressBar>,
+    ) -> SBookMoveEntryHashMap {
+        let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
+        let root: Chess = epd
+            .into_position(CastlingMode::Standard)
+            .expect("invalid EPD");
+
+        self.extract_map2(root, color_priorities, nag_priorities, progress_bar)
+    }
+
+    /// Extracts all positions from the CTG database, starting from the given `root` position as a
+    /// `SBookMoveEntryHashMap`.
+    ///
+    /// # Arguments
+    ///
+    /// * `root` - A `Chess` instance representing the initial position.
+    /// * `color_priorities` - CTG colour to ABK priority map
+    /// * `nag_priorities` - CTG NAG to ABK priority map
+    /// * `progress_bar` - An optional progress bar to report progress.
+    ///
+    /// # Returns
+    ///
+    /// A `SBookMoveEntryHashMap` with positions.
+    pub fn extract_map2(
+        &mut self,
+        root: Chess,
+        color_priorities: ColorPriority,
+        nag_priorities: NagPriority,
+        progress_bar: Option<&ProgressBar>,
+    ) -> SBookMoveEntryHashMap {
+        let mut map: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
+        let mut stack: Vec<Chess> = Vec::new();
+        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
+
+        stack.push(root.clone());
+
+        let hash = zobrist_hash(&root);
+        visited.insert(hash);
+
+        while let Some(pos) = stack.pop() {
+            if let Some(moves) = self.lookup_moves(&pos) {
+                let hash = zobrist_hash(&pos);
+                // Use or_insert_with to avoid cloning unless it's genuinely required
+                let current_moves = map.entry(hash).or_insert_with(|| {
+                    let mut entries = Vec::with_capacity(moves.len());
+                    for entry in moves {
+                        let priority = match (entry.color(), entry.nag) {
+                            (3 /* red */, _) => color_priorities.red,
+                            (2 /* blue */, _) => color_priorities.blue,
+                            (1 /* green */, _) => color_priorities.green,
+                            (0, Some(Nag::Good)) => nag_priorities.good,
+                            (0, Some(Nag::Mistake)) => nag_priorities.mistake,
+                            (0, Some(Nag::Hard)) => nag_priorities.hard,
+                            (0, Some(Nag::Blunder)) => nag_priorities.blunder,
+                            (0, Some(Nag::Interesting)) => nag_priorities.interesting,
+                            (0, Some(Nag::Dubious)) => nag_priorities.dubious,
+                            (0, Some(Nag::Forced)) => nag_priorities.forced,
+                            (0, Some(Nag::Only)) => nag_priorities.only,
+                            (0, _) => 0,
+                            _ => unreachable!(),
+                        };
+
+                        let (from, to, promotion) = match entry.uci {
+                            Uci::Normal {
+                                from,
+                                to,
+                                promotion,
+                            } => (
+                                from as u8,
+                                to as u8,
+                                match promotion {
+                                    Some(Role::Rook) => 1,
+                                    Some(Role::Knight) => 2,
+                                    Some(Role::Bishop) => 3,
+                                    Some(Role::Queen) => 4,
+                                    _ => 0,
+                                },
+                            ),
+                            _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", entry.uci)),
+                        };
+
+                        let new_entry = SBookMoveEntry {
+                            from,
+                            to,
+                            promotion,
+                            priority,
+                            ngames: entry.win + entry.draw + entry.loss,
+                            nwon: entry.win,
+                            nlost: entry.loss,
+                            flags: 0,
+                            next_move: 0,
+                            next_sibling: 0,
+                        };
+
+                        // Perform a binary search to find the right position for
+                        // the new entry based on its priority. We use
+                        // `std::cmp::Reverse` because we want higher priorities to
+                        // come first, but `binary_search_by_key` finds positions
+                        // for ascending order by default.
+                        match entries.binary_search_by_key(
+                            &std::cmp::Reverse(new_entry.priority),
+                            |mov: &SBookMoveEntry| {
+                                // Extract and reverse the priority of the existing
+                                // move for comparison.
+                                std::cmp::Reverse(mov.priority)
+                            },
+                        ) {
+                            // If the exact priority is found, we get its position
+                            // with Ok(pos), otherwise, Err(pos) gives the position
+                            // where it should be inserted to maintain sort order.
+                            Ok(pos) | Err(pos) => {
+                                // Insert the new entry at the determined position.
+                                entries.insert(pos, new_entry)
+                            }
+                        }
+                    }
+                    entries
+                });
+                if let Some(progress_bar) = progress_bar {
+                    progress_bar.inc(1);
+                }
+
+                // Iterate directly on the current_moves which is a mutable reference to the moves
+                for entry in current_moves {
+                    let uci = Uci::from(*entry);
+                    let mut child_pos = pos.clone();
+                    match uci.to_move(&child_pos) {
+                        Ok(mov) => {
+                            child_pos.play_unchecked(&mov);
+
+                            let hash = zobrist_hash(&child_pos);
+                            if visited.insert(hash) {
+                                stack.push(child_pos.clone());
+                            }
+                        }
+                        Err(err) => {
+                            let epd = format!(
+                                "{}",
+                                Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                            );
+                            if let Some(progress_bar) = progress_bar {
+                                progress_bar.println(tr!(
+                                    "Skipping illegal move with fen:{} uci:{} err:{}",
+                                    style(epd.to_string()).bold().green(),
+                                    style(uci.to_string()).bold().magenta(),
+                                    style(err).bold().red()
+                                ));
+                            } else {
+                                eprintln!(
+                                    "{}",
+                                    tr!(
+                                        "Skipping illegal move with fen:{} uci:{} err:{:?}",
+                                        epd,
+                                        uci,
+                                        err
+                                    )
+                                );
+                            }
+                        }
+                    };
+                }
+            }
+        }
+
+        map
     }
 
     /// Writes all possible games contained in a CTG book to a PGN file.

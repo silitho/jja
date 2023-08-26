@@ -106,8 +106,8 @@ use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
 use jja::eco::{ECO, ECO_MAX};
 use jja::error::HashCollision;
 use jja::hash::{
-    zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash,
-    SBookMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
+    zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash, ZobristHashSet,
+    ZobristHasherBuilder,
 };
 use jja::merge::{average_weight, weighted_average_weight, MergeStrategy};
 use jja::obk::ObkMoveEntry;
@@ -5083,21 +5083,21 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let mut tree = db.extract_all(epd, Some(&pb));
-    let tlen = tree.len();
+    let mut book = db.extract_map(epd, color_priorities, nag_priorities, Some(&pb));
+    let book_len = book.len();
 
     pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
-        style(tlen).bold().cyan()
+        style(book_len).bold().cyan()
     ));
-    pb.finish_and_clear();
 
-    let pb = get_progress_bar(tree.len() as u64);
     pb.println(tr!(
-        "Converting {} CTG book entries to ABK book entries.",
-        style(tree.len()).bold().cyan()
+        "Sorting and indexing ABK book entries in the memory..."
     ));
-    pb.set_message(tr!("Converting:"));
+    pb.set_message(tr!("Sorting:"));
+
+    pb.set_position(0);
+    pb.set_length(book.len() as u64);
 
     let mut outbook = AbkBook::default();
     /* Edit metadata as necessary */
@@ -5110,102 +5110,6 @@ fn ctg2abk(
     outbook.probability_priority = *probabilities.0.unwrap_or(&5);
     outbook.probability_games = *probabilities.1.unwrap_or(&1);
     outbook.probability_win_percent = *probabilities.2.unwrap_or(&5);
-
-    let mut book: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
-    book.reserve(tlen); // Reserve space for the HashMap using CTG Tree size.
-
-    // We use pop_first here to drop CTG Tree elements as we process
-    // them, improving memory efficiency.
-    while let Some((hash, (entries, _))) = tree.pop_first() {
-        pb.inc(1);
-
-        let mut moves = Vec::with_capacity(entries.len());
-        for entry in entries {
-            let priority = match (entry.color(), entry.nag) {
-                (3 /* red */, _) => color_priorities.red,
-                (2 /* blue */, _) => color_priorities.blue,
-                (1 /* green */, _) => color_priorities.green,
-                (0, Some(Nag::Good)) => nag_priorities.good,
-                (0, Some(Nag::Mistake)) => nag_priorities.mistake,
-                (0, Some(Nag::Hard)) => nag_priorities.hard,
-                (0, Some(Nag::Blunder)) => nag_priorities.blunder,
-                (0, Some(Nag::Interesting)) => nag_priorities.interesting,
-                (0, Some(Nag::Dubious)) => nag_priorities.dubious,
-                (0, Some(Nag::Forced)) => nag_priorities.forced,
-                (0, Some(Nag::Only)) => nag_priorities.only,
-                (0, _) => 0,
-                _ => unreachable!(),
-            };
-
-            let (from, to, promotion) = match entry.uci {
-                Uci::Normal {
-                    from,
-                    to,
-                    promotion,
-                } => (
-                    from as u8,
-                    to as u8,
-                    match promotion {
-                        Some(Role::Rook) => 1,
-                        Some(Role::Knight) => 2,
-                        Some(Role::Bishop) => 3,
-                        Some(Role::Queen) => 4,
-                        _ => 0,
-                    },
-                ),
-                _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", entry.uci)),
-            };
-
-            let new_entry = SBookMoveEntry {
-                from,
-                to,
-                promotion,
-                priority,
-                ngames: entry.win + entry.draw + entry.loss,
-                nwon: entry.win,
-                nlost: entry.loss,
-                flags: 0,
-                next_move: 0,
-                next_sibling: 0,
-            };
-
-            // Perform a binary search to find the right position for
-            // the new entry based on its priority. We use
-            // `std::cmp::Reverse` because we want higher priorities to
-            // come first, but `binary_search_by_key` finds positions
-            // for ascending order by default.
-            match moves.binary_search_by_key(
-                &std::cmp::Reverse(new_entry.priority),
-                |mov: &SBookMoveEntry| {
-                    // Extract and reverse the priority of the existing
-                    // move for comparison.
-                    std::cmp::Reverse(mov.priority)
-                },
-            ) {
-                // If the exact priority is found, we get its position
-                // with Ok(pos), otherwise, Err(pos) gives the position
-                // where it should be inserted to maintain sort order.
-                Ok(pos) | Err(pos) => {
-                    // Insert the new entry at the determined position.
-                    moves.insert(pos, new_entry)
-                }
-            }
-        }
-
-        book.insert(hash, moves);
-    }
-
-    pb.println(tr!(
-        "Success converting {} CTG book entries to ABK book entries.",
-        style(book.len()).bold().cyan()
-    ));
-    pb.println(tr!(
-        "Sorting and indexing ABK book entries in the memory..."
-    ));
-    pb.set_message(tr!("Sorting:"));
-
-    pb.set_position(0);
-    pb.set_length(book.len() as u64);
 
     /* Note, due to the nature of Arena books, we must traverse from the
      * root position here regardless of the position that we've edited.
@@ -5446,7 +5350,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_all(epd, Some(&pb));
+    let tree = db.extract_tree(epd, Some(&pb));
     let tlen = tree.len();
 
     pb.println(tr!(
