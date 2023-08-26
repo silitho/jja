@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit now converts CTG books to ABK books around 40% times faster thanks to the new
+  public functions `jja::ctgbook::CtgBook::extract_map{,2}` which directly returns a
+  `SBookMoveEntryHashMap` rather than processing a `CtgTree` into a
+  `SBookMoveEntryHashMap` as an additional step.
 - info now prints information about the size of a single entry.
 - info now prints information about ABK number of entries.
 - New public function `jja::abkbook::AbkBook::total_entries()` to calculate the
