@@ -335,9 +335,9 @@ impl CtgBook {
 
                 // Iterate directly on the current_moves.0 which is a mutable reference to the moves
                 for entry in &current_moves.0 {
-                    let mut child_pos = pos.clone();
-                    match entry.uci.to_move(&child_pos) {
+                    match entry.uci.to_move(&pos) {
                         Ok(mov) => {
+                            let mut child_pos = pos.clone();
                             child_pos.play_unchecked(&mov);
 
                             let hash = zobrist_hash(&child_pos);
@@ -520,9 +520,9 @@ impl CtgBook {
                 // Iterate directly on the current_moves which is a mutable reference to the moves
                 for entry in current_moves {
                     let uci = Uci::from(*entry);
-                    let mut child_pos = pos.clone();
-                    match uci.to_move(&child_pos) {
+                    match uci.to_move(&pos) {
                         Ok(mov) => {
+                            let mut child_pos = pos.clone();
                             child_pos.play_unchecked(&mov);
 
                             let hash = zobrist_hash(&child_pos);
