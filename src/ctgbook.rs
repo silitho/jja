@@ -1219,22 +1219,24 @@ impl CtgBook {
                 to_col = 7 - to_col;
             }
 
-            let mut uci = format!(
-                "{}{}{}{}",
-                (b'a' + from_col as u8) as char,
-                from_row + 1,
-                (b'a' + to_col as u8) as char,
-                to_row + 1,
-            );
+            // Maximum size required is 5 chars (e.g., e2e4q)
+            let mut uci = [0u8; 5];
+            uci[0] = b'a' + from_col as u8;
+            uci[1] = from_row as u8 + b'1';
+            uci[2] = b'a' + to_col as u8;
+            uci[3] = to_row as u8 + b'1';
 
             /*
              * Check for promotion.
              * Note: CTG does not support underpromotion.
              */
-            if movetable.piece == 'P' && (to_row == 0 || to_row == 7) {
-                uci.push('q');
+            let len = if movetable.piece == 'P' && (to_row == 0 || to_row == 7) {
+                uci[4] = b'q';
+                5
+            } else {
+                4
             };
-            let uci = Uci::from_ascii(uci.as_bytes()).expect("invalid UCI move");
+            let uci = Uci::from_ascii(&uci[..len]).expect("invalid UCI move");
 
             /* Numeric Annotation Glyphs */
             let nag = match annotation & 31 {
