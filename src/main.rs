@@ -86,7 +86,6 @@ use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Positio
 use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
 
 use sha2::{Digest, Sha256};
-use smallvec::smallvec;
 
 use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
@@ -4887,7 +4886,7 @@ fn abk2abk(
 
     pb.println(tr!("Parsing user submitted CSV file..."));
 
-    let mut entries_edit = smallvec![];
+    let mut entries_edit = Vec::new();
     for (count, record_result) in reader.enumerate() {
         let count = count + 1;
         let record = record_result.with_context(|| {
@@ -5119,7 +5118,9 @@ fn ctg2abk(
         style(book_len).bold().cyan()
     ));
 
-    pb.println(tr!("Indexing ABK book entries in the memory..."));
+    pb.println(tr!(
+        "Indexing ABK book entries in the memory..."
+    ));
     pb.set_message(tr!("Indexing:"));
 
     pb.set_position(0);

@@ -12,8 +12,6 @@ use std::hash::{BuildHasher, Hasher};
 use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
 use shakmaty::{Chess, EnPassantMode};
 
-use smallvec::SmallVec;
-
 use crate::abk::SBookMoveEntry;
 use crate::brainlearn::ExperienceEntry;
 use crate::obk::ObkMoveEntry;
@@ -129,8 +127,4 @@ pub type ExperienceEntryHashMap = HashMap<u64, Vec<ExperienceEntry>, ZobristHash
 pub type ObkMoveEntryHashMap = HashMap<u64, Vec<ObkMoveEntry>, ZobristHasherBuilder>;
 
 /// A `HashMap` with Zobrist hashers for `SBookMoveEntry` data.
-pub type SBookMoveEntryHashMap =
-    HashMap<u64, SmallVec<[SBookMoveEntry; MOVE_ENTRY_CAPACITY]>, ZobristHasherBuilder>;
-
-/// A constant representing the move entry capacity of various hash maps.
-pub const MOVE_ENTRY_CAPACITY: usize = 8;
+pub type SBookMoveEntryHashMap = HashMap<u64, Vec<SBookMoveEntry>, ZobristHasherBuilder>;
