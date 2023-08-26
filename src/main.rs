@@ -5097,7 +5097,7 @@ fn ctg2abk(
     pb.set_message(tr!("Sorting:"));
 
     pb.set_position(0);
-    pb.set_length(book.len() as u64);
+    pb.set_length(book_len as u64);
 
     let mut outbook = AbkBook::default();
     /* Edit metadata as necessary */
