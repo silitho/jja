@@ -1351,6 +1351,9 @@ impl CtgBook {
         }
 
         if !book.is_empty() {
+            // Shrink the capacity as much as possible.
+            book.shrink_to_fit();
+
             Some(book)
         } else {
             None
