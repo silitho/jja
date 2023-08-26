@@ -5112,15 +5112,14 @@ fn ctg2abk(
 
     let mut book = db.extract_map(epd, color_priorities, nag_priorities, Some(&pb));
     let book_len = book.len();
+    drop(db); // The CTG database is no longer needed.
 
     pb.println(tr!(
         "Found {} chess positions in the CTG input file.",
         style(book_len).bold().cyan()
     ));
 
-    pb.println(tr!(
-        "Indexing ABK book entries in the memory..."
-    ));
+    pb.println(tr!("Indexing ABK book entries in the memory..."));
     pb.set_message(tr!("Indexing:"));
 
     pb.set_position(0);
@@ -5150,6 +5149,7 @@ fn ctg2abk(
     outbook.traverse_book_and_merge(&pos, &mut book, Some(&pb));
     // TODO: Do we want to make this customizable?
     outbook.use_book_half_move = outbook.book_depth + 1;
+    drop(book); // The SBookMoveEntryHashMap is no longer needed.
 
     pb.println(tr!(
         "Writing {} ABK book entries to the output book...",
