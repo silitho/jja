@@ -416,7 +416,9 @@ impl CtgBook {
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
     ) -> SBookMoveEntryHashMap {
-        let mut map: SBookMoveEntryHashMap = HashMap::with_hasher(ZobristHasherBuilder);
+        let capacity = self.total_positions().expect("count positions in CTG file") * 3 /* empirically chosen */;
+        let mut map: SBookMoveEntryHashMap =
+            HashMap::with_capacity_and_hasher(capacity, ZobristHasherBuilder);
         let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
         let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
 
