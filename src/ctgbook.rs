@@ -1347,8 +1347,8 @@ impl CtgBook {
             return None;
         }
 
-        let mut book = Vec::new();
         let book_moves = (result[0] >> 1) as usize;
+        let mut book = Vec::with_capacity(book_moves);
 
         for i in 0..book_moves {
             if let Some(entry) = self.process_move(
