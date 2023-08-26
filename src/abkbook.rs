@@ -260,6 +260,20 @@ impl AbkBook {
         Ok(())
     }
 
+    /// Returns the total number of entries in the ABK opening book.
+    ///
+    /// # Returns
+    ///
+    /// A `usize` containing the number of entries.
+    /// Note, this function returns zero if the ABK opening book file is not memory mapped.
+    pub fn total_entries(&self) -> usize {
+        if let Some(book) = &self.book {
+            (book.len() - ABK_INDEX_OFFSET) / ABK_ENTRY_LENGTH
+        } else {
+            0
+        }
+    }
+
     /// Looks up moves from the book for a given position.
     ///
     /// # Arguments

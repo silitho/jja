@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- info now prints information about the size of a single entry.
+- info now prints information about ABK number of entries.
+- New public function `jja::abkbook::AbkBook::total_entries()` to calculate the
+  number of entries in an Arena opening book file.
 - Various memory efficiency improvements for `CTG->ABK` conversion. The functions
   `jja::ctgbook::CtgBook::extract_all{,2}` have been renamed to `extract_tree` and
   `extract_tree2` which is a **breaking change**.

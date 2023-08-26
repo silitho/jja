@@ -90,11 +90,13 @@ use console::style;
 use humansize::{format_size, DECIMAL};
 
 use jja::abk::{
-    format_abk_entries, traverse_tree, ColorPriority, NagPriority, SBookMoveEntry, ABK_EDIT_COMMENT,
+    format_abk_entries, traverse_tree, ColorPriority, NagPriority, SBookMoveEntry,
+    ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
 };
 use jja::abkbook::AbkBook;
 use jja::brainlearn::{
     self, exp_entry_to_file, format_exp_entries, ExperienceEntry, BRAINLEARN_EDIT_COMMENT,
+    EXPERIENCE_ENTRY_SIZE,
 };
 use jja::brainlearnfile::BrainLearnFile;
 use jja::built_info;
@@ -116,7 +118,7 @@ use jja::pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker};
 use jja::pgnfilt::{parse_filter_expression, FilterComponent};
 use jja::polyglot::{
     self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
-    ColorWeight, NagWeight, POLYGLOT_EDIT_COMMENT,
+    ColorWeight, NagWeight, BOOK_ENTRY_SIZE, POLYGLOT_EDIT_COMMENT,
 };
 use jja::polyglotbook::PolyGlotBook;
 use jja::quote::{print_quote, search_quote, wrap_text, QUOTE_MAX};
@@ -2552,6 +2554,12 @@ fn abk_info(filename: &str) -> Result<()> {
         AbkBook::open(filename).with_context(|| tr!("Failed to open ABK file `{}'.", filename))?;
 
     println!("{}", tr!("## jja ABK File Information"));
+    println!("{}", tr!("Number of entries: {}", db.total_entries()));
+    println!(
+        "{}",
+        tr!("Size of a single entry: {} bytes", ABK_ENTRY_LENGTH)
+    );
+    println!("{}", tr!("### jja ABK File Header"));
     println!("{}", tr!("Author: \"{}\"", db.author));
     println!("{}", tr!("Comment: \"{}\"", db.comment));
     println!("{}", tr!("Book Depth: {}", db.book_depth));
@@ -2637,6 +2645,10 @@ fn brainlearn_info(filename: &str) -> Result<()> {
 
     println!("{}", tr!("## jja BrainLearn File Information"));
     println!("{}", tr!("Number of entries: {}", db.num_entries));
+    println!(
+        "{}",
+        tr!("Size of a single entry: {} bytes", EXPERIENCE_ENTRY_SIZE)
+    );
 
     Ok(())
 }
@@ -2652,6 +2664,10 @@ fn polyglot_info(filename: &str) -> Result<()> {
 
     println!("{}", tr!("## jja PolyGlot File Information"));
     println!("{}", tr!("Number of entries: {}", db.num_entries));
+    println!(
+        "{}",
+        tr!("Size of a single entry: {} bytes", BOOK_ENTRY_SIZE)
+    );
 
     Ok(())
 }
