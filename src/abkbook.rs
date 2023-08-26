@@ -675,9 +675,9 @@ impl AbkBook {
         progress_bar: Option<&ProgressBar>,
     ) {
         self.book_depth = 0;
-        // Clear, and reserve the total space once to avoid frequent reallocations.
+        // We want to gradually reallocate self.moves whilst we're dropping moves.
         self.moves.clear();
-        self.moves.reserve(moves.len());
+        self.moves.shrink_to_fit();
         let initial_zobrist = zobrist_hash(pos);
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist, progress_bar);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
@@ -703,7 +703,7 @@ impl AbkBook {
 
         // Here we assume entries are sorted to avoid repetitive sorting.
         while let Some((pos, parent_idx, key, depth)) = queue.pop_front() {
-            if let Some(mut entries) = moves.remove(&key) {
+            if let Some(entries) = moves.remove(&key) {
                 let first_index = self.moves.len();
                 let last_index = first_index + entries.len() - 1;
 
