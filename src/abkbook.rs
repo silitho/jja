@@ -675,9 +675,9 @@ impl AbkBook {
         progress_bar: Option<&ProgressBar>,
     ) {
         self.book_depth = 0;
-        // We want to gradually reallocate self.moves whilst we're dropping moves.
+        // Clear, and reserve the total space once to avoid frequent reallocations.
         self.moves.clear();
-        self.moves.shrink_to_fit();
+        self.moves.reserve(moves.len());
         let initial_zobrist = zobrist_hash(pos);
         self.traverse_book_and_merge_helper(pos, 0, moves, initial_zobrist, progress_bar);
         self.book_moves = self.moves.len().try_into().unwrap_or(u32::MAX);
