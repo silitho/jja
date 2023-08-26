@@ -55,7 +55,7 @@ rayon = "1.7"
 regex = { version = "1.9", default-features = false, features = ["std", "unicode"] }
 rocksdb = { version = "0.21", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
 rusqlite = { version = "0.29", features = ["bundled", "hooks"] }
-rust-embed = { version = "8.0", default-features = false, features = ["debug-embed"], optional = true }
+rust-embed = { version = "6.8", default-features = false, features = ["debug-embed"], optional = true }
 serde = "1.0"
 serde_json = "1.0"
 sha2 = "0.10"

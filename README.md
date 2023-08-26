@@ -385,7 +385,6 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
-- upgrade `rust-embed` crate from `6.8` to `8.0`.
 - upgrade `tempfile` crate from `3.7` to `3.8`.
 - upgrade `clap` crate from `4.3` to `4.4`.
 - info learned to print the sha256 checksum of the chess file.
