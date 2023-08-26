@@ -85,6 +85,8 @@ use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, Z
 use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
 use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
 
+use sha2::{Digest, Sha256};
+
 use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
 use humansize::{format_size, DECIMAL};
@@ -2530,6 +2532,12 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<()> {
         tr!("Size: {} ({} bytes)", format_size(size, DECIMAL), size)
     );
     println!("{}", tr!("Type: {}", ext.to_ascii_uppercase()));
+
+    let mut file = File::open(path)?;
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut file, &mut hasher)?;
+    let checksum = hasher.finalize();
+    println!("{}", tr!("Sha256: {}", format!("{:x}", checksum)));
 
     if ext == "abk" {
         return abk_info(path);

@@ -385,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- info learned to print the sha256 checksum of the chess file.
 - fix a memory leak in builds with the `i18n` feature disabled.
 - edit now converts CTG books to ABK books around 40% times faster thanks to the new
   public functions `jja::ctgbook::CtgBook::extract_map{,2}` which directly returns a
