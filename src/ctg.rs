@@ -14,7 +14,7 @@ use std::io::{Error, ErrorKind};
 
 use console::style;
 use shakmaty::uci::Uci;
-use shakmaty::{File, Position, Rank, Square};
+use shakmaty::{Position, Square};
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -937,21 +937,15 @@ impl ByteBoard {
     /// * `ByteBoard` - A new `ByteBoard` object representing the chessboard.
     pub fn from_position(position: &dyn Position) -> Self {
         let mut bytes: [u8; 64] = [b' '; 64];
-        let mut index: usize = 0;
+        let board = position.board();
 
-        // Go through ranks from 7 (black's side) to 0 (white's side)
-        for rank in (0..8).rev() {
-            // SAFETY: Loop bounds guarantee safety.
-            let rank = unsafe { Rank::new_unchecked(rank) };
-            // Go through all files from 0 (a-file) to 7 (h-file)
-            for file in 0..8 {
-                // SAFETY: Loop bounds guarantee safety.
-                let file = unsafe { File::new_unchecked(file) };
-                if let Some(piece) = position.board().piece_at(Square::from_coords(file, rank)) {
-                    bytes[index] = piece.char() as u8;
-                }
-                index += 1;
-            }
+        for square in board.occupied() {
+            // Calculate the index based on rank and file
+            let (file, rank) = square.coords();
+            let index = (7 - rank as usize) * 8 + file as usize;
+
+            // SAFETY: The square is in occupied bitboard, piece_at must return Some.
+            bytes[index] = unsafe { board.piece_at(square).unwrap_unchecked() }.char() as u8;
         }
 
         Self { bytes }
