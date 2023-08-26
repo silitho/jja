@@ -107,8 +107,8 @@ use jja::built_info;
 use jja::chess::{
     deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT,
 };
-use jja::ctg::{colored_uci, Nag};
-use jja::ctgbook::{sort_ctg_moves, CtgBook, CtgEntry};
+use jja::ctg::colored_uci;
+use jja::ctgbook::{sort_ctg_moves, CtgBook};
 use jja::eco::{ECO, ECO_MAX};
 use jja::error::HashCollision;
 use jja::hash::{
@@ -5105,7 +5105,7 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let mut book = db.extract_map(epd, color_priorities, nag_priorities, Some(&pb));
+    let mut book = db.extract_abk(epd, color_priorities, nag_priorities, Some(&pb));
     let book_len = book.len();
     drop(db); // The CTG database is no longer needed.
 
@@ -5372,7 +5372,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_all(epd, Some(&pb));
+    let mut tree = db.extract_bin(epd, edit_learn, color_weights, nag_weights, Some(&pb));
     let tlen = tree.len();
 
     pb.println(tr!(
@@ -5389,109 +5389,14 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (hash, (entries, king_on_start_square)) in tree {
-        pb.inc(1);
-
-        /*
-         * We need the board position to convert uci moves to PolyGlot entries,
-         * as we need the king position to encode castling moves.
-         */
-        let mut moves = Vec::new();
-        for entry in entries {
-            /* Weight calculation is very primitive: Use performance but override if the move has a
-             * coloured recommendation, or a Numeric Annotation Glyph (NAG) attached to it.
-             */
-            let weight = match entry.color() {
-                1 => color_weights.green,
-                2 => color_weights.blue,
-                3 => color_weights.red,
-                0 =>
-                /* no color recommendation, try NAG. */
-                {
-                    match entry.nag {
-                        Some(Nag::Good) => nag_weights.good,
-                        Some(Nag::Mistake) => nag_weights.mistake,
-                        Some(Nag::Hard) => nag_weights.hard,
-                        Some(Nag::Blunder) => nag_weights.blunder,
-                        Some(Nag::Interesting) => nag_weights.interesting,
-                        Some(Nag::Dubious) => nag_weights.dubious,
-                        Some(Nag::Forced) => nag_weights.forced,
-                        Some(Nag::Only) => nag_weights.only,
-                        _ => {
-                            /* no NAGs */
-                            /*
-                             * It is common for a CTG book to have no performance rating information.
-                             * It is less common but still possible for a CTG book to have no average
-                             * rating information as well.
-                             * To figure out a weight for CTG entries without NAGs, we use the
-                             * following information in order:
-                             * 1. Win / Draw / Loss information
-                             * 2. Performance rating score
-                             * 3. Average rating score
-                             * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
-                             * This way we avoid skipping entries with zero weights at all costs,
-                             * unless the user explicitly specifies `0' as the blunder NAG weight.
-                             */
-                            match entry {
-                                CtgEntry {
-                                    win, draw, loss, ..
-                                } if win + draw + loss > 0 => {
-                                    // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
-                                    win * 2 + draw
-                                }
-                                CtgEntry {
-                                    perf_rating_games,
-                                    perf_rating_score,
-                                    ..
-                                } if perf_rating_games > 0 => perf_rating_score / perf_rating_games,
-                                CtgEntry {
-                                    avg_rating_games,
-                                    avg_rating_score,
-                                    ..
-                                } if avg_rating_games > 0 => avg_rating_score / avg_rating_games,
-                                _ => nag_weights.blunder as u32,
-                            }
-                            .try_into()
-                            .unwrap_or(u16::MAX) // SAFETY: CTG entries are unsigned, can only overflow positively.
-                        }
-                    }
-                }
-                _ => unreachable!(),
-            };
-
-            /* Map NAG field to Learn field if requested. */
-            let learn = if !edit_learn {
-                0
-            } else {
-                match entry.nag {
-                    Some(Nag::Good) => 1,
-                    Some(Nag::Mistake) => 2,
-                    Some(Nag::Hard) => 3,
-                    Some(Nag::Blunder) => 4,
-                    Some(Nag::Interesting) => 5,
-                    Some(Nag::Dubious) => 6,
-                    Some(Nag::Forced) => 7,
-                    Some(Nag::Only) => 8,
-                    _ => 0,
-                }
-            };
-
-            moves.push(BookEntry {
-                learn,
-                weight,
-                key: hash,
-                mov: from_uci(entry.uci, king_on_start_square),
-            });
-        }
-
+    for moves in tree.values_mut() {
         // rescaling
-        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
         let max_weight = moves[0].weight;
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for entry in &mut moves {
+        for entry in moves {
             if !preserve_null && entry.weight == 0 {
                 continue;
             }

@@ -385,6 +385,12 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- drop the unused functions `jja::ctgbook::CtgBook::extract_all{,2}` and the unused
+  type `jja::ctgbook::CtgTree` both of which are **breaking changes**.
+- rename `jja::ctgbook::CtgBook::extract_map{,2}` to `extract_abk{,2}` for
+  consistency which is a **breaking change**.
+- use `extract_bin` in `CTG->BIN` to improve efficiency
+- implement new functions `jja::ctgbook::CtgBook::extract_bin{,2}`
 - use `human-panic` crate for user friendly panic messages.
 
 ## 0.8.1

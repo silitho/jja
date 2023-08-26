@@ -27,14 +27,14 @@ use shakmaty::{
 use console::style;
 use indicatif::ProgressBar;
 
-use smallvec::{smallvec, SmallVec};
-
 use termtree::Tree;
 
 use crate::abk::{ColorPriority, NagPriority, PackedSBookMoveEntry};
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
-use crate::polyglot::is_king_on_start_square;
+use crate::polyglot::{
+    from_uci, is_king_on_start_square, to_move, BookEntry, ColorWeight, NagWeight,
+};
 use crate::tr;
 
 /// A structure representing a Chessbase CTG entry with data on the move and game statistics.
@@ -75,11 +75,6 @@ pub struct CtgBook {
     pos_len: u8,
     bits_left: u8,
 }
-
-/// A binary tree representing a CTG opening book tree.
-/// The `bool` in the tuple represents whether the side to move have their king on the starting
-/// square, E1 or E8 respectively.
-pub type CtgTree = BTreeMap<u64, (Vec<CtgEntry>, bool)>;
 
 impl CtgEntry {
     /// Calculate the average rating for the move.
@@ -285,104 +280,20 @@ impl CtgBook {
     }
 
     /// Extracts all positions from the CTG database, starting from the given EPD string as a
-    /// `CtgTree`.
+    /// `BTreeMap<u64, Vec<PackedSBookMoveEntry>>`.
     ///
     /// # Arguments
     ///
     /// * `epd` - A string slice containing the EPD of the initial position.
+    /// * `edit_learn` - If true, preserve CTG nags in the learn field.
+    /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
+    /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
     /// * `progress_bar` - An optional progress bar to report progress.
     ///
     /// # Returns
     ///
-    /// A reference to a `CtgTree` with positions.
-    pub fn extract_all(&mut self, epd: &str, progress_bar: Option<&ProgressBar>) -> CtgTree {
-        let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
-        let root: Chess = epd
-            .into_position(CastlingMode::Standard)
-            .expect("invalid EPD");
-
-        self.extract_all2(root, progress_bar)
-    }
-
-    /// Extracts all positions from the CTG database, starting from the given `root` position as a
-    /// `CtgTree`.
-    ///
-    /// # Arguments
-    ///
-    /// * `root` - A `Chess` instance representing the initial position.
-    /// * `progress_bar` - An optional progress bar to report progress.
-    ///
-    /// # Returns
-    ///
-    /// A `CtgTree` with positions.
-    pub fn extract_all2(&mut self, root: Chess, progress_bar: Option<&ProgressBar>) -> CtgTree {
-        let mut tree = BTreeMap::new();
-        let mut stack: SmallVec<[Chess; 16]> = smallvec![root.clone()];
-        let mut visited: ZobristHashSet = HashSet::with_hasher(ZobristHasherBuilder);
-
-        while let Some(pos) = stack.pop() {
-            let hash = zobrist_hash(&pos);
-            if visited.insert(hash) {
-                if let Some(moves) = self.lookup_moves(&pos) {
-                    for entry in &moves {
-                        match entry.uci.to_move(&pos) {
-                            Ok(mov) => {
-                                let mut child_pos = pos.clone();
-                                child_pos.play_unchecked(&mov);
-                                stack.push(child_pos);
-                            }
-                            Err(err) => {
-                                let epd = format!(
-                                    "{}",
-                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
-                                );
-                                if let Some(progress_bar) = progress_bar {
-                                    progress_bar.println(tr!(
-                                        "Skipping illegal move with fen:{} uci:{} err:{}",
-                                        style(epd.to_string()).bold().green(),
-                                        style(entry.uci.to_string()).bold().magenta(),
-                                        style(err).bold().red()
-                                    ));
-                                } else {
-                                    eprintln!(
-                                        "{}",
-                                        tr!(
-                                            "Skipping illegal move with fen:{} uci:{} err:{:?}",
-                                            epd,
-                                            entry.uci,
-                                            err
-                                        )
-                                    );
-                                }
-                            }
-                        };
-                    }
-
-                    tree.insert(hash, (moves, is_king_on_start_square(&pos)));
-                    if let Some(progress_bar) = progress_bar {
-                        progress_bar.inc(1);
-                    }
-                }
-            }
-        }
-
-        tree
-    }
-
-    /// Extracts all positions from the CTG database, starting from the given EPD string as a
-    /// `BTreeMap`.
-    ///
-    /// # Arguments
-    ///
-    /// * `epd` - A string slice containing the EPD of the initial position.
-    /// * `color_priorities` - CTG colour to ABK priority map
-    /// * `nag_priorities` - CTG NAG to ABK priority map
-    /// * `progress_bar` - An optional progress bar to report progress.
-    ///
-    /// # Returns
-    ///
-    /// A reference to a `BTreeMap` with positions mapped by Zobrist hash.
-    pub fn extract_map(
+    /// A reference to a `BTreeMap` with move entries mapped by Zobrist hash.
+    pub fn extract_abk(
         &mut self,
         epd: &str,
         color_priorities: ColorPriority,
@@ -394,11 +305,11 @@ impl CtgBook {
             .into_position(CastlingMode::Standard)
             .expect("invalid EPD");
 
-        self.extract_map2(root, color_priorities, nag_priorities, progress_bar)
+        self.extract_abk2(root, color_priorities, nag_priorities, progress_bar)
     }
 
     /// Extracts all positions from the CTG database, starting from the given `root` position as a
-    /// `BTreeMap`.
+    /// `BTreeMap<u64, Vec<PackedSbookMoveEntry>>`.
     ///
     /// # Arguments
     ///
@@ -409,8 +320,8 @@ impl CtgBook {
     ///
     /// # Returns
     ///
-    /// A reference to a `BTreeMap` with positions mapped by Zobrist hash.
-    pub fn extract_map2(
+    /// A reference to a `BTreeMap` with move entries mapped by Zobrist hash.
+    pub fn extract_abk2(
         &mut self,
         root: Chess,
         color_priorities: ColorPriority,
@@ -524,6 +435,220 @@ impl CtgBook {
                                             uci,
                                             err
                                         )
+                                    );
+                                }
+                            }
+                        };
+                    }
+
+                    entry.insert(entries);
+                    if let Some(progress_bar) = progress_bar {
+                        progress_bar.inc(1);
+                    }
+                }
+            }
+        }
+
+        map
+    }
+
+    /// Extracts all positions from the CTG database, starting from the given EPD string as a
+    /// `BTreeMap<u64, Vec<BookEntry>>`.
+    ///
+    /// # Arguments
+    ///
+    /// * `epd` - A string slice containing the EPD of the initial position.
+    /// * `edit_learn` - If true, preserve CTG nags in the learn field.
+    /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
+    /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
+    /// * `progress_bar` - An optional progress bar to report progress.
+    ///
+    /// # Returns
+    ///
+    /// A reference to a `BTreeMap` with book entries mapped by Zobrist hash.
+    pub fn extract_bin(
+        &mut self,
+        epd: &str,
+        edit_learn: bool,
+        color_weights: ColorWeight,
+        nag_weights: NagWeight,
+        progress_bar: Option<&ProgressBar>,
+    ) -> BTreeMap<u64, Vec<BookEntry>> {
+        let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
+        let root: Chess = epd
+            .into_position(CastlingMode::Standard)
+            .expect("invalid EPD");
+
+        self.extract_bin2(root, edit_learn, color_weights, nag_weights, progress_bar)
+    }
+
+    /// Extracts all positions from the CTG database, starting from the given `root` position as a
+    /// `BTreeMap<u64, Vec<BookEntry>>`.
+    ///
+    /// # Arguments
+    ///
+    /// * `root` - A `Chess` instance representing the initial position.
+    /// * `edit_learn` - If true, preserve CTG nags in the learn field.
+    /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
+    /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
+    /// * `progress_bar` - An optional progress bar to report progress.
+    ///
+    /// # Returns
+    ///
+    /// A reference to a `BTreeMap` with book entries mapped by Zobrist hash.
+    pub fn extract_bin2(
+        &mut self,
+        root: Chess,
+        edit_learn: bool,
+        color_weights: ColorWeight,
+        nag_weights: NagWeight,
+        progress_bar: Option<&ProgressBar>,
+    ) -> BTreeMap<u64, Vec<BookEntry>> {
+        let mut map = BTreeMap::new();
+        let mut stack = vec![root.clone()];
+
+        while let Some(pos) = stack.pop() {
+            let hash = zobrist_hash(&pos);
+            if let Entry::Vacant(entry) = map.entry(hash) {
+                if let Some(moves) = self.lookup_moves(&pos) {
+                    let mut entries = Vec::with_capacity(moves.len());
+                    let king_on_start_square = is_king_on_start_square(&pos);
+                    for mov in moves {
+                        /* Weight calculation is very primitive: Use performance but override if the move has a
+                         * coloured recommendation, or a Numeric Annotation Glyph (NAG) attached to it.
+                         */
+                        let weight = match mov.color() {
+                            1 => color_weights.green,
+                            2 => color_weights.blue,
+                            3 => color_weights.red,
+                            0 =>
+                            /* no color recommendation, try NAG. */
+                            {
+                                match mov.nag {
+                                    Some(Nag::Good) => nag_weights.good,
+                                    Some(Nag::Mistake) => nag_weights.mistake,
+                                    Some(Nag::Hard) => nag_weights.hard,
+                                    Some(Nag::Blunder) => nag_weights.blunder,
+                                    Some(Nag::Interesting) => nag_weights.interesting,
+                                    Some(Nag::Dubious) => nag_weights.dubious,
+                                    Some(Nag::Forced) => nag_weights.forced,
+                                    Some(Nag::Only) => nag_weights.only,
+                                    _ => {
+                                        /* no NAGs */
+                                        /*
+                                         * It is common for a CTG book to have no performance rating information.
+                                         * It is less common but still possible for a CTG book to have no average
+                                         * rating information as well.
+                                         * To figure out a weight for CTG entries without NAGs, we use the
+                                         * following information in order:
+                                         * 1. Win / Draw / Loss information
+                                         * 2. Performance rating score
+                                         * 3. Average rating score
+                                         * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
+                                         * This way we avoid skipping entries with zero weights at all costs,
+                                         * unless the user explicitly specifies `0' as the blunder NAG weight.
+                                         */
+                                        match mov {
+                                            CtgEntry {
+                                                win, draw, loss, ..
+                                            } if win + draw + loss > 0 => {
+                                                // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
+                                                win * 2 + draw
+                                            }
+                                            CtgEntry {
+                                                perf_rating_games,
+                                                perf_rating_score,
+                                                ..
+                                            } if perf_rating_games > 0 => {
+                                                perf_rating_score / perf_rating_games
+                                            }
+                                            CtgEntry {
+                                                avg_rating_games,
+                                                avg_rating_score,
+                                                ..
+                                            } if avg_rating_games > 0 => {
+                                                avg_rating_score / avg_rating_games
+                                            }
+                                            _ => nag_weights.blunder as u32,
+                                        }
+                                        .try_into()
+                                        .unwrap_or(u16::MAX) // SAFETY: CTG entries are unsigned, can only overflow positively.
+                                    }
+                                }
+                            }
+                            _ => unreachable!(),
+                        };
+
+                        /* Map NAG field to Learn field if requested. */
+                        let learn = if !edit_learn {
+                            0
+                        } else {
+                            match mov.nag {
+                                Some(Nag::Good) => 1,
+                                Some(Nag::Mistake) => 2,
+                                Some(Nag::Hard) => 3,
+                                Some(Nag::Blunder) => 4,
+                                Some(Nag::Interesting) => 5,
+                                Some(Nag::Dubious) => 6,
+                                Some(Nag::Forced) => 7,
+                                Some(Nag::Only) => 8,
+                                _ => 0,
+                            }
+                        };
+
+                        let new_entry = BookEntry {
+                            learn,
+                            weight,
+                            key: hash,
+                            mov: from_uci(mov.uci, king_on_start_square),
+                        };
+
+                        // Perform a binary search to find the right position for
+                        // the new entry based on its priority. We use
+                        // `std::cmp::Reverse` because we want higher priorities to
+                        // come first, but `binary_search_by_key` finds positions
+                        // for ascending order by default.
+                        match entries.binary_search_by_key(
+                            &std::cmp::Reverse(new_entry.weight),
+                            |mov: &BookEntry| {
+                                // Extract and reverse the priority of the existing
+                                // move for comparison.
+                                std::cmp::Reverse(mov.weight)
+                            },
+                        ) {
+                            // If the exact priority is found, we get its position
+                            // with Ok(pos), otherwise, Err(pos) gives the position
+                            // where it should be inserted to maintain sort order.
+                            Ok(pos) | Err(pos) => {
+                                // Insert the new entry at the determined position.
+                                entries.insert(pos, new_entry)
+                            }
+                        }
+                    }
+
+                    for entry in &entries {
+                        match to_move(&pos, entry.mov) {
+                            Some(mov) => {
+                                let mut child_pos = pos.clone();
+                                child_pos.play_unchecked(&mov);
+                                stack.push(child_pos);
+                            }
+                            None => {
+                                let mov = entry.mov;
+                                let epd = format!(
+                                    "{}",
+                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                                );
+                                if let Some(progress_bar) = progress_bar {
+                                    progress_bar.println(tr!(
+                                        "Skipping illegal move with fen:{} move:{}",
+                                        style(epd.to_string()).bold().green(),
+                                        style(mov.to_string()).bold().magenta()
+                                    ));
+                                } else {
+                                    eprintln!(
+                                        "{}",
+                                        tr!("Skipping illegal move with fen:{} move:{}", epd, mov)
                                     );
                                 }
                             }
