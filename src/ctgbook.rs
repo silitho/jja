@@ -370,7 +370,7 @@ impl CtgBook {
     }
 
     /// Extracts all positions from the CTG database, starting from the given EPD string as a
-    /// `SBookMoveEntryHashMap`.
+    /// `BTreeMap`.
     ///
     /// # Arguments
     ///
@@ -398,7 +398,7 @@ impl CtgBook {
     }
 
     /// Extracts all positions from the CTG database, starting from the given `root` position as a
-    /// `SBookMoveEntryHashMap`.
+    /// `BTreeMap`.
     ///
     /// # Arguments
     ///
