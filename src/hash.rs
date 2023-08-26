@@ -133,4 +133,4 @@ pub type SBookMoveEntryHashMap =
     HashMap<u64, SmallVec<[SBookMoveEntry; MOVE_ENTRY_CAPACITY]>, ZobristHasherBuilder>;
 
 /// A constant representing the move entry capacity of various hash maps.
-pub const MOVE_ENTRY_CAPACITY: usize = 4;
+pub const MOVE_ENTRY_CAPACITY: usize = 8;
