@@ -37,6 +37,7 @@ ctrlc = { version = "3.4", features = ["termination"] }
 dialoguer = { version = "0.10", default-features = false, features = ["editor"] }
 flate2 = "1.0"
 hostname = "0.3"
+human-panic = "1.2"
 humansize = "2.1"
 i18n-embed = { version = "0.13", default-features = false, features = ["desktop-requester", "gettext-system", "rust-embed", "tr"], optional = true }
 indicatif = "0.17"

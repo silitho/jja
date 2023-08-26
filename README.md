@@ -383,6 +383,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- use `human-panic` crate for user friendly panic messages.
+
 ## 0.8.1
 
 - upgrade `tempfile` crate from `3.7` to `3.8`.

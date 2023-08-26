@@ -66,6 +66,8 @@ use std::time::Instant;
 
 use anyhow::{anyhow, bail, Context, Result};
 
+use human_panic::setup_panic;
+
 use indicatif::ProgressBar;
 
 use is_terminal::IsTerminal;
@@ -235,6 +237,9 @@ impl clap::builder::TypedValueParser for QuoteIndexValueParser {
 // The main function for the application.
 #[allow(clippy::cognitive_complexity)]
 fn main() -> Result<()> {
+    // Makes panic messages nice for humans
+    setup_panic!();
+
     // Reset SIGPIPE to default.
     // TODO: use unix_sigpipe macro when it's stable:
     // https://doc.rust-lang.org/beta/unstable-book/language-features/unix-sigpipe.html
