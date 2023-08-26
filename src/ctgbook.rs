@@ -322,12 +322,16 @@ impl CtgBook {
         while let Some(pos) = stack.pop() {
             if let Some(moves) = self.lookup_moves(&pos) {
                 let hash = zobrist_hash(&pos);
-                tree.insert(hash, (moves.clone(), is_king_on_start_square(&pos)));
+                // Use or_insert_with to avoid cloning unless it's genuinely required
+                let current_moves = tree
+                    .entry(hash)
+                    .or_insert_with(|| (moves, is_king_on_start_square(&pos)));
                 if let Some(progress_bar) = progress_bar {
                     progress_bar.inc(1);
                 }
 
-                for entry in &moves {
+                // Iterate directly on the current_moves.0 which is a mutable reference to the moves
+                for entry in &current_moves.0 {
                     let mut child_pos = pos.clone();
                     match entry.uci.to_move(&child_pos) {
                         Ok(mov) => {
