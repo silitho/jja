@@ -1147,12 +1147,22 @@ impl std::fmt::Display for ByteBoard {
 /// # Returns
 ///
 /// * `char` - The character representing the chess piece with the opposite color.
-#[inline]
+#[inline(always)]
 fn invert_color(c: u8) -> u8 {
-    if (c as char).is_ascii_alphabetic() {
-        c ^ 0b0010_0000
-    } else {
-        c
+    match c {
+        b'p' => b'P',
+        b'P' => b'p',
+        b'n' => b'N',
+        b'N' => b'n',
+        b'b' => b'B',
+        b'B' => b'b',
+        b'r' => b'R',
+        b'R' => b'r',
+        b'q' => b'Q',
+        b'Q' => b'q',
+        b'k' => b'K',
+        b'K' => b'k',
+        _ => c,
     }
 }
 
