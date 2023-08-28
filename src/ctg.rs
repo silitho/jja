@@ -893,12 +893,12 @@ impl Nag {
 impl ByteBoard {
     /// Creates a new empty chessboard.
     ///
-    /// This method creates a new `Board` object representing an empty
+    /// This method creates a new `ByteBoard` object representing an empty
     /// chessboard, with all squares set to the space character (`' '`).
     ///
     /// # Returns
     ///
-    /// * `Board` - A new `Board` object representing an empty chessboard.
+    /// * `ByteBoard` - A new `ByteBoard` object representing an empty chessboard.
     pub fn new(board_str: &str) -> Self {
         let bytes: [u8; 64] = board_str.as_bytes().try_into().unwrap();
         Self { bytes }
@@ -965,10 +965,10 @@ impl ByteBoard {
         &self.bytes
     }
 
-    /// Decodes a FEN (Forsyth-Edwards Notation) string into a `Board` object.
+    /// Decodes a FEN (Forsyth-Edwards Notation) string into a `ByteBoard` object.
     ///
     /// This method converts a FEN string representing a chessboard position
-    /// into a `Board` object, where each byte in the internal array represents
+    /// into a `ByteBoard` object, where each byte in the internal array represents
     /// a piece or an empty square (with the space character, `' '`, for empty squares).
     ///
     /// # Arguments
@@ -977,7 +977,7 @@ impl ByteBoard {
     ///
     /// # Returns
     ///
-    /// * `Result<Board, Error>` - A `Board` object representing the chessboard if
+    /// * `Result<ByteBoard, Error>` - A `ByteBoard` object representing the chessboard if
     ///   the input FEN string is valid, or an `Error` if the input FEN string is invalid.
     pub fn from_fen(fen: &[u8]) -> Result<Self, Error> {
         // Create a new board array, initially filled with spaces
@@ -1032,7 +1032,7 @@ impl ByteBoard {
 
     /// Searches for a specific chess piece on the board and returns its position.
     ///
-    /// This method searches for the given `piece` character in the `Board` object
+    /// This method searches for the given `piece` character in the `ByteBoard` object
     /// and returns the position of the `num`-th occurrence of the piece.
     /// Board positions are represented as i32 values (0 to 63).
     ///
@@ -1073,13 +1073,13 @@ impl ByteBoard {
 
     /// Inverts the colors of the pieces on the chessboard and flips the board vertically.
     ///
-    /// This method inverts the colors of the pieces on the `Board` object by changing
+    /// This method inverts the colors of the pieces on the `ByteBoard` object by changing
     /// the case of each character, and flips the board vertically. The resulting board
-    /// is stored in a new `Board` object.
+    /// is stored in a new `ByteBoard` object.
     ///
     /// # Returns
     ///
-    /// * `Board` - A new `Board` object representing the inverted and flipped chessboard.
+    /// * `ByteBoard` - A new `ByteBoard` object representing the inverted and flipped chessboard.
     pub fn invert(&mut self) {
         for y in 0..4 {
             for x in 0..8 {
@@ -1108,7 +1108,7 @@ impl ByteBoard {
 
     /// Flips a chessboard horizontally and returns the flipped en passant square.
     ///
-    /// This method takes a mutable reference to a `Board` object and an en passant square option,
+    /// This method takes a mutable reference to a `ByteBoard` object and an en passant square option,
     /// flips the board horizontally, and returns the flipped en passant square as an option.
     ///
     /// # Arguments
