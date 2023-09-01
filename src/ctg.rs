@@ -14,7 +14,7 @@ use std::io::{Error, ErrorKind};
 
 use console::style;
 use shakmaty::uci::Uci;
-use shakmaty::{Position, Square};
+use shakmaty::{Board, Square};
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -922,22 +922,21 @@ impl ByteBoard {
         Self { bytes: *slice }
     }
 
-    /// Creates a new `ByteBoard` from a `shakmaty` `Position` object.
+    /// Creates a new `ByteBoard` from a `shakmaty` `Board` object.
     ///
-    /// This method creates a new `ByteBoard` object from a given `shakmaty` `Position` object,
+    /// This method creates a new `ByteBoard` object from a given `shakmaty` `Board` object,
     /// where each byte in the internal array represents a piece or an empty square (with the space
     /// character, `' '`, for empty squares).
     ///
     /// # Arguments
     ///
-    /// * `position` - A `shakmaty` `Position` object representing the chessboard position.
+    /// * `board` - A `shakmaty` `Board` object representing the chess board.
     ///
     /// # Returns
     ///
-    /// * `ByteBoard` - A new `ByteBoard` object representing the chessboard.
-    pub fn from_position(position: &dyn Position) -> Self {
+    /// * `ByteBoard` - A new `ByteBoard` object representing the chess board.
+    pub fn from_board(board: &Board) -> Self {
         let mut bytes: [u8; 64] = [b' '; 64];
-        let board = position.board();
 
         for square in board.occupied() {
             // Calculate the index based on rank and file

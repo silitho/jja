@@ -1425,7 +1425,7 @@ impl CtgBook {
     /// corresponding to the available moves in the position.
     pub fn lookup_moves(&mut self, position: &dyn Position) -> Option<Vec<CtgEntry>> {
         // encode the position
-        let mut board = ByteBoard::from_position(position);
+        let mut board = ByteBoard::from_board(&position.board());
         let mut result = [0; 256];
         let mut invert = false;
 
