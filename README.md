@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- `jja::abk::traverse_tree` function now returns a `BTreeMap<u64,
+  Vec<CompactBookEntry>` rather than a `BTreeMap<u64, Vec<BookEntry>` which is a
+  **breaking change**. Moreover this function now sorts the value vectors using
+  binary search which makes `abk->bin` both more memory efficient and faster.
 - `jja::ctg::ByteBoard::from_position` has been replaced with the function
   `from_board` which is a **breaking change**.
 - `jja::ctgbook::CtgBook::process_move` function now utilizes binary search for move

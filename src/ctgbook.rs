@@ -620,9 +620,9 @@ impl CtgBook {
                             // where it should be inserted to maintain sort order.
                             Ok(pos) | Err(pos) => {
                                 // Insert the new entry at the determined position.
-                                entries.insert(pos, new_entry)
+                                entries.insert(pos, new_entry);
                             }
-                        }
+                        };
                     }
 
                     for entry in &entries {

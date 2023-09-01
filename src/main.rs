@@ -4697,7 +4697,7 @@ fn abk2bin(
         .into_position(CastlingMode::Standard)
         .context(tr!("Failed to parse illegal FEN"))?;
 
-    let mut book = traverse_tree(&tree, pos);
+    let book = traverse_tree(&tree, pos);
     let book_len = book.len() as u64;
     pb.set_position(0);
     pb.set_length(book_len);
@@ -4712,25 +4712,32 @@ fn abk2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for moves in book.values_mut() {
+    for (key, moves) in book {
         // rescaling
-        moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
         let max_weight = moves[0].weight;
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for entry in &mut *moves {
+        for entry in moves {
             if !preserve_null && entry.weight == 0 {
                 continue;
             }
-            if scale_weights {
-                entry.weight = (scale * entry.weight as f64) as u16;
-            }
-            if !edit_learn {
-                entry.learn = 0;
-            }
-            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+
+            let weight = if scale_weights {
+                (scale * entry.weight as f64) as u16
+            } else {
+                entry.weight
+            };
+            let learn = if !edit_learn { 0 } else { entry.learn };
+
+            let entry = BookEntry {
+                key,
+                weight,
+                learn,
+                mov: entry.mov,
+            };
+            bin_entry_to_file(&mut output_file, &entry).with_context(|| {
                 tr!(
                     "Failed to write to output PolyGlot opening book `{}'.",
                     output_filename

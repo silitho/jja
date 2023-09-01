@@ -20,7 +20,7 @@ use shakmaty::{Chess, Position, Role, Square};
 
 use crate::abkbook::AbkBook;
 use crate::hash::zobrist_hash;
-use crate::polyglot::{from_uci, is_king_on_start_square, BookEntry};
+use crate::polyglot::{from_uci, is_king_on_start_square, CompactBookEntry};
 use crate::tr;
 
 /// Offset of Arena Book move entries in Arena opening books
@@ -432,7 +432,7 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 pub fn traverse_tree(
     tree: &BTreeMap<u64, Vec<SBookMoveEntry>>,
     pos: Chess,
-) -> BTreeMap<u64, Vec<BookEntry>> {
+) -> BTreeMap<u64, Vec<CompactBookEntry>> {
     let mut book = BTreeMap::new();
     let mut queue = VecDeque::new();
 
@@ -453,14 +453,32 @@ pub fn traverse_tree(
                 };
                 let mov = from_uci(uci, is_king_on_start_square(&pos));
 
-                let book_entry = BookEntry {
-                    key,
+                let book_entry = CompactBookEntry {
                     mov,
                     weight: entry.weight(),
                     learn: u32::from(entry.priority),
                 };
 
-                book_entries.push(book_entry);
+                // Perform a binary search to find the right position for
+                // the new entry based on its weight. We use
+                // `std::cmp::Reverse` because we want higher weights to
+                // come first, but `binary_search_by_key` finds positions
+                // for ascending order by default.
+                match book_entries.binary_search_by_key(
+                    &std::cmp::Reverse(book_entry.weight),
+                    |entry: &CompactBookEntry| {
+                        // Extract and reverse the priority of the existing move for comparison.
+                        std::cmp::Reverse(entry.weight)
+                    },
+                ) {
+                    // If the exact weight is found, we get its position
+                    // with Ok(pos), otherwise, Err(pos) gives the position
+                    // where it should be inserted to maintain sort order.
+                    Ok(pos) | Err(pos) => {
+                        // Insert the new entry at the determined position.
+                        book_entries.insert(pos, book_entry);
+                    }
+                };
 
                 let mut pos = pos.clone();
                 pos.play_unchecked(&chess_move);
