@@ -14,7 +14,7 @@ use std::io::{Error, ErrorKind};
 
 use console::style;
 use shakmaty::uci::Uci;
-use shakmaty::{Board, Square};
+use shakmaty::{Board, Color, Role, Square};
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -938,14 +938,27 @@ impl ByteBoard {
     pub fn from_board(board: &Board) -> Self {
         let mut bytes: [u8; 64] = [b' '; 64];
 
-        for square in board.occupied() {
-            // Calculate the index based on rank and file
-            let (file, rank) = square.coords();
-            let index = (7 - rank as usize) * 8 + file as usize;
+        let mut set_piece_byte = |role, color, byte: u8| {
+            for square in board.by_role(role) & board.by_color(color) {
+                let (file, rank) = square.coords();
+                let index = (7 - rank as usize) * 8 + file as usize;
+                bytes[index] = byte;
+            }
+        };
 
-            // SAFETY: The square is in occupied bitboard, piece_at must return Some.
-            bytes[index] = unsafe { board.piece_at(square).unwrap_unchecked() }.char() as u8;
-        }
+        // Order optimized for cache efficiency.
+        set_piece_byte(Role::Pawn, Color::Black, b'p');
+        set_piece_byte(Role::Pawn, Color::White, b'P');
+        set_piece_byte(Role::Knight, Color::Black, b'n');
+        set_piece_byte(Role::Knight, Color::White, b'N');
+        set_piece_byte(Role::Bishop, Color::Black, b'b');
+        set_piece_byte(Role::Bishop, Color::White, b'B');
+        set_piece_byte(Role::Rook, Color::Black, b'r');
+        set_piece_byte(Role::Rook, Color::White, b'R');
+        set_piece_byte(Role::Queen, Color::Black, b'q');
+        set_piece_byte(Role::Queen, Color::White, b'Q');
+        set_piece_byte(Role::King, Color::Black, b'k');
+        set_piece_byte(Role::King, Color::White, b'K');
 
         Self { bytes }
     }
