@@ -386,7 +386,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 ## ?
 
 - `jja::ctg::ByteBoard::from_position` has been replaced with the function
-  `from_board` which is a breaking change.
+  `from_board` which is a **breaking change**.
 - `jja::ctgbook::CtgBook::process_move` function now utilizes binary search for move
   table lookup improving efficiency. `jja::ctg::MOVETABLE`'s `encoding` element has
   changed its type from `char` to `u8` which is a **breaking change**.
