@@ -569,7 +569,7 @@ impl CtgBook {
                                             } if avg_rating_games > 0 => {
                                                 avg_rating_score / avg_rating_games
                                             }
-                                            _ => nag_weights.blunder as u32,
+                                            _ => u32::from(nag_weights.blunder),
                                         }
                                         .try_into()
                                         .unwrap_or(u16::MAX) // SAFETY: CTG entries are unsigned, can only overflow positively.
@@ -1425,7 +1425,7 @@ impl CtgBook {
     /// corresponding to the available moves in the position.
     pub fn lookup_moves(&mut self, position: &dyn Position) -> Option<Vec<CtgEntry>> {
         // encode the position
-        let mut board = ByteBoard::from_board(&position.board());
+        let mut board = ByteBoard::from_board(position.board());
         let mut result = [0; 256];
         let mut invert = false;
 

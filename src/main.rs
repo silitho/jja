@@ -4712,7 +4712,7 @@ fn abk2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (_, moves) in &mut book {
+    for moves in book.values_mut() {
         // rescaling
         moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
         let max_weight = moves[0].weight;
