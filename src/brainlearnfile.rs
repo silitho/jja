@@ -235,7 +235,7 @@ impl BrainLearnFile {
         progress_bar: Option<&ProgressBar>,
     ) {
         // Return if the maximum ply is reached
-        if move_history.len() == max_ply {
+        if move_history.len() >= max_ply {
             return;
         }
 
