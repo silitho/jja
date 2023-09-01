@@ -94,7 +94,7 @@ use console::style;
 use humansize::{format_size, DECIMAL};
 
 use jja::abk::{
-    format_abk_entries, traverse_tree, ColorPriority, NagPriority, CompactSBookMoveEntry,
+    format_abk_entries, traverse_tree, ColorPriority, CompactSBookMoveEntry, NagPriority,
     ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
 };
 use jja::abkbook::AbkBook;
@@ -5372,7 +5372,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let mut tree = db.extract_bin(epd, edit_learn, color_weights, nag_weights, Some(&pb));
+    let tree = db.extract_bin(epd, edit_learn, color_weights, nag_weights, Some(&pb));
     let tlen = tree.len();
 
     pb.println(tr!(
@@ -5389,7 +5389,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for moves in tree.values_mut() {
+    for (key, moves) in tree {
         // rescaling
         let max_weight = moves[0].weight;
         // theoretically we prefer 0xffff but we stay on the safe side
@@ -5400,10 +5400,18 @@ fn ctg2bin(
             if !preserve_null && entry.weight == 0 {
                 continue;
             }
-            if scale_weights {
-                entry.weight = (scale * entry.weight as f64) as u16;
-            }
-            bin_entry_to_file(&mut output_file, entry).with_context(|| {
+            let weight = if scale_weights {
+                (scale * entry.weight as f64) as u16
+            } else {
+                entry.weight
+            };
+            let entry = BookEntry {
+                key,
+                weight,
+                mov: entry.mov,
+                learn: entry.learn,
+            };
+            bin_entry_to_file(&mut output_file, &entry).with_context(|| {
                 tr!(
                     "Failed to write to output PolyGlot opening book `{}'.",
                     output_filename

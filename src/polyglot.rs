@@ -156,6 +156,18 @@ impl<'de> Deserialize<'de> for BookEntry {
     }
 }
 
+/// A struct representing a Polyglot book entry with minimal information.
+#[derive(Copy, Clone, Default, Debug)]
+#[repr(C, packed)]
+pub struct CompactBookEntry {
+    /// A 16-bit compact representation of the move in UCI format.
+    pub mov: u16,
+    /// A 16-bit weight value representing the quality of the move.
+    pub weight: u16,
+    /// A 32-bit learn value used for learning information (often unused).
+    pub learn: u32,
+}
+
 /// `NagWeight` is a structure to store weights associated with
 /// different types of moves in a chess game, using Numeric Annotation Glyphs (NAGs).
 ///

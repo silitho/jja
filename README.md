@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit converts CTG books to BIN books with 20% less memory usage using the new compact
+  `jja::polyglot::CompactBookEntry` data structure.
 - `jja::abk::PackedSBookMoveEntry` has been renamed to `CompactSBookMoveEntry` which
   is a **breaking change**.
 - drop the unused functions `jja::ctgbook::CtgBook::extract_all{,2}` and the unused

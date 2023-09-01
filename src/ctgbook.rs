@@ -29,11 +29,11 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use crate::abk::{ColorPriority, NagPriority, CompactSBookMoveEntry};
+use crate::abk::{ColorPriority, CompactSBookMoveEntry, NagPriority};
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::{
-    from_uci, is_king_on_start_square, to_move, BookEntry, ColorWeight, NagWeight,
+    from_uci, is_king_on_start_square, to_move, ColorWeight, CompactBookEntry, NagWeight,
 };
 use crate::tr;
 
@@ -473,7 +473,7 @@ impl CtgBook {
         color_weights: ColorWeight,
         nag_weights: NagWeight,
         progress_bar: Option<&ProgressBar>,
-    ) -> BTreeMap<u64, Vec<BookEntry>> {
+    ) -> BTreeMap<u64, Vec<CompactBookEntry>> {
         let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
         let root: Chess = epd
             .into_position(CastlingMode::Standard)
@@ -503,7 +503,7 @@ impl CtgBook {
         color_weights: ColorWeight,
         nag_weights: NagWeight,
         progress_bar: Option<&ProgressBar>,
-    ) -> BTreeMap<u64, Vec<BookEntry>> {
+    ) -> BTreeMap<u64, Vec<CompactBookEntry>> {
         let mut map = BTreeMap::new();
         let mut stack = vec![root.clone()];
 
@@ -596,10 +596,9 @@ impl CtgBook {
                             }
                         };
 
-                        let new_entry = BookEntry {
+                        let new_entry = CompactBookEntry {
                             learn,
                             weight,
-                            key: hash,
                             mov: from_uci(mov.uci, king_on_start_square),
                         };
 
@@ -610,7 +609,7 @@ impl CtgBook {
                         // for ascending order by default.
                         match entries.binary_search_by_key(
                             &std::cmp::Reverse(new_entry.weight),
-                            |mov: &BookEntry| {
+                            |mov: &CompactBookEntry| {
                                 // Extract and reverse the priority of the existing
                                 // move for comparison.
                                 std::cmp::Reverse(mov.weight)
