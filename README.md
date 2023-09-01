@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- `jja::abk::PackedSBookMoveEntry` has been renamed to `CompactSBookMoveEntry` which
+  is a **breaking change**.
 - drop the unused functions `jja::ctgbook::CtgBook::extract_all{,2}` and the unused
   type `jja::ctgbook::CtgTree` both of which are **breaking changes**.
 - rename `jja::ctgbook::CtgBook::extract_map{,2}` to `extract_abk{,2}` for

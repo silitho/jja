@@ -29,7 +29,7 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use crate::abk::{ColorPriority, NagPriority, PackedSBookMoveEntry};
+use crate::abk::{ColorPriority, NagPriority, CompactSBookMoveEntry};
 use crate::ctg::*;
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::polyglot::{
@@ -280,7 +280,7 @@ impl CtgBook {
     }
 
     /// Extracts all positions from the CTG database, starting from the given EPD string as a
-    /// `BTreeMap<u64, Vec<PackedSBookMoveEntry>>`.
+    /// `BTreeMap<u64, Vec<CompactSBookMoveEntry>>`.
     ///
     /// # Arguments
     ///
@@ -299,7 +299,7 @@ impl CtgBook {
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
-    ) -> BTreeMap<u64, Vec<PackedSBookMoveEntry>> {
+    ) -> BTreeMap<u64, Vec<CompactSBookMoveEntry>> {
         let epd = Epd::from_ascii(epd.as_bytes()).expect("malformed EPD");
         let root: Chess = epd
             .into_position(CastlingMode::Standard)
@@ -327,7 +327,7 @@ impl CtgBook {
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
-    ) -> BTreeMap<u64, Vec<PackedSBookMoveEntry>> {
+    ) -> BTreeMap<u64, Vec<CompactSBookMoveEntry>> {
         let mut map = BTreeMap::new();
         let mut stack = vec![root.clone()];
 
@@ -372,7 +372,7 @@ impl CtgBook {
                             _ => panic!("{}", tr!("Unexpected UCI `{}' in CTG entry", mov.uci)),
                         };
 
-                        let new_entry = PackedSBookMoveEntry {
+                        let new_entry = CompactSBookMoveEntry {
                             from,
                             to,
                             promotion,
@@ -389,7 +389,7 @@ impl CtgBook {
                         // for ascending order by default.
                         match entries.binary_search_by_key(
                             &std::cmp::Reverse(new_entry.priority),
-                            |mov: &PackedSBookMoveEntry| {
+                            |mov: &CompactSBookMoveEntry| {
                                 // Extract and reverse the priority of the existing
                                 // move for comparison.
                                 std::cmp::Reverse(mov.priority)

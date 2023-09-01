@@ -94,7 +94,7 @@ use console::style;
 use humansize::{format_size, DECIMAL};
 
 use jja::abk::{
-    format_abk_entries, traverse_tree, ColorPriority, NagPriority, PackedSBookMoveEntry,
+    format_abk_entries, traverse_tree, ColorPriority, NagPriority, CompactSBookMoveEntry,
     ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
 };
 use jja::abkbook::AbkBook;
@@ -4942,7 +4942,7 @@ fn abk2abk(
             _ => unreachable!("invalid promotion"),
         };
 
-        entries_edit.push(PackedSBookMoveEntry {
+        entries_edit.push(CompactSBookMoveEntry {
             from,
             to,
             promotion,
@@ -4985,10 +4985,10 @@ fn abk2abk(
     pb.set_position(0);
 
     let book = db.traverse_book(Some(&pb));
-    let mut book: BTreeMap<u64, Vec<PackedSBookMoveEntry>> = book
+    let mut book: BTreeMap<u64, Vec<CompactSBookMoveEntry>> = book
         .into_iter()
         .map(|(key, vec)| {
-            let vec = vec.into_iter().map(PackedSBookMoveEntry::from).collect();
+            let vec = vec.into_iter().map(CompactSBookMoveEntry::from).collect();
             (key, vec)
         })
         .collect();

@@ -24,7 +24,7 @@ use indicatif::ProgressBar;
 
 use termtree::Tree;
 
-use crate::abk::{PackedSBookMoveEntry, SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
+use crate::abk::{CompactSBookMoveEntry, SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
 use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
 use crate::tr;
 
@@ -666,12 +666,12 @@ impl AbkBook {
     /// # Arguments
     ///
     /// * `pos: &Chess` - The starting position for the traversal.
-    /// * `moves: &mut BTreeMap<u64, Vec<PackedSBookMoveEntry>>` - The btree map of moves to merge.
+    /// * `moves: &mut BTreeMap<u64, Vec<CompactSBookMoveEntry>>` - The btree map of moves to merge.
     /// * `progress_bar: Option<&ProgressBar>` - An optional progress bar to report progress.
     pub fn traverse_book_and_merge(
         &mut self,
         pos: &Chess,
-        moves: &mut BTreeMap<u64, Vec<PackedSBookMoveEntry>>,
+        moves: &mut BTreeMap<u64, Vec<CompactSBookMoveEntry>>,
         progress_bar: Option<&ProgressBar>,
     ) {
         self.book_depth = 0;
@@ -688,7 +688,7 @@ impl AbkBook {
         &mut self,
         pos: &Chess,
         parent_idx: usize,
-        moves: &mut BTreeMap<u64, Vec<PackedSBookMoveEntry>>,
+        moves: &mut BTreeMap<u64, Vec<CompactSBookMoveEntry>>,
         key: u64,
         progress_bar: Option<&ProgressBar>,
     ) {
@@ -1033,7 +1033,7 @@ impl AbkBook {
     ///
     /// * `entries: &mut [SBookMoveEntry]` - The mutable slice of
     /// `SBookMoveEntry` instances to be sorted.
-    pub fn sort_entries(&self, entries: &mut [PackedSBookMoveEntry]) {
+    pub fn sort_entries(&self, entries: &mut [CompactSBookMoveEntry]) {
         entries.sort_unstable_by_key(|entry| {
             std::cmp::Reverse((
                 entry.priority,

@@ -104,13 +104,13 @@ pub struct ColorPriority {
     pub red: u8,
 }
 
-/// `PackedSBookMoveEntry` represents an entry in the opening book with minimal information.
+/// `CompactSBookMoveEntry` represents an entry in the opening book with minimal information.
 ///
 /// The struct contains information about a move, such as the origin square, the target square, the
 /// promotion piece, and other statistics (priority, number of games, wins, losses, etc.).
 #[derive(Clone, Copy, Debug)]
 #[repr(C, packed)]
-pub struct PackedSBookMoveEntry {
+pub struct CompactSBookMoveEntry {
     /// The origin square of the move, from 0 to 63 (a1 to h8).
     pub from: u8, // a1 0, b1 1, ..., h1 7, ... h8 63
     /// The target square of the move, from 0 to 63 (a1 to h8).
@@ -158,9 +158,9 @@ pub struct SBookMoveEntry {
     pub next_sibling: u32, // Next alternative move (by same color)
 }
 
-impl From<SBookMoveEntry> for PackedSBookMoveEntry {
+impl From<SBookMoveEntry> for CompactSBookMoveEntry {
     fn from(entry: SBookMoveEntry) -> Self {
-        PackedSBookMoveEntry {
+        CompactSBookMoveEntry {
             from: entry.from,
             to: entry.to,
             promotion: entry.promotion,
@@ -214,11 +214,11 @@ impl From<SBookMoveEntry> for Uci {
     }
 }
 
-/// Implement conversion from `PackedSBookMoveEntry` to `Uci`.
+/// Implement conversion from `CompactSBookMoveEntry` to `Uci`.
 ///
 /// This implementation allows converting an opening book move entry into a UCI format move.
-impl From<PackedSBookMoveEntry> for Uci {
-    fn from(entry: PackedSBookMoveEntry) -> Uci {
+impl From<CompactSBookMoveEntry> for Uci {
+    fn from(entry: CompactSBookMoveEntry) -> Uci {
         if entry.from >= 64 || entry.to >= 64 {
             // There're entries such as the one below in HS-Book.abk:
             // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,
