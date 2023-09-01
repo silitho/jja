@@ -1490,11 +1490,8 @@ impl CtgBook {
         move_: u8,
         annotation: u8,
     ) -> Option<CtgEntry> {
-        for movetable in MOVETABLE.iter().take(MOVETABLE_MAX) {
-            if move_ != movetable.encoding as u8 {
-                continue;
-            }
-
+        if let Ok(index) = MOVETABLE.binary_search_by(|entry| entry.encoding.cmp(&move_)) {
+            let movetable = &MOVETABLE[index];
             let from_square = board.find_piece(movetable.piece, movetable.num)?;
             let mut from_row = from_square / 8;
             let mut from_col = from_square % 8;
@@ -1621,9 +1618,9 @@ impl CtgBook {
             };
             */
 
-            return Some(entry);
+            Some(entry)
+        } else {
+            None
         }
-
-        None
     }
 }

@@ -385,6 +385,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- `jja::ctgbook::CtgBook::process_move` function now utilizes binary search for move
+  table lookup improving efficiency. `jja::ctg::MOVETABLE`'s `encoding` element has
+  changed its type from `char` to `u8` which is a **breaking change**.
 - edit converts CTG books to BIN books with 20% less memory usage using the new compact
   `jja::polyglot::CompactBookEntry` data structure.
 - `jja::abk::PackedSBookMoveEntry` has been renamed to `CompactSBookMoveEntry` which
