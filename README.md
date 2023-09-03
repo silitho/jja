@@ -385,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge and make commands now outputs `info` on the output book after successful run.
 - merge strategy defaults to the new `pavg` strategy rather than `sum` now.
 - merge learned `--strategy pavg` which stands for
   `jja::merge::MergeStrategy::PercentageAverage`. This strategy merges by computing

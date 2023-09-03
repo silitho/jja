@@ -6595,6 +6595,8 @@ fn polyglot_make(
 
     pb.finish_with_message(tr!("Saving done."));
 
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+        .context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
@@ -6787,6 +6789,8 @@ fn polyglot_merge(
 
     pb.finish_with_message(tr!("Writing done."));
 
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+        .context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
@@ -6902,6 +6906,8 @@ fn brainlearn_merge(
 
     pb.finish_with_message(tr!("Writing done."));
 
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+        .context(tr!("info subcommand failed."))?;
     Ok(())
 }
 
