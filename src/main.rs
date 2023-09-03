@@ -1137,6 +1137,12 @@ Use a regex match if/when you can.
                         .value_parser(clap::value_parser!(u64).range(0..=u16::MAX as u64))
                         .help(tr!("Moves less than this weight/depth will not be included in the book"))
                 )
+                .arg(
+                    Arg::new("merge-rescale")
+                        .long("rescale")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Rescale weights of merged entries in the output opening book (Polyglot only)"))
+                )
         )
         .subcommand(
             Command::new("match")
@@ -2051,6 +2057,7 @@ Copyright (c) 2016-2020 by Jon Dart
             } else {
                 None
             };
+            let rescale_weights = submatches.get_flag("merge-rescale");
 
             command_merge(
                 porcelain,
@@ -2059,6 +2066,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 output_file,
                 strategy,
                 cutoff,
+                rescale_weights,
             )
             .with_context(|| {
                 tr!(
@@ -3975,6 +3983,7 @@ fn command_make(
 /// - `output: &Path`: A reference to the path of the output file.
 /// - `strategy: MergeStrategy`: Merge strategy
 /// - `cutoff: Option<u16>`: Moves less than this weight/depth will not be included in the book.
+/// - `rescale_weights: bool`: Rescale weights of merged entries in the output opening book (Polyglot only)
 ///
 /// The function relies on file extensions to determine the file types and does not handle invalid
 /// UTF-8 in file extensions. It currently supports merging of "bin", and "exp" file types only.
@@ -3987,6 +3996,7 @@ fn command_merge(
     output: &Path,
     strategy: MergeStrategy,
     cutoff: Option<u16>,
+    rescale_weights: bool,
 ) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -4068,6 +4078,7 @@ fn command_merge(
             output_path,
             strategy,
             cutoff,
+            rescale_weights,
         );
     } else if input1_ext == "exp" && input2_ext == "exp" && output_ext == "exp" {
         return brainlearn_merge(
@@ -6595,6 +6606,7 @@ fn polyglot_make(
 /// - `output_filename: &str`: A reference to the filename of the output opening book.
 /// - `strategy: MergeStrategy`: Merge strategy.
 /// - `weight_cutoff: Option<u16>`: Moves less than this weight will not be included in the book.
+/// - `rescale_weights: bool`: Rescale weights of merged entries in the output book.
 ///
 /// The function merges the two input opening books into a single book, combining their entries,
 /// and writes the result to the specified output file.
@@ -6608,6 +6620,7 @@ fn polyglot_merge(
     output_filename: &str,
     strategy: MergeStrategy,
     weight_cutoff: Option<u16>,
+    rescale_weights: bool,
 ) -> Result<()> {
     let mut input1 = PolyGlotBook::open(input1_filename)
         .with_context(|| tr!("Failed to open PolyGlot file `{}'.", input1_filename))?;
@@ -6721,14 +6734,25 @@ fn polyglot_merge(
 
     // Write the merged entries to the output file.
     for entries in map1.values_mut() {
-        entries.sort_unstable_by_key(|entry| entry.weight);
-        for entry in entries.iter().rev() {
+        // Reverse sort by weight
+        entries.sort_unstable_by_key(|entry| Reverse(entry.weight));
+
+        // Theoretically we prefer 0xffff but we stay on the safe side
+        let max_weight = entries[0].weight;
+        let scale: f64 = 0xfff0 as f64 / max_weight as f64;
+
+        for entry in entries {
+            if rescale_weights {
+                entry.weight = (scale * entry.weight as f64) as u16;
+            }
+
             bin_entry_to_file(&mut output_file, entry).with_context(|| {
                 tr!(
                     "Failed to write to output PolyGlot opening book `{}'.",
                     output_filename
                 )
             })?;
+
             pb.inc(1);
         }
     }

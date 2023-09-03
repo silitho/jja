@@ -385,6 +385,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned `--rescale` to rescale weights of merged book entries globally to
+  fit into 16 bits. This is similar to `edit --rescale` but works on the final
+  merged book rather than the input books.
 - make now uses `estimate-num-keys` property of the temporary RocksDB database to
   determine the _approximate_ unique position count rather than bulk scanning the
   database twice which improves performance.
