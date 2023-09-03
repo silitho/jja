@@ -91,7 +91,6 @@ use sha2::{Digest, Sha256};
 
 use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
-use humansize::{format_size, DECIMAL};
 
 use jja::abk::{
     format_abk_entries, traverse_tree, ColorPriority, CompactSBookMoveEntry, NagPriority,
@@ -134,9 +133,7 @@ use jja::system::{
     NPROC_STR, STDOUT_IS_TTY,
 };
 
-use jja::pgnbook::{
-    create_opening_book, deserialize_game_entries, GameEntry, MERGE_INLINE_CAPACITY,
-};
+use jja::pgnbook::{create_opening_book, deserialize_game_entries, GameEntry};
 
 // I18n
 #[cfg(feature = "i18n")]
@@ -151,6 +148,9 @@ struct Translations;
 
 use jja::tr;
 
+/*
+ * Quote Index Parser
+ */
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 struct QuoteIndex(usize);
 
@@ -229,6 +229,56 @@ impl clap::builder::TypedValueParser for QuoteIndexValueParser {
                         tr!("Invalid regular expression `{}': {}", value_str, err),
                     ))
                 }
+            }
+        }
+    }
+}
+
+/*
+ * Human-formatted bytes parser for clap utilizing bytefmt
+ */
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+struct HumanBytes(usize);
+
+#[derive(Clone, Debug)]
+struct HumanBytesValueParser;
+
+impl clap::builder::ValueParserFactory for HumanBytes {
+    type Parser = HumanBytesValueParser;
+    fn value_parser() -> Self::Parser {
+        HumanBytesValueParser
+    }
+}
+
+impl clap::builder::TypedValueParser for HumanBytesValueParser {
+    type Value = HumanBytes;
+
+    fn parse_ref(
+        &self,
+        cmd: &clap::Command,
+        _arg: Option<&clap::Arg>,
+        value: &OsStr,
+    ) -> Result<Self::Value, clap::Error> {
+        let value_str = value.to_str().ok_or_else(|| {
+            let mut cmd = cmd.clone();
+            cmd.error(
+                clap::error::ErrorKind::InvalidValue,
+                tr!("Unable to parse formatted bytes"),
+            )
+        })?;
+
+        match bytefmt::parse(value_str).and_then(|value| {
+            value
+                .try_into()
+                .map_err(|_| "u64 -> usize conversion error")
+        }) {
+            Ok(value) => Ok(HumanBytes(value)),
+            Err(err) => {
+                let mut cmd = cmd.clone();
+                Err(cmd.error(
+                    clap::error::ErrorKind::InvalidValue,
+                    tr!("Unable to parse formatted bytes `{}': {}", value_str, err),
+                ))
             }
         }
     }
@@ -832,6 +882,22 @@ Use a regex match if/when you can.
                         .help(tr!("Input PGN file, .pgn or compressed .pgn.{bz2,gz,lz4,zst}")),
                 )
                 .arg(
+                    Arg::new("make-output")
+                        .short('o')
+                        .long("output")
+                        .required(true)
+                        .value_name("output-file")
+                        .help(tr!("Path to the output chess opening book file (.bin)")),
+                )
+                .arg(
+                    Arg::new("make-filter")
+                        .short('f')
+                        .long("filter")
+                        .value_name("expression")
+                        .num_args(1)
+                        .help(tr!("Filter games by combining tag criteria with operators"))
+                )
+                .arg(
                     Arg::new("make-max-ply")
                         .short('M')
                         .long("max-ply")
@@ -953,14 +1019,6 @@ Use a regex match if/when you can.
                         .help(tr!("Loss factor in score calculation"))
                 )
                 .arg(
-                    Arg::new("make-output")
-                        .short('o')
-                        .long("output")
-                        .required(true)
-                        .value_name("output-file")
-                        .help(tr!("Path to the output chess opening book file (.bin)")),
-                )
-                .arg(
                     Arg::new("make-batch-size")
                         .short('B')
                         .long("batch-size")
@@ -1002,12 +1060,23 @@ Use a regex match if/when you can.
                                 (may result in too many files errors)."))
                 )
                 .arg(
-                    Arg::new("make-filter")
-                        .short('f')
-                        .long("filter")
-                        .value_name("expression")
+                    Arg::new("make-read-ahead")
+                        .short('R')
+                        .long("read-ahead")
                         .num_args(1)
-                        .help(tr!("Filter games by combining tag criteria with operators"))
+                        .env("JJA_READ_AHEAD")
+                        .default_value("4 MB")
+                        .value_name("size")
+                        .value_parser(clap::value_parser!(HumanBytes))
+                        .help(tr!("Specify read ahead size for the temporary database, 0 to disable.")),
+                )
+                .arg(
+                    Arg::new("make-sync")
+                        .short('S')
+                        .long("sync")
+                        .action(ArgAction::SetTrue)
+                        .env("JJA_SYNC")
+                        .help(tr!("Use synchronous I/O during temporary database scans.")),
                 )
         )
         .subcommand(
@@ -1854,6 +1923,7 @@ Copyright (c) 2016-2020 by Jon Dart
             let uniform = submatches.get_flag("make-uniform");
             let preserve_null = submatches.get_flag("make-preserve-null");
             let scale_weights = submatches.get_flag("make-scale");
+            let sync_io = submatches.get_flag("make-sync");
             let compression_which = match submatches
                 .get_one::<String>("make-compression")
                 .expect("compression type")
@@ -1877,6 +1947,10 @@ Copyright (c) 2016-2020 by Jon Dart
             let batch_size = submatches
                 .get_one::<u64>("make-batch-size")
                 .expect("batch size");
+            let read_ahead = submatches
+                .get_one::<HumanBytes>("make-read-ahead")
+                .expect("read ahead")
+                .0;
 
             // Filter side to move
             let filter_side = if only_white {
@@ -1906,6 +1980,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 compression_which,
                 *compression_level as i32,
                 *max_open_files,
+                read_ahead,
                 input_files.as_slice(),
                 output_file,
                 *max_ply,
@@ -1918,6 +1993,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 uniform,
                 preserve_null,
                 scale_weights,
+                sync_io,
                 (*win_factor, *draw_factor, *loss_factor),
                 parsed_filter_expr,
             )
@@ -2534,7 +2610,7 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<()> {
     println!("{}", tr!("Path: {}", path));
     println!(
         "{}",
-        tr!("Size: {} ({} bytes)", format_size(size, DECIMAL), size)
+        tr!("Size: {} ({} bytes)", bytefmt::format(size), size)
     );
     println!("{}", tr!("Type: {}", ext.to_ascii_uppercase()));
 
@@ -3794,6 +3870,7 @@ fn command_make(
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
+    read_ahead: usize,
     input_files: &[String],
     output_file: &Path,
     max_ply: u64,
@@ -3806,6 +3883,7 @@ fn command_make(
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
+    sync_io: bool,
     wdl_factor: (f64, f64, f64),
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<()> {
@@ -3844,6 +3922,7 @@ fn command_make(
             compression_which,
             compression_level,
             max_open_files,
+            read_ahead,
             input_files,
             output_path,
             max_ply,
@@ -3856,6 +3935,7 @@ fn command_make(
             uniform,
             preserve_null,
             scale_weights,
+            sync_io,
             wdl_factor,
             parsed_filter_expr,
         );
@@ -6291,6 +6371,7 @@ fn polyglot_make(
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
+    read_ahead: usize,
     input_files: &[String],
     output_filename: &str,
     max_ply: u64,
@@ -6303,6 +6384,7 @@ fn polyglot_make(
     uniform: bool,
     preserve_null: bool,
     scale_weights: bool,
+    sync_io: bool,
     wdl_factor: (f64, f64, f64),
     parsed_filter_expr: Option<Vec<FilterComponent>>,
 ) -> Result<()> {
@@ -6375,13 +6457,14 @@ fn polyglot_make(
     pb.finish_with_message(tr!("Parsing done."));
 
     let book_cf = Arc::clone(&base.book.cf_handle("opening_book").unwrap());
-    let book_len = (*base.book)
-        .iterator_cf(&book_cf, rocksdb::IteratorMode::Start)
-        .count();
+    let book_len = base
+        .book
+        .property_int_value_cf(&book_cf, "rocksdb.estimate-num-keys")?
+        .unwrap_or(0);
 
     let pb = get_progress_bar(book_len as u64);
     pb.println(tr!(
-        "Found {} unique positions in the input PGN files.",
+        "Found approximately {} unique positions in the input PGN files.",
         style(book_len).bold().cyan()
     ));
 
@@ -6400,14 +6483,23 @@ fn polyglot_make(
     ));
     pb.set_message(tr!("Filtering:"));
 
-    let iter = (*base.book).iterator_cf(&book_cf, rocksdb::IteratorMode::Start);
-    let mut book: BTreeMap<u64, smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]>> =
-        BTreeMap::new();
+    /*
+     * Tune read options for bulk scan
+     */
+    let mut read_options = rocksdb::ReadOptions::default();
+    read_options.fill_cache(false);
+    read_options.set_async_io(!sync_io);
+    read_options.set_readahead_size(read_ahead);
+
+    let iter = base
+        .book
+        .iterator_cf_opt(&book_cf, read_options, rocksdb::IteratorMode::Start);
+    let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
 
     for (key, entry_vec_bytes) in iter.filter_map(Result::ok) {
         let entry_vec = deserialize_game_entries(&entry_vec_bytes);
         let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
-        let filtered_entry_vec: smallvec::SmallVec<[GameEntry; MERGE_INLINE_CAPACITY]> = entry_vec
+        let filtered_entry_vec: Vec<GameEntry> = entry_vec
             .into_iter()
             .filter(|entry| {
                 let this_won = entry.nwon;

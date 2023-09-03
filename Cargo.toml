@@ -29,6 +29,7 @@ no-default-features = true
 [dependencies]
 anyhow = "1.0"
 benchmarking = "0.4"
+bytefmt = "0.1.7"
 bzip2 = "0.4"
 clap = { version = "4.4", features = ["env", "unicode", "color"] }
 console = { version = "0.15", features = ["windows-console-colors"] }
@@ -38,7 +39,6 @@ dialoguer = { version = "0.10", default-features = false, features = ["editor"] 
 flate2 = "1.0"
 hostname = "0.3"
 human-panic = "1.2"
-humansize = "2.1"
 i18n-embed = { version = "0.13", default-features = false, features = ["desktop-requester", "gettext-system", "rust-embed", "tr"], optional = true }
 indicatif = "0.17"
 is-terminal = "0.4"
@@ -63,7 +63,6 @@ sha2 = "0.10"
 shakmaty = "0.26"
 shakmaty-syzygy = "0.24"
 shell-escape = "0.1"
-smallvec = "1.11"
 tempfile = "3.8"
 termtree = "0.4"
 textwrap = { version = "0.16", default-features = false }

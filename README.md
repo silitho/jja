@@ -385,6 +385,19 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- make now uses `estimate-num-keys` property of the temporary RocksDB database to
+  determine the _approximate_ unique position count rather than bulk scanning the
+  database twice which improves performance.
+- make now uses read ahead during the bulk scan of the temporary RocksDB database.
+  This increases performance significantly especially on spinning disks.
+  The read ahead size may be configured using the `--read-ahead=<SIZE>` commandline
+  option. This defaults to `4 MB` and may be disabled by passing `0` as size.
+- make now uses asynchronous I/O during the bulk scan of the temporary RocksDB
+  database. This increases performance significantly especially with the `io_uring`
+  feature enabled. This may be disabled using the new `--sync` commandline argument
+  or using the environment variable `JJA_SYNC`.
+- drop `smallvec` crate usage, and remove dependency.
+- replace `humansize` with `bytefmt` crate.
 - `jja::abk::traverse_tree` function now returns a `BTreeMap<u64,
   Vec<CompactBookEntry>` rather than a `BTreeMap<u64, Vec<BookEntry>` which is a
   **breaking change**. Moreover this function now sorts the value vectors using
