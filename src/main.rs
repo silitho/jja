@@ -6689,8 +6689,8 @@ fn polyglot_merge(
 
     // Merge map1 and map2
     for (key, entries2) in map2 {
-        let total_weight2: u64 = entries2.iter().map(|e| e.weight as u64).sum();
         if let Some(entries1) = map1.get_mut(&key) {
+            let total_weight2: u64 = entries2.iter().map(|e| e.weight as u64).sum();
             let total_weight1: u64 = entries1.iter().map(|e| e.weight as u64).sum();
             // Calculate max_weight_merged here before iterating over entries1
             let max_weight_merged = entries1
