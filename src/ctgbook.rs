@@ -1043,14 +1043,21 @@ impl CtgBook {
     /// A boolean value indicating whether the position is found.
     fn lookup_position(&mut self, result: &mut [u8]) -> bool {
         let hash = gen_hash(&self.position, self.pos_len as usize);
-        let mut key = 0u32;
+        let lower_bound = self.page_bounds.low as u32;
+        let upper_bound = self.page_bounds.high as u32;
 
         let mut mask = 0;
-        while key <= self.page_bounds.high as u32 {
-            key = ((hash as u32) & mask) + mask;
-            if key >= self.page_bounds.low as u32 && self.search_position(key, result) {
+        while mask != 0x7fffffff {
+            let key = ((hash as u32) & mask) + mask;
+
+            if key >= lower_bound && self.search_position(key, result) {
                 return true;
             }
+
+            if key >= upper_bound {
+                break;
+            }
+
             mask = 2 * mask + 1;
         }
 
