@@ -29,6 +29,10 @@ pub enum MergeStrategy {
     ///
     /// The tuple contains the weights associated with the first and second books, respectively.
     WeightedAverageWeight(f64, f64),
+    /// Remap the weights in a non-linear fashion using the sigmoid function. The idea here is to
+    /// diminish the influence of extreme values, which might be causing the dissatisfaction in
+    /// previous strategies.
+    Sigmoid,
     // Add more strategies here
 }
 
@@ -81,4 +85,56 @@ pub fn weighted_average_weight(
     let weighted_sum =
         entry1_weight * normalized_book1_weight + entry2_weight * normalized_book2_weight;
     weighted_sum.min(f64::from(u16::MAX)).round() as u16
+}
+
+/// Calculates the sigmoid of a number.
+///
+/// The sigmoid function maps any number to a value between 0 and 1.
+///
+/// # Arguments
+///
+/// * `x` - The input number.
+///
+/// # Returns
+///
+/// A f64 value between 0 and 1.
+fn sigmoid(x: f64) -> f64 {
+    1.0 / (1.0 + (-x).exp())
+}
+
+/// Calculates the inverse of the sigmoid function.
+///
+/// # Arguments
+///
+/// * `y` - The input number between 0 and 1.
+///
+/// # Returns
+///
+/// A f64 value that is the inverse of the sigmoid function.
+fn inverse_sigmoid(y: f64) -> f64 {
+    (y / (1.0 - y)).ln()
+}
+
+/// Merges two u16 weights using a non-linear sigmoid-based strategy.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn sigmoid_merge(a: u16, b: u16) -> u16 {
+    // Normalize weights
+    let a_norm = sigmoid(a as f64 - 32768.0);
+    let b_norm = sigmoid(b as f64 - 32768.0);
+
+    // Compute average
+    let m_norm = (a_norm + b_norm) / 2.0;
+
+    // Denormalize
+    let merged = 32768.0 + inverse_sigmoid(m_norm);
+
+    merged.round() as u16
 }

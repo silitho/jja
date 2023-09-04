@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned new merge strategy `jja::merge::MergeStrategy::Sigmoid` to remap the
+  weights in a non-linear fashion using the sigmoid function. The idea here is to
+  diminish the influence of extreme values, which might be causing the
+  dissatisfaction in previous strategies.
 - edit now properly prioritizes CTG move entries with higher combined color, NAG,
   performance score such that the ordering is more close to the original.
 - edit now prioritizes CTG performance & average rating scores over win/draw/loss
