@@ -550,7 +550,7 @@ impl CtgBook {
                         // 1. Color weight (unless --no-colors)
                         // 2. NAG weight (unless --no-nags)
                         // 3. Performance weight / Average weight or Win/Draw/Loss information.
-                        let weights: Vec<u64> = [
+                        let weights = [
                             u64::from(match (no_colors, mov.color()) {
                                 (false, 1) => color_weights.green,
                                 (false, 2) => color_weights.blue,
@@ -608,12 +608,9 @@ impl CtgBook {
                                 .try_into()
                                 .unwrap_or(u16::MAX),
                             ), // SAFETY: CTG entries are unsigned, can only overflow positively.
-                        ]
-                        .into_iter()
-                        .filter(|weight| *weight > 0)
-                        .collect();
+                        ];
 
-                        /* Calculate average weight, ignoring zero weights */
+                        /* Calculate average weight */
                         let weight_items: u64 = weights.len().try_into().expect("CTG weight count");
                         let weight_total: u64 = weights.into_iter().sum();
                         let weight = (weight_total / weight_items) as u16;
