@@ -532,154 +532,154 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .help(tr!("Specify the maximum ply limit during PGN generation"))
                 )
                 .arg(
-                    Arg::new("color-weight-green")
+                    Arg::new("edit-color-weight-green")
                         .long("color-weight-green")
                         .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for green (recommended) moves.")),
                 )
                 .arg(
-                    Arg::new("color-weight-blue")
+                    Arg::new("edit-color-weight-blue")
                         .long("color-weight-blue")
                         .default_value("32768")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for blue (neutral) moves.")),
                 )
                 .arg(
-                    Arg::new("color-weight-red")
+                    Arg::new("edit-color-weight-red")
                         .long("color-weight-red")
                         .default_value("1")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for red (unrecommended) moves.")),
                 )
                 .arg(
-                    Arg::new("nag-weight-good")
+                    Arg::new("edit-nag-weight-good")
                         .long("nag-weight-good")
                         .default_value("65280")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for good moves (aka \"!\" or $1)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-mistake")
+                    Arg::new("edit-nag-weight-mistake")
                         .long("nag-weight-mistake")
                         .default_value("500")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for bad moves (aka \"?\" or $2)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-hard")
+                    Arg::new("edit-nag-weight-hard")
                         .long("nag-weight-hard")
                         .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for hard moves (aka \"!!\" or $3)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-blunder")
+                    Arg::new("edit-nag-weight-blunder")
                         .long("nag-weight-blunder")
                         .default_value("1")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for very bad moves (aka \"??\" or $4)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-interesting")
+                    Arg::new("edit-nag-weight-interesting")
                         .long("nag-weight-interesting")
                         .default_value("61440")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for interesting moves (aka \"!?\" or $5)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-dubious")
+                    Arg::new("edit-nag-weight-dubious")
                         .long("nag-weight-dubious")
                         .default_value("1000")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for dubious moves (aka \"?!\" or $6)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-forced")
+                    Arg::new("edit-nag-weight-forced")
                         .long("nag-weight-forced")
                         .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
-                    Arg::new("nag-weight-only")
+                    Arg::new("edit-nag-weight-only")
                         .long("nag-weight-only")
                         .default_value("65520")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for only moves (aka \"□\" or $8)")),
                 )
                 .arg(
-                    Arg::new("color-priority-green")
+                    Arg::new("edit-color-priority-green")
                         .long("color-priority-green")
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for green (recommended) moves.")),
                 )
                 .arg(
-                    Arg::new("color-priority-blue")
+                    Arg::new("edit-color-priority-blue")
                         .long("color-priority-blue")
                         .default_value("5")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for blue (neutral) moves.")),
                 )
                 .arg(
-                    Arg::new("color-priority-red")
+                    Arg::new("edit-color-priority-red")
                         .long("color-priority-red")
                         .default_value("1")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for red (unrecommended) moves.")),
                 )
                 .arg(
-                    Arg::new("nag-priority-good")
+                    Arg::new("edit-nag-priority-good")
                         .long("nag-priority-good")
                         .default_value("8")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for good moves (aka \"!\" or $1)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-mistake")
+                    Arg::new("edit-nag-priority-mistake")
                         .long("nag-priority-mistake")
                         .default_value("2")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for bad moves (aka \"?\" or $2)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-hard")
+                    Arg::new("edit-nag-priority-hard")
                         .long("nag-priority-hard")
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for hard moves (aka \"!!\" or $3)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-blunder")
+                    Arg::new("edit-nag-priority-blunder")
                         .long("nag-priority-blunder")
                         .default_value("1")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for very bad moves (aka \"??\" or $4)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-interesting")
+                    Arg::new("edit-nag-priority-interesting")
                         .long("nag-priority-interesting")
                         .default_value("7")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for interesting moves (aka \"!?\" or $5)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-dubious")
+                    Arg::new("edit-nag-priority-dubious")
                         .long("nag-priority-dubious")
                         .default_value("5")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for dubious moves (aka \"?!\" or $6)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-forced")
+                    Arg::new("edit-nag-priority-forced")
                         .long("nag-priority-forced")
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
                         .help(tr!("Specify priority for forced moves (aka \"□\" or $7)")),
                 )
                 .arg(
-                    Arg::new("nag-priority-only")
+                    Arg::new("edit-nag-priority-only")
                         .long("nag-priority-only")
                         .default_value("9")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u8::MAX)))
@@ -1712,76 +1712,76 @@ Copyright (c) 2016-2020 by Jon Dart
             /* Book metadata for CTG books */
             let color_priorities = ColorPriority {
                 green: *submatches
-                    .get_one::<u64>("color-priority-green")
+                    .get_one::<u64>("edit-color-priority-green")
                     .expect("color priority green") as u8,
                 blue: *submatches
-                    .get_one::<u64>("color-priority-blue")
+                    .get_one::<u64>("edit-color-priority-blue")
                     .expect("color priority blue") as u8,
                 red: *submatches
-                    .get_one::<u64>("color-priority-red")
+                    .get_one::<u64>("edit-color-priority-red")
                     .expect("color priority red") as u8,
             };
             let nag_priorities = NagPriority {
                 good: *submatches
-                    .get_one::<u64>("nag-priority-good")
+                    .get_one::<u64>("edit-nag-priority-good")
                     .expect("nag priority good") as u8,
                 mistake: *submatches
-                    .get_one::<u64>("nag-priority-mistake")
+                    .get_one::<u64>("edit-nag-priority-mistake")
                     .expect("nag priority mistake") as u8,
                 hard: *submatches
-                    .get_one::<u64>("nag-priority-hard")
+                    .get_one::<u64>("edit-nag-priority-hard")
                     .expect("nag priority hard") as u8,
                 blunder: *submatches
-                    .get_one::<u64>("nag-priority-blunder")
+                    .get_one::<u64>("edit-nag-priority-blunder")
                     .expect("nag priority blunder") as u8,
                 interesting: *submatches
-                    .get_one::<u64>("nag-priority-interesting")
+                    .get_one::<u64>("edit-nag-priority-interesting")
                     .expect("nag priority interesting") as u8,
                 dubious: *submatches
-                    .get_one::<u64>("nag-priority-dubious")
+                    .get_one::<u64>("edit-nag-priority-dubious")
                     .expect("nag priority dubious") as u8,
                 forced: *submatches
-                    .get_one::<u64>("nag-priority-forced")
+                    .get_one::<u64>("edit-nag-priority-forced")
                     .expect("nag priority forced") as u8,
                 only: *submatches
-                    .get_one::<u64>("nag-priority-only")
+                    .get_one::<u64>("edit-nag-priority-only")
                     .expect("nag priority only") as u8,
             };
             let color_weights = ColorWeight {
                 green: *submatches
-                    .get_one::<u64>("color-weight-green")
+                    .get_one::<u64>("edit-color-weight-green")
                     .expect("color weight green") as u16,
                 blue: *submatches
-                    .get_one::<u64>("color-weight-blue")
+                    .get_one::<u64>("edit-color-weight-blue")
                     .expect("color weight blue") as u16,
                 red: *submatches
-                    .get_one::<u64>("color-weight-red")
+                    .get_one::<u64>("edit-color-weight-red")
                     .expect("color weight red") as u16,
             };
             let nag_weights = NagWeight {
                 good: *submatches
-                    .get_one::<u64>("nag-weight-good")
+                    .get_one::<u64>("edit-nag-weight-good")
                     .expect("nag weight good") as u16,
                 mistake: *submatches
-                    .get_one::<u64>("nag-weight-mistake")
+                    .get_one::<u64>("edit-nag-weight-mistake")
                     .expect("nag weight mistake") as u16,
                 hard: *submatches
-                    .get_one::<u64>("nag-weight-hard")
+                    .get_one::<u64>("edit-nag-weight-hard")
                     .expect("nag weight hard") as u16,
                 blunder: *submatches
-                    .get_one::<u64>("nag-weight-blunder")
+                    .get_one::<u64>("edit-nag-weight-blunder")
                     .expect("nag weight blunder") as u16,
                 interesting: *submatches
-                    .get_one::<u64>("nag-weight-interesting")
+                    .get_one::<u64>("edit-nag-weight-interesting")
                     .expect("nag weight interesting") as u16,
                 dubious: *submatches
-                    .get_one::<u64>("nag-weight-dubious")
+                    .get_one::<u64>("edit-nag-weight-dubious")
                     .expect("nag weight dubious") as u16,
                 forced: *submatches
-                    .get_one::<u64>("nag-weight-forced")
+                    .get_one::<u64>("edit-nag-weight-forced")
                     .expect("nag weight forced") as u16,
                 only: *submatches
-                    .get_one::<u64>("nag-weight-only")
+                    .get_one::<u64>("edit-nag-weight-only")
                     .expect("nag weight only") as u16,
             };
 
