@@ -1075,9 +1075,7 @@ impl CtgBook {
         let byte = &mut self.position[self.pos_len as usize];
 
         // Shift the byte left and add the new bit.
-        *byte <<= 1;
-        *byte |= i8::from(x).abs(); // Use .abs() to handle the conversion to i8
-
+        *byte = (*byte << 1) | i8::from(x);
         self.bits_left -= 1;
 
         // Move to the next byte if the current one is filled.
