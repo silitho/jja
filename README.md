@@ -401,8 +401,6 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
   dissatisfaction in previous strategies.
 - edit now properly prioritizes CTG move entries with higher combined color, NAG,
   performance score such that the ordering is more close to the original.
-- edit now prioritizes CTG performance & average rating scores over win/draw/loss
-  information during `CTG->BIN` conversion.
 - edit learned new commandline flags `-C, --no-colors`, and `-N, --no-nags` to avoid
   using CTG move colours and NAGs to assign PolyGlot move weights or Arena move
   priorities.
