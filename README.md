@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned new merge strategy `jja::merge::MergeStrategy::Sort` to calculate
+  weight based on the relative position of the move entry in sorted move entries.
 - merge learned new merge strategy `jja::merge::MergeStrategy::GeometricScaling` to
   calculate the weight using geometric scaling: The geometric scale focuses on
   multiplying numbers together rather than adding, which can help in equalizing

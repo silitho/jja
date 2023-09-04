@@ -38,6 +38,8 @@ pub enum MergeStrategy {
     /// diminish the influence of extreme values, which might be causing the dissatisfaction in
     /// previous strategies.
     Sigmoid,
+    /// Calculates weight based on relative position in sorted move entries.
+    Sort,
     // Add more strategies here
 }
 

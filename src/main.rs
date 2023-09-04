@@ -1130,7 +1130,7 @@ Use a regex match if/when you can.
                         .short('s')
                         .long("strategy")
                         .default_value("avg")
-                        .value_parser(["avg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid"])
+                        .value_parser(["avg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2051,6 +2051,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "max" => MergeStrategy::MaxWeight,
                 "min" => MergeStrategy::MinWeight,
                 "sigmoid" => MergeStrategy::Sigmoid,
+                "sort" => MergeStrategy::Sort,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
                 "geometric" => MergeStrategy::GeometricScaling,
@@ -6739,7 +6740,14 @@ fn polyglot_merge(
 
     // Merge map1 and map2
     for (key, entries2) in map2 {
+        let mut current_weight: f64 = 65520.0; /* for MergeStrategy::Sort */
         if let Some(entries1) = map1.get_mut(&key) {
+            // Calculate the decrement step based on the total number of
+            // moves. Assuming you have a variable `total_moves` that
+            // stores the total number of moves across both books.
+            let total_moves = entries1.len() + entries2.len();
+            let decrement_step = 65520.0 / total_moves as f64;
+
             for entry2 in entries2 {
                 let mut found = false;
                 for entry1 in &mut *entries1 {
@@ -6767,6 +6775,10 @@ fn polyglot_merge(
                             }
                             MergeStrategy::Sigmoid => {
                                 entry1.weight = sigmoid_merge(entry1.weight, entry2.weight);
+                            }
+                            MergeStrategy::Sort => {
+                                entry1.weight = current_weight as u16;
+                                current_weight -= decrement_step;
                             }
                             MergeStrategy::SumWeight => {
                                 entry1.weight = entry1.weight.saturating_add(entry2.weight);
