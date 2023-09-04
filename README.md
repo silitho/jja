@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- the default value of `edit --color-weight-blue` has been changed from `32768` to
+  `65280` for consistency with `--nag-weight-good`.
 - merge learned new merge strategy `jja::merge::MergeStrategy::Sort` to calculate
   weight based on the relative position of the move entry in sorted move entries.
 - merge learned new merge strategy `jja::merge::MergeStrategy::GeometricScaling` to

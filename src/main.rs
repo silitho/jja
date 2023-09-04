@@ -558,7 +558,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 .arg(
                     Arg::new("edit-color-weight-blue")
                         .long("color-weight-blue")
-                        .default_value("32768")
+                        .default_value("65280")
                         .value_parser(clap::value_parser!(u64).range(0..=u64::from(u16::MAX)))
                         .help(tr!("Specify weight for blue (neutral) moves.")),
                 )
