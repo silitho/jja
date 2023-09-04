@@ -2049,7 +2049,6 @@ Copyright (c) 2016-2020 by Jon Dart
                 "min" => MergeStrategy::MinWeight,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
-                "pavg" => MergeStrategy::PercentageAverage,
                 "wavg" => {
                     if !submatches.contains_id("merge-book1-weight")
                         || !submatches.contains_id("merge-book2-weight")
@@ -6732,23 +6731,9 @@ fn polyglot_merge(
     pb.println(tr!("Merging entries from both books."));
     pb.set_message(tr!("Merging:"));
 
-    // Used by MergeStrategy::PercentageAverage
-    let total_entries1 = input1.num_entries as f64;
-    let total_entries2 = input2.num_entries as f64;
-
     // Merge map1 and map2
     for (key, entries2) in map2 {
         if let Some(entries1) = map1.get_mut(&key) {
-            let total_weight2: u64 = entries2.iter().map(|e| e.weight as u64).sum();
-            let total_weight1: u64 = entries1.iter().map(|e| e.weight as u64).sum();
-            // Calculate max_weight_merged here before iterating over entries1
-            let max_weight_merged = entries1
-                .iter()
-                .map(|e| e.weight)
-                .chain(entries2.iter().map(|e| e.weight))
-                .max()
-                .unwrap_or(0);
-
             for entry2 in entries2 {
                 let mut found = false;
                 for entry1 in &mut *entries1 {
@@ -6769,19 +6754,6 @@ fn polyglot_merge(
                             }
                             MergeStrategy::SumWeight => {
                                 entry1.weight = entry1.weight.saturating_add(entry2.weight);
-                            }
-                            MergeStrategy::PercentageAverage => {
-                                let percentage_weight1 =
-                                    (entry1.weight as f64 / total_weight1 as f64) * total_entries1;
-                                let percentage_weight2 =
-                                    (entry2.weight as f64 / total_weight2 as f64) * total_entries2;
-
-                                let average_percentage_weight = (percentage_weight1
-                                    + percentage_weight2)
-                                    / (total_entries1 + total_entries2);
-
-                                entry1.weight =
-                                    (average_percentage_weight * max_weight_merged as f64) as u16;
                             }
                             MergeStrategy::WeightedAverageWeight(weight1, weight2) => {
                                 entry1.weight =

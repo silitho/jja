@@ -22,11 +22,6 @@ pub enum MergeStrategy {
     MinWeight,
     /// Prioritizes the moves of the first book, ignoring moves from the second book.
     Ours,
-    /// Merges by computing the weighted average of percentage weights, taking into account the
-    /// total number of entries in each book. This approach gives higher importance to moves from
-    /// larger books versus smaller ones, ensuring that the resultant weights reflect the relative
-    /// contributions of each book based on its size.
-    PercentageAverage,
     /// Calculates the sum of the weights of the moves in both books.
     SumWeight,
     /// Calculates the weighted average weight of the moves in both books, considering the given
