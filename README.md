@@ -405,8 +405,13 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
   using CTG move colours and NAGs to assign PolyGlot move weights or Arena move
   priorities.
 - merge and make commands now outputs `info` on the output book after successful run.
-- merge strategy defaults to `avg` strategy rather than `sum` now which gives more
-  realistic results by default.
+- merge strategy defaults to the new `pavg` strategy rather than `sum` now.
+- merge learned `--strategy pavg` which stands for
+  `jja::merge::MergeStrategy::PercentageAverage`. This strategy merges by computing
+  the weighted average of percentage weights, taking into account the total number
+  of entries in each book. This approach gives higher importance to moves from
+  larger books versus smaller ones, ensuring that the resultant weights reflect the
+  relative contributions of each book based on its size.
 - merge learned `--rescale` to rescale weights of merged book entries globally to
   fit into 16 bits. This is similar to `edit --rescale` but works on the final
   merged book rather than the input books.

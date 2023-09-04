@@ -1130,7 +1130,7 @@ Use a regex match if/when you can.
                         .short('s')
                         .long("strategy")
                         .default_value("avg")
-                        .value_parser(["avg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
+                        .value_parser(["avg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2056,6 +2056,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "ours" => MergeStrategy::Ours,
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
+                "pavg" => MergeStrategy::PercentageAverage,
                 "wavg" => {
                     if !submatches.contains_id("merge-book1-weight")
                         || !submatches.contains_id("merge-book2-weight")
@@ -6738,6 +6739,10 @@ fn polyglot_merge(
     pb.println(tr!("Merging entries from both books."));
     pb.set_message(tr!("Merging:"));
 
+    // Used by MergeStrategy::PercentageAverage
+    let total_entries1 = input1.num_entries as f64;
+    let total_entries2 = input2.num_entries as f64;
+
     // Merge map1 and map2
     for (key, entries2) in map2 {
         let mut current_weight: f64 = 65520.0; /* for MergeStrategy::Sort */
@@ -6747,6 +6752,17 @@ fn polyglot_merge(
             // stores the total number of moves across both books.
             let total_moves = entries1.len() + entries2.len();
             let decrement_step = 65520.0 / total_moves as f64;
+
+            // Used by MergeStrategy::PercentageAverage
+            let total_weight2: u64 = entries2.iter().map(|e| e.weight as u64).sum();
+            let total_weight1: u64 = entries1.iter().map(|e| e.weight as u64).sum();
+            // Calculate max_weight_merged here before iterating over entries1
+            let max_weight_merged = entries1
+                .iter()
+                .map(|e| e.weight)
+                .chain(entries2.iter().map(|e| e.weight))
+                .max()
+                .unwrap_or(0);
 
             for mut entry2 in entries2 {
                 let mut found = false;
@@ -6782,6 +6798,19 @@ fn polyglot_merge(
                             }
                             MergeStrategy::SumWeight => {
                                 entry1.weight = entry1.weight.saturating_add(entry2.weight);
+                            }
+                            MergeStrategy::PercentageAverage => {
+                                let percentage_weight1 =
+                                    (entry1.weight as f64 / total_weight1 as f64) * total_entries1;
+                                let percentage_weight2 =
+                                    (entry2.weight as f64 / total_weight2 as f64) * total_entries2;
+
+                                let average_percentage_weight = (percentage_weight1
+                                    + percentage_weight2)
+                                    / (total_entries1 + total_entries2);
+
+                                entry1.weight =
+                                    (average_percentage_weight * max_weight_merged as f64) as u16;
                             }
                             MergeStrategy::WeightedAverageWeight(weight1, weight2) => {
                                 entry1.weight =
