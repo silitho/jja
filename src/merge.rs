@@ -134,8 +134,8 @@ fn inverse_sigmoid(y: f64) -> f64 {
 /// A u16 value that is the merged weight of the two input weights.
 pub fn sigmoid_merge(a: u16, b: u16) -> u16 {
     // Normalize weights
-    let a_norm = sigmoid(a as f64 - 32768.0);
-    let b_norm = sigmoid(b as f64 - 32768.0);
+    let a_norm = sigmoid(f64::from(a) - 32768.0);
+    let b_norm = sigmoid(f64::from(b) - 32768.0);
 
     // Compute average
     let m_norm = (a_norm + b_norm) / 2.0;
@@ -166,7 +166,7 @@ pub fn harmonic_merge(a: u16, b: u16) -> u16 {
         return a;
     }
 
-    let merged = 2.0 / (1.0 / a as f64 + 1.0 / b as f64);
+    let merged = 2.0 / (1.0 / f64::from(a) + 1.0 / f64::from(b));
 
     merged.round() as u16
 }
@@ -183,14 +183,14 @@ pub fn harmonic_merge(a: u16, b: u16) -> u16 {
 /// A u16 value that is the merged weight of the two input weights.
 pub fn geometric_scaling_merge(a: u16, b: u16) -> u16 {
     // Scale the weights
-    let a_scaled = (a as f64 / u16::MAX as f64) * u32::MAX as f64;
-    let b_scaled = (b as f64 / u16::MAX as f64) * u32::MAX as f64;
+    let a_scaled = (f64::from(a) / f64::from(u16::MAX)) * f64::from(u32::MAX);
+    let b_scaled = (f64::from(b) / f64::from(u16::MAX)) * f64::from(u32::MAX);
 
     // Compute geometric mean in the scaled space
     let m_scaled = (a_scaled * b_scaled).sqrt();
 
     // Rescale to u16 range
-    let merged = (m_scaled / u32::MAX as f64) * u16::MAX as f64;
+    let merged = (m_scaled / f64::from(u32::MAX)) * f64::from(u16::MAX);
 
     merged.round() as u16
 }
