@@ -6748,7 +6748,7 @@ fn polyglot_merge(
             let total_moves = entries1.len() + entries2.len();
             let decrement_step = 65520.0 / total_moves as f64;
 
-            for entry2 in entries2 {
+            for mut entry2 in entries2 {
                 let mut found = false;
                 for entry1 in &mut *entries1 {
                     if entry1.mov == entry2.mov {
@@ -6793,6 +6793,10 @@ fn polyglot_merge(
                     }
                 }
                 if !found && strategy != MergeStrategy::Ours {
+                    if strategy == MergeStrategy::Sort {
+                        entry2.weight = current_weight as u16;
+                        current_weight -= decrement_step;
+                    }
                     entries1.push(entry2);
                 }
             }
