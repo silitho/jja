@@ -573,20 +573,14 @@ impl CtgBook {
                                          * rating information as well.
                                          * To figure out a weight for CTG entries without NAGs, we use the
                                          * following information in order:
-                                         * 1. Win / Draw / Loss information
-                                         * 2. Performance rating score
-                                         * 3. Average rating score
+                                         * 1. Performance rating score
+                                         * 2. Average rating score
+                                         * 3. Win / Draw / Loss information
                                          * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
                                          * This way we avoid skipping entries with zero weights at all costs,
                                          * unless the user explicitly specifies `0' as the blunder NAG weight.
                                          */
                                         match mov {
-                                            CtgEntry {
-                                                win, draw, loss, ..
-                                            } if win + draw + loss > 0 => {
-                                                // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
-                                                win * 2 + draw
-                                            }
                                             CtgEntry {
                                                 perf_rating_games,
                                                 perf_rating_score,
@@ -600,6 +594,12 @@ impl CtgBook {
                                                 ..
                                             } if avg_rating_games > 0 => {
                                                 avg_rating_score / avg_rating_games
+                                            }
+                                            CtgEntry {
+                                                win, draw, loss, ..
+                                            } if win + draw + loss > 0 => {
+                                                // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
+                                                win * 2 + draw
                                             }
                                             _ => u32::from(nag_weights.blunder),
                                         }
