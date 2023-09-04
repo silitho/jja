@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned new merge strategy `jja::merge::MergeStrategy::GeometricScaling` to
+  calculate the weight using geometric scaling: The geometric scale focuses on
+  multiplying numbers together rather than adding, which can help in equalizing
+  disparities.
 - merge learned new merge strategy `jja::merge::MergeStrategy::HarmonicMean` to
   calculate the harmonic mean weight of the identical move entries in both books.
   This approach tends to favor more balanced weights and is less influenced by

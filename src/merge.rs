@@ -29,6 +29,9 @@ pub enum MergeStrategy {
     ///
     /// The tuple contains the weights associated with the first and second books, respectively.
     WeightedAverageWeight(f64, f64),
+    /// Geometric scaling strategy: The geometric scale focuses on multiplying numbers together
+    /// rather than adding, which can help in equalizing disparities.
+    GeometricScaling,
     /// Calculates the harmonic mean weight of the moves in both books.
     HarmonicMean,
     /// Remap the weights in a non-linear fashion using the sigmoid function. The idea here is to
@@ -162,6 +165,30 @@ pub fn harmonic_merge(a: u16, b: u16) -> u16 {
     }
 
     let merged = 2.0 / (1.0 / a as f64 + 1.0 / b as f64);
+
+    merged.round() as u16
+}
+
+/// Merges two u16 weights using the geometric scaling strategy.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn geometric_scaling_merge(a: u16, b: u16) -> u16 {
+    // Scale the weights
+    let a_scaled = (a as f64 / u16::MAX as f64) * u32::MAX as f64;
+    let b_scaled = (b as f64 / u16::MAX as f64) * u32::MAX as f64;
+
+    // Compute geometric mean in the scaled space
+    let m_scaled = (a_scaled * b_scaled).sqrt();
+
+    // Rescale to u16 range
+    let merged = (m_scaled / u32::MAX as f64) * u16::MAX as f64;
 
     merged.round() as u16
 }

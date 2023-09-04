@@ -115,7 +115,8 @@ use jja::hash::{
     ZobristHasherBuilder,
 };
 use jja::merge::{
-    average_weight, harmonic_merge, sigmoid_merge, weighted_average_weight, MergeStrategy,
+    average_weight, geometric_scaling_merge, harmonic_merge, sigmoid_merge,
+    weighted_average_weight, MergeStrategy,
 };
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
@@ -1129,7 +1130,7 @@ Use a regex match if/when you can.
                         .short('s')
                         .long("strategy")
                         .default_value("avg")
-                        .value_parser(["avg", "wavg", "sum", "max", "min", "ours", "harmonic", "sigmoid"])
+                        .value_parser(["avg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2052,6 +2053,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "sigmoid" => MergeStrategy::Sigmoid,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
+                "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
                 "wavg" => {
                     if !submatches.contains_id("merge-book1-weight")
@@ -6755,6 +6757,10 @@ fn polyglot_merge(
                             }
                             MergeStrategy::Ours => {
                                 // Do nothing, keep entry1 as it is
+                            }
+                            MergeStrategy::GeometricScaling => {
+                                entry1.weight =
+                                    geometric_scaling_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::HarmonicMean => {
                                 entry1.weight = harmonic_merge(entry1.weight, entry2.weight);
