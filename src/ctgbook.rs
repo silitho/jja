@@ -542,7 +542,7 @@ impl CtgBook {
         while let Some(pos) = stack.pop() {
             let hash = zobrist_hash(&pos);
             if let Entry::Vacant(entry) = map.entry(hash) {
-                if let Some(mut moves) = self.lookup_moves(&pos) {
+                if let Some(moves) = self.lookup_moves(&pos) {
                     let mut entries = Vec::with_capacity(moves.len());
                     let king_on_start_square = is_king_on_start_square(&pos);
                     for mov in moves {
