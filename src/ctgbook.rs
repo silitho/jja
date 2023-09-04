@@ -542,73 +542,75 @@ impl CtgBook {
         while let Some(pos) = stack.pop() {
             let hash = zobrist_hash(&pos);
             if let Entry::Vacant(entry) = map.entry(hash) {
-                if let Some(moves) = self.lookup_moves(&pos) {
+                if let Some(mut moves) = self.lookup_moves(&pos) {
                     let mut entries = Vec::with_capacity(moves.len());
                     let king_on_start_square = is_king_on_start_square(&pos);
                     for mov in moves {
-                        /* Weight calculation is very primitive: Use performance but override if the move has a
-                         * coloured recommendation, or a Numeric Annotation Glyph (NAG) attached to it.
-                         */
-                        let weight = match (no_colors, mov.color()) {
-                            (false, 1) => color_weights.green,
-                            (false, 2) => color_weights.blue,
-                            (false, 3) => color_weights.red,
-                            _ =>
-                            /* no color recommendation, try NAG. */
-                            {
-                                match (no_nags, mov.nag) {
-                                    (false, Some(Nag::Good)) => nag_weights.good,
-                                    (false, Some(Nag::Mistake)) => nag_weights.mistake,
-                                    (false, Some(Nag::Hard)) => nag_weights.hard,
-                                    (false, Some(Nag::Blunder)) => nag_weights.blunder,
-                                    (false, Some(Nag::Interesting)) => nag_weights.interesting,
-                                    (false, Some(Nag::Dubious)) => nag_weights.dubious,
-                                    (false, Some(Nag::Forced)) => nag_weights.forced,
-                                    (false, Some(Nag::Only)) => nag_weights.only,
-                                    _ => {
-                                        /* no NAGs */
-                                        /*
-                                         * It is common for a CTG book to have no performance rating information.
-                                         * It is less common but still possible for a CTG book to have no average
-                                         * rating information as well.
-                                         * To figure out a weight for CTG entries without NAGs, we use the
-                                         * following information in order:
-                                         * 1. Performance rating score
-                                         * 2. Average rating score
-                                         * 3. Win / Draw / Loss information
-                                         * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
-                                         * This way we avoid skipping entries with zero weights at all costs,
-                                         * unless the user explicitly specifies `0' as the blunder NAG weight.
-                                         */
-                                        match mov {
-                                            CtgEntry {
-                                                perf_rating_games,
-                                                perf_rating_score,
-                                                ..
-                                            } if perf_rating_games > 0 => {
-                                                perf_rating_score / perf_rating_games
-                                            }
-                                            CtgEntry {
-                                                avg_rating_games,
-                                                avg_rating_score,
-                                                ..
-                                            } if avg_rating_games > 0 => {
-                                                avg_rating_score / avg_rating_games
-                                            }
-                                            CtgEntry {
-                                                win, draw, loss, ..
-                                            } if win + draw + loss > 0 => {
-                                                // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
-                                                win * 2 + draw
-                                            }
-                                            _ => u32::from(nag_weights.blunder),
-                                        }
-                                        .try_into()
-                                        .unwrap_or(u16::MAX) // SAFETY: CTG entries are unsigned, can only overflow positively.
+                        // Use the average of the three potential weights:
+                        // 1. Color weight (unless --no-colors)
+                        // 2. NAG weight (unless --no-nags)
+                        // 3. Performance weight / Average weight or Win/Draw/Loss information.
+                        let weight = [
+                            u64::from(match (no_colors, mov.color()) {
+                                (false, 1) => color_weights.green,
+                                (false, 2) => color_weights.blue,
+                                (false, 3) => color_weights.red,
+                                _ => 0,
+                            }),
+                            u64::from(match (no_nags, mov.nag) {
+                                (false, Some(Nag::Good)) => nag_weights.good,
+                                (false, Some(Nag::Mistake)) => nag_weights.mistake,
+                                (false, Some(Nag::Hard)) => nag_weights.hard,
+                                (false, Some(Nag::Blunder)) => nag_weights.blunder,
+                                (false, Some(Nag::Interesting)) => nag_weights.interesting,
+                                (false, Some(Nag::Dubious)) => nag_weights.dubious,
+                                (false, Some(Nag::Forced)) => nag_weights.forced,
+                                (false, Some(Nag::Only)) => nag_weights.only,
+                                _ => 0,
+                            }),
+                            /*
+                             * It is common for a CTG book to have no performance rating information.
+                             * It is less common but still possible for a CTG book to have no average
+                             * rating information as well.
+                             * To figure out a weight for CTG entries without NAGs, we use the
+                             * following information in order:
+                             * 1. Performance rating score
+                             * 2. Average rating score
+                             * 3. Win / Draw / Loss information
+                             * 4. Weight assigned to blunders (--nag-weight-blunder=n, defaults to 1).
+                             * This way we avoid skipping entries with zero weights at all costs,
+                             * unless the user explicitly specifies `0' as the blunder NAG weight.
+                             */
+                            u64::from(
+                                match mov {
+                                    CtgEntry {
+                                        perf_rating_games,
+                                        perf_rating_score,
+                                        ..
+                                    } if perf_rating_games > 0 => {
+                                        perf_rating_score / perf_rating_games
                                     }
+                                    CtgEntry {
+                                        avg_rating_games,
+                                        avg_rating_score,
+                                        ..
+                                    } if avg_rating_games > 0 => {
+                                        avg_rating_score / avg_rating_games
+                                    }
+                                    CtgEntry {
+                                        win, draw, loss, ..
+                                    } if win + draw + loss > 0 => {
+                                        // TODO: Make this configurable with --{win,draw,loss}-factor={2,1,0}
+                                        win * 2 + draw
+                                    }
+                                    _ => u32::from(nag_weights.blunder),
                                 }
-                            }
-                        };
+                                .try_into()
+                                .unwrap_or(u16::MAX),
+                            ), // SAFETY: CTG entries are unsigned, can only overflow positively.
+                        ]
+                        .iter()
+                        .sum::<u64>();
 
                         /* Map NAG field to Learn field if requested. */
                         let learn = if !edit_learn {
@@ -629,7 +631,7 @@ impl CtgBook {
 
                         let new_entry = CompactBookEntry {
                             learn,
-                            weight,
+                            weight: (weight / 3/* color+nag+perf|avg|wdl */) as u16,
                             mov: from_uci(mov.uci, king_on_start_square),
                         };
 
