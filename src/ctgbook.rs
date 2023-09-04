@@ -1203,7 +1203,7 @@ impl CtgBook {
                         self.put_bit(false);
                         self.put_bit(false);
                     }
-                    _ => todo!(),
+                    _ => unreachable!(),
                 };
             }
         }
