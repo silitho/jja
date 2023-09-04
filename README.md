@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned new merge strategy `jja::merge::MergeStrategy::HarmonicMean` to
+  calculate the harmonic mean weight of the identical move entries in both books.
+  This approach tends to favor more balanced weights and is less influenced by
+  extreme values.
 - merge learned new merge strategy `jja::merge::MergeStrategy::Sigmoid` to remap the
   weights in a non-linear fashion using the sigmoid function. The idea here is to
   diminish the influence of extreme values, which might be causing the

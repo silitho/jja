@@ -114,7 +114,9 @@ use jja::hash::{
     zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash, ZobristHashSet,
     ZobristHasherBuilder,
 };
-use jja::merge::{average_weight, sigmoid_merge, weighted_average_weight, MergeStrategy};
+use jja::merge::{
+    average_weight, harmonic_merge, sigmoid_merge, weighted_average_weight, MergeStrategy,
+};
 use jja::obk::ObkMoveEntry;
 use jja::obkbook::ObkBook;
 use jja::pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker};
@@ -1127,7 +1129,7 @@ Use a regex match if/when you can.
                         .short('s')
                         .long("strategy")
                         .default_value("avg")
-                        .value_parser(["avg", "max", "min", "ours", "sigmoid", "sum", "wavg"])
+                        .value_parser(["avg", "wavg", "sum", "max", "min", "ours", "harmonic", "sigmoid"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2050,6 +2052,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "sigmoid" => MergeStrategy::Sigmoid,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
+                "harmonic" => MergeStrategy::HarmonicMean,
                 "wavg" => {
                     if !submatches.contains_id("merge-book1-weight")
                         || !submatches.contains_id("merge-book2-weight")
@@ -6752,6 +6755,9 @@ fn polyglot_merge(
                             }
                             MergeStrategy::Ours => {
                                 // Do nothing, keep entry1 as it is
+                            }
+                            MergeStrategy::HarmonicMean => {
+                                entry1.weight = harmonic_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::Sigmoid => {
                                 entry1.weight = sigmoid_merge(entry1.weight, entry2.weight);

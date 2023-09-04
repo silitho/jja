@@ -29,6 +29,8 @@ pub enum MergeStrategy {
     ///
     /// The tuple contains the weights associated with the first and second books, respectively.
     WeightedAverageWeight(f64, f64),
+    /// Calculates the harmonic mean weight of the moves in both books.
+    HarmonicMean,
     /// Remap the weights in a non-linear fashion using the sigmoid function. The idea here is to
     /// diminish the influence of extreme values, which might be causing the dissatisfaction in
     /// previous strategies.
@@ -135,6 +137,31 @@ pub fn sigmoid_merge(a: u16, b: u16) -> u16 {
 
     // Denormalize
     let merged = 32768.0 + inverse_sigmoid(m_norm);
+
+    merged.round() as u16
+}
+
+/// Merges two u16 weights using the harmonic mean strategy.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn harmonic_merge(a: u16, b: u16) -> u16 {
+    // If either weight is zero, handle accordingly.
+    // In this implementation, we'll simply return the non-zero weight.
+    if a == 0 {
+        return b;
+    }
+    if b == 0 {
+        return a;
+    }
+
+    let merged = 2.0 / (1.0 / a as f64 + 1.0 / b as f64);
 
     merged.round() as u16
 }
