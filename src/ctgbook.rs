@@ -286,6 +286,8 @@ impl CtgBook {
     ///
     /// * `epd` - A string slice containing the EPD of the initial position.
     /// * `edit_learn` - If true, preserve CTG nags in the learn field.
+    /// * `no_colors: bool` - Avoid assigning weights/priorities based on CTG move colors
+    /// * `no_nags: bool` - Avoid assigning weights/priorities based on CTG move NAGs
     /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
     /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
     /// * `progress_bar` - An optional progress bar to report progress.
@@ -296,6 +298,8 @@ impl CtgBook {
     pub fn extract_abk(
         &mut self,
         epd: &str,
+        no_colors: bool,
+        no_nags: bool,
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
@@ -305,7 +309,14 @@ impl CtgBook {
             .into_position(CastlingMode::Standard)
             .expect("invalid EPD");
 
-        self.extract_abk2(root, color_priorities, nag_priorities, progress_bar)
+        self.extract_abk2(
+            root,
+            no_colors,
+            no_nags,
+            color_priorities,
+            nag_priorities,
+            progress_bar,
+        )
     }
 
     /// Extracts all positions from the CTG database, starting from the given `root` position as a
@@ -314,6 +325,8 @@ impl CtgBook {
     /// # Arguments
     ///
     /// * `root` - A `Chess` instance representing the initial position.
+    /// * `no_colors: bool` - Avoid assigning weights/priorities based on CTG move colors
+    /// * `no_nags: bool` - Avoid assigning weights/priorities based on CTG move NAGs
     /// * `color_priorities` - CTG colour to ABK priority map
     /// * `nag_priorities` - CTG NAG to ABK priority map
     /// * `progress_bar` - An optional progress bar to report progress.
@@ -324,6 +337,8 @@ impl CtgBook {
     pub fn extract_abk2(
         &mut self,
         root: Chess,
+        no_colors: bool,
+        no_nags: bool,
         color_priorities: ColorPriority,
         nag_priorities: NagPriority,
         progress_bar: Option<&ProgressBar>,
@@ -337,20 +352,19 @@ impl CtgBook {
                 if let Some(moves) = self.lookup_moves(&pos) {
                     let mut entries = Vec::with_capacity(moves.len());
                     for mov in moves {
-                        let priority = match (mov.color(), mov.nag) {
-                            (3 /* red */, _) => color_priorities.red,
-                            (2 /* blue */, _) => color_priorities.blue,
-                            (1 /* green */, _) => color_priorities.green,
-                            (0, Some(Nag::Good)) => nag_priorities.good,
-                            (0, Some(Nag::Mistake)) => nag_priorities.mistake,
-                            (0, Some(Nag::Hard)) => nag_priorities.hard,
-                            (0, Some(Nag::Blunder)) => nag_priorities.blunder,
-                            (0, Some(Nag::Interesting)) => nag_priorities.interesting,
-                            (0, Some(Nag::Dubious)) => nag_priorities.dubious,
-                            (0, Some(Nag::Forced)) => nag_priorities.forced,
-                            (0, Some(Nag::Only)) => nag_priorities.only,
-                            (0, _) => 0,
-                            _ => unreachable!(),
+                        let priority = match (no_colors, mov.color(), no_nags, mov.nag) {
+                            (false, 3 /* red */, _, _) => color_priorities.red,
+                            (false, 2 /* blue */, _, _) => color_priorities.blue,
+                            (false, 1 /* green */, _, _) => color_priorities.green,
+                            (_, _, false, Some(Nag::Good)) => nag_priorities.good,
+                            (_, _, false, Some(Nag::Mistake)) => nag_priorities.mistake,
+                            (_, _, false, Some(Nag::Hard)) => nag_priorities.hard,
+                            (_, _, false, Some(Nag::Blunder)) => nag_priorities.blunder,
+                            (_, _, false, Some(Nag::Interesting)) => nag_priorities.interesting,
+                            (_, _, false, Some(Nag::Dubious)) => nag_priorities.dubious,
+                            (_, _, false, Some(Nag::Forced)) => nag_priorities.forced,
+                            (_, _, false, Some(Nag::Only)) => nag_priorities.only,
+                            _ => 0,
                         };
 
                         let (from, to, promotion) = match mov.uci {
@@ -459,6 +473,8 @@ impl CtgBook {
     ///
     /// * `epd` - A string slice containing the EPD of the initial position.
     /// * `edit_learn` - If true, preserve CTG nags in the learn field.
+    /// * `no_colors: bool` - Avoid assigning weights/priorities based on CTG move colors
+    /// * `no_nags: bool` - Avoid assigning weights/priorities based on CTG move NAGs
     /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
     /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
     /// * `progress_bar` - An optional progress bar to report progress.
@@ -466,10 +482,13 @@ impl CtgBook {
     /// # Returns
     ///
     /// A reference to a `BTreeMap` with book entries mapped by Zobrist hash.
+    #[allow(clippy::too_many_arguments)]
     pub fn extract_bin(
         &mut self,
         epd: &str,
         edit_learn: bool,
+        no_colors: bool,
+        no_nags: bool,
         color_weights: ColorWeight,
         nag_weights: NagWeight,
         progress_bar: Option<&ProgressBar>,
@@ -479,7 +498,15 @@ impl CtgBook {
             .into_position(CastlingMode::Standard)
             .expect("invalid EPD");
 
-        self.extract_bin2(root, edit_learn, color_weights, nag_weights, progress_bar)
+        self.extract_bin2(
+            root,
+            edit_learn,
+            no_colors,
+            no_nags,
+            color_weights,
+            nag_weights,
+            progress_bar,
+        )
     }
 
     /// Extracts all positions from the CTG database, starting from the given `root` position as a
@@ -489,6 +516,8 @@ impl CtgBook {
     ///
     /// * `root` - A `Chess` instance representing the initial position.
     /// * `edit_learn` - If true, preserve CTG nags in the learn field.
+    /// * `no_colors: bool` - Avoid assigning weights/priorities based on CTG move colors
+    /// * `no_nags: bool` - Avoid assigning weights/priorities based on CTG move NAGs
     /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
     /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
     /// * `progress_bar` - An optional progress bar to report progress.
@@ -496,10 +525,13 @@ impl CtgBook {
     /// # Returns
     ///
     /// A reference to a `BTreeMap` with book entries mapped by Zobrist hash.
+    #[allow(clippy::too_many_arguments)]
     pub fn extract_bin2(
         &mut self,
         root: Chess,
         edit_learn: bool,
+        no_colors: bool,
+        no_nags: bool,
         color_weights: ColorWeight,
         nag_weights: NagWeight,
         progress_bar: Option<&ProgressBar>,
@@ -517,22 +549,22 @@ impl CtgBook {
                         /* Weight calculation is very primitive: Use performance but override if the move has a
                          * coloured recommendation, or a Numeric Annotation Glyph (NAG) attached to it.
                          */
-                        let weight = match mov.color() {
-                            1 => color_weights.green,
-                            2 => color_weights.blue,
-                            3 => color_weights.red,
-                            0 =>
+                        let weight = match (no_colors, mov.color()) {
+                            (false, 1) => color_weights.green,
+                            (false, 2) => color_weights.blue,
+                            (false, 3) => color_weights.red,
+                            _ =>
                             /* no color recommendation, try NAG. */
                             {
-                                match mov.nag {
-                                    Some(Nag::Good) => nag_weights.good,
-                                    Some(Nag::Mistake) => nag_weights.mistake,
-                                    Some(Nag::Hard) => nag_weights.hard,
-                                    Some(Nag::Blunder) => nag_weights.blunder,
-                                    Some(Nag::Interesting) => nag_weights.interesting,
-                                    Some(Nag::Dubious) => nag_weights.dubious,
-                                    Some(Nag::Forced) => nag_weights.forced,
-                                    Some(Nag::Only) => nag_weights.only,
+                                match (no_nags, mov.nag) {
+                                    (false, Some(Nag::Good)) => nag_weights.good,
+                                    (false, Some(Nag::Mistake)) => nag_weights.mistake,
+                                    (false, Some(Nag::Hard)) => nag_weights.hard,
+                                    (false, Some(Nag::Blunder)) => nag_weights.blunder,
+                                    (false, Some(Nag::Interesting)) => nag_weights.interesting,
+                                    (false, Some(Nag::Dubious)) => nag_weights.dubious,
+                                    (false, Some(Nag::Forced)) => nag_weights.forced,
+                                    (false, Some(Nag::Only)) => nag_weights.only,
                                     _ => {
                                         /* no NAGs */
                                         /*
@@ -576,7 +608,6 @@ impl CtgBook {
                                     }
                                 }
                             }
-                            _ => unreachable!(),
                         };
 
                         /* Map NAG field to Learn field if requested. */

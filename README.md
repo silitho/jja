@@ -385,6 +385,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- edit learned new commandline flags `-C, --no-colors`, and `-N, --no-nags` to avoid
+  using CTG move colours and NAGs to assign PolyGlot move weights or Arena move
+  priorities.
 - merge and make commands now outputs `info` on the output book after successful run.
 - merge strategy defaults to the new `pavg` strategy rather than `sum` now.
 - merge learned `--strategy pavg` which stands for

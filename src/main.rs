@@ -532,6 +532,20 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .help(tr!("Specify the maximum ply limit during PGN generation"))
                 )
                 .arg(
+                    Arg::new("edit-no-colors")
+                        .short('C')
+                        .long("no-colors")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Avoid assigning weights/priorities based on CTG move colors"))
+                )
+                .arg(
+                    Arg::new("edit-no-nags")
+                        .short('N')
+                        .long("no-nags")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Avoid assigning weights/priorities based on CTG move NAGs"))
+                )
+                .arg(
                     Arg::new("edit-color-weight-green")
                         .long("color-weight-green")
                         .default_value("65520")
@@ -1710,6 +1724,8 @@ Copyright (c) 2016-2020 by Jon Dart
                 .flatten();
 
             /* Book metadata for CTG books */
+            let no_colors = submatches.get_flag("edit-no-colors");
+            let no_nags = submatches.get_flag("edit-no-nags");
             let color_priorities = ColorPriority {
                 green: *submatches
                     .get_one::<u64>("edit-color-priority-green")
@@ -1828,6 +1844,8 @@ Copyright (c) 2016-2020 by Jon Dart
                 rescale_weights,
                 *look_ahead,
                 *max_ply,
+                no_colors,
+                no_nags,
                 color_priorities,
                 nag_priorities,
                 color_weights,
@@ -3657,6 +3675,8 @@ fn epd_restore(filename: &str) -> anyhow::Result<()> {
 /// * `rescale_weights: bool` - Rescale all entries in the book, rather than editing a single entry.
 /// * `look_ahead: usize` - Look ahead this number of plies on book lookup misses.
 /// * `max_ply: usize` - Maximum number of plies.
+/// * `no_colors: bool` - Avoid assigning weights/priorities based on CTG move colors
+/// * `no_nags: bool` - Avoid assigning weights/priorities based on CTG move NAGs
 /// * `color_priorities: ColorPriority` - Convert CTG color recommendations to ABK priorities
 /// * `nag_priorities: NagPriority` - Convert CTG nags to ABK priorities
 /// * `color_weights: ColorWeight` - Convert CTG color recommendations to Polyglot weights
@@ -3679,6 +3699,8 @@ fn command_edit(
     rescale_weights: bool,
     look_ahead: usize,
     max_ply: usize,
+    no_colors: bool,
+    no_nags: bool,
     color_priorities: ColorPriority,
     nag_priorities: NagPriority,
     color_weights: ColorWeight,
@@ -3810,6 +3832,8 @@ fn command_edit(
             author,
             comment,
             probabilities,
+            no_colors,
+            no_nags,
             color_priorities,
             nag_priorities,
             input_path,
@@ -3830,6 +3854,8 @@ fn command_edit(
             preserve_null,
             edit_learn,
             scale_weights,
+            no_colors,
+            no_nags,
             color_weights,
             nag_weights,
             input_path,
@@ -5170,6 +5196,8 @@ fn ctg2abk(
     author: Option<String>,
     comment: Option<String>,
     probabilities: (Option<&u32>, Option<&u32>, Option<&u32>),
+    no_colors: bool,
+    no_nags: bool,
     color_priorities: ColorPriority,
     nag_priorities: NagPriority,
     input_filename: &str,
@@ -5204,7 +5232,14 @@ fn ctg2abk(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let mut book = db.extract_abk(epd, color_priorities, nag_priorities, Some(&pb));
+    let mut book = db.extract_abk(
+        epd,
+        no_colors,
+        no_nags,
+        color_priorities,
+        nag_priorities,
+        Some(&pb),
+    );
     let book_len = book.len();
     drop(db); // The CTG database is no longer needed.
 
@@ -5415,8 +5450,10 @@ fn obk2bin(
 ///
 /// * `_porcelain` - Unused parameter.
 /// * `preserve_null` - If true, preserve null moves in the output.
-/// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
 /// * `edit_learn` - If true, preserve CTG nags and ABK priorities in the learn field.
+/// * `scale_weights` - If true, scale weights globally to fit into 16 bits.
+/// * `no_colors: bool` - Avoid assigning weights/priorities based on CTG move colors
+/// * `no_nags: bool` - Avoid assigning weights/priorities based on CTG move NAGs
 /// * `color_weights: ColorWeight` - Convert CTG colour recommendations to weights.
 /// * `nag_weights: NagWeight` - Convert CTG nags to weights.
 /// * `input_filename` - The CTG opening book file to edit.
@@ -5432,6 +5469,8 @@ fn ctg2bin(
     preserve_null: bool,
     edit_learn: bool,
     scale_weights: bool,
+    no_colors: bool,
+    no_nags: bool,
     color_weights: ColorWeight,
     nag_weights: NagWeight,
     input_filename: &str,
@@ -5471,7 +5510,15 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_bin(epd, edit_learn, color_weights, nag_weights, Some(&pb));
+    let tree = db.extract_bin(
+        epd,
+        edit_learn,
+        no_colors,
+        no_nags,
+        color_weights,
+        nag_weights,
+        Some(&pb),
+    );
     let tlen = tree.len();
 
     pb.println(tr!(
