@@ -1129,7 +1129,7 @@ Use a regex match if/when you can.
                     Arg::new("merge-strategy")
                         .short('s')
                         .long("strategy")
-                        .default_value("avg")
+                        .default_value("pavg")
                         .value_parser(["avg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
