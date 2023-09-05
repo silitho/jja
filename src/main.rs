@@ -6777,19 +6777,32 @@ fn polyglot_merge(
             // Calculate the decrement step based on the total number of
             // moves. Assuming you have a variable `total_moves` that
             // stores the total number of moves across both books.
-            let total_moves = entries1.len() + entries2.len();
-            let decrement_step = 65520.0 / total_moves as f64;
+            let decrement_step = if strategy == MergeStrategy::Sort {
+                Some(65520.0 / (entries1.len() + entries2.len()) as f64)
+            } else {
+                None
+            };
 
             // Used by MergeStrategy::PercentageAverage
-            let total_weight2: u64 = entries2.iter().map(|e| e.weight as u64).sum();
-            let total_weight1: u64 = entries1.iter().map(|e| e.weight as u64).sum();
-            // Calculate max_weight_merged here before iterating over entries1
-            let max_weight_merged = entries1
-                .iter()
-                .map(|e| e.weight)
-                .chain(entries2.iter().map(|e| e.weight))
-                .max()
-                .unwrap_or(0);
+            let (total_weight1, total_weight2, max_weight_merged) =
+                if strategy == MergeStrategy::PercentageAverage {
+                    let total_weight2: u64 = entries2.iter().map(|e| e.weight as u64).sum();
+                    let total_weight1: u64 = entries1.iter().map(|e| e.weight as u64).sum();
+                    // Calculate max_weight_merged here before iterating over entries1
+                    let max_weight_merged = entries1
+                        .iter()
+                        .map(|e| e.weight)
+                        .chain(entries2.iter().map(|e| e.weight))
+                        .max()
+                        .unwrap_or(0);
+                    (
+                        Some(total_weight1),
+                        Some(total_weight2),
+                        Some(max_weight_merged),
+                    )
+                } else {
+                    (None, None, None)
+                };
 
             for mut entry2 in entries2 {
                 let mut found = false;
@@ -6821,12 +6834,14 @@ fn polyglot_merge(
                             }
                             MergeStrategy::Sort => {
                                 entry1.weight = current_weight as u16;
-                                current_weight -= decrement_step;
+                                current_weight -= decrement_step.unwrap();
                             }
                             MergeStrategy::SumWeight => {
                                 entry1.weight = entry1.weight.saturating_add(entry2.weight);
                             }
                             MergeStrategy::PercentageAverage => {
+                                let total_weight1 = total_weight1.unwrap();
+                                let total_weight2 = total_weight2.unwrap();
                                 let percentage_weight1 =
                                     (entry1.weight as f64 / total_weight1 as f64) * total_entries1;
                                 let percentage_weight2 =
@@ -6836,8 +6851,9 @@ fn polyglot_merge(
                                     + percentage_weight2)
                                     / (total_entries1 + total_entries2);
 
-                                entry1.weight =
-                                    (average_percentage_weight * max_weight_merged as f64) as u16;
+                                entry1.weight = (average_percentage_weight
+                                    * max_weight_merged.unwrap() as f64)
+                                    as u16;
                             }
                             MergeStrategy::WeightedAverageWeight(weight1, weight2) => {
                                 entry1.weight =
@@ -6851,7 +6867,7 @@ fn polyglot_merge(
                 if !found && strategy != MergeStrategy::Ours {
                     if strategy == MergeStrategy::Sort {
                         entry2.weight = current_weight as u16;
-                        current_weight -= decrement_step;
+                        current_weight -= decrement_step.unwrap();
                     }
                     entries1.push(entry2);
                 }
