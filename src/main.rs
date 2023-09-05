@@ -1099,6 +1099,40 @@ Use a regex match if/when you can.
         .subcommand(
             Command::new("merge")
                 .about(tr!("Merge two opening books"))
+                .after_help(tr!("## MERGE STRATEGIES
+Merge subcommand offers various merge strategies to customize how the
+weight of equivalent move entries in both books are merged together.
+Below you may find brief descriptions of different merge strategies
+available, for more information read the code documentation of
+`struct jja::merge::MergeStrategy':
+
+* avg: Calculates the average weight of the moves in both books.
+* pavg (default): Merges by computing the weighted average of percentage
+weights, taking into account the total number of entries in each book.
+This approach gives higher importance to moves from larger books versus
+smaller ones, ensuring that the resultant weights reflect the relative
+contributions of each book based on its size.
+* wavg: Calculates the weighted average weight of the moves in both
+books, considering the given weights for each book. This strategy
+requires the user to specify respective book weights using -w,
+--weight1, and -W, --weight2 command line options.
+* sum: Calculates the sum of the weights of the moves in both books.
+* max: Takes the maximum weight of the moves in both books.
+* min: Takes the minimum weight of the moves in both books.
+* ours: Prioritizes the moves of the first book, ignoring moves from the
+second book.
+* geometric: Geometric scaling strategy focuses on
+multiplying numbers together rather than adding, which can help in
+equalizing disparities.
+* harmonic: Calculates the harmonic mean weight of the moves in both
+books. This approach tends to favor more balanced weights and is less
+influenced by extreme values.
+* sigmoid: Remap the weights in a non-linear fashion using the sigmoid
+function. The idea here is to diminish the influence of extreme values,
+which might be causing the dissatisfaction in previous strategies.
+* sort: Calculates weight based on relative position in sorted move
+entries.
+"))
                 .arg(
                     Arg::new("merge-input1")
                         .short('1')

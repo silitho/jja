@@ -37,7 +37,8 @@ pub enum MergeStrategy {
     /// Geometric scaling strategy: The geometric scale focuses on multiplying numbers together
     /// rather than adding, which can help in equalizing disparities.
     GeometricScaling,
-    /// Calculates the harmonic mean weight of the moves in both books.
+    /// Calculates the harmonic mean weight of the moves in both books. This approach tends to
+    /// favor more balanced weights and is less influenced by extreme values.
     HarmonicMean,
     /// Remap the weights in a non-linear fashion using the sigmoid function. The idea here is to
     /// diminish the influence of extreme values, which might be causing the dissatisfaction in
