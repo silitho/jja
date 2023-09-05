@@ -2448,14 +2448,14 @@ mod tests {
     use shakmaty::*;
 
     #[test]
-    fn test_byteboard_from_position() {
+    fn test_byteboard_from_board() {
         let pos = Chess::default();
         let epd = format!(
             "{}",
             shakmaty::fen::Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
         );
         let bb0 = ByteBoard::from_fen(epd.as_bytes()).expect("invalid fen");
-        let bb1 = ByteBoard::from_position(&pos);
+        let bb1 = ByteBoard::from_board(&pos.board());
 
         assert_eq!(bb0, bb1);
     }
