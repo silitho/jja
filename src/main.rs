@@ -6740,13 +6740,6 @@ fn polyglot_merge(
 
     /* Read the first input file */
     for entry in &mut input1 {
-        if let Some(weight_cutoff) = weight_cutoff {
-            if entry.weight < weight_cutoff {
-                pb.inc(1);
-                continue;
-            }
-        }
-
         map1.entry(entry.key).or_default().push(entry);
         pb.inc(1);
     }
@@ -6888,6 +6881,15 @@ fn polyglot_merge(
         for entry in entries {
             if rescale_weights {
                 entry.weight = (scale * entry.weight as f64) as u16;
+            }
+
+            // Handle weight cutoff only here so we get to clean up e.g.
+            // zero-weighted entries produced by a merge strategy.
+            if let Some(weight_cutoff) = weight_cutoff {
+                if entry.weight < weight_cutoff {
+                    pb.inc(1);
+                    continue;
+                }
             }
 
             bin_entry_to_file(&mut output_file, entry).with_context(|| {

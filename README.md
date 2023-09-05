@@ -385,6 +385,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge cutoff specified using `-c, --cutoff` is now applied after the merge
+  strategy assigns new weights. This way, cutoff may also be used to filter out
+  unwanted entries after the merge.
 - the default value of `edit --color-weight-blue` has been changed from `32768` to
   `65280` for consistency with `--nag-weight-good`.
 - merge learned new merge strategy `jja::merge::MergeStrategy::Sort` to calculate
