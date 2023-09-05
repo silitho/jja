@@ -1104,7 +1104,7 @@ Merge subcommand offers various merge strategies to customize how the
 weight of equivalent move entries in both books are merged together.
 Below you may find brief descriptions of different merge strategies
 available, for more information read the code documentation of
-`struct jja::merge::MergeStrategy':
+`jja::merge::MergeStrategy':
 
 * avg: Calculates the average weight of the moves in both books.
 * pavg (default): Merges by computing the weighted average of percentage
