@@ -383,7 +383,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
-## ?
+## 0.9.0
 
 - merge cutoff specified using `-c, --cutoff` is now applied after the merge
   strategy assigns new weights. This way, cutoff may also be used to filter out
