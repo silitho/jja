@@ -9,24 +9,22 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::HashSet;
-use std::fs::File;
-use std::io::Error;
-use std::path::Path;
-
-use memmap::Mmap;
+use std::{collections::HashSet, fs::File, io::Error, path::Path};
 
 use indicatif::ProgressBar;
-
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::san::San;
-use shakmaty::{Chess, Color, EnPassantMode, Position};
-
-use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
-use crate::polyglot::*;
-use crate::tr;
-
+use memmap::Mmap;
+use shakmaty::{
+    fen::{Epd, Fen},
+    san::San,
+    Chess, Color, EnPassantMode, Position,
+};
 use termtree::Tree;
+
+use crate::{
+    hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder},
+    polyglot::*,
+    tr,
+};
 
 /// `PolyGlotBook` is a struct that represents a Polyglot opening book.
 pub struct PolyGlotBook {

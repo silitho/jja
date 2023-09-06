@@ -6,22 +6,19 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt;
-use std::io::{self, stdin, stdout, Read};
-use std::sync::atomic::{AtomicBool, AtomicUsize};
+use std::{
+    fmt,
+    io::{self, stdin, stdout, Read},
+    sync::atomic::{AtomicBool, AtomicUsize},
+};
 
 use dialoguer::Editor;
-
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
-
 use is_terminal::IsTerminal;
-
 use once_cell::sync::Lazy;
-
 use sha2::{Digest, Sha256};
 
-use crate::quote::print_quote;
-use crate::tr;
+use crate::{quote::print_quote, tr};
 
 /// An error enum for handling errors that may occur when editing a temporary file.
 #[derive(Debug)]

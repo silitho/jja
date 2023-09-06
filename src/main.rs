@@ -51,98 +51,91 @@
 //! JJA: Swiss army knife for chess file formats.
 //! Main entry point.
 
-use std::cmp::Reverse;
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::ffi::{OsStr, OsString};
-use std::fs::{self, File};
-use std::io::{self, stderr, BufRead, BufWriter, Read, Write};
-use std::path::{Path, PathBuf};
-use std::str;
-use std::sync::{
-    atomic::{AtomicBool, AtomicUsize, Ordering},
-    Arc, Mutex,
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, HashMap, HashSet},
+    ffi::{OsStr, OsString},
+    fs::{self, File},
+    io::{self, stderr, BufRead, BufWriter, Read, Write},
+    path::{Path, PathBuf},
+    str,
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
+    time::Instant,
 };
-use std::time::Instant;
 
 use anyhow::{anyhow, bail, Context, Result};
-
 use human_panic::setup_panic;
-
 use indicatif::ProgressBar;
-
 use is_terminal::IsTerminal;
 
 #[macro_use]
 extern crate prettytable;
-use prettytable::{Attr, Cell, Row, Table};
-
-use quick_csv::Csv;
-
-use pgn_reader::BufferedReader;
-
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::san::SanPlus;
-use shakmaty::uci::Uci;
-use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
-use shakmaty::{CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role};
-use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
-
-use sha2::{Digest, Sha256};
-
 use clap::{builder::PathBufValueParser, Arg, ArgAction, Command};
 use console::style;
-
-use jja::abk::{
-    format_abk_entries, traverse_tree, ColorPriority, CompactSBookMoveEntry, NagPriority,
-    ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
-};
-use jja::abkbook::AbkBook;
-use jja::brainlearn::{
-    self, exp_entry_to_file, format_exp_entries, ExperienceEntry, BRAINLEARN_EDIT_COMMENT,
-    EXPERIENCE_ENTRY_SIZE,
-};
-use jja::brainlearnfile::BrainLearnFile;
-use jja::built_info;
-use jja::chess::{
-    deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT,
-};
-use jja::ctg::colored_uci;
-use jja::ctgbook::{sort_ctg_moves, CtgBook};
-use jja::eco::{ECO, ECO_MAX};
-use jja::error::HashCollision;
-use jja::hash::{
-    zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash, ZobristHashSet,
-    ZobristHasherBuilder,
-};
-use jja::merge::{
-    average_weight, geometric_scaling_merge, harmonic_merge, sigmoid_merge,
-    weighted_average_weight, MergeStrategy,
-};
-use jja::obk::ObkMoveEntry;
-use jja::obkbook::ObkBook;
-use jja::pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker};
-use jja::pgnfilt::{parse_filter_expression, FilterComponent};
-use jja::polyglot::{
-    self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
-    ColorWeight, NagWeight, BOOK_ENTRY_SIZE, POLYGLOT_EDIT_COMMENT,
-};
-use jja::polyglotbook::PolyGlotBook;
-use jja::quote::{print_quote, search_quote, wrap_text, QUOTE_MAX};
-use jja::random::{play_random_book_game, play_random_game, MoveSelection};
-use jja::reexec::jja_call;
-use jja::stockfish::stockfish_hash;
-use jja::system::{
-    edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS, NPROC,
-    NPROC_STR, STDOUT_IS_TTY,
-};
-
-use jja::pgnbook::{create_opening_book, deserialize_game_entries, GameEntry};
-
 // I18n
 #[cfg(feature = "i18n")]
 use i18n_embed::{gettext::gettext_language_loader, DesktopLanguageRequester};
+use jja::{
+    abk::{
+        format_abk_entries, traverse_tree, ColorPriority, CompactSBookMoveEntry, NagPriority,
+        ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
+    },
+    abkbook::AbkBook,
+    brainlearn::{
+        self, exp_entry_to_file, format_exp_entries, ExperienceEntry, BRAINLEARN_EDIT_COMMENT,
+        EXPERIENCE_ENTRY_SIZE,
+    },
+    brainlearnfile::BrainLearnFile,
+    built_info,
+    chess::{deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT},
+    ctg::colored_uci,
+    ctgbook::{sort_ctg_moves, CtgBook},
+    eco::{ECO, ECO_MAX},
+    error::HashCollision,
+    hash::{
+        zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash,
+        ZobristHashSet, ZobristHasherBuilder,
+    },
+    merge::{
+        average_weight, geometric_scaling_merge, harmonic_merge, sigmoid_merge,
+        weighted_average_weight, MergeStrategy,
+    },
+    obk::ObkMoveEntry,
+    obkbook::ObkBook,
+    pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker},
+    pgnbook::{create_opening_book, deserialize_game_entries, GameEntry},
+    pgnfilt::{parse_filter_expression, FilterComponent},
+    polyglot::{
+        self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
+        ColorWeight, NagWeight, BOOK_ENTRY_SIZE, POLYGLOT_EDIT_COMMENT,
+    },
+    polyglotbook::PolyGlotBook,
+    quote::{print_quote, search_quote, wrap_text, QUOTE_MAX},
+    random::{play_random_book_game, play_random_game, MoveSelection},
+    reexec::jja_call,
+    stockfish::stockfish_hash,
+    system::{
+        edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS,
+        NPROC, NPROC_STR, STDOUT_IS_TTY,
+    },
+};
+use pgn_reader::BufferedReader;
+use prettytable::{Attr, Cell, Row, Table};
+use quick_csv::Csv;
 #[cfg(feature = "i18n")]
 use rust_embed::RustEmbed;
+use sha2::{Digest, Sha256};
+use shakmaty::{
+    fen::{Epd, Fen},
+    san::SanPlus,
+    uci::Uci,
+    zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash},
+    CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role,
+};
+use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
 
 #[cfg(feature = "i18n")]
 #[derive(RustEmbed)]

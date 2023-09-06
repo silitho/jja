@@ -19,24 +19,24 @@ use std::{
 };
 
 use anyhow::{bail, Context};
-
 use console::style;
 use indicatif::ProgressBar;
-
-use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
-use rayon::ThreadPoolBuilder;
-
 use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
-
-use shakmaty::fen::{Epd, Fen};
+use rayon::{
+    iter::{IntoParallelRefIterator, ParallelIterator},
+    ThreadPoolBuilder,
+};
 use shakmaty::{
+    fen::{Epd, Fen},
     CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position, PositionError,
 };
 
-use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
-use crate::pgnfilt::{game_passes_filter, Field, FilterComponent};
-use crate::polyglot::from_move;
-use crate::tr;
+use crate::{
+    hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder},
+    pgnfilt::{game_passes_filter, Field, FilterComponent},
+    polyglot::from_move,
+    tr,
+};
 
 /// A structure representing a game entry with move and game statistics.
 #[derive(Copy, Clone, Default, Debug, Eq, PartialEq)]
@@ -845,9 +845,7 @@ pub fn create_opening_book(
 #[cfg(test)]
 mod tests {
     use quick_csv::Csv;
-
-    use shakmaty::uci::Uci;
-    use shakmaty::Square;
+    use shakmaty::{uci::Uci, Square};
 
     fn get_jja() -> std::process::Command {
         test_bin::get_test_bin("jja")

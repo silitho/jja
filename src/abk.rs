@@ -10,18 +10,20 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::cmp::PartialEq;
-use std::collections::{BTreeMap, VecDeque};
+use std::{
+    cmp::PartialEq,
+    collections::{BTreeMap, VecDeque},
+};
 
 use once_cell::sync::Lazy;
+use shakmaty::{uci::Uci, Chess, Position, Role, Square};
 
-use shakmaty::uci::Uci;
-use shakmaty::{Chess, Position, Role, Square};
-
-use crate::abkbook::AbkBook;
-use crate::hash::zobrist_hash;
-use crate::polyglot::{from_uci, is_king_on_start_square, CompactBookEntry};
-use crate::tr;
+use crate::{
+    abkbook::AbkBook,
+    hash::zobrist_hash,
+    polyglot::{from_uci, is_king_on_start_square, CompactBookEntry},
+    tr,
+};
 
 /// Offset of Arena Book move entries in Arena opening books
 pub const ABK_INDEX_OFFSET: usize = 900;

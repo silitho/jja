@@ -8,17 +8,11 @@
 
 use std::sync::Arc;
 
-use rand::seq::SliceRandom;
-use rand::SeedableRng;
+use rand::{seq::SliceRandom, SeedableRng};
 use rand_xorshift::XorShiftRng;
+use shakmaty::{fen::Epd, Chess, EnPassantMode, Move, Outcome, Position};
 
-use shakmaty::fen::Epd;
-use shakmaty::{Chess, EnPassantMode, Move, Outcome, Position};
-
-use crate::hash::zobrist_hash;
-use crate::polyglot::to_move;
-use crate::polyglotbook::PolyGlotBook;
-use crate::tr;
+use crate::{hash::zobrist_hash, polyglot::to_move, polyglotbook::PolyGlotBook, tr};
 
 /// An enumeration representing the different move selection strategies available.
 #[derive(Copy, Clone, Debug)]

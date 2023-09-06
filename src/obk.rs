@@ -8,8 +8,7 @@
 
 use std::convert::From;
 
-use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, Position, Rank, Role, Square};
+use shakmaty::{uci::Uci, Chess, Color, Position, Rank, Role, Square};
 
 /// `ObkMoveEntry` represents a single move entry in an OBK opening book.
 ///

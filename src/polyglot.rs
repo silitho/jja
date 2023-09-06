@@ -12,19 +12,22 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt::{self, Display, Formatter};
-use std::io::{self, Read, Write};
+use std::{
+    fmt::{self, Display, Formatter},
+    io::{self, Read, Write},
+};
 
 use once_cell::sync::Lazy;
+use serde::{
+    de::{self, Deserialize, Deserializer, SeqAccess, Visitor},
+    ser::{Serialize, SerializeTuple, Serializer},
+};
+use shakmaty::{uci::Uci, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
-use serde::de::{self, Deserialize, Deserializer, SeqAccess, Visitor};
-use serde::ser::{Serialize, SerializeTuple, Serializer};
-
-use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
-
-use crate::file::{int_from_file, int_to_file};
-use crate::tr;
+use crate::{
+    file::{int_from_file, int_to_file},
+    tr,
+};
 
 /// Size of a Polyglot book entry in bytes.
 pub const BOOK_ENTRY_SIZE: usize = std::mem::size_of::<BookEntry>();

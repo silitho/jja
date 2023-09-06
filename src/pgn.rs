@@ -6,27 +6,29 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt::{self, Display, Formatter};
-use std::fs::File;
-use std::io::{stdout, Read, StdoutLock, Write};
-use std::str::FromStr;
+use std::{
+    fmt::{self, Display, Formatter},
+    fs::File,
+    io::{stdout, Read, StdoutLock, Write},
+    str::FromStr,
+};
 
 use anyhow::{bail, Context};
-
 use indicatif::ProgressBar;
-
 use pgcopy::Encoder;
-
 use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
+use shakmaty::{
+    fen::{Epd, Fen},
+    CastlingMode, Chess, EnPassantMode, Position, PositionError,
+};
 
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position, PositionError};
-
-use crate::chess::serialize_chess;
-use crate::hash::{zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash};
-use crate::stockfish::stockfish_hash;
-use crate::system::get_progress_bar;
-use crate::tr;
+use crate::{
+    chess::serialize_chess,
+    hash::{zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash},
+    stockfish::stockfish_hash,
+    system::get_progress_bar,
+    tr,
+};
 
 /// Output formats for `pgn_dump` function.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]

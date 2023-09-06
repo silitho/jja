@@ -118,8 +118,7 @@ pub mod misc {
 /// such as chess to implement transposition tables, a form of caching that allows the engine to
 /// avoid calculating the same position more than once.
 pub mod zobrist {
-    use crate::stockfish::misc;
-    use crate::stockfish::types::*;
+    use crate::stockfish::{misc, types::*};
 
     static mut PSQ: [[Key; 64]; 16] = [[Key(0); 64]; 16];
     static mut ENPASSANT: [Key; 8] = [Key(0); 8];
@@ -188,7 +187,6 @@ pub mod zobrist {
 }
 
 use shakmaty::{Castles, CastlingSide, Color, EnPassantMode, Piece, Position, Role};
-
 use types::*;
 
 /// Computes the Stockfish compatible Zobrist hash of a given chess position.

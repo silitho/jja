@@ -9,33 +9,33 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::cmp::Ordering;
-use std::collections::btree_map::Entry;
-use std::collections::{BTreeMap, HashSet};
-use std::io::{Error, Read};
-use std::path::Path;
-
-use memmap::Mmap;
-
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::san::San;
-use shakmaty::uci::Uci;
-use shakmaty::{
-    Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, Move, Position, Role, Square,
+use std::{
+    cmp::Ordering,
+    collections::{btree_map::Entry, BTreeMap, HashSet},
+    io::{Error, Read},
+    path::Path,
 };
 
 use console::style;
 use indicatif::ProgressBar;
-
+use memmap::Mmap;
+use shakmaty::{
+    fen::{Epd, Fen},
+    san::San,
+    uci::Uci,
+    Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, Move, Position, Role, Square,
+};
 use termtree::Tree;
 
-use crate::abk::{ColorPriority, CompactSBookMoveEntry, NagPriority};
-use crate::ctg::*;
-use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
-use crate::polyglot::{
-    from_uci, is_king_on_start_square, to_move, ColorWeight, CompactBookEntry, NagWeight,
+use crate::{
+    abk::{ColorPriority, CompactSBookMoveEntry, NagPriority},
+    ctg::*,
+    hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder},
+    polyglot::{
+        from_uci, is_king_on_start_square, to_move, ColorWeight, CompactBookEntry, NagWeight,
+    },
+    tr,
 };
-use crate::tr;
 
 /// A structure representing a Chessbase CTG entry with data on the move and game statistics.
 #[derive(Debug, Clone)]

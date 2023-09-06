@@ -6,26 +6,29 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
-use std::fs::File;
-use std::io::Error;
-use std::path::Path;
+use std::{
+    cmp::Reverse,
+    collections::{HashMap, HashSet},
+    fs::File,
+    io::Error,
+    path::Path,
+};
 
 use indicatif::ProgressBar;
-
 use memmap::Mmap;
-
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::san::San;
-use shakmaty::{Chess, Color, EnPassantMode, Position};
-
+use shakmaty::{
+    fen::{Epd, Fen},
+    san::San,
+    Chess, Color, EnPassantMode, Position,
+};
 use termtree::Tree;
 
-use crate::brainlearn::*;
-use crate::hash::{ExperienceEntryHashMap, ZobristHashSet, ZobristHasherBuilder};
-use crate::stockfish::stockfish_hash;
-use crate::tr;
+use crate::{
+    brainlearn::*,
+    hash::{ExperienceEntryHashMap, ZobristHashSet, ZobristHasherBuilder},
+    stockfish::stockfish_hash,
+    tr,
+};
 
 /// `BrainLearnFile` is a struct that represents a Brainlearn experience file.
 pub struct BrainLearnFile {

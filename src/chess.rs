@@ -10,26 +10,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::BTreeMap;
-use std::ffi::OsStr;
-use std::fmt::Write;
-use std::num::NonZeroU32;
-
-use shakmaty::fen::Epd;
-use shakmaty::san::San;
-use shakmaty::uci::Uci;
-use shakmaty::{
-    Bitboard, Board, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File, FromSetup,
-    Piece, Position, PositionError, Rank, Role, Setup, Square,
-};
+use std::{collections::BTreeMap, ffi::OsStr, fmt::Write, num::NonZeroU32};
 
 use console::style;
-
 use prettytable::{Cell, Row, Table};
+use shakmaty::{
+    fen::Epd, san::San, uci::Uci, Bitboard, Board, CastlingMode, CastlingSide, Chess, Color,
+    EnPassantMode, File, FromSetup, Piece, Position, PositionError, Rank, Role, Setup, Square,
+};
 use termtree::Tree;
 
-use crate::built_info;
-use crate::tr;
+use crate::{built_info, tr};
 
 /// A constant representing the initial FEN string for a standard chess game.
 pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
@@ -739,8 +730,7 @@ fn piece_ascii(piece: &Piece) -> String {
 
 #[cfg(test)]
 mod tests {
-    use shakmaty::fen::Epd;
-    use shakmaty::{CastlingMode, Chess, File};
+    use shakmaty::{fen::Epd, CastlingMode, Chess, File};
 
     use super::*;
 

@@ -6,10 +6,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::{borrow::Cow, env::current_exe, process::Command};
+
 use shell_escape::escape;
-use std::borrow::Cow;
-use std::env::current_exe;
-use std::process::Command;
 
 /// Creates a closure that returns a `Command` which re-executes the current
 /// executable with the provided arguments.

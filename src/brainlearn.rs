@@ -8,16 +8,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt::{self, Display, Formatter};
-use std::io::{self, Read, Write};
+use std::{
+    fmt::{self, Display, Formatter},
+    io::{self, Read, Write},
+};
 
 use once_cell::sync::Lazy;
-
-use serde::de::{self, Deserialize, Deserializer, SeqAccess, Visitor};
-use serde::ser::{Serialize, SerializeTuple, Serializer};
-
-use shakmaty::uci::Uci;
-use shakmaty::{Chess, File, Move, Position, Rank, Role, Square};
+use serde::{
+    de::{self, Deserialize, Deserializer, SeqAccess, Visitor},
+    ser::{Serialize, SerializeTuple, Serializer},
+};
+use shakmaty::{uci::Uci, Chess, File, Move, Position, Rank, Role, Square};
 
 use crate::tr;
 

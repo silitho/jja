@@ -9,12 +9,13 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt::{self, Display, Formatter};
-use std::io::{Error, ErrorKind};
+use std::{
+    fmt::{self, Display, Formatter},
+    io::{Error, ErrorKind},
+};
 
 use console::style;
-use shakmaty::uci::Uci;
-use shakmaty::{Board, Color, Role, Square};
+use shakmaty::{uci::Uci, Board, Color, Role, Square};
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -2444,8 +2445,9 @@ pub static MOVETABLE: [MoveEnc; MOVETABLE_MAX] = [
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use shakmaty::*;
+
+    use super::*;
 
     #[test]
     fn test_byteboard_from_board() {

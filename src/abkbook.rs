@@ -7,26 +7,29 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{BTreeMap, HashSet, VecDeque};
-use std::fs::File;
-use std::io::{self, BufWriter, Error, ErrorKind, Seek, SeekFrom, Write};
-use std::path::Path;
-
-use memmap::Mmap;
-
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::san::San;
-use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, EnPassantMode, Position};
+use std::{
+    collections::{BTreeMap, HashSet, VecDeque},
+    fs::File,
+    io::{self, BufWriter, Error, ErrorKind, Seek, SeekFrom, Write},
+    path::Path,
+};
 
 use console::style;
 use indicatif::ProgressBar;
-
+use memmap::Mmap;
+use shakmaty::{
+    fen::{Epd, Fen},
+    san::San,
+    uci::Uci,
+    Chess, Color, EnPassantMode, Position,
+};
 use termtree::Tree;
 
-use crate::abk::{CompactSBookMoveEntry, SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET};
-use crate::hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder};
-use crate::tr;
+use crate::{
+    abk::{CompactSBookMoveEntry, SBookMoveEntry, ABK_ENTRY_LENGTH, ABK_INDEX_OFFSET},
+    hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder},
+    tr,
+};
 
 /// `AbkBook` is a reader for the ABK format used for opening books in chess engines.
 ///

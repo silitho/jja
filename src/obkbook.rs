@@ -6,28 +6,31 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{HashMap, HashSet, VecDeque};
-use std::fs::File;
-use std::io::{Error, ErrorKind};
-use std::path::Path;
-
-use memmap::Mmap;
-
-use shakmaty::fen::{Epd, Fen};
-use shakmaty::san::San;
-use shakmaty::uci::Uci;
-use shakmaty::{Chess, Color, EnPassantMode, Position, Square};
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    fs::File,
+    io::{Error, ErrorKind},
+    path::Path,
+};
 
 use indicatif::ProgressBar;
-
+use memmap::Mmap;
+use shakmaty::{
+    fen::{Epd, Fen},
+    san::San,
+    uci::Uci,
+    Chess, Color, EnPassantMode, Position, Square,
+};
 use termtree::Tree;
 
-use crate::hash::{
-    zobrist_hash, BookEntryHashMap, ObkMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
+use crate::{
+    hash::{
+        zobrist_hash, BookEntryHashMap, ObkMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
+    },
+    obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry},
+    polyglot::{from_uci, is_king_on_start_square, BookEntry},
+    tr,
 };
-use crate::obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry};
-use crate::polyglot::{from_uci, is_king_on_start_square, BookEntry};
-use crate::tr;
 
 /// A structure representing a Chessmaster OBK opening book with associated files and metadata.
 pub struct ObkBook {

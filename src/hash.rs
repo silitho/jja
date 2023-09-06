@@ -6,17 +6,19 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{HashMap, HashSet};
-use std::hash::{BuildHasher, Hasher};
+use std::{
+    collections::{HashMap, HashSet},
+    hash::{BuildHasher, Hasher},
+};
 
-use shakmaty::zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash};
-use shakmaty::{Chess, EnPassantMode};
+use shakmaty::{
+    zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash},
+    Chess, EnPassantMode,
+};
 
-use crate::abk::SBookMoveEntry;
-use crate::brainlearn::ExperienceEntry;
-use crate::obk::ObkMoveEntry;
-use crate::polyglot::BookEntry;
-use crate::tr;
+use crate::{
+    abk::SBookMoveEntry, brainlearn::ExperienceEntry, obk::ObkMoveEntry, polyglot::BookEntry, tr,
+};
 
 /// Calculate the Zobrist hash of the given chess position.
 /// The calculated hash is Polyglot compatible.

@@ -6,13 +6,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::HashMap;
-use std::error::Error;
-use std::fmt::{self, Display, Formatter, Result as FmtResult};
-use std::str::FromStr;
+use std::{
+    collections::HashMap,
+    error::Error,
+    fmt::{self, Display, Formatter, Result as FmtResult},
+    str::FromStr,
+};
 
 use console::style;
-
 use regex::RegexBuilder;
 
 use crate::tr;
@@ -669,9 +670,11 @@ fn compare_tag_value(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use regex::Regex;
     use std::collections::HashMap;
+
+    use regex::Regex;
+
+    use super::*;
 
     fn build_game_tags() -> HashMap<Field, String> {
         let mut game_tags = HashMap::new();
