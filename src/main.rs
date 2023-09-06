@@ -100,8 +100,8 @@ use jja::{
         ZobristHashSet, ZobristHasherBuilder,
     },
     merge::{
-        average_weight, geometric_scaling_merge, harmonic_merge, logarithmic_merge, sigmoid_merge,
-        weighted_average_weight, MergeStrategy,
+        average_weight, geometric_scaling_merge, harmonic_merge, logarithmic_merge,
+        quadratic_mean_merge, sigmoid_merge, weighted_average_weight, MergeStrategy,
     },
     obk::ObkMoveEntry,
     obkbook::ObkBook,
@@ -1124,6 +1124,11 @@ equalizing disparities.
 * harmonic: Calculates the harmonic mean weight of the moves in both
 books. This approach tends to favor more balanced weights and is less
 influenced by extreme values.
+* quadratic: Merges using the Quadratic Mean (Root Mean Square)
+approach. The Quadratic Mean (also known as the Root Mean Square) is a
+statistical measure of the magnitude of a set of numbers. It offers a
+more balanced view, especially when dealing with numbers of varying
+magnitudes.
 * sigmoid: Remap the weights in a non-linear fashion using the sigmoid
 function. The idea here is to diminish the influence of extreme values,
 which might be causing the dissatisfaction in previous strategies.
@@ -1161,7 +1166,7 @@ entries.
                         .short('s')
                         .long("strategy")
                         .default_value("pavg")
-                        .value_parser(["avg", "lavg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
+                        .value_parser(["avg", "lavg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "quadratic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2087,6 +2092,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "ours" => MergeStrategy::Ours,
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
+                "quadratic" => MergeStrategy::QuadraticMean,
                 "lavg" => MergeStrategy::LogarithmicAverage,
                 "pavg" => MergeStrategy::PercentageAverage,
                 "wavg" => {
@@ -6829,6 +6835,9 @@ fn polyglot_merge(
                             }
                             MergeStrategy::LogarithmicAverage => {
                                 entry1.weight = logarithmic_merge(entry1.weight, entry2.weight);
+                            }
+                            MergeStrategy::QuadraticMean => {
+                                entry1.weight = quadratic_mean_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::Sigmoid => {
                                 entry1.weight = sigmoid_merge(entry1.weight, entry2.weight);

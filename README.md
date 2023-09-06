@@ -385,6 +385,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned `--strategy quadratic` which stands for
+`jja::merge::MergeStrategy::QuadraticMean`. This strategy merges using the Quadratic
+Mean (Root Mean Square) approach. The Quadratic Mean (also known as the Root Mean
+Square) is a statistical measure of the magnitude of a set of numbers. It offers a
+more balanced view, especially when dealing with numbers of varying magnitudes.
 - merge learned `--strategy lavg` which stands for
 `jja::merge::MergeStrategy::LogarithmicAverage`. This strategy merges using a
 logarithmic averaging approach. Given that logarithmic functions compress large

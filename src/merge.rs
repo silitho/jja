@@ -45,6 +45,11 @@ pub enum MergeStrategy {
     /// sensitive to differences in smaller weights while being more resistant to disparities in
     /// larger weights.
     LogarithmicAverage,
+    /// Merges using the Quadratic Mean (Root Mean Square) approach. The Quadratic Mean (also
+    /// known as the Root Mean Square) is a statistical measure of the magnitude of a set of
+    /// numbers. It offers a more balanced view, especially when dealing with numbers of varying
+    /// magnitudes.
+    QuadraticMean,
     /// Remap the weights in a non-linear fashion using the sigmoid function. The idea here is to
     /// diminish the influence of extreme values, which might be causing the dissatisfaction in
     /// previous strategies.
@@ -232,4 +237,24 @@ pub fn logarithmic_merge(a: u16, b: u16) -> u16 {
 
     // Ensure it doesn't exceed the maximum u16 value
     merged_weight.min(u16::MAX as f64).round() as u16
+}
+
+/// Merges two u16 weights using the Quadratic Mean strategy.
+///
+/// This strategy computes the Quadratic Mean (or Root Mean Square) of the two weights.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn quadratic_mean_merge(a: u16, b: u16) -> u16 {
+    let squared_sum = (a as f64).powi(2) + (b as f64).powi(2);
+    let quadratic_mean = (squared_sum / 2.0).sqrt();
+
+    // Ensure it doesn't exceed the maximum u16 value
+    quadratic_mean.min(u16::MAX as f64).round() as u16
 }
