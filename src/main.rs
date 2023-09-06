@@ -100,7 +100,7 @@ use jja::{
         ZobristHashSet, ZobristHasherBuilder,
     },
     merge::{
-        average_weight, geometric_scaling_merge, harmonic_merge, logarithmic_merge,
+        average_weight, entropy_merge, geometric_scaling_merge, harmonic_merge, logarithmic_merge,
         quadratic_mean_merge, sigmoid_merge, weighted_average_weight, MergeStrategy,
     },
     obk::ObkMoveEntry,
@@ -1099,41 +1099,76 @@ Below you may find brief descriptions of different merge strategies
 available, for more information read the code documentation of
 `jja::merge::MergeStrategy':
 
-* avg: Calculates the average weight of the moves in both books.
-* lavg: Merges using a logarithmic averaging approach. Given that logarithmic
-functions compress large values and expand small values, we can use them
-to get a merge strategy that's sensitive to differences in smaller
-weights while being more resistant to disparities in larger weights.
-* pavg (default): Merges by computing the weighted average of percentage
-weights, taking into account the total number of entries in each book.
-This approach gives higher importance to moves from larger books versus
-smaller ones, ensuring that the resultant weights reflect the relative
-contributions of each book based on its size.
-* wavg: Calculates the weighted average weight of the moves in both
-books, considering the given weights for each book. This strategy
-requires the user to specify respective book weights using -w,
---weight1, and -W, --weight2 command line options.
-* sum: Calculates the sum of the weights of the moves in both books.
-* max: Takes the maximum weight of the moves in both books.
-* min: Takes the minimum weight of the moves in both books.
-* ours: Prioritizes the moves of the first book, ignoring moves from the
-second book.
-* geometric: Geometric scaling strategy focuses on
-multiplying numbers together rather than adding, which can help in
-equalizing disparities.
-* harmonic: Calculates the harmonic mean weight of the moves in both
-books. This approach tends to favor more balanced weights and is less
-influenced by extreme values.
-* quadratic: Merges using the Quadratic Mean (Root Mean Square)
-approach. The Quadratic Mean (also known as the Root Mean Square) is a
-statistical measure of the magnitude of a set of numbers. It offers a
-more balanced view, especially when dealing with numbers of varying
-magnitudes.
-* sigmoid: Remap the weights in a non-linear fashion using the sigmoid
-function. The idea here is to diminish the influence of extreme values,
-which might be causing the dissatisfaction in previous strategies.
-* sort: Calculates weight based on relative position in sorted move
-entries.
+* avg
+    Calculates the average weight of the moves in both books.
+* lavg
+    Merges using a logarithmic averaging approach. Given that
+    logarithmic functions compress large values and expand small values,
+    we can use them to get a merge strategy that's sensitive to
+    differences in smaller weights while being more resistant to
+    disparities in larger weights.
+* pavg (default)
+    Merges by computing the weighted average of percentage weights,
+    taking into account the total number of entries in each book.  This
+    approach gives higher importance to moves from larger books versus
+    smaller ones, ensuring that the resultant weights reflect the
+    relative contributions of each book based on its size.
+* wavg
+    Calculates the weighted average weight of the moves in both books,
+    considering the given weights for each book. This strategy requires
+    the user to specify respective book weights using -w, --weight1, and
+    -W, --weight2 command line options.
+* sum
+    Calculates the sum of the weights of the moves in both books.
+* max
+    Takes the maximum weight of the moves in both books.
+* min
+    Takes the minimum weight of the moves in both books.
+* ours
+    Prioritizes the moves of the first book, ignoring moves from the
+    second book.
+* entropy
+    This strategy merges using an entropy-based approach.  The Entropy
+    Merge strategy is inspired by the concept of entropy from
+    Information Theory.  Entropy, in this context, represents the amount
+    of uncertainty or randomness in data.
+
+    When merging two weights, each weight is first normalized to a
+    probability value, ranging from 0 to 1, by dividing the weight by
+    the maximum possible value (u16::MAX).  The entropy for each
+    probability is then computed. The formula for entropy of a
+    probability p is given by:
+
+    H(p) = -p log2(p)
+
+    If p is either 0 or 1, the entropy is 0, indicating no uncertainty.
+
+    The final merged weight is derived by averaging the entropies of the
+    two weights and then scaling the result back to the range of u16.
+    This method ensures that the resultant merged weight encapsulates
+    the combined uncertainty or randomness from both original weights,
+    providing a unique and mathematically rigorous way to combine
+    values.
+* geometric
+    Geometric scaling strategy focuses on multiplying numbers together
+    rather than adding, which can help in equalizing disparities.
+* harmonic
+    Calculates the harmonic mean weight of the moves in both books. This
+    approach tends to favor more balanced weights and is less influenced
+    by extreme values.
+* quadratic
+    Merges using the Quadratic Mean (Root Mean Square) approach. The
+    Quadratic Mean (also known as the Root Mean Square) is a statistical
+    measure of the magnitude of a set of numbers. It offers a more
+    balanced view, especially when dealing with numbers of varying
+    magnitudes.
+* sigmoid
+    Remap the weights in a non-linear fashion using the sigmoid
+    function. The idea here is to diminish the influence of extreme
+    values, which might be causing the dissatisfaction in previous
+    strategies.
+* sort
+    Calculates weight based on relative position in sorted move entries.
 "))
                 .arg(
                     Arg::new("merge-input1")
@@ -1166,7 +1201,8 @@ entries.
                         .short('s')
                         .long("strategy")
                         .default_value("pavg")
-                        .value_parser(["avg", "lavg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "quadratic", "sigmoid", "sort"])
+                        .value_parser(["avg", "lavg", "pavg", "wavg", "sum", "max", "min", "ours",
+                            "entropy", "geometric", "harmonic", "quadratic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2090,6 +2126,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "sort" => MergeStrategy::Sort,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
+                "entropy" => MergeStrategy::Entropy,
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
                 "quadratic" => MergeStrategy::QuadraticMean,
@@ -6825,6 +6862,9 @@ fn polyglot_merge(
                             }
                             MergeStrategy::Ours => {
                                 // Do nothing, keep entry1 as it is
+                            }
+                            MergeStrategy::Entropy => {
+                                entry1.weight = entropy_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::GeometricScaling => {
                                 entry1.weight =

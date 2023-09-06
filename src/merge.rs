@@ -34,6 +34,25 @@ pub enum MergeStrategy {
     ///
     /// The tuple contains the weights associated with the first and second books, respectively.
     WeightedAverageWeight(f64, f64),
+    /// Merges using an entropy-based approach.
+    ///
+    /// The Entropy Merge strategy is inspired by the concept of entropy from Information Theory.
+    /// Entropy, in this context, represents the amount of uncertainty or randomness in data.
+    ///
+    /// When merging two weights, each weight is first normalized to a probability value,
+    /// ranging from 0 to 1, by dividing the weight by the maximum possible value (u16::MAX).
+    /// The entropy for each probability is then computed. The formula for entropy of a probability
+    /// p is given by:
+    ///
+    /// H(p) = -p log2(p)
+    ///
+    /// If p is either 0 or 1, the entropy is 0, indicating no uncertainty.
+    ///
+    /// The final merged weight is derived by averaging the entropies of the two weights
+    /// and then scaling the result back to the range of u16. This method ensures that the
+    /// resultant merged weight encapsulates the combined uncertainty or randomness from both
+    /// original weights, providing a unique and mathematically rigorous way to combine values.
+    Entropy,
     /// Geometric scaling strategy: The geometric scale focuses on multiplying numbers together
     /// rather than adding, which can help in equalizing disparities.
     GeometricScaling,
@@ -257,4 +276,49 @@ pub fn quadratic_mean_merge(a: u16, b: u16) -> u16 {
 
     // Ensure it doesn't exceed the maximum u16 value
     quadratic_mean.min(u16::MAX as f64).round() as u16
+}
+
+/// Computes the entropy for a given probability.
+///
+/// # Arguments
+///
+/// * `p` - The probability.
+///
+/// # Returns
+///
+/// A f64 value that is the entropy of the given probability.
+fn entropy(p: f64) -> f64 {
+    if p == 0.0 || p == 1.0 {
+        return 0.0;
+    }
+    -p * p.log2()
+}
+
+/// Merges two u16 weights using the Entropy strategy.
+///
+/// This strategy calculates the entropy for each weight and then averages them.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn entropy_merge(a: u16, b: u16) -> u16 {
+    // Convert weights to probabilities
+    let p_a = a as f64 / u16::MAX as f64;
+    let p_b = b as f64 / u16::MAX as f64;
+
+    // Calculate entropies
+    let entropy_a = entropy(p_a);
+    let entropy_b = entropy(p_b);
+
+    // Average the entropies and convert back to u16 range
+    let avg_entropy = (entropy_a + entropy_b) / 2.0;
+    let merged_weight = avg_entropy * u16::MAX as f64;
+
+    // Ensure it doesn't exceed the maximum u16 value
+    merged_weight.min(u16::MAX as f64).round() as u16
 }
