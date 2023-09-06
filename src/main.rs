@@ -2087,7 +2087,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "ours" => MergeStrategy::Ours,
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
-                "lavg" => MergeStrategy::LogarithmicMerge,
+                "lavg" => MergeStrategy::LogarithmicAverage,
                 "pavg" => MergeStrategy::PercentageAverage,
                 "wavg" => {
                     if !submatches.contains_id("merge-book1-weight")
