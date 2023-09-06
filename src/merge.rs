@@ -40,6 +40,11 @@ pub enum MergeStrategy {
     /// Calculates the harmonic mean weight of the moves in both books. This approach tends to
     /// favor more balanced weights and is less influenced by extreme values.
     HarmonicMean,
+    /// Merges using a logarithmic averaging approach. Given that logarithmic functions compress
+    /// large values and expand small values, we can use them to get a merge strategy that's
+    /// sensitive to differences in smaller weights while being more resistant to disparities in
+    /// larger weights.
+    LogarithmicAverage,
     /// Remap the weights in a non-linear fashion using the sigmoid function. The idea here is to
     /// diminish the influence of extreme values, which might be causing the dissatisfaction in
     /// previous strategies.
@@ -199,4 +204,32 @@ pub fn geometric_scaling_merge(a: u16, b: u16) -> u16 {
     let merged = (m_scaled / f64::from(u32::MAX)) * f64::from(u16::MAX);
 
     merged.round() as u16
+}
+
+/// Merges two u16 weights using the logarithmic strategy.
+///
+/// This strategy converts the weights into logarithmic space, averages them,
+/// and then converts back to linear space.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn logarithmic_merge(a: u16, b: u16) -> u16 {
+    // Convert weights to logarithmic space (adding 1 to avoid log(0))
+    let log_a = (a as f64 + 1.0).log2();
+    let log_b = (b as f64 + 1.0).log2();
+
+    // Average the logarithmic values
+    let avg_log = (log_a + log_b) / 2.0;
+
+    // Convert back to linear space and round to nearest u16
+    let merged_weight = 2.0f64.powf(avg_log) - 1.0;
+
+    // Ensure it doesn't exceed the maximum u16 value
+    merged_weight.min(u16::MAX as f64).round() as u16
 }

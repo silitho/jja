@@ -383,6 +383,15 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- merge learned `--strategy lavg` which stands for
+`jja::merge::MergeStrategy::LogarithmicAverage`. This strategy merges using a
+logarithmic averaging approach. Given that logarithmic functions compress large
+values and expand small values, we can use them to get a merge strategy that's
+sensitive to differences in smaller weights while being more resistant to
+disparities in larger weights.
+
 ## 0.9.0
 
 - merge cutoff specified using `-c, --cutoff` is now applied after the merge

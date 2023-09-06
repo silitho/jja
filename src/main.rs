@@ -100,7 +100,7 @@ use jja::{
         ZobristHashSet, ZobristHasherBuilder,
     },
     merge::{
-        average_weight, geometric_scaling_merge, harmonic_merge, sigmoid_merge,
+        average_weight, geometric_scaling_merge, harmonic_merge, logarithmic_merge, sigmoid_merge,
         weighted_average_weight, MergeStrategy,
     },
     obk::ObkMoveEntry,
@@ -1100,6 +1100,10 @@ available, for more information read the code documentation of
 `jja::merge::MergeStrategy':
 
 * avg: Calculates the average weight of the moves in both books.
+* lavg: Merges using a logarithmic averaging approach. Given that logarithmic
+functions compress large values and expand small values, we can use them
+to get a merge strategy that's sensitive to differences in smaller
+weights while being more resistant to disparities in larger weights.
 * pavg (default): Merges by computing the weighted average of percentage
 weights, taking into account the total number of entries in each book.
 This approach gives higher importance to moves from larger books versus
@@ -1157,7 +1161,7 @@ entries.
                         .short('s')
                         .long("strategy")
                         .default_value("pavg")
-                        .value_parser(["avg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
+                        .value_parser(["avg", "lavg", "pavg", "wavg", "sum", "max", "min", "ours", "geometric", "harmonic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2083,6 +2087,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "ours" => MergeStrategy::Ours,
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
+                "lavg" => MergeStrategy::LogarithmicMerge,
                 "pavg" => MergeStrategy::PercentageAverage,
                 "wavg" => {
                     if !submatches.contains_id("merge-book1-weight")
@@ -6821,6 +6826,9 @@ fn polyglot_merge(
                             }
                             MergeStrategy::HarmonicMean => {
                                 entry1.weight = harmonic_merge(entry1.weight, entry2.weight);
+                            }
+                            MergeStrategy::LogarithmicAverage => {
+                                entry1.weight = logarithmic_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::Sigmoid => {
                                 entry1.weight = sigmoid_merge(entry1.weight, entry2.weight);
