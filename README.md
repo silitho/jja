@@ -385,6 +385,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned `--strategy wmedian` which stands for
+  `jja::merge::MergeStrategy::WeightedMedian`.
+- merge learned `--strategy entropy` which stands for
+  `jja::merge::MergeStrategy::Entropy`.
 - merge learned `--strategy quadratic` which stands for
 `jja::merge::MergeStrategy::QuadraticMean`. This strategy merges using the Quadratic
 Mean (Root Mean Square) approach. The Quadratic Mean (also known as the Root Mean

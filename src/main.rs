@@ -101,7 +101,8 @@ use jja::{
     },
     merge::{
         average_weight, entropy_merge, geometric_scaling_merge, harmonic_merge, logarithmic_merge,
-        quadratic_mean_merge, sigmoid_merge, weighted_average_weight, MergeStrategy,
+        quadratic_mean_merge, sigmoid_merge, weighted_average_weight, weighted_median_merge,
+        MergeStrategy,
     },
     obk::ObkMoveEntry,
     obkbook::ObkBook,
@@ -1118,6 +1119,32 @@ available, for more information read the code documentation of
     considering the given weights for each book. This strategy requires
     the user to specify respective book weights using -w, --weight1, and
     -W, --weight2 command line options.
+* wmedian
+    Merges using a Weighted Median approach.
+
+    The Weighted Median Merge strategy is inspired by the statistical
+    concept of a median, which is the value separating the higher half
+    from the lower half of a data set.  In the realm of this strategy,
+    the weights are treated as a data set of two values.
+
+    The principle behind this approach is to give prominence to the
+    weight that lies closer to the median of the set. This ensures that
+    if one weight is substantially larger or smaller than the other, its
+    influence on the merged result will be correspondingly more
+    significant.
+
+    The steps involved are:
+    1. Sort the weights.
+    2. Calculate the median of the set.
+    3. Determine the distance of each weight from the median.
+    4. Compute the weighted median by considering each weight's distance
+       from the median as its weight.
+
+    The result is a merged weight that respects the relative importance
+    of each original weight based on its proximity to the median. This
+    strategy is particularly effective when the weights have significant
+    disparity, ensuring that the merged weight reflects the relative
+    importance of the higher or more significant weight in the set.
 * sum
     Calculates the sum of the weights of the moves in both books.
 * max
@@ -1201,8 +1228,9 @@ available, for more information read the code documentation of
                         .short('s')
                         .long("strategy")
                         .default_value("pavg")
-                        .value_parser(["avg", "lavg", "pavg", "wavg", "sum", "max", "min", "ours",
-                            "entropy", "geometric", "harmonic", "quadratic", "sigmoid", "sort"])
+                        .value_parser(["avg", "lavg", "pavg", "wavg", "wmedian", "sum", "max",
+                            "min", "ours", "entropy", "geometric", "harmonic", "quadratic",
+                            "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2130,6 +2158,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
                 "quadratic" => MergeStrategy::QuadraticMean,
+                "wmedian" => MergeStrategy::WeightedMedian,
                 "lavg" => MergeStrategy::LogarithmicAverage,
                 "pavg" => MergeStrategy::PercentageAverage,
                 "wavg" => {
@@ -6878,6 +6907,9 @@ fn polyglot_merge(
                             }
                             MergeStrategy::QuadraticMean => {
                                 entry1.weight = quadratic_mean_merge(entry1.weight, entry2.weight);
+                            }
+                            MergeStrategy::WeightedMedian => {
+                                entry1.weight = weighted_median_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::Sigmoid => {
                                 entry1.weight = sigmoid_merge(entry1.weight, entry2.weight);

@@ -34,6 +34,27 @@ pub enum MergeStrategy {
     ///
     /// The tuple contains the weights associated with the first and second books, respectively.
     WeightedAverageWeight(f64, f64),
+    /// Merges using a Weighted Median approach.
+    ///
+    /// The Weighted Median Merge strategy is inspired by the statistical concept of a median,
+    /// which is the value separating the higher half from the lower half of a data set.
+    /// In the realm of this strategy, the weights are treated as a data set of two values.
+    ///
+    /// The principle behind this approach is to give prominence to the weight that lies closer
+    /// to the median of the set. This ensures that if one weight is substantially larger or
+    /// smaller than the other, its influence on the merged result will be correspondingly more significant.
+    ///
+    /// The steps involved are:
+    /// 1. Sort the weights.
+    /// 2. Calculate the median of the set.
+    /// 3. Determine the distance of each weight from the median.
+    /// 4. Compute the weighted median by considering each weight's distance from the median as its weight.
+    ///
+    /// The result is a merged weight that respects the relative importance of each original weight
+    /// based on its proximity to the median. This strategy is particularly effective when the weights
+    /// have significant disparity, ensuring that the merged weight reflects the relative importance
+    /// of the higher or more significant weight in the set.
+    WeightedMedian,
     /// Merges using an entropy-based approach.
     ///
     /// The Entropy Merge strategy is inspired by the concept of entropy from Information Theory.
@@ -321,4 +342,37 @@ pub fn entropy_merge(a: u16, b: u16) -> u16 {
 
     // Ensure it doesn't exceed the maximum u16 value
     merged_weight.min(u16::MAX as f64).round() as u16
+}
+
+/// Merges two u16 weights using the Weighted Median strategy.
+///
+/// This strategy treats the weights as a small data set and computes a weighted median.
+/// The weight closer to the median has a stronger influence on the final merged value.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn weighted_median_merge(a: u16, b: u16) -> u16 {
+    // Sort the weights
+    let mut sorted_weights = [a, b];
+    sorted_weights.sort();
+
+    // Calculate the median
+    let median = (sorted_weights[0] as f64 + sorted_weights[1] as f64) / 2.0;
+
+    // Calculate distance of each weight from the median
+    let distance_a = (a as f64 - median).abs();
+    let distance_b = (b as f64 - median).abs();
+
+    // Compute the weighted median
+    let weighted_median =
+        (a as f64 * distance_a + b as f64 * distance_b) / (distance_a + distance_b);
+
+    // Convert to u16
+    weighted_median.round() as u16
 }
