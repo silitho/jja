@@ -385,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `nix` crate from `0.26` to `0.27` and add the `signal` feature.
 - merge learned `--strategy wmedian` which stands for
   `jja::merge::MergeStrategy::WeightedMedian`.
 - merge learned `--strategy entropy` which stands for
