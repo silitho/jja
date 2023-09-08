@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned `--strategy dynmid` which stands for
+  `jja::merge::MergeStrategy::DynamicMidpoint`.
 - merge learned `--strategy wdist` which stands for
   `jja::merge::MergeStrategy::WeightedDistance`.
 - upgrade `nix` crate from `0.26` to `0.27` and add the `signal` feature.

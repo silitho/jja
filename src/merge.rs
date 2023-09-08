@@ -67,6 +67,13 @@ pub enum MergeStrategy {
     /// have significant disparity, ensuring that the merged weight reflects the relative importance
     /// of the higher or more significant weight in the set.
     WeightedMedian,
+    /// Merges weights based on a dynamic midpoint determined by their difference.
+    ///
+    /// The `DynamicMidpoint` strategy calculates the difference between the two weights and
+    /// defines a dynamic factor based on this difference. The merged weight is determined as a
+    /// weighted position between the two original weights, leaning closer to the larger weight
+    /// the more distinct they are.
+    DynamicMidpoint,
     /// Merges using an entropy-based approach.
     ///
     /// The Entropy Merge strategy is inspired by the concept of entropy from Information Theory.
@@ -415,4 +422,27 @@ pub fn weighted_distance_merge(a: u16, b: u16) -> u16 {
 
     // Convert back to u16 range
     (merged_weight * u16::MAX as f64).round() as u16
+}
+
+/// Merges two u16 weights using the dynamic midpoint merge strategy.
+///
+/// This strategy finds a dynamic midpoint between the two weights based on their difference.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn dynamic_midpoint_merge(a: u16, b: u16) -> u16 {
+    let difference = (a as i32 - b as i32).abs() as f64;
+    let dynamic_factor = difference / u16::MAX as f64;
+
+    // Compute the merged weight
+    let merged_weight = (a.min(b) as f64) + dynamic_factor * difference;
+
+    // Ensure it doesn't exceed the maximum u16 value
+    merged_weight.min(u16::MAX as f64).round() as u16
 }

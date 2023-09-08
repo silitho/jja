@@ -100,9 +100,9 @@ use jja::{
         ZobristHashSet, ZobristHasherBuilder,
     },
     merge::{
-        average_weight, entropy_merge, geometric_scaling_merge, harmonic_merge, logarithmic_merge,
-        quadratic_mean_merge, sigmoid_merge, weighted_average_weight, weighted_distance_merge,
-        weighted_median_merge, MergeStrategy,
+        average_weight, dynamic_midpoint_merge, entropy_merge, geometric_scaling_merge,
+        harmonic_merge, logarithmic_merge, quadratic_mean_merge, sigmoid_merge,
+        weighted_average_weight, weighted_distance_merge, weighted_median_merge, MergeStrategy,
     },
     obk::ObkMoveEntry,
     obkbook::ObkBook,
@@ -1169,6 +1169,15 @@ available, for more information read the code documentation of
 * ours
     Prioritizes the moves of the first book, ignoring moves from the
     second book.
+* dynmid
+    Merges weights based on a dynamic midpoint determined by their
+    difference.
+
+    The `DynamicMidpoint` strategy calculates the difference between the
+    two weights and defines a dynamic factor based on this difference.
+    The merged weight is determined as a weighted position between the
+    two original weights, leaning closer to the larger weight the more
+    distinct they are.
 * entropy
     This strategy merges using an entropy-based approach.  The Entropy
     Merge strategy is inspired by the concept of entropy from
@@ -1245,8 +1254,8 @@ available, for more information read the code documentation of
                         .default_value("pavg")
                         .value_parser(["avg", "lavg", "pavg", "wavg",
                             "wdist", "wmedian", "sum", "max", "min",
-                            "ours", "entropy", "geometric", "harmonic",
-                            "quadratic", "sigmoid", "sort"])
+                            "ours", "dynmid", "entropy", "geometric",
+                            "harmonic", "quadratic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2170,6 +2179,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "sort" => MergeStrategy::Sort,
                 "sum" => MergeStrategy::SumWeight,
                 "ours" => MergeStrategy::Ours,
+                "dynmid" => MergeStrategy::DynamicMidpoint,
                 "entropy" => MergeStrategy::Entropy,
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
@@ -6908,6 +6918,10 @@ fn polyglot_merge(
                             }
                             MergeStrategy::Ours => {
                                 // Do nothing, keep entry1 as it is
+                            }
+                            MergeStrategy::DynamicMidpoint => {
+                                entry1.weight =
+                                    dynamic_midpoint_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::Entropy => {
                                 entry1.weight = entropy_merge(entry1.weight, entry2.weight);
