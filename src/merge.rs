@@ -285,8 +285,8 @@ pub fn geometric_scaling_merge(a: u16, b: u16) -> u16 {
 /// A u16 value that is the merged weight of the two input weights.
 pub fn logarithmic_merge(a: u16, b: u16) -> u16 {
     // Convert weights to logarithmic space (adding 1 to avoid log(0))
-    let log_a = (a as f64 + 1.0).log2();
-    let log_b = (b as f64 + 1.0).log2();
+    let log_a = (f64::from(a) + 1.0).log2();
+    let log_b = (f64::from(b) + 1.0).log2();
 
     // Average the logarithmic values
     let avg_log = (log_a + log_b) / 2.0;
@@ -295,7 +295,7 @@ pub fn logarithmic_merge(a: u16, b: u16) -> u16 {
     let merged_weight = 2.0f64.powf(avg_log) - 1.0;
 
     // Ensure it doesn't exceed the maximum u16 value
-    merged_weight.min(u16::MAX as f64).round() as u16
+    merged_weight.min(f64::from(u16::MAX)).round() as u16
 }
 
 /// Merges two u16 weights using the Quadratic Mean strategy.
@@ -311,11 +311,11 @@ pub fn logarithmic_merge(a: u16, b: u16) -> u16 {
 ///
 /// A u16 value that is the merged weight of the two input weights.
 pub fn quadratic_mean_merge(a: u16, b: u16) -> u16 {
-    let squared_sum = (a as f64).powi(2) + (b as f64).powi(2);
+    let squared_sum = (f64::from(a)).powi(2) + (f64::from(b)).powi(2);
     let quadratic_mean = (squared_sum / 2.0).sqrt();
 
     // Ensure it doesn't exceed the maximum u16 value
-    quadratic_mean.min(u16::MAX as f64).round() as u16
+    quadratic_mean.min(f64::from(u16::MAX)).round() as u16
 }
 
 /// Computes the entropy for a given probability.
@@ -348,8 +348,8 @@ fn entropy(p: f64) -> f64 {
 /// A u16 value that is the merged weight of the two input weights.
 pub fn entropy_merge(a: u16, b: u16) -> u16 {
     // Convert weights to probabilities
-    let p_a = a as f64 / u16::MAX as f64;
-    let p_b = b as f64 / u16::MAX as f64;
+    let p_a = f64::from(a) / f64::from(u16::MAX);
+    let p_b = f64::from(b) / f64::from(u16::MAX);
 
     // Calculate entropies
     let entropy_a = entropy(p_a);
@@ -357,10 +357,10 @@ pub fn entropy_merge(a: u16, b: u16) -> u16 {
 
     // Average the entropies and convert back to u16 range
     let avg_entropy = (entropy_a + entropy_b) / 2.0;
-    let merged_weight = avg_entropy * u16::MAX as f64;
+    let merged_weight = avg_entropy * f64::from(u16::MAX);
 
     // Ensure it doesn't exceed the maximum u16 value
-    merged_weight.min(u16::MAX as f64).round() as u16
+    merged_weight.min(f64::from(u16::MAX)).round() as u16
 }
 
 /// Merges two u16 weights using the Weighted Median strategy.
@@ -382,15 +382,15 @@ pub fn weighted_median_merge(a: u16, b: u16) -> u16 {
     sorted_weights.sort();
 
     // Calculate the median
-    let median = (sorted_weights[0] as f64 + sorted_weights[1] as f64) / 2.0;
+    let median = (f64::from(sorted_weights[0]) + f64::from(sorted_weights[1])) / 2.0;
 
     // Calculate distance of each weight from the median
-    let distance_a = (a as f64 - median).abs();
-    let distance_b = (b as f64 - median).abs();
+    let distance_a = (f64::from(a) - median).abs();
+    let distance_b = (f64::from(b) - median).abs();
 
     // Compute the weighted median
     let weighted_median =
-        (a as f64 * distance_a + b as f64 * distance_b) / (distance_a + distance_b);
+        (f64::from(a) * distance_a + f64::from(b) * distance_b) / (distance_a + distance_b);
 
     // Convert to u16
     weighted_median.round() as u16
@@ -410,8 +410,8 @@ pub fn weighted_median_merge(a: u16, b: u16) -> u16 {
 /// A u16 value that is the merged weight of the two input weights.
 pub fn weighted_distance_merge(a: u16, b: u16) -> u16 {
     // Normalize the weights to [0,1]
-    let norm_a = a as f64 / u16::MAX as f64;
-    let norm_b = b as f64 / u16::MAX as f64;
+    let norm_a = f64::from(a) / f64::from(u16::MAX);
+    let norm_b = f64::from(b) / f64::from(u16::MAX);
 
     // Calculate distance of each weight to the maximum value (1.0)
     let distance_a = 1.0 - norm_a;
@@ -421,7 +421,7 @@ pub fn weighted_distance_merge(a: u16, b: u16) -> u16 {
     let merged_weight = (norm_a * distance_b + norm_b * distance_a) / (distance_a + distance_b);
 
     // Convert back to u16 range
-    (merged_weight * u16::MAX as f64).round() as u16
+    (merged_weight * f64::from(u16::MAX)).round() as u16
 }
 
 /// Merges two u16 weights using the dynamic midpoint merge strategy.
@@ -437,12 +437,12 @@ pub fn weighted_distance_merge(a: u16, b: u16) -> u16 {
 ///
 /// A u16 value that is the merged weight of the two input weights.
 pub fn dynamic_midpoint_merge(a: u16, b: u16) -> u16 {
-    let difference = (a as i32 - b as i32).abs() as f64;
-    let dynamic_factor = difference / u16::MAX as f64;
+    let difference = f64::from((i32::from(a) - i32::from(b)).abs());
+    let dynamic_factor = difference / f64::from(u16::MAX);
 
     // Compute the merged weight
-    let merged_weight = (a.min(b) as f64) + dynamic_factor * difference;
+    let merged_weight = (f64::from(a.min(b))) + dynamic_factor * difference;
 
     // Ensure it doesn't exceed the maximum u16 value
-    merged_weight.min(u16::MAX as f64).round() as u16
+    merged_weight.min(f64::from(u16::MAX)).round() as u16
 }
