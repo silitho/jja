@@ -385,6 +385,12 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- merge learned `-O<u16>, --outlier-threshold=<u16>` to specify an outlier threshold
+  where moves with weights higher than the given threshold are filtered out from the
+  merged output book. This stands from the fact that if the weight differences of
+  the same move in two different books have a high difference, calculating any
+  average may not yield meaningful results. The default is 0, which disables this
+  feature.
 - merge learned `--strategy dynmid` which stands for
   `jja::merge::MergeStrategy::DynamicMidpoint`.
 - merge learned `--strategy wdist` which stands for

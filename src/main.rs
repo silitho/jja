@@ -1280,6 +1280,14 @@ available, for more information read the code documentation of
                         .help(tr!("Moves less than this weight/depth will not be included in the book"))
                 )
                 .arg(
+                    Arg::new("merge-outlier-threshold")
+                        .short('O')
+                        .long("outlier-threshold")
+                        .default_value("0")
+                        .value_parser(clap::value_parser!(u64).range(0..=u16::MAX as u64))
+                        .help(tr!("Same moves with weights higher than this threshold are filtered out, use 0 to disable."))
+                )
+                .arg(
                     Arg::new("merge-rescale")
                         .long("rescale")
                         .action(ArgAction::SetTrue)
@@ -2214,6 +2222,18 @@ Copyright (c) 2016-2020 by Jon Dart
             } else {
                 None
             };
+            let outlier_threshold = if submatches.contains_id("merge-outlier-threshold") {
+                let val = *submatches
+                    .get_one::<u64>("merge-outlier-threshold")
+                    .expect("merge outlier threshold") as u16;
+                if val == 0 {
+                    None
+                } else {
+                    Some(val)
+                }
+            } else {
+                None
+            };
             let rescale_weights = submatches.get_flag("merge-rescale");
 
             command_merge(
@@ -2223,6 +2243,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 output_file,
                 strategy,
                 cutoff,
+                outlier_threshold,
                 rescale_weights,
             )
             .with_context(|| {
@@ -4148,6 +4169,7 @@ fn command_make(
 /// - `output: &Path`: A reference to the path of the output file.
 /// - `strategy: MergeStrategy`: Merge strategy
 /// - `cutoff: Option<u16>`: Moves less than this weight/depth will not be included in the book.
+/// - `outlier_threshold: Option<u16>`: Same moves with weights higher than this threshold are filtered out.
 /// - `rescale_weights: bool`: Rescale weights of merged entries in the output opening book (Polyglot only)
 ///
 /// The function relies on file extensions to determine the file types and does not handle invalid
@@ -4161,6 +4183,7 @@ fn command_merge(
     output: &Path,
     strategy: MergeStrategy,
     cutoff: Option<u16>,
+    outlier_threshold: Option<u16>,
     rescale_weights: bool,
 ) -> Result<()> {
     /* No filetype detection, we rely on file extension,
@@ -4243,6 +4266,7 @@ fn command_merge(
             output_path,
             strategy,
             cutoff,
+            outlier_threshold,
             rescale_weights,
         );
     } else if input1_ext == "exp" && input2_ext == "exp" && output_ext == "exp" {
@@ -6794,6 +6818,7 @@ fn polyglot_make(
 /// - `output_filename: &str`: A reference to the filename of the output opening book.
 /// - `strategy: MergeStrategy`: Merge strategy.
 /// - `weight_cutoff: Option<u16>`: Moves less than this weight will not be included in the book.
+/// - `outlier_threshold: Option<u16>`: Same moves with weights higher than this threshold are filtered out.
 /// - `rescale_weights: bool`: Rescale weights of merged entries in the output book.
 ///
 /// The function merges the two input opening books into a single book, combining their entries,
@@ -6808,6 +6833,7 @@ fn polyglot_merge(
     output_filename: &str,
     strategy: MergeStrategy,
     weight_cutoff: Option<u16>,
+    outlier_threshold: Option<u16>,
     rescale_weights: bool,
 ) -> Result<()> {
     let mut input1 = PolyGlotBook::open(input1_filename)
@@ -6905,6 +6931,21 @@ fn polyglot_merge(
                 let mut found = false;
                 for entry1 in &mut *entries1 {
                     if entry1.mov == entry2.mov {
+                        // Apply outlier threshold if specified
+                        if let Some(outlier_threshold) = outlier_threshold {
+                            let diff = if entry1.weight > entry2.weight {
+                                entry1.weight - entry2.weight
+                            } else {
+                                entry2.weight - entry1.weight
+                            };
+                            if diff > outlier_threshold {
+                                // filter out or preserve using preserve_null, ie --null
+                                entry1.weight = 0;
+                                found = true;
+                                break;
+                            }
+                        }
+
                         // Apply the chosen merge strategy
                         match strategy {
                             MergeStrategy::AvgWeight => {
