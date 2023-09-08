@@ -4176,6 +4176,7 @@ fn command_make(
 /// UTF-8 in file extensions. It currently supports merging of "bin", and "exp" file types only.
 ///
 /// Returns a `Result<()>`
+#[allow(clippy::too_many_arguments)]
 fn command_merge(
     porcelain: bool,
     input1: &Path,
@@ -6826,6 +6827,7 @@ fn polyglot_make(
 ///
 /// Returns a `Result<()>` indicating the success or failure of the
 /// merging operation.
+#[allow(clippy::too_many_arguments)]
 fn polyglot_merge(
     _porcelain: bool,
     input1_filename: &str,
