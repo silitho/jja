@@ -101,8 +101,8 @@ use jja::{
     },
     merge::{
         average_weight, entropy_merge, geometric_scaling_merge, harmonic_merge, logarithmic_merge,
-        quadratic_mean_merge, sigmoid_merge, weighted_average_weight, weighted_median_merge,
-        MergeStrategy,
+        quadratic_mean_merge, sigmoid_merge, weighted_average_weight, weighted_distance_merge,
+        weighted_median_merge, MergeStrategy,
     },
     obk::ObkMoveEntry,
     obkbook::ObkBook,
@@ -1119,6 +1119,21 @@ available, for more information read the code documentation of
     considering the given weights for each book. This strategy requires
     the user to specify respective book weights using -w, --weight1, and
     -W, --weight2 command line options.
+* wdist
+    Merges based on the weighted distance each weight has to its maximum
+    value.
+
+    The `WeightedDistance` strategy works by first normalizing the
+    weights to a range between 0 and 1. For each weight, it calculates
+    the \"distance\" from the maximum possible value in the normalized
+    scale (which is 1.0). The rationale behind this approach is to give
+    more influence to the weight that is closer to its maximum
+    potential, thus the one with a smaller distance to 1.0.
+
+    The resultant merged weight is a blend of the two original weights,
+    with the weight closer to its maximum having a slightly greater
+    influence. This strategy ensures that both weights are considered,
+    but it gives a nod to the more dominant weight.
 * wmedian
     Merges using a Weighted Median approach.
 
@@ -1228,9 +1243,10 @@ available, for more information read the code documentation of
                         .short('s')
                         .long("strategy")
                         .default_value("pavg")
-                        .value_parser(["avg", "lavg", "pavg", "wavg", "wmedian", "sum", "max",
-                            "min", "ours", "entropy", "geometric", "harmonic", "quadratic",
-                            "sigmoid", "sort"])
+                        .value_parser(["avg", "lavg", "pavg", "wavg",
+                            "wdist", "wmedian", "sum", "max", "min",
+                            "ours", "entropy", "geometric", "harmonic",
+                            "quadratic", "sigmoid", "sort"])
                         .help(tr!("Merge strategy"))
                 )
                 .arg(
@@ -2158,6 +2174,7 @@ Copyright (c) 2016-2020 by Jon Dart
                 "geometric" => MergeStrategy::GeometricScaling,
                 "harmonic" => MergeStrategy::HarmonicMean,
                 "quadratic" => MergeStrategy::QuadraticMean,
+                "wdist" => MergeStrategy::WeightedDistance,
                 "wmedian" => MergeStrategy::WeightedMedian,
                 "lavg" => MergeStrategy::LogarithmicAverage,
                 "pavg" => MergeStrategy::PercentageAverage,
@@ -6907,6 +6924,10 @@ fn polyglot_merge(
                             }
                             MergeStrategy::QuadraticMean => {
                                 entry1.weight = quadratic_mean_merge(entry1.weight, entry2.weight);
+                            }
+                            MergeStrategy::WeightedDistance => {
+                                entry1.weight =
+                                    weighted_distance_merge(entry1.weight, entry2.weight);
                             }
                             MergeStrategy::WeightedMedian => {
                                 entry1.weight = weighted_median_merge(entry1.weight, entry2.weight);

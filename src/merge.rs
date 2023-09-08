@@ -34,6 +34,18 @@ pub enum MergeStrategy {
     ///
     /// The tuple contains the weights associated with the first and second books, respectively.
     WeightedAverageWeight(f64, f64),
+    /// Merges based on the weighted distance each weight has to its maximum value.
+    ///
+    /// The `WeightedDistanceMerge` strategy works by first normalizing the weights to a range
+    /// between 0 and 1. For each weight, it calculates the "distance" from the maximum possible
+    /// value in the normalized scale (which is 1.0). The rationale behind this approach is to
+    /// give more influence to the weight that is closer to its maximum potential, thus the one
+    /// with a smaller distance to 1.0.
+    ///
+    /// The resultant merged weight is a blend of the two original weights, with the weight closer
+    /// to its maximum having a slightly greater influence. This strategy ensures that both
+    /// weights are considered, but it gives a nod to the more dominant weight.
+    WeightedDistance,
     /// Merges using a Weighted Median approach.
     ///
     /// The Weighted Median Merge strategy is inspired by the statistical concept of a median,
@@ -375,4 +387,32 @@ pub fn weighted_median_merge(a: u16, b: u16) -> u16 {
 
     // Convert to u16
     weighted_median.round() as u16
+}
+
+/// Merges two u16 weights using the weighted distance strategy.
+///
+/// This strategy merges the weights based on their relative distances to the maximum possible value.
+///
+/// # Arguments
+///
+/// * `a` - The first weight.
+/// * `b` - The second weight.
+///
+/// # Returns
+///
+/// A u16 value that is the merged weight of the two input weights.
+pub fn weighted_distance_merge(a: u16, b: u16) -> u16 {
+    // Normalize the weights to [0,1]
+    let norm_a = a as f64 / u16::MAX as f64;
+    let norm_b = b as f64 / u16::MAX as f64;
+
+    // Calculate distance of each weight to the maximum value (1.0)
+    let distance_a = 1.0 - norm_a;
+    let distance_b = 1.0 - norm_b;
+
+    // Compute the weighted average based on the distances
+    let merged_weight = (norm_a * distance_b + norm_b * distance_a) / (distance_a + distance_b);
+
+    // Convert back to u16 range
+    (merged_weight * u16::MAX as f64).round() as u16
 }
