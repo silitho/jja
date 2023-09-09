@@ -70,6 +70,7 @@ pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
     {
         // Match at word boundaries unless wildcard is specified.
         pattern.insert_str(0, r"\b");
+        pattern.push_str(r"\b");
     }
     let regex = RegexBuilder::new(&pattern).case_insensitive(true).build()?;
     let mut matches = Vec::new();

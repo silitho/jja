@@ -385,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- fix quote matching at word boundaries when no wildcard characters are given.
 - merge learned `-O<u16>, --outlier-threshold=<u16>` to specify an outlier threshold
   where moves with weights higher than the given threshold are filtered out from the
   merged output book. This stands from the fact that if the weight differences of
