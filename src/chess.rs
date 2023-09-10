@@ -120,31 +120,20 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
 pub fn serialize_chess(chess: &Chess) -> [u64; 5] {
     let mut arr = [0u64; 5];
 
-    for rank in 0..8 {
-        for file in 0..8 {
-            let square_index = rank * 8 + file;
-            // SAFETY: Loop bounds guarantee square index is within bounds 0..=63.
-            let square = unsafe { Square::new_unchecked(square_index) };
-            if let Some(piece) = chess.board().piece_at(square) {
-                let piece_val = match (piece.color, piece.role) {
-                    (Color::Black, Role::Pawn) => 1,
-                    (Color::White, Role::Pawn) => 2,
-                    (Color::Black, Role::Knight) => 3,
-                    (Color::White, Role::Knight) => 4,
-                    (Color::Black, Role::Bishop) => 5,
-                    (Color::White, Role::Bishop) => 6,
-                    (Color::Black, Role::Rook) => 7,
-                    (Color::White, Role::Rook) => 8,
-                    (Color::Black, Role::Queen) => 9,
-                    (Color::White, Role::Queen) => 10,
-                    (Color::Black, Role::King) => 11,
-                    (Color::White, Role::King) => 12,
-                };
-                let arr_index = square_index / 16;
-                let bit_offset = (square_index % 16) * 4;
-                arr[arr_index as usize] |= (piece_val as u64) << bit_offset;
-            }
-        }
+    // A lookup table to map a (Color, Role) to its value
+    static PIECE_VALUES: [[u64; 7]; 2] = [
+        [0, 1, 3, 5, 7, 9, 11],  // Black
+        [0, 2, 4, 6, 8, 10, 12], // White
+    ];
+
+    let board = chess.board();
+    for square in board.occupied() {
+        // SAFETY: Square is in occupied bitboard, piece_at must return Some.
+        let piece = unsafe { board.piece_at(square).unwrap_unchecked() };
+        let piece_val = PIECE_VALUES[piece.color as usize][piece.role as usize];
+        let arr_index = u8::from(square) / 16;
+        let bit_offset = (u8::from(square) % 16) * 4;
+        arr[arr_index as usize] |= piece_val << bit_offset;
     }
 
     /*
@@ -157,7 +146,7 @@ pub fn serialize_chess(chess: &Chess) -> [u64; 5] {
     */
 
     // Serialize the turn, castling rights, and en passant square
-    let turn_bit = if chess.turn() == Color::Black { 1 } else { 0 };
+    let turn_bit = (chess.turn() == Color::Black) as u64;
 
     let castles = chess.castles();
     let castling_bits = if castles.has(Color::White, CastlingSide::KingSide) {
@@ -179,8 +168,7 @@ pub fn serialize_chess(chess: &Chess) -> [u64; 5] {
     };
 
     let ep_square = chess.ep_square(EnPassantMode::Legal);
-    let ep_file = ep_square.map_or(0, |sq| sq.file().char() as u64 - 'a' as u64 + 1);
-    let ep_bits = ep_file << 5;
+    let ep_bits = ep_square.map_or(0, |sq| (sq.file().char() as u64 - 'a' as u64 + 1) << 5);
 
     arr[4] = turn_bit | castling_bits | ep_bits;
 
