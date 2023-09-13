@@ -385,6 +385,9 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `i18n-embed` crate from `0.13` to `0.14`.
+- upgrade `rust-embed` crate from `6.8` to `8.0`.
+- upgrade `built` crate from `0.6` to `0.7`.
 - fix quote matching at word boundaries when no wildcard characters are given.
 - merge learned `-O<u16>, --outlier-threshold=<u16>` to specify an outlier threshold
   where moves with weights higher than the given threshold are filtered out from the
