@@ -106,7 +106,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 }
 
 /// The maximum number of quotes in the predefined list.
-pub const QUOTE_MAX: usize = 1914;
+pub const QUOTE_MAX: usize = 1912;
 
 // An array containing tuples of quotes and their respective authors.
 const QUOTE: [(&str, &str); QUOTE_MAX] = [
@@ -3958,14 +3958,6 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"Beer bottles, whiskey bottles, brown glass, green. They fell to the lawn and I'd feel serene. Adam was king to my stilted queen."#,
         r#"Kate Bernheimer, The Complete Tales of Ketzia Gold"#,
-    ),
-    (
-        r#"No matter what the industry you choose to ultimately invest all your time and energy in, be sure you're the owner, founder, and CEO. Remember, if you don't own it, you can't control it nor can you depend on it."#,
-        r#"Brandi L. Bates, Moonshine For The Soul: A Path to Strength, Wisdom, Growth, Health & Happiness"#,
-    ),
-    (
-        r#"She wasn’t considering it, not really….but he did have a point. It was her job. Save the cold, and the disgusting suggestion that she might actually turn a trick or two wasn’t a half bad idea. That was the problem with Bump. Despite the fact that he was practically a textbook villain – she expected him to grow a mustache to twirl any day- his ideas made sense."#,
-        r#"Stacia Kane, Unholy Magic"#,
     ),
     (
         r#"Aye. Freaky iffen you ask me. But guessing that what Terrible like, aye. What he deserve sneaking off into the bathroom with some rigmutton cunt, leaving me on my alones in the bar, and other men talking to me and saying I got me a date there and he fucking some whore while everyone outside the bathroom hearing them."#,
