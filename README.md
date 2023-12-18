@@ -385,6 +385,11 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `once_cell` crate from `1.18` to `1.19`.
+- upgrade `rayon` crate from `1.7` to `1.8`.
+- upgrade `zstd` crate from `0.12` to `0.13`.
+- upgrade `rusqlite` crate from `0.29` to `0.30`.
+- upgrade `dialoguer` crate from `0.10` to `0.11`.
 - upgrade `i18n-embed` crate from `0.13` to `0.14`.
 - upgrade `rust-embed` crate from `6.8` to `8.0`.
 - upgrade `built` crate from `0.6` to `0.7`.
