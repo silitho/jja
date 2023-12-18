@@ -55,7 +55,6 @@ impl fmt::Display for EditTempfileError {
                     tr!("Editor error during edit: {}", format!("{err:?}"))
                 )
             }
-
         }
     }
 }

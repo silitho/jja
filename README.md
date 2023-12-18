@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- Add 50-moves detection and 3-position repetition detection to the play
+  subcommand.
 - upgrade `once_cell` crate from `1.18` to `1.19`.
 - upgrade `rayon` crate from `1.7` to `1.8`.
 - upgrade `zstd` crate from `0.12` to `0.13`.
