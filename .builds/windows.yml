@@ -1,6 +1,6 @@
 image: archlinux
 arch: x86_64
-artifacts: [ "jja/target/x86_64-pc-windows-msvc/release/jja.exe" ]
+artifacts: [ "jja/target/x86_64-pc-windows-msvc/release/jja.exe", "jja/target/x86_64-pc-windows-msvc/release/jja.pdb" ]
 packages:
 - clang
 - llvm
