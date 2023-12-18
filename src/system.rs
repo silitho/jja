@@ -45,9 +45,17 @@ impl fmt::Display for EditTempfileError {
                 write!(
                     f,
                     "{}",
-                    tr!("Input output error during edit: {}", format!("{:?}", err))
+                    tr!("Input output error during edit: {}", format!("{err:?}"))
                 )
             }
+            EditTempfileError::EditorError(err) => {
+                write!(
+                    f,
+                    "{}",
+                    tr!("Editor error during edit: {}", format!("{err:?}"))
+                )
+            }
+
         }
     }
 }
