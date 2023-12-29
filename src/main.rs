@@ -3450,24 +3450,30 @@ fn brainlearn_restore_json(filename: &str) -> Result<()> {
                 let mov = match Uci::from_ascii(uci.as_bytes()) {
                     Ok(mov) => mov,
                     Err(error) => {
+                        /*
+                         * Too noisy
                         pb.println(tr!(
                             "Skipping invalid UCI `{}' on line {}: {}",
                             uci,
                             line_count,
                             error
                         ));
+                        */
                         continue;
                     }
                 };
                 let mov = match mov.to_move(&pos) {
                     Ok(mov) => brainlearn::from_move(mov),
                     Err(error) => {
+                        /*
+                         * Too noisy
                         pb.println(tr!(
                             "Skipping illegal UCI `{}' on line {}: {}",
                             uci,
                             line_count,
                             error
                         ));
+                        */
                         continue;
                     }
                 };
