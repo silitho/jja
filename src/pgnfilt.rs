@@ -62,6 +62,8 @@ pub enum Field {
     TimeControl,
     /// The manner in which the game was terminated (e.g., checkmate, draw by agreement).
     Termination,
+    /// Total number of plies in the game.
+    TotalPlyCount,
     /// Game flags added by the SCID software (DWBMENPTKQ!?U123456)
     ScidFlags,
 }
@@ -182,6 +184,7 @@ impl FromStr for Field {
             "Opening" => Ok(Field::Opening),
             "TimeControl" => Ok(Field::TimeControl),
             "Termination" => Ok(Field::Termination),
+            "TotalPlyCount" => Ok(Field::TotalPlyCount),
             "ScidFlags" => Ok(Field::ScidFlags),
             _ => Err(()),
         }
@@ -253,6 +256,7 @@ impl fmt::Display for Field {
             Field::Opening => "Opening",
             Field::TimeControl => "TimeControl",
             Field::Termination => "Termination",
+            Field::TotalPlyCount => "TotalPlyCount",
             Field::ScidFlags => "ScidFlags",
         };
         write!(f, "{}", field_str)
@@ -281,6 +285,7 @@ impl Field {
             b"Opening" => Some(Field::Opening),
             b"TimeControl" => Some(Field::TimeControl),
             b"Termination" => Some(Field::Termination),
+            b"TotalPlyCount" => Some(Field::TotalPlyCount),
             b"ScidFlags" => Some(Field::ScidFlags),
             _ => None,
         }

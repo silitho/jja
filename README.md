@@ -272,7 +272,7 @@ Example:
 
 Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle, ECO,
-Opening, TimeControl, Termination, and ScidFlags.
+Opening, TimeControl, Termination, TotalPlyCount, and ScidFlags.
 
 In addition to these are four special variables, namely, Player, Elo, Title, and
 RatingDiff. These variables may be used to match the relevant header from either
@@ -385,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- `TotalPlyCount` PGN tag is now supported in make filters.
 - fix `--win,draw,loss-factor` calculation for make
 - Add 50-moves detection and 3-position repetition detection to the play
   subcommand.

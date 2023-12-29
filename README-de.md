@@ -271,7 +271,7 @@ Beispiel:
 
 Unterstützte Tags sind Event, Site, Date, UTCDate, Round, Black, White, Result,
 BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
-ECO, Opening, TimeControl, Termination und ScidFlags.
+ECO, Opening, TimeControl, Termination, TotalPlyCount und ScidFlags.
 
 Zusätzlich gibt es vier spezielle Variablen, nämlich Player, Elo, Title und
 RatingDiff. Diese Variablen können verwendet werden, um den entsprechenden
