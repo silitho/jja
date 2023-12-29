@@ -385,6 +385,8 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- Add support for restoring BrainLearn experience files from Lichess
+  evaluations export JSON.
 - `TotalPlyCount` PGN tag is now supported in make filters.
 - fix `--win,draw,loss-factor` calculation for make
 - Add 50-moves detection and 3-position repetition detection to the play

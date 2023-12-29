@@ -70,6 +70,8 @@ use anyhow::{anyhow, bail, Context, Result};
 use human_panic::setup_panic;
 use indicatif::ProgressBar;
 use is_terminal::IsTerminal;
+use itertools::Itertools;
+use jja::lieval::LichessEval;
 
 #[macro_use]
 extern crate prettytable;
@@ -441,6 +443,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .num_args(1)
                         .value_name("output-file")
                         .help(tr!("Path to the chess file")),
+                )
+                .arg(
+                    Arg::new("restore-json")
+                        .short('j')
+                        .long("json")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Restore from Lichess evaluations export")),
                 )
         )
         .subcommand(
@@ -1797,7 +1806,8 @@ Copyright (c) 2016-2020 by Jon Dart
                 .get_one::<String>("restore-output")
                 .expect("output file");
             let path = Path::new(file);
-            command_restore(porcelain, path)
+            let json = submatches.get_flag("restore-json");
+            command_restore(porcelain, path, json)
                 .with_context(|| tr!("Failed to restore file `{}'.", path.display()))?;
         }
         "edit" => {
@@ -3252,7 +3262,8 @@ fn polyglot_dump(filename: &str) -> Result<()> {
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
-fn command_restore(_porcelain: bool, path: &Path) -> Result<()> {
+/// * `json: bool` - Restore from Lichess evaluations export
+fn command_restore(_porcelain: bool, path: &Path, json: bool) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
      */
@@ -3279,7 +3290,11 @@ fn command_restore(_porcelain: bool, path: &Path) -> Result<()> {
     if ext == "bin" {
         return polyglot_restore(path);
     } else if ext == "exp" {
-        return brainlearn_restore(path);
+        return if json {
+            brainlearn_restore_json(path)
+        } else {
+            brainlearn_restore(path)
+        };
     } else if ext == "jja-0" {
         /*
          * TODO: This extension is relatively undocumented, and experimental.
@@ -3357,6 +3372,142 @@ fn brainlearn_restore(filename: &str) -> Result<()> {
     pb.println(tr!(
         "Success restoring {} BrainLearn experience file entries from standard input.",
         count
+    ));
+
+    Ok(())
+}
+
+/// `brainlearn_restore_json` function takes a filename and saves all entries read from the
+/// standard input into the given Brainlearn experience file.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the Brainlearn experience file.
+fn brainlearn_restore_json(filename: &str) -> Result<()> {
+    /* Progress bar */
+    let pb = get_progress_bar(0);
+
+    /* Output */
+    pb.println(tr!("Creating output BrainLearn experience file..."));
+    let mut output_file = BufWriter::new(
+        fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(filename)
+            .with_context(|| {
+                tr!(
+                    "Failed to create output BrainLearn experience file `{}'.",
+                    filename
+                )
+            })?,
+    );
+    pb.println(tr!("Success creating output BrainLearn experience file."));
+
+    /*
+     * Read and parse ExperienceEntry instances from standard input, and write them directly to the
+     * output book. We apply no processing, such as sorting, here as BrainLearn experience file
+     * entries are not sorted.
+     */
+    pb.println(tr!(
+        "Parsing Lichess evaluations export from standard input, and writing them to the output book..."
+    ));
+    pb.set_message(tr!("Writing:"));
+    let mut line_count = 1;
+    let mut entry_count = 0;
+    let stdin = io::stdin();
+    for line in stdin.lock().lines() {
+        let line = line.context(tr!("Failed to read a line from standard input."))?;
+        let data: LichessEval = serde_json::from_str(&line)
+            .with_context(|| tr!("Failed to parse Lichess evaluation JSON: `{}'.", line))?;
+        let epd = match Epd::from_ascii(data.fen.as_bytes()) {
+            Ok(epd) => epd,
+            Err(error) => {
+                pb.println(tr!(
+                    "Skipping invalid EPD `{}' on line {}: {}.",
+                    data.fen,
+                    line_count,
+                    error
+                ));
+                continue;
+            }
+        };
+        let pos: Chess = match epd.into_position(CastlingMode::Standard) {
+            Ok(pos) => pos,
+            Err(error) => {
+                pb.println(tr!(
+                    "Skipping illegal EPD `{}' on line {}: {}",
+                    data.fen,
+                    line_count,
+                    error
+                ));
+                continue;
+            }
+        };
+
+        let mut moves: HashMap<i32, (i32, i32)> = HashMap::new();
+        for entry in data.evals.iter().sorted_by(|a, b| b.depth.cmp(&a.depth)) {
+            for pv in &entry.pvs {
+                let uci = pv.line.split_whitespace().next().expect("uci move");
+                let mov = match Uci::from_ascii(uci.as_bytes()) {
+                    Ok(mov) => mov,
+                    Err(error) => {
+                        pb.println(tr!(
+                            "Skipping invalid UCI `{}' on line {}: {}",
+                            uci,
+                            line_count,
+                            error
+                        ));
+                        continue;
+                    }
+                };
+                let mov = match mov.to_move(&pos) {
+                    Ok(mov) => brainlearn::from_move(mov),
+                    Err(error) => {
+                        pb.println(tr!(
+                            "Skipping illegal UCI `{}' on line {}: {}",
+                            uci,
+                            line_count,
+                            error
+                        ));
+                        continue;
+                    }
+                };
+
+                if moves.contains_key(&mov) {
+                    continue;
+                }
+
+                let score = match (pv.cp, pv.mate) {
+                    (Some(cp), _) => cp,
+                    (None, Some(mate)) => 32000 - mate,
+                    (None, None) => panic!("no score or mate on line {line_count}."),
+                };
+                moves.insert(mov, (entry.depth, score));
+            }
+        }
+
+        let key = stockfish_hash(&pos);
+        for (mov, (depth, score)) in moves.into_iter() {
+            let entry = ExperienceEntry {
+                key,
+                depth,
+                score,
+                mov,
+                perf: 100,
+            };
+            exp_entry_to_file(&mut output_file, &entry).with_context(|| {
+                tr!(
+                    "Failed to write to output BrainLearn experience file `{}'.",
+                    filename
+                )
+            })?;
+            entry_count += 1;
+            pb.inc(1);
+        }
+        line_count += 1;
+    }
+    pb.println(tr!(
+        "Success restoring {} BrainLearn experience file entries from standard input.",
+        entry_count
     ));
 
     Ok(())

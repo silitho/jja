@@ -89,6 +89,8 @@ pub mod error;
 pub mod file;
 /// Utilities for Zobrist Hashing
 pub mod hash;
+/// Lichess evaluations export file constants and utilities
+pub mod lieval;
 /// Polyglot Book Merging
 pub mod merge;
 /// Chessmaster book constants and utilities
