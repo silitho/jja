@@ -72,11 +72,14 @@ impl GameEntry {
     pub const SERIALIZED_SIZE: usize = mem::size_of::<u16>() + 3 * mem::size_of::<u64>();
 
     /// Calculates the weight of a move, considering both won and drawn games.
-    pub fn weight(self) -> u64 {
+    pub fn weight(&self, wdl_factor: &(f64, f64, f64)) -> u64 {
         let draws: u64 = self
             .ngames
             .saturating_sub(self.nwon.saturating_add(self.nlost));
-        2u64.saturating_mul(self.nwon).saturating_add(draws)
+        let w = (self.nwon as f64 * wdl_factor.0) as u64;
+        let d = (draws as f64 * wdl_factor.1) as u64;
+        let l = (self.nlost as f64 * wdl_factor.2) as u64;
+        w.saturating_add(d).saturating_add(l)
     }
 
     /// Serializes a `GameEntry` instance into a binary format using a writer.

@@ -385,6 +385,7 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- fix `--win,draw,loss-factor` calculation for make
 - Add 50-moves detection and 3-position repetition detection to the play
   subcommand.
 - upgrade `once_cell` crate from `1.18` to `1.19`.

@@ -6767,15 +6767,15 @@ fn polyglot_make(
 
         // rescaling
         if !uniform {
-            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight()));
+            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight(&wdl_factor)));
         }
-        let max_weight = if uniform { 1 } else { moves[0].weight() };
+        let max_weight = if uniform { 1 } else { moves[0].weight(&wdl_factor) };
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
         for game_entry in &mut *moves {
-            let weight = if uniform { 1 } else { game_entry.weight() };
+            let weight = if uniform { 1 } else { game_entry.weight(&wdl_factor) };
 
             if !preserve_null && weight == 0 {
                 continue;
