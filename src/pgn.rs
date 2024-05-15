@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/pgn.rs: Portable Game Notation utilities
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2024 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -33,7 +33,7 @@ use crate::{
 /// Output formats for `pgn_dump` function.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum OutputFormat {
-    /// Represents the PosgreSQL binary output format.
+    /// Represents the PostgreSQL binary output format.
     Binary,
     /// Represents the CSV output format.
     Csv,

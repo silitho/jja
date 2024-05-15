@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/merge.rs: PolyGlot Book Merging
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2024 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -80,7 +80,7 @@ pub enum MergeStrategy {
     /// Entropy, in this context, represents the amount of uncertainty or randomness in data.
     ///
     /// When merging two weights, each weight is first normalized to a probability value,
-    /// ranging from 0 to 1, by dividing the weight by the maximum possible value (u16::MAX).
+    /// ranging from 0 to 1, by dividing the weight by the maximum possible value (`u16::MAX`).
     /// The entropy for each probability is then computed. The formula for entropy of a probability
     /// p is given by:
     ///

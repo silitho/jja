@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/polyglotbook.rs: PolyGlot book file interface
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2024 Ali Polatel <alip@chesswob.org>
 // Based in part upon PolyGlot 1.4 which is:
 //     Copyright 2004-2006 Fabien Letouzey.
 //     Licensed under the GNU General Public License, version 2.
@@ -31,7 +31,7 @@ pub struct PolyGlotBook {
     /// The number of entries in the Polyglot opening book.
     pub num_entries: usize,
     /// The `Mmap` handle to the Polyglot opening book file.
-    /// This is `Some` if num_entries > 0, None otherwise.
+    /// This is `Some` if `num_entries` > 0, `None` otherwise.
     book: Option<Mmap>,
 }
 

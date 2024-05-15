@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/brainlearnbook.rs: BrainLearn experience file interface
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2024 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -32,12 +32,12 @@ use crate::{
 
 /// `BrainLearnFile` is a struct that represents a Brainlearn experience file.
 pub struct BrainLearnFile {
-    /// The number of entries in the BrainLearn experience file.
+    /// The number of entries in the Brainlearn experience file.
     pub num_entries: usize,
     /// The experience data
     pub data: ExperienceEntryHashMap,
-    /// The `Mmap` handle to the BrainLearn experience file.
-    /// This is `Some` if num_entries > 0, None otherwise.
+    /// The `Mmap` handle to the Brainlearn experience file.
+    /// This is `Some` if `num_entries` > 0, `None` otherwise.
     book: Option<Mmap>,
 }
 

@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/stockfish.rs: Stockfish compatible Zobrist hashing
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2024 Ali Polatel <alip@chesswob.org>
 // Based in part upon Stockfish & Rustfish which is
 //     Copyright (C) 2004-2023 The Stockfish developers (see AUTHORS file)
 //
@@ -163,6 +163,7 @@ pub mod zobrist {
         let mut rng = misc::Prng::new(1070372);
 
         // SAFETY: Here we ensure we never try to write out of bounds.
+        #[allow(static_mut_refs)]
         unsafe {
             #[allow(clippy::needless_range_loop)]
             for i in 1..15 {
