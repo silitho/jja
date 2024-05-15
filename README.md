@@ -385,6 +385,12 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `nix` crate from `0.27` to `0.28`.
+- upgrade `tempfile` crate from `3.8` to `3.10`.
+- upgrade `rust-embed` crate from `8.1` to `8.4`.
+- upgrade `rusqlite` crate from `0.30` to `0.31`.
+- upgrade `rayon` crate from `1.8` to `1.10`.
+- upgrade `hostname` crate from `0.3` to `0.4`.
 - Add support for restoring BrainLearn experience files from Lichess
   evaluations export JSON.
 - `TotalPlyCount` PGN tag is now supported in make filters.
