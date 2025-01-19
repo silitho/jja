@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# coding: utf-8
+# vim: set tw=96 :
+
+import sys
+import chess
+import chess.pgn
+import chess.syzygy
+
+def usage() -> None:
+    print("usage: tb-fix-result <tablebase directory>... < <pgn-file>")
+    sys.exit(1)
+
+def error(msg: str) -> None:
+    print("error:", msg, file=sys.stderr)
+    sys.exit(1)
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2:
+        usage()
+    tty = sys.stderr.isatty()
+
+    with chess.syzygy.open_tablebase(sys.argv[1]) as tb:
+        if len(sys.argv) > 2:
+            for directory in sys.argv[2:]:
+                tb.add_directory(directory)
+
+        game = chess.pgn.read_game(sys.stdin)
+        game_count = 0
+        syzygy_count = 0
+        drawof_count = 0
+        while game is not None:
+            node = game
+            while True:
+                # Step 1: Check tablebases.
+                board = node.board()
+                count = chess.popcount(board.occupied)
+                if count <= 7:
+                    wdl = tb.get_wdl(board)
+                    if wdl is not None:
+                        game.headers["Termination"] = "syzygy"
+                        syzygy_count += 1
+                        node.variations = tuple()
+                        node.comment += f"(syzygy wdl:{wdl})"
+                    if wdl in (0,1,-1):
+                        game.headers["Result"] = "1/2-1/2"
+                        break
+                    elif wdl == 2:
+                        if board.turn == chess.WHITE:
+                            game.headers["Result"] = "1-0"
+                        else:
+                            game.headers["Result"] = "0-1"
+                        break
+                    elif wdl == -2:
+                        if board.turn == chess.BLACK:
+                            game.headers["Result"] = "1-0"
+                        else:
+                            game.headers["Result"] = "0-1"
+                        break
+
+                # Step 2: Check if we have a draw offer.
+                # Lichess databases don't have this information.
+                # You get it with export -> literate=true.
+                if "offers draw" in node.comment:
+                    game.headers["Termination"] = "remis"
+                    game.headers["Result"] = "1/2-1/2"
+                    drawof_count += 1
+                    break
+
+                if node.is_end():
+                    break
+                node = node.variation(0)
+
+            print(game, end="\n\n")
+            game_count += 1
+
+            if tty:
+                sys.stderr.write("\r\033[KGames: %d (Syzygy: %d, Draw: %d)" %\
+                        (game_count, syzygy_count, drawof_count))
+                sys.stderr.flush()
+
+            game = chess.pgn.read_game(sys.stdin)
