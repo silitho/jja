@@ -383,6 +383,10 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 # ChangeLog
 
+## ?
+
+- upgrade `rocksdb` crate from `0.21` to `0.22`.
+
 ## 0.9.1
 
 - upgrade `nix` crate from `0.27` to `0.28`.

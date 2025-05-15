@@ -55,7 +55,7 @@ rand = "0.8"
 rand_xorshift = "0.3"
 rayon = "1.10"
 regex = { version = "1.10", default-features = false, features = ["std", "unicode"] }
-rocksdb = { version = "0.21", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
+rocksdb = { version = "0.22", features = ["bzip2", "lz4", "snappy", "zlib", "zstd", "multi-threaded-cf"], default-features = false }
 rusqlite = { version = "0.31", features = ["bundled", "hooks"] }
 rust-embed = { version = "8.4", default-features = false, features = ["debug-embed"], optional = true }
 serde = "1.0"
@@ -84,7 +84,7 @@ nix = { version = "0.28", default-features = false, features = ["signal", "user"
 #  https://github.com/rust-rocksdb/rust-rocksdb/blob/44dc84171adefbbe75a25b72c35f773a643655a0/librocksdb-sys/build.rs#L214
 # For the moment, we just keep it default to on for UNIX, as it's the most convenient.
 [target.'cfg(unix)'.dependencies.rocksdb]
-version = "0.21"
+version = "0.22"
 features = ["jemalloc"]
 
 [build-dependencies]
