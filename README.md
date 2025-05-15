@@ -385,7 +385,21 @@ chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html)
 
 ## ?
 
+- upgrade `bzip2` crate from `0.4` to `0.5`.
+- upgrade `flate2` crate from `1.0` to `1.1`.
+- upgrade `i18n-embed` crate from `0.14` to `0.15`.
+- upgrade `itertools` crate from `0.12` to `0.14`.
+- upgrade `lz4` crate crate from `1.24` to `1.28`.
+- upgrade `once_cell` crate from `1.19` to `1.21`.
+- upgrade `pgn-reader` crate from `0.25` to `0.26`.
+- upgrade `rand` crate from `0.8` to `0.9`.
+- upgrade `rand_xorshift` crate from `0.3` to `0.4`.
+- upgrade `regex` crate from `1.10` to `1.11`.
 - upgrade `rocksdb` crate from `0.21` to `0.22`.
+- upgrade `rusqlite` crate from `0.31` to `0.35`.
+- upgrade `rust-embed` crate from `8.4` to `8.7`.
+- upgrade `tempfile` crate from `3.10` to `3.20`.
+- upgrade `nix` crate from `0.28` to `0.30`.
 
 ## 0.9.1
 
