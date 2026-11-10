@@ -8,7 +8,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use rand::{seq::SliceRandom, SeedableRng};
+use rand::{seq::IndexedRandom, SeedableRng};
 use rand_xorshift::XorShiftRng;
 use shakmaty::{fen::Epd, Chess, EnPassantMode, Move, Outcome, Position};
 
@@ -44,7 +44,7 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> Outcome {
     position.play_unchecked(initial_move);
 
     // Play the random game
-    let mut rng = XorShiftRng::from_entropy();
+    let mut rng = XorShiftRng::from_os_rng();
     loop {
         match position.outcome() {
             Some(outcome) => return outcome,
@@ -97,7 +97,7 @@ pub fn play_random_book_game(
     let mut is_book1_turn = true;
     let mut book1_miss = false;
     let mut book2_miss = false;
-    let mut rng = XorShiftRng::from_entropy();
+    let mut rng = XorShiftRng::from_os_rng();
 
     // Set HashMap for 3-position detection.
     let mut rep = HashMap::<u64, u8>::new();

@@ -75,6 +75,10 @@ pub mod abkbook;
 pub mod brainlearn;
 /// Brainlearn experience file interface
 pub mod brainlearnfile;
+/// ChessBase database constants and utilities
+pub mod cbh;
+/// Interface to ChessBase database files (aka 'cbh')
+pub mod cbhfile;
 /// Chess logic
 pub mod chess;
 /// CTG constants and utilities
@@ -87,6 +91,8 @@ pub mod eco;
 pub mod error;
 /// Utilities for binary file I/O
 pub mod file;
+/// Chess game representation
+pub mod game;
 /// Utilities for Zobrist Hashing
 pub mod hash;
 /// Lichess evaluations export file constants and utilities
@@ -113,6 +119,10 @@ pub mod quote;
 pub mod random;
 /// Reexecuting Self for fun and profit
 pub mod reexec;
+/// Scid version 5 database constants and utilities
+pub mod si5;
+/// Interface to Scid version 5 database files (aka 'si5')
+pub mod si5file;
 /// Stockfish compatible Zobrist hashing
 pub mod stockfish;
 /// External system interface (tty detection, invoke editor, ...)

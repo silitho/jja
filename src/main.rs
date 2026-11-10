@@ -92,6 +92,7 @@ use jja::{
     },
     brainlearnfile::BrainLearnFile,
     built_info,
+    cbhfile::{CbhFile, CbhGameError},
     chess::{deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT},
     ctg::colored_uci,
     ctgbook::{sort_ctg_moves, CtgBook},
@@ -119,6 +120,8 @@ use jja::{
     quote::{print_quote, search_quote, wrap_text, QUOTE_MAX},
     random::{play_random_book_game, play_random_game, MoveSelection},
     reexec::jja_call,
+    si5::{encode_game, NameType, Si5Error, SI5_INDEX_ENTRY_SIZE},
+    si5file::{Si5File, Si5Info},
     stockfish::stockfish_hash,
     system::{
         edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS,
@@ -128,6 +131,7 @@ use jja::{
 use pgn_reader::BufferedReader;
 use prettytable::{Attr, Cell, Row, Table};
 use quick_csv::Csv;
+use rayon::prelude::*;
 #[cfg(feature = "i18n")]
 use rust_embed::RustEmbed;
 use sha2::{Digest, Sha256};
@@ -2826,6 +2830,10 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<()> {
         return brainlearn_info(path);
     } else if ext == "ctg" {
         return ctg_info(path);
+    } else if ext == "cbh" {
+        return cbh_info(path);
+    } else if ext == "si5" {
+        return si5_info(path);
     }
 
     Err(anyhow!(
@@ -2915,6 +2923,116 @@ fn ctg_info(filename: &str) -> Result<()> {
 
     let num = db.total_positions()? as u64;
     println!("{}", tr!("Number of positions: {}", num));
+
+    Ok(())
+}
+
+/// `cbh_info` function takes a filename and prints information
+/// about the given ChessBase database, such as the number of games.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the CBH file.
+fn cbh_info(filename: &str) -> Result<()> {
+    let db =
+        CbhFile::open(filename).with_context(|| tr!("Failed to open CBH file `{}'.", filename))?;
+
+    let count = |records: usize, valid: usize| format!("{} ({})", valid, records);
+    println!("{}", tr!("## jja CBH File Information"));
+    println!("{}", tr!("Number of records: {}", db.num_records));
+    println!("{}", tr!("Number of games: {}", db.num_games()));
+    println!(
+        "{}",
+        tr!(
+            "Number of players: {}",
+            count(db.players.len(), db.players.iter().flatten().count())
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of tournaments: {}",
+            count(
+                db.tournaments.len(),
+                db.tournaments.iter().flatten().count()
+            )
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of annotators: {}",
+            count(db.annotators.len(), db.annotators.iter().flatten().count())
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of sources: {}",
+            count(db.sources.len(), db.sources.iter().flatten().count())
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of teams: {}",
+            count(db.teams.len(), db.teams.iter().flatten().count())
+        )
+    );
+
+    Ok(())
+}
+
+/// `si5_info` function takes a filename and prints information
+/// about the given Scid version 5 database, such as the number of games.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the SI5 file.
+fn si5_info(filename: &str) -> Result<()> {
+    let db =
+        Si5Info::read(filename).with_context(|| tr!("Failed to open SI5 file `{}'.", filename))?;
+
+    println!("{}", tr!("## jja SI5 File Information"));
+    println!("{}", tr!("Number of games: {}", db.num_games));
+    println!(
+        "{}",
+        tr!("Size of a single entry: {} bytes", SI5_INDEX_ENTRY_SIZE)
+    );
+    println!(
+        "{}",
+        tr!(
+            "Size of game data: {} ({} bytes)",
+            bytefmt::format(db.games_size),
+            db.games_size
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of players: {}",
+            db.num_names[NameType::Player as usize]
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of events: {}",
+            db.num_names[NameType::Event as usize]
+        )
+    );
+    println!(
+        "{}",
+        tr!("Number of sites: {}", db.num_names[NameType::Site as usize])
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of rounds: {}",
+            db.num_names[NameType::Round as usize]
+        )
+    );
+    for info in &db.info {
+        println!("{}", tr!("Database information: {}", info));
+    }
 
     Ok(())
 }
@@ -4205,6 +4323,7 @@ fn command_edit(
         ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "epd") => {
             pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
         }
+        ("cbh", "si5") => cbh2si5(porcelain, input_path, output_path),
         _ => {
             bail!(
                 "{}",
@@ -6427,6 +6546,100 @@ fn exp2exp(
     Ok(())
 }
 
+/// `cbh2si5` function converts a ChessBase database into a Scid version 5 database.
+///
+/// Games which can not be decoded or encoded are skipped with a warning.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `input_filename: &str` - The filename of the input CBH file.
+/// * `output_filename: &str` - The filename of the output SI5 file.
+fn cbh2si5(_porcelain: bool, input_filename: &str, output_filename: &str) -> Result<()> {
+    /* Number of games decoded in parallel before they are written in order. */
+    const BATCH_SIZE: u32 = 8192;
+
+    /* Progress bar */
+    let pb = get_progress_bar(0);
+
+    pb.println(tr!("Opening CBH file..."));
+    let db = CbhFile::open(input_filename)
+        .with_context(|| tr!("Failed to open CBH file `{}'.", input_filename))?;
+    pb.println(tr!("Success opening CBH file."));
+
+    /* Output */
+    pb.println(tr!("Creating output SI5 file..."));
+    let mut output = Si5File::create(output_filename)
+        .with_context(|| tr!("Failed to create output SI5 file `{}'.", output_filename))?;
+    pb.println(tr!("Success creating output SI5 file."));
+
+    pb.set_message(tr!("Converting:"));
+    pb.set_length(u64::from(db.num_records));
+
+    let mut skipped = 0u64;
+    let mut record = 0;
+    while record < db.num_records {
+        let end = record.saturating_add(BATCH_SIZE).min(db.num_records);
+        let batch: Vec<(u32, Result<Option<Result<_, Si5Error>>, CbhGameError>)> = (record..end)
+            .into_par_iter()
+            .map(|record| {
+                let game = db.read_game(record);
+                (record, game.map(|game| game.map(|game| encode_game(&game))))
+            })
+            .collect();
+
+        for (record, result) in batch {
+            /* Report game numbers starting from one. */
+            let number = record + 1;
+            match result {
+                Ok(None) => {}
+                Ok(Some(Ok(game))) => match output.add_game(game) {
+                    Ok(()) => {}
+                    Err(Si5Error::GameTooLong) => {
+                        skipped += 1;
+                        pb.println(tr!("Skipping game #{}: {}", number, Si5Error::GameTooLong));
+                    }
+                    Err(err) => {
+                        bail!(
+                            "{}",
+                            tr!(
+                                "Failed to write game #{} to output SI5 file `{}': {}",
+                                number,
+                                output_filename,
+                                err
+                            )
+                        );
+                    }
+                },
+                Ok(Some(Err(err))) => {
+                    skipped += 1;
+                    pb.println(tr!("Skipping game #{}: {}", number, err));
+                }
+                Err(err) => {
+                    skipped += 1;
+                    pb.println(tr!("Skipping game #{}: {}", number, err));
+                }
+            }
+        }
+
+        pb.set_position(u64::from(end));
+        record = end;
+    }
+
+    let count = output.num_games;
+    output
+        .finish()
+        .with_context(|| tr!("Failed to write output SI5 file `{}'.", output_filename))?;
+
+    pb.println(tr!(
+        "Successfully converted {} games from CBH file `{}' to SI5 file `{}', skipped {} games.",
+        count,
+        input_filename,
+        output_filename,
+        skipped
+    ));
+    Ok(())
+}
+
 fn pgn2epd(
     _porcelain: bool,
     input_ext: &str,
@@ -6932,13 +7145,21 @@ fn polyglot_make(
         if !uniform {
             moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight(&wdl_factor)));
         }
-        let max_weight = if uniform { 1 } else { moves[0].weight(&wdl_factor) };
+        let max_weight = if uniform {
+            1
+        } else {
+            moves[0].weight(&wdl_factor)
+        };
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
         for game_entry in &mut *moves {
-            let weight = if uniform { 1 } else { game_entry.weight(&wdl_factor) };
+            let weight = if uniform {
+                1
+            } else {
+                game_entry.weight(&wdl_factor)
+            };
 
             if !preserve_null && weight == 0 {
                 continue;

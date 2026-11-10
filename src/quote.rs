@@ -12,7 +12,7 @@
 use std::borrow::Cow;
 
 use console::style;
-use rand::{seq::SliceRandom, thread_rng, Rng};
+use rand::{rng, seq::IndexedRandom, Rng};
 use regex::RegexBuilder;
 use textwrap::wrap;
 
@@ -36,7 +36,7 @@ pub fn print_quote(idx: Option<usize>, porcelain: bool) {
     let idx = if let Some(idx) = idx {
         idx
     } else {
-        thread_rng().gen_range(0..QUOTE_MAX)
+        rng().random_range(0..QUOTE_MAX)
     };
 
     let (quote, author) = QUOTE[idx];
@@ -83,7 +83,7 @@ pub fn search_quote(pattern: &str) -> Result<Option<usize>, regex::Error> {
         }
     }
 
-    Ok(matches.choose(&mut thread_rng()).copied())
+    Ok(matches.choose(&mut rng()).copied())
 }
 
 /// Wraps the given text to fit within the specified line width.
@@ -7308,8 +7308,5 @@ const QUOTE: [(&str, &str); QUOTE_MAX] = [
         r#"So often, as any player will agree, it is hopes and fears which seem to influence the choice of a move. Notoriously, the weaker player will tend to exaggerate both his advantages and his disadvantages, thinking that he has a win in a good position, and a loss with a bad one. This emotional liability seems less obvious at higher levels..."#,
         r#"Jonathan Rowson - The Seven Deadly Chess Sins"#,
     ),
-    (
-        r#"Why must I lose to this idiot?!"#,
-        r#"Aron Nimzowitsch"#,
-    ),
+    (r#"Why must I lose to this idiot?!"#, r#"Aron Nimzowitsch"#),
 ];

@@ -79,12 +79,26 @@ To use this functionality, specify an input file with `pgn` extension (or a
 compressed pgn: `pgn.bz2`, `pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`) and an output
 file with `epd` extension as arguments to `jja edit`.
 
+As of version 0.10.0, ___jja___ supports converting
+[ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
+databases, aka `cbh`, to
+[Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases,
+aka `si5`. To use this functionality, specify an input file with `cbh` extension and
+an output file with `si5` extension as arguments to `jja edit`. The companion files
+of both databases (`cbg`, `cba`, `cbp`, `cbt`, ... and `sg5`, `sn5`) are located
+next to the given files. Unlike the older `si4` format, the `si5` format has no
+practical limit on the number of unique player and event names, which makes it
+suitable for huge databases. Variations, comments, NAGs, coloured squares and arrows
+(as `[%csl]` and `[%cal]` commands), set-up positions and Chess960 games are
+converted. Games which can not be decoded, e.g. corrupt games or games stored with
+an unknown move encoding, are skipped with a warning.
+
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
 move in the [PolyGlot](http://hgm.nubati.net/book_format.html) opening file.
 ___jja___ also writes some custom numbers in the **learn** field, such as
 [NAGs](https://en.wikipedia.org/wiki/Numeric_Annotation_Glyphs) during `ctg`
-conversion or **priority** during `abk` conversion.  You may disable this custom
+conversion or **priority** during `abk` conversion. You may disable this custom
 usage using `--no-learn` as it may confuse other software making use of this field.
 
 Note, [Arena](https://www.chessprogramming.org/ABK), aka `abk`, opening book file
@@ -108,7 +122,9 @@ planned for a future release.
 - Use `jja find` to search for a position in a chess file.
 - Use `jja edit` to edit opening book files and convert to
 [PolyGlot](http://hgm.nubati.net/book_format.html) files or
-[Arena](https://www.chessprogramming.org/ABK) files.
+[Arena](https://www.chessprogramming.org/ABK) files, or to convert
+[ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats) databases
+to [Scid](https://www.chessprogramming.org/SCID#Database_Format) databases.
 - Use `jja make` to compile
   [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) files into
   [PolyGlot](http://hgm.nubati.net/book_format.html) opening books.
@@ -136,7 +152,10 @@ books. Files with the extension `.ctg` are considered
 with extension `.obk` are considered
 [ChessMaster](https://www.chessprogramming.org/Chessmaster) books. Files with
 extension `.exp` are considered [BrainLearn](https://github.com/amchess/BrainLearn)
-experience files.
+experience files. Files with extension `.cbh` are considered
+[ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
+databases. Files with extension `.si5` are considered
+[Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases.
 
 By default if the standard output is a
 [TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
@@ -379,19 +398,29 @@ Bufett___, the author of
 [chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli): The
 chessboard displaying code in [PolyGlot](http://hgm.nubati.net/book_format.html) and
 [ABK](https://www.chessprogramming.org/ABK) edit screens is borrowed from
-[chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli).
+[chess-tactics-cli](https://github.com/marcusbuffett/chess-tactics-cli). Thanks to
+___Gregor Cramer___, the author of [Scidb](https://scidb.sourceforge.net/): The
+[ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
+database decoding code in ___jja___ is ported from Scidb, and the move encoding tables
+and the Chess960 layout follow [cbvault](https://github.com/itshak/cbvault). Thanks to ___Fulvio
+Benini___, the maintainer of [Scid](https://scid.sourceforge.net/): The
+[Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 database
+encoding code in ___jja___ is ported from Scid.
 
 # ChangeLog
 
 ## ?
 
+- `jja edit` can convert ChessBase databases (`cbh`) to Scid version 5
+  databases (`si5`).
+- `jja info` supports ChessBase databases (`cbh`) and Scid version 5 databases
+  (`si5`).
 - upgrade `bzip2` crate from `0.4` to `0.5`.
 - upgrade `flate2` crate from `1.0` to `1.1`.
 - upgrade `i18n-embed` crate from `0.14` to `0.15`.
 - upgrade `itertools` crate from `0.12` to `0.14`.
 - upgrade `lz4` crate crate from `1.24` to `1.28`.
 - upgrade `once_cell` crate from `1.19` to `1.21`.
-- upgrade `pgn-reader` crate from `0.25` to `0.26`.
 - upgrade `rand` crate from `0.8` to `0.9`.
 - upgrade `rand_xorshift` crate from `0.3` to `0.4`.
 - upgrade `regex` crate from `1.10` to `1.11`.
