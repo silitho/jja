@@ -721,7 +721,7 @@ fn encode_line(
         match &node.mov {
             Some(m) => {
                 pl.play(turn, m);
-                pos.play_unchecked(m);
+                pos.play_unchecked(*m);
             }
             None => {
                 pos = pos
@@ -778,7 +778,7 @@ pub fn encode_game(game: &Game) -> Result<EncodedGame, Si5Error> {
                         under_promotion = true;
                     }
                 }
-                pos.play_unchecked(m);
+                pos.play_unchecked(*m);
             }
             None => {
                 pos = pos
@@ -840,7 +840,7 @@ pub fn encode_game(game: &Game) -> Result<EncodedGame, Si5Error> {
             | (u8::from(under_promotion) << 2),
     );
     if let Some(ref setup) = game.setup {
-        let fen = Fen::from_position(setup.clone(), EnPassantMode::Legal).to_string();
+        let fen = Fen::from_position(setup, EnPassantMode::Legal).to_string();
         data.extend_from_slice(fen.as_bytes());
         data.push(0);
     }
@@ -1069,7 +1069,7 @@ mod tests {
         let mut game = Game::default();
         for san in sans {
             let m = san.parse::<San>().unwrap().to_move(&pos).unwrap();
-            pos.play_unchecked(&m);
+            pos.play_unchecked(m);
             game.line.nodes.push(GameNode {
                 mov: Some(m),
                 ..GameNode::default()

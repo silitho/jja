@@ -9,14 +9,15 @@
 use std::{
     fmt::{self, Display, Formatter},
     fs::File,
-    io::{stdout, Read, StdoutLock, Write},
+    io::{stdout, Cursor, Read, StdoutLock, Write},
+    ops::ControlFlow,
     str::FromStr,
 };
 
 use anyhow::{bail, Context};
 use indicatif::ProgressBar;
 use pgcopy::Encoder;
-use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
+use pgn_reader::{RawTag, Reader, SanPlus, Skip, Visitor};
 use shakmaty::{
     fen::{Epd, Fen},
     CastlingMode, Chess, EnPassantMode, Position, PositionError,
@@ -188,7 +189,7 @@ impl<'a> PositionTracker<'a> {
                 writeln!(
                     self.output,
                     "{} id {:#x};",
-                    Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal),
+                    Epd::from_position(&self.position, EnPassantMode::PseudoLegal),
                     zobrist_hash(&self.position)
                 )
                 .expect("epd write");
@@ -270,13 +271,20 @@ impl<'a> PositionTracker<'a> {
 /// This allows the struct to handle chess games represented in SAN notation,
 /// including playing moves, handling variations, and ending the game.
 ///
-/// The `Result` type is set to `Chess`.
+/// The `Output` type is set to `Chess`.
 impl Visitor for PositionTracker<'_> {
-    type Result = Chess;
+    type Tags = ();
+    type Movetext = ();
+    type Output = Chess;
 
-    fn header(&mut self, key: &[u8], value: RawHeader<'_>) {
+    fn begin_tags(&mut self) -> ControlFlow<Self::Output, Self::Tags> {
+        self.valid = true;
+        ControlFlow::Continue(())
+    }
+
+    fn tag(&mut self, _tags: &mut (), key: &[u8], value: RawTag<'_>) -> ControlFlow<Self::Output> {
         if key != b"FEN" {
-            return;
+            return ControlFlow::Continue(());
         }
 
         // Support games from a non-standard starting position.
@@ -292,7 +300,7 @@ impl Visitor for PositionTracker<'_> {
                     )
                 );
                 self.valid = false;
-                return;
+                return ControlFlow::Continue(());
             }
         };
 
@@ -312,7 +320,7 @@ impl Visitor for PositionTracker<'_> {
                     )
                 );
                 self.valid = false;
-                return;
+                return ControlFlow::Continue(());
             }
         };
         // Given multiple FEN headers (which is super-rare and formally
@@ -320,14 +328,19 @@ impl Visitor for PositionTracker<'_> {
         // last one for position tracker.
         self.dump_position();
         self.init = true;
+        ControlFlow::Continue(())
     }
 
-    fn end_headers(&mut self) -> Skip {
+    fn begin_movetext(&mut self, _tags: ()) -> ControlFlow<Self::Output, Self::Movetext> {
+        if !self.valid {
+            // Skip the movetext of a game with an invalid FEN header.
+            return ControlFlow::Break(std::mem::take(&mut self.position));
+        }
         if !self.init {
             self.dump_position();
             self.init = true;
         }
-        Skip(!self.valid)
+        ControlFlow::Continue(())
     }
 
     /// Processes a move in SAN notation and updates the position.
@@ -336,9 +349,9 @@ impl Visitor for PositionTracker<'_> {
     ///
     /// # Parameters
     /// * `san_plus`: A `SanPlus` containing the move in SAN notation.
-    fn san(&mut self, san_plus: SanPlus) {
+    fn san(&mut self, _movetext: &mut (), san_plus: SanPlus) -> ControlFlow<Self::Output> {
         if !self.valid {
-            return;
+            return ControlFlow::Continue(());
         }
 
         let san = san_plus.san;
@@ -347,19 +360,20 @@ impl Visitor for PositionTracker<'_> {
             Err(err) => {
                 let epd = format!(
                     "{}",
-                    Epd::from_position(self.position.clone(), EnPassantMode::PseudoLegal)
+                    Epd::from_position(&self.position, EnPassantMode::PseudoLegal)
                 );
                 eprintln!(
                     "{}",
                     tr!("illegal SAN move `{}' in position `{}': {}", san, epd, err)
                 );
                 self.valid = false;
-                return;
+                return ControlFlow::Continue(());
             }
         };
 
-        self.position.play_unchecked(&mov);
+        self.position.play_unchecked(mov);
         self.dump_position();
+        ControlFlow::Continue(())
     }
 
     /// Handles the beginning of a variation.
@@ -369,8 +383,8 @@ impl Visitor for PositionTracker<'_> {
     ///
     /// # Returns
     /// A `Skip` instance indicating whether to skip the variation or not.
-    fn begin_variation(&mut self) -> Skip {
-        Skip(true) // stay in the mainline
+    fn begin_variation(&mut self, _movetext: &mut ()) -> ControlFlow<Self::Output, Skip> {
+        ControlFlow::Continue(Skip(true)) // stay in the mainline
     }
 
     /// Handles the end of the game and resets the position.
@@ -380,8 +394,7 @@ impl Visitor for PositionTracker<'_> {
     ///
     /// # Returns
     /// The `Chess` instance representing the final position of
-    fn end_game(&mut self) -> Self::Result {
-        self.valid = true;
+    fn end_game(&mut self, _movetext: ()) -> Self::Output {
         std::mem::take(&mut self.position)
     }
 }
@@ -397,7 +410,7 @@ impl Visitor for PositionTracker<'_> {
 /// # Returns
 /// A `String` containing the final position of the game in EPD format.
 pub fn pgn2epd(pgn: &str) -> String {
-    let mut reader = BufferedReader::new_cursor(pgn);
+    let mut reader = Reader::new(Cursor::new(pgn));
 
     let mut tracker: PositionTracker<'_> = PositionTracker::new(None, None, None, None, None);
     let position = reader
@@ -407,7 +420,7 @@ pub fn pgn2epd(pgn: &str) -> String {
 
     format!(
         "{}",
-        Epd::from_position(position, EnPassantMode::PseudoLegal)
+        Epd::from_position(&position, EnPassantMode::PseudoLegal)
     )
 }
 
@@ -489,7 +502,7 @@ pub fn pgn_dump(
         Some(&progress_bar),
     );
     tracker.write_header()?;
-    BufferedReader::new(uncompressed).read_all(&mut tracker)?;
+    Reader::new(uncompressed).visit_all_games(&mut tracker)?;
     tracker.write_trailer()?;
 
     let count = progress_bar.position();

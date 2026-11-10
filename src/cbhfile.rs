@@ -835,10 +835,10 @@ impl Lookup {
 
     /// Plays the given move on the board after checking its legality.
     fn play(&mut self, m: Move) -> Result<Option<Move>, CbhGameError> {
-        if !self.board.is_legal(&m) {
+        if !self.board.is_legal(m) {
             return Err(CbhGameError::Corrupt("illegal move"));
         }
-        self.board.play_unchecked(&m);
+        self.board.play_unchecked(m);
         Ok(Some(m))
     }
 

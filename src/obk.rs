@@ -8,7 +8,7 @@
 
 use std::convert::From;
 
-use shakmaty::{uci::Uci, Chess, Color, Position, Rank, Role, Square};
+use shakmaty::{uci::UciMove, Chess, Color, Position, Rank, Role, Square};
 
 /// `ObkMoveEntry` represents a single move entry in an OBK opening book.
 ///
@@ -50,12 +50,12 @@ pub struct ObkNoteEntry {
 }
 
 /* FIXME: This function does not honour promotion! */
-/// Implementing the conversion of an `ObkMoveEntry` into a `shakmaty::Uci`.
-impl From<ObkMoveEntry> for Uci {
-    /// Converts an `ObkMoveEntry` into a `shakmaty::Uci`.
+/// Implementing the conversion of an `ObkMoveEntry` into a `shakmaty::UciMove`.
+impl From<ObkMoveEntry> for UciMove {
+    /// Converts an `ObkMoveEntry` into a `shakmaty::UciMove`.
     ///
     /// This implementation assumes that the given `ObkMoveEntry` contains
-    /// valid move information. It will create a `shakmaty::Uci` using the from/to
+    /// valid move information. It will create a `shakmaty::UciMove` using the from/to
     /// rank and file information from the `ObkMoveEntry`.
     fn from(obk_move: ObkMoveEntry) -> Self {
         let from = Square::from_coords(
@@ -67,7 +67,7 @@ impl From<ObkMoveEntry> for Uci {
             shakmaty::Rank::new(u32::from(obk_move.to_rank)),
         );
 
-        Uci::Normal {
+        UciMove::Normal {
             from,
             to,
             promotion: None,
@@ -75,12 +75,12 @@ impl From<ObkMoveEntry> for Uci {
     }
 }
 
-/// Converts an `ObkMoveEntry` into a `shakmaty::Uci`.
+/// Converts an `ObkMoveEntry` into a `shakmaty::UciMove`.
 ///
 /// This implementation assumes that the given `ObkMoveEntry` contains
-/// valid move information. It will create a `shakmaty::Uci` using the from/to
+/// valid move information. It will create a `shakmaty::UciMove` using the from/to
 /// rank and file information from the `ObkMoveEntry`.
-pub fn uci_from_obk_move_and_position(obk_move: ObkMoveEntry, pos: &Chess) -> Uci {
+pub fn uci_from_obk_move_and_position(obk_move: ObkMoveEntry, pos: &Chess) -> UciMove {
     let from = Square::from_coords(
         shakmaty::File::new(u32::from(obk_move.from_file)),
         shakmaty::Rank::new(u32::from(obk_move.from_rank)),
@@ -104,7 +104,7 @@ pub fn uci_from_obk_move_and_position(obk_move: ObkMoveEntry, pos: &Chess) -> Uc
         None
     };
 
-    Uci::Normal {
+    UciMove::Normal {
         from,
         to,
         promotion,

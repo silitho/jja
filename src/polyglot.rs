@@ -22,7 +22,7 @@ use serde::{
     de::{self, Deserialize, Deserializer, SeqAccess, Visitor},
     ser::{Serialize, SerializeTuple, Serializer},
 };
-use shakmaty::{uci::Uci, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{uci::UciMove, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
 use crate::{
     file::{int_from_file, int_to_file},
@@ -228,7 +228,7 @@ pub fn format_bin_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
     let mut i = 1;
     for entry in &entries {
         if let Some(mv) = to_move(position, entry.mov) {
-            let uci = Uci::from_standard(&mv);
+            let uci = UciMove::from_standard(mv);
             let weight = entry.weight;
             let learn = entry.learn;
             ret.push_str(&format!("{},{},{},{}\n", i, uci, weight, learn));
@@ -288,7 +288,7 @@ pub fn bin_entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
 
 /// Converts a UCI move to its compact 16-bit representation.
 ///
-/// This function takes a `Uci` object and converts it to a 16-bit integer representation.
+/// This function takes a `UciMove` object and converts it to a 16-bit integer representation.
 /// The `king_on_start_square` argument is used to distinguish between castling and non-castling
 /// moves.
 ///
@@ -301,13 +301,13 @@ pub fn bin_entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
 /// # Returns
 ///
 /// A `u16` representing the compact form of the UCI move.
-pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
+pub fn from_uci(uci: UciMove, king_on_start_square: bool) -> u16 {
     match uci {
         // For a Null move, we return 0
-        Uci::Null => 0,
+        UciMove::Null => 0,
 
         // For a Normal move, we will convert it into a 16-bit integer
-        Uci::Normal {
+        UciMove::Normal {
             from,
             to,
             promotion,
@@ -346,8 +346,8 @@ pub fn from_uci(uci: Uci, king_on_start_square: bool) -> u16 {
             // We now combine all the pieces of information into a single 16-bit integer
             (p << 12) + (fr << 9) + (ff << 6) + (tr << 3) + tf
         }
-        // Uci::Put is not supported and should not be used with this function
-        Uci::Put { .. } => unreachable!(),
+        // UciMove::Put is not supported and should not be used with this function
+        UciMove::Put { .. } => unreachable!(),
     }
 }
 

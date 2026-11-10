@@ -18,7 +18,7 @@ use memmap::Mmap;
 use shakmaty::{
     fen::{Epd, Fen},
     san::San,
-    uci::Uci,
+    uci::UciMove,
     Chess, Color, EnPassantMode, Position, Square,
 };
 use termtree::Tree;
@@ -134,7 +134,7 @@ impl ObkBook {
 
         let mut pos: Chess = Chess::default();
         let mut position_stack: Vec<Chess> = Vec::new();
-        let mut unique_key_uci_pairs: HashSet<(u64, Uci)> = HashSet::new();
+        let mut unique_key_uci_pairs: HashSet<(u64, UciMove)> = HashSet::new();
 
         let mut book_index: usize = if self.version == 2 {
             12
@@ -148,7 +148,7 @@ impl ObkBook {
 
             let uci = uci_from_obk_move_and_position(obk_move, &pos);
             match uci {
-                Uci::Normal {
+                UciMove::Normal {
                     from,
                     to,
                     promotion: _,
@@ -163,10 +163,7 @@ impl ObkBook {
             let mov = match uci.to_move(&pos) {
                 Ok(mov) => mov,
                 Err(err) => {
-                    let epd = format!(
-                        "{}",
-                        Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
-                    );
+                    let epd = format!("{}", Epd::from_position(&pos, EnPassantMode::PseudoLegal));
                     eprintln!(
                         "{}",
                         tr!("Error making move uci:{} in epd:{}: {}", uci, epd, err)
@@ -177,7 +174,7 @@ impl ObkBook {
             };
 
             let prev_pos = pos.clone();
-            pos.play_unchecked(&mov);
+            pos.play_unchecked(mov);
 
             /* Avoid duplicate UCI moves */
             let key_uci_pair = (key, uci.clone());
@@ -291,7 +288,7 @@ impl ObkBook {
                 book_entries.push(book_entry);
 
                 let mut pos = pos.clone();
-                pos.play_unchecked(&chess_move);
+                pos.play_unchecked(chess_move);
                 let new_zobrist = zobrist_hash(&pos);
                 if !book.contains_key(&new_zobrist) {
                     queue.push_back((pos, new_zobrist));
@@ -347,7 +344,7 @@ impl ObkBook {
         let fen = if *position == Chess::default() {
             None
         } else {
-            fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+            fen_header = Fen::from_position(position, EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
 
@@ -419,14 +416,14 @@ impl ObkBook {
             entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
 
             for entry in entries {
-                let mov = match Uci::from(entry).to_move(position) {
+                let mov = match Into::<UciMove>::into(entry).to_move(position) {
                     Ok(mov) => mov,
                     Err(_) => continue, // TODO: warn about illegal move?
                 };
-                let san = San::from_move(position, &mov);
+                let san = San::from_move(position, mov);
                 move_history.push(san);
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&mov);
+                new_position.play_unchecked(mov);
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
@@ -541,12 +538,12 @@ impl ObkBook {
             book_entries.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight));
 
             for entry in book_entries {
-                let m = match Uci::from(*entry).to_move(position) {
+                let m = match Into::<UciMove>::into(*entry).to_move(position) {
                     Ok(m) => m,
                     Err(_) => continue,
                 };
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&m);
+                new_position.play_unchecked(m);
 
                 let key = zobrist_hash(&new_position);
                 if visited_keys.contains(&key) {
@@ -556,7 +553,7 @@ impl ObkBook {
                 let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
                 new_visited_keys.insert(key);
 
-                let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                let mut new_tree = Tree::new(San::from_move(position, m).to_string());
                 build_tree(
                     moves,
                     &new_position,
@@ -572,7 +569,7 @@ impl ObkBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+            Epd::from_position(position, EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 

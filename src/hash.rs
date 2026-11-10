@@ -12,8 +12,8 @@ use std::{
 };
 
 use shakmaty::{
-    zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash},
-    Chess, EnPassantMode,
+    zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8},
+    Chess, EnPassantMode, Position,
 };
 
 use crate::{

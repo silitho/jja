@@ -20,7 +20,7 @@ use memmap::Mmap;
 use shakmaty::{
     fen::{Epd, Fen},
     san::San,
-    uci::Uci,
+    uci::UciMove,
     Chess, Color, EnPassantMode, Position,
 };
 use termtree::Tree;
@@ -314,10 +314,10 @@ impl AbkBook {
 
             for book_move in &moves {
                 let mut new_board = board.clone();
-                let uci = Uci::from(*book_move);
+                let uci = Into::<UciMove>::into(*book_move);
                 match uci.to_move(&new_board) {
                     Ok(move_) => {
-                        new_board.play_unchecked(&move_);
+                        new_board.play_unchecked(move_);
                         new_moves.push(*book_move);
                     }
                     Err(_ /*err*/) => {
@@ -409,7 +409,7 @@ impl AbkBook {
         let fen = if *position == Chess::default() {
             None
         } else {
-            fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+            fen_header = Fen::from_position(position, EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
         let move_map = self.traverse_book(progress_bar);
@@ -477,14 +477,14 @@ impl AbkBook {
             });
 
             for entry in entries {
-                let mov = match Uci::from(entry).to_move(position) {
+                let mov = match Into::<UciMove>::into(entry).to_move(position) {
                     Ok(mov) => mov,
                     Err(_) => continue, // TODO: warn about illegal move?
                 };
-                let san = San::from_move(position, &mov);
+                let san = San::from_move(position, mov);
                 move_history.push(san);
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&mov);
+                new_position.play_unchecked(mov);
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
@@ -614,9 +614,9 @@ impl AbkBook {
 
             for entry in book_entries {
                 //TODO: Better error handling, too many unwrap.
-                let m = Uci::from(entry).to_move(position).unwrap();
+                let m = Into::<UciMove>::into(entry).to_move(position).unwrap();
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&m);
+                new_position.play_unchecked(m);
 
                 let key = zobrist_hash(&new_position);
                 if visited_keys.contains(&key) {
@@ -626,7 +626,7 @@ impl AbkBook {
                 let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
                 new_visited_keys.insert(key);
 
-                let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                let mut new_tree = Tree::new(San::from_move(position, m).to_string());
                 build_tree(
                     book,
                     &new_position,
@@ -643,7 +643,7 @@ impl AbkBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+            Epd::from_position(position, EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 
@@ -713,7 +713,7 @@ impl AbkBook {
 
                 for (idx, entry) in entries.into_iter().enumerate() {
                     let current_index = first_index + idx;
-                    let uci = Uci::from(entry);
+                    let uci = Into::<UciMove>::into(entry);
                     let chess_move = match uci.to_move(&pos) {
                         Ok(mov) => mov,
                         Err(_ /*err*/) => {
@@ -784,7 +784,7 @@ impl AbkBook {
                     }
 
                     let mut new_pos = pos.clone();
-                    new_pos.play_unchecked(&chess_move);
+                    new_pos.play_unchecked(chess_move);
                     let new_key = zobrist_hash(&new_pos);
                     queue.push_back((
                         new_pos,
@@ -878,16 +878,16 @@ impl AbkBook {
 
             for book_move in moves {
                 let mut new_position = position.clone();
-                let uci = Uci::from(book_move);
+                let uci = Into::<UciMove>::into(book_move);
                 match uci.to_move(&new_position) {
                     Ok(move_) => {
-                        new_position.play_unchecked(&move_);
+                        new_position.play_unchecked(move_);
                     }
                     Err(err) => {
                         let epd = format!(
                             "{}",
                             shakmaty::fen::Epd::from_position(
-                                new_position,
+                                &new_position,
                                 shakmaty::EnPassantMode::PseudoLegal
                             )
                         );

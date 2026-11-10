@@ -11,6 +11,7 @@ use std::{
     fs::File,
     io::{Cursor, Read, Write},
     mem,
+    ops::ControlFlow,
     path::Path,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -21,14 +22,14 @@ use std::{
 use anyhow::{bail, Context};
 use console::style;
 use indicatif::ProgressBar;
-use pgn_reader::{BufferedReader, RawHeader, SanPlus, Skip, Visitor};
+use pgn_reader::{RawTag, Reader, SanPlus, Skip, Visitor};
 use rayon::{
     iter::{IntoParallelRefIterator, ParallelIterator},
     ThreadPoolBuilder,
 };
 use shakmaty::{
     fen::{Epd, Fen},
-    CastlingMode, Chess, Color, EnPassantMode, Outcome, ParseOutcomeError, Position, PositionError,
+    CastlingMode, Chess, Color, EnPassantMode, KnownOutcome, Outcome, Position, PositionError,
 };
 
 use crate::{
@@ -115,7 +116,7 @@ impl GameEntry {
 // Keep this struct small & packed, we send it between threads.
 struct GameData {
     moves: Vec<(u64, u16, bool)>, // (Zobrist Hash, Polyglot 16-bit move repr, Color)
-    result: Outcome,              // Game outcome
+    result: KnownOutcome,         // Game outcome
 }
 
 /// A structure representing a chess game, including its data, headers, and position.
@@ -249,7 +250,7 @@ impl OpeningBookMaker {
             game: Game {
                 data: GameData {
                     moves: Vec::new(),
-                    result: Outcome::Draw,
+                    result: KnownOutcome::Draw,
                 },
                 valid: true,
                 position: Chess::default(),
@@ -282,16 +283,37 @@ impl OpeningBookMaker {
         }
         self.game.valid = false;
     }
+
+    fn take_game(&mut self) -> Game {
+        // Let's spare some capacity as we'll send this to another thread.
+        self.game.data.moves.shrink_to_fit();
+
+        mem::replace(
+            &mut self.game,
+            Game {
+                data: GameData {
+                    result: KnownOutcome::Draw,
+                    moves: Vec::with_capacity(self.max_ply as usize),
+                },
+                valid: true,
+                position: Chess::default(),
+                headers: HashMap::with_capacity(18),
+            },
+        )
+    }
 }
 
 impl Visitor for OpeningBookMaker {
-    type Result = Game;
+    type Tags = ();
+    type Movetext = ();
+    type Output = Game;
 
-    fn begin_game(&mut self) {
+    fn begin_tags(&mut self) -> ControlFlow<Self::Output, Self::Tags> {
         self.games += 1;
+        ControlFlow::Continue(())
     }
 
-    fn header(&mut self, key: &[u8], value: RawHeader<'_>) {
+    fn tag(&mut self, _tags: &mut (), key: &[u8], value: RawTag<'_>) -> ControlFlow<Self::Output> {
         // Collect headers in a HashMap for filtering in end_headers.
         if self.parsed_filter_expr.is_some() {
             if let Some(field) = Field::from_utf8(key) {
@@ -318,7 +340,7 @@ impl Visitor for OpeningBookMaker {
                         eprintln!("{}", msg);
                     }
                     self.game.valid = false;
-                    return;
+                    return ControlFlow::Continue(());
                 }
             };
 
@@ -339,16 +361,16 @@ impl Visitor for OpeningBookMaker {
                         eprintln!("{}", msg);
                     }
                     self.game.valid = false;
-                    return;
+                    return ControlFlow::Continue(());
                 }
             };
         } else if key == b"Result" {
             let value = value.as_bytes();
             self.game.data.result = match Outcome::from_ascii(value) {
-                Ok(outcome) => outcome,
-                Err(ParseOutcomeError::Unknown) => {
+                Ok(Outcome::Known(outcome)) => outcome,
+                Ok(Outcome::Unknown) => {
                     self.game.valid = false;
-                    return;
+                    return ControlFlow::Continue(());
                 }
                 Err(err) => {
                     let msg = format!(
@@ -361,14 +383,14 @@ impl Visitor for OpeningBookMaker {
                         eprintln!("{}", msg);
                     }
                     self.game.valid = false;
-                    return;
+                    return ControlFlow::Continue(());
                 }
             };
         } else if self.hashcode.is_some() && key == b"HashCode" {
             let value = value.as_bytes();
             if value.len() != 8 {
                 self.report_invalid_hashcode_error(value);
-                return;
+                return ControlFlow::Continue(());
             }
             let mut hcode = 0u64;
             for byte in value {
@@ -377,13 +399,13 @@ impl Visitor for OpeningBookMaker {
                         let (new_hcode, overflowed) = hcode.overflowing_shl(4);
                         if overflowed {
                             self.report_invalid_hashcode_error(value);
-                            return;
+                            return ControlFlow::Continue(());
                         }
                         hcode = new_hcode | u64::from(val);
                     }
                     None => {
                         self.report_invalid_hashcode_error(value);
-                        return;
+                        return ControlFlow::Continue(());
                     }
                 }
             }
@@ -404,12 +426,13 @@ impl Visitor for OpeningBookMaker {
                         eprintln!("{}", msg);
                     }
                 }
-                return;
+                return ControlFlow::Continue(());
             }
         }
+        ControlFlow::Continue(())
     }
 
-    fn end_headers(&mut self) -> Skip {
+    fn begin_movetext(&mut self, _tags: ()) -> ControlFlow<Self::Output, Self::Movetext> {
         if let Some(parsed_filter_expr) = &self.parsed_filter_expr {
             if !game_passes_filter(parsed_filter_expr, &self.game.headers, self.verbose) {
                 self.game.valid = false; // skip game.
@@ -423,27 +446,31 @@ impl Visitor for OpeningBookMaker {
                 }
             }
         }
-        Skip(!self.game.valid)
+        if !self.game.valid {
+            // Skip the movetext of an invalid or filtered game.
+            return ControlFlow::Break(self.take_game());
+        }
+        ControlFlow::Continue(())
     }
 
-    fn begin_variation(&mut self) -> Skip {
-        Skip(true) // stay in the mainline
+    fn begin_variation(&mut self, _movetext: &mut ()) -> ControlFlow<Self::Output, Skip> {
+        ControlFlow::Continue(Skip(true)) // stay in the mainline
     }
 
-    fn san(&mut self, san_plus: SanPlus) {
+    fn san(&mut self, _movetext: &mut (), san_plus: SanPlus) -> ControlFlow<Self::Output> {
         if self.game.valid && self.max_ply as usize > self.game.data.moves.len() {
             if self.min_pieces > 2 /* no need to calculate for 2 and below */ &&
                 self.min_pieces > self.game.position.board().occupied().count()
             {
                 self.game.valid = false;
-                return;
+                return ControlFlow::Continue(());
             }
             let mov = match san_plus.san.to_move(&self.game.position) {
                 Ok(mov) => mov,
                 Err(err) => {
                     let epd = format!(
                         "{}",
-                        Epd::from_position(self.game.position.clone(), EnPassantMode::PseudoLegal)
+                        Epd::from_position(&self.game.position, EnPassantMode::PseudoLegal)
                     );
                     let msg = format!(
                         "illegal SAN move `{}' in position `{}': {}",
@@ -455,7 +482,7 @@ impl Visitor for OpeningBookMaker {
                         eprintln!("{}", msg);
                     }
                     self.game.valid = false;
-                    return;
+                    return ControlFlow::Continue(());
                 }
             };
 
@@ -463,33 +490,20 @@ impl Visitor for OpeningBookMaker {
             let wtm = self.game.position.turn().is_white();
             if let Some(filter_side) = self.filter_side {
                 if (wtm && filter_side != Color::White) || (!wtm && filter_side != Color::Black) {
-                    self.game.position.play_unchecked(&mov);
-                    return;
+                    self.game.position.play_unchecked(mov);
+                    return ControlFlow::Continue(());
                 }
             }
 
             let hash = zobrist_hash(&self.game.position);
-            self.game.position.play_unchecked(&mov);
+            self.game.position.play_unchecked(mov);
             self.game.data.moves.push((hash, from_move(&mov), wtm));
         }
+        ControlFlow::Continue(())
     }
 
-    fn end_game(&mut self) -> Self::Result {
-        // Let's spare some capacity as we'll send this to another thread.
-        self.game.data.moves.shrink_to_fit();
-
-        mem::replace(
-            &mut self.game,
-            Game {
-                data: GameData {
-                    result: Outcome::Draw,
-                    moves: Vec::with_capacity(self.max_ply as usize),
-                },
-                valid: true,
-                position: Chess::default(),
-                headers: HashMap::with_capacity(18),
-            },
-        )
+    fn end_game(&mut self, _movetext: ()) -> Self::Output {
+        self.take_game()
     }
 }
 
@@ -641,12 +655,12 @@ pub fn create_opening_book(
                             mov,
                             ngames: 1,
                             nwon: if (game_data.result
-                                == Outcome::Decisive {
+                                == KnownOutcome::Decisive {
                                     winner: Color::White,
                                 }
                                 && wtm)
                                 || (game_data.result
-                                    == Outcome::Decisive {
+                                    == KnownOutcome::Decisive {
                                         winner: Color::Black,
                                     }
                                     && !wtm)
@@ -656,12 +670,12 @@ pub fn create_opening_book(
                                 0
                             },
                             nlost: if (game_data.result
-                                == Outcome::Decisive {
+                                == KnownOutcome::Decisive {
                                     winner: Color::White,
                                 }
                                 && !wtm)
                                 || (game_data.result
-                                    == Outcome::Decisive {
+                                    == KnownOutcome::Decisive {
                                         winner: Color::Black,
                                     }
                                     && wtm)
@@ -758,7 +772,7 @@ pub fn create_opening_book(
                     Box::new(file)
                 };
 
-                for game in BufferedReader::new(uncompressed).into_iter(&mut opening_book_maker) {
+                for game in Reader::new(uncompressed).read_games(&mut opening_book_maker) {
                     if interrupted.load(Ordering::SeqCst) {
                         break;
                     }
@@ -848,7 +862,7 @@ pub fn create_opening_book(
 #[cfg(test)]
 mod tests {
     use quick_csv::Csv;
-    use shakmaty::{uci::Uci, Square};
+    use shakmaty::{uci::UciMove, Square};
 
     fn get_jja() -> std::process::Command {
         test_bin::get_test_bin("jja")
@@ -885,13 +899,13 @@ mod tests {
             let record = record_result.expect("csv record");
             let mut columns = record.columns().expect("cannot convert csv record to utf8");
 
-            let uci =
-                Uci::from_ascii(columns.nth(1).expect("uci column").as_bytes()).expect("uci move");
+            let uci = UciMove::from_ascii(columns.nth(1).expect("uci column").as_bytes())
+                .expect("uci move");
             let weight = str::parse::<u16>(columns.next().expect("weight column")).expect("weight");
 
             assert_eq!(
                 uci,
-                Uci::Normal {
+                UciMove::Normal {
                     from: Square::E2,
                     to: Square::E4,
                     promotion: None

@@ -22,7 +22,7 @@ use memmap::Mmap;
 use shakmaty::{
     fen::{Epd, Fen},
     san::San,
-    uci::Uci,
+    uci::UciMove,
     Castles, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, Move, Position, Role, Square,
 };
 use termtree::Tree;
@@ -41,7 +41,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct CtgEntry {
     /// The move in UCI notation.
-    pub uci: Uci,
+    pub uci: UciMove,
     /// The number of games won.
     pub win: u32,
     /// The number of games drawn.
@@ -126,7 +126,7 @@ impl CtgEntry {
 ///
 /// Returns a `String` with the move in SAN notation, including NAGs and colored recommendations.
 pub fn display_move(position: &Chess, entry: &CtgEntry, move_: &Move) -> String {
-    let mut san = San::from_move(position, move_).to_string();
+    let mut san = San::from_move(position, *move_).to_string();
     if let Some(nag) = &entry.nag {
         san.push_str(&nag.to_string());
     }
@@ -368,7 +368,7 @@ impl CtgBook {
                         };
 
                         let (from, to, promotion) = match mov.uci {
-                            Uci::Normal {
+                            UciMove::Normal {
                                 from,
                                 to,
                                 promotion,
@@ -421,17 +421,17 @@ impl CtgBook {
 
                     // Iterate directly on the current_moves which is a mutable reference to the moves
                     for entry in &entries {
-                        let uci = Uci::from(*entry);
+                        let uci = Into::<UciMove>::into(*entry);
                         match uci.to_move(&pos) {
                             Ok(mov) => {
                                 let mut child_pos = pos.clone();
-                                child_pos.play_unchecked(&mov);
+                                child_pos.play_unchecked(mov);
                                 stack.push(child_pos);
                             }
                             Err(err) => {
                                 let epd = format!(
                                     "{}",
-                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                                    Epd::from_position(&pos, EnPassantMode::PseudoLegal)
                                 );
                                 if let Some(progress_bar) = progress_bar {
                                     progress_bar.println(tr!(
@@ -665,14 +665,14 @@ impl CtgBook {
                         match to_move(&pos, entry.mov) {
                             Some(mov) => {
                                 let mut child_pos = pos.clone();
-                                child_pos.play_unchecked(&mov);
+                                child_pos.play_unchecked(mov);
                                 stack.push(child_pos);
                             }
                             None => {
                                 let mov = entry.mov;
                                 let epd = format!(
                                     "{}",
-                                    Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+                                    Epd::from_position(&pos, EnPassantMode::PseudoLegal)
                                 );
                                 if let Some(progress_bar) = progress_bar {
                                     progress_bar.println(tr!(
@@ -742,7 +742,7 @@ impl CtgBook {
         let fen = if *position == Chess::default() {
             None
         } else {
-            fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+            fen_header = Fen::from_position(position, EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
 
@@ -814,7 +814,7 @@ impl CtgBook {
                 let san = display_move(position, &entry, &mov);
                 move_history.push(san);
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&mov);
+                new_position.play_unchecked(mov);
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
@@ -926,7 +926,7 @@ impl CtgBook {
                 for entry in book_entries {
                     let m = entry.uci.to_move(position).expect("invalid UCI move");
                     let mut new_position = position.clone();
-                    new_position.play_unchecked(&m);
+                    new_position.play_unchecked(m);
 
                     let key = zobrist_hash(&new_position);
                     if visited_keys.contains(&key) {
@@ -953,7 +953,7 @@ impl CtgBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+            Epd::from_position(position, EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 
@@ -1568,7 +1568,7 @@ impl CtgBook {
             } else {
                 4
             };
-            let uci = Uci::from_ascii(&uci[..len]).expect("invalid UCI move");
+            let uci = UciMove::from_ascii(&uci[..len]).expect("invalid UCI move");
 
             /* Numeric Annotation Glyphs */
             let nag = match annotation & 31 {

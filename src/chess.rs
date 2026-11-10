@@ -15,7 +15,7 @@ use std::{collections::BTreeMap, ffi::OsStr, fmt::Write, num::NonZeroU32};
 use console::style;
 use prettytable::{Cell, Row, Table};
 use shakmaty::{
-    fen::Epd, san::San, uci::Uci, Bitboard, Board, CastlingMode, CastlingSide, Chess, Color,
+    fen::Epd, san::San, uci::UciMove, Bitboard, Board, CastlingMode, CastlingSide, Chess, Color,
     EnPassantMode, File, FromSetup, Piece, Position, PositionError, Rank, Role, Setup, Square,
 };
 use termtree::Tree;
@@ -27,7 +27,7 @@ pub const ROOT: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
 
 /// Represents a chess move as a UCI (Universal Chess Interface) string.
 #[derive(Clone, Debug)]
-pub struct ChessMove(pub Uci);
+pub struct ChessMove(pub UciMove);
 
 /// Implements a `ValueParserFactory` for the `ChessMove` type.
 impl clap::builder::ValueParserFactory for ChessMove {
@@ -70,7 +70,7 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
             )
         })?;
 
-        let uci = Uci::from_ascii(value_str.as_bytes()).map_err(|_| {
+        let uci = UciMove::from_ascii(value_str.as_bytes()).map_err(|_| {
             let mut cmd = cmd.clone();
             cmd.error(
                 clap::error::ErrorKind::InvalidValue,
@@ -574,11 +574,11 @@ pub fn pgn_from_tree(
 pub fn edit_comment(position: Chess, key: u64) -> String {
     let epd = format!(
         "{}",
-        Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+        Epd::from_position(&position, EnPassantMode::PseudoLegal)
     );
     let mut moves = BTreeMap::new();
     for move_ in position.legal_moves() {
-        let san = San::from_move(&position, &move_);
+        let san = San::from_move(&position, move_);
         let uci = move_.to_uci(CastlingMode::Standard);
 
         moves.insert(format!("{}", san), format!("{}", uci));
@@ -795,7 +795,7 @@ mod tests {
         let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
         let vec = serialize_chess(&pos);
         let pos_new = deserialize_chess(vec).unwrap();
-        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        let epd_new = Epd::from_position(&pos_new, EnPassantMode::Legal);
         assert_eq!(epd, epd_new);
     }
 
@@ -807,7 +807,7 @@ mod tests {
         let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
         let vec = serialize_chess(&pos);
         let pos_new = deserialize_chess(vec).unwrap();
-        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        let epd_new = Epd::from_position(&pos_new, EnPassantMode::Legal);
         assert_eq!(epd, epd_new);
     }
 
@@ -819,7 +819,7 @@ mod tests {
         let pos: Chess = epd.clone().into_position(CastlingMode::Standard).unwrap();
         let vec = serialize_chess(&pos);
         let pos_new = deserialize_chess(vec).unwrap();
-        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        let epd_new = Epd::from_position(&pos_new, EnPassantMode::Legal);
         assert_eq!(epd, epd_new);
     }
 
@@ -830,7 +830,7 @@ mod tests {
         let pos: Chess = epd.clone().into_position(CastlingMode::Chess960).unwrap();
         let vec = serialize_chess(&pos);
         let pos_new = deserialize_chess(vec).unwrap();
-        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        let epd_new = Epd::from_position(&pos_new, EnPassantMode::Legal);
         assert_eq!(epd, epd_new);
     }
 
@@ -841,7 +841,7 @@ mod tests {
         let pos: Chess = epd.clone().into_position(CastlingMode::Chess960).unwrap();
         let vec = serialize_chess(&pos);
         let pos_new = deserialize_chess(vec).unwrap();
-        let epd_new = Epd::from_position(pos_new, EnPassantMode::Legal);
+        let epd_new = Epd::from_position(&pos_new, EnPassantMode::Legal);
         assert_eq!(epd, epd_new);
     }
 }

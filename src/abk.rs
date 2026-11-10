@@ -16,7 +16,7 @@ use std::{
 };
 
 use once_cell::sync::Lazy;
-use shakmaty::{uci::Uci, Chess, Position, Role, Square};
+use shakmaty::{uci::UciMove, Chess, Position, Role, Square};
 
 use crate::{
     abkbook::AbkBook,
@@ -180,17 +180,17 @@ impl PartialEq for SBookMoveEntry {
     }
 }
 
-/// Implement conversion from `SBookMoveEntry` to `Uci`.
+/// Implement conversion from `SBookMoveEntry` to `UciMove`.
 ///
 /// This implementation allows converting an opening book move entry into a UCI format move.
-impl From<SBookMoveEntry> for Uci {
-    fn from(entry: SBookMoveEntry) -> Uci {
+impl From<SBookMoveEntry> for UciMove {
+    fn from(entry: SBookMoveEntry) -> UciMove {
         if entry.from >= 64 || entry.to >= 64 {
             // There're entries such as the one below in HS-Book.abk:
             // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,
             // nlost: 0, flags: 0, next_move: 4294967295, next_sibling: 4294967295 }
             // page end?
-            return Uci::Null;
+            return UciMove::Null;
         }
         /* SAFETY: The check in the if condition above guarantees
          * `entry.from' and `entry.to' are within limits.
@@ -208,7 +208,7 @@ impl From<SBookMoveEntry> for Uci {
             4 | -4 => Some(Role::Queen),
             _ => None,
         };
-        Uci::Normal {
+        UciMove::Normal {
             from,
             to,
             promotion,
@@ -216,17 +216,17 @@ impl From<SBookMoveEntry> for Uci {
     }
 }
 
-/// Implement conversion from `CompactSBookMoveEntry` to `Uci`.
+/// Implement conversion from `CompactSBookMoveEntry` to `UciMove`.
 ///
 /// This implementation allows converting an opening book move entry into a UCI format move.
-impl From<CompactSBookMoveEntry> for Uci {
-    fn from(entry: CompactSBookMoveEntry) -> Uci {
+impl From<CompactSBookMoveEntry> for UciMove {
+    fn from(entry: CompactSBookMoveEntry) -> UciMove {
         if entry.from >= 64 || entry.to >= 64 {
             // There're entries such as the one below in HS-Book.abk:
             // SBookMoveEntry { from: 255, to: 255, promotion: 0, priority: 5, ngames: 1, nwon: 0,
             // nlost: 0, flags: 0, next_move: 4294967295, next_sibling: 4294967295 }
             // page end?
-            return Uci::Null;
+            return UciMove::Null;
         }
         /* SAFETY: The check in the if condition above guarantees
          * `entry.from' and `entry.to' are within limits.
@@ -244,7 +244,7 @@ impl From<CompactSBookMoveEntry> for Uci {
             4 | -4 => Some(Role::Queen),
             _ => None,
         };
-        Uci::Normal {
+        UciMove::Normal {
             from,
             to,
             promotion,
@@ -401,7 +401,7 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 
     ret.push_str("*,uci,priority,ngames,nwon,nlost\n");
     for (i, entry) in entries.iter().enumerate() {
-        let uci = Uci::from(*entry);
+        let uci = Into::<UciMove>::into(*entry);
         let ngames = entry.ngames;
         let nwon = entry.nwon;
         let nlost = entry.nlost;
@@ -445,7 +445,7 @@ pub fn traverse_tree(
             let mut book_entries = Vec::with_capacity(entries.len());
 
             for entry in entries {
-                let uci = Uci::from(*entry);
+                let uci = Into::<UciMove>::into(*entry);
                 let chess_move = match uci.to_move(&pos) {
                     Ok(move_) => move_,
                     Err(_) => {
@@ -483,7 +483,7 @@ pub fn traverse_tree(
                 };
 
                 let mut pos = pos.clone();
-                pos.play_unchecked(&chess_move);
+                pos.play_unchecked(chess_move);
                 let new_zobrist = zobrist_hash(&pos);
                 if !book.contains_key(&new_zobrist) {
                     queue.push_back((pos, new_zobrist));

@@ -187,7 +187,7 @@ impl BrainLearnFile {
         let fen = if *position == Chess::default() {
             None
         } else {
-            fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+            fen_header = Fen::from_position(position, EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
 
@@ -255,10 +255,10 @@ impl BrainLearnFile {
                     Some(mov) => mov,
                     None => continue, // TODO: warn about illegal move?
                 };
-                let san = San::from_move(position, &mov);
+                let san = San::from_move(position, mov);
                 move_history.push(san);
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&mov);
+                new_position.play_unchecked(mov);
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = stockfish_hash(&new_position);
@@ -371,7 +371,7 @@ impl BrainLearnFile {
                         None => continue,
                     };
                     let mut new_position = position.clone();
-                    new_position.play_unchecked(&m);
+                    new_position.play_unchecked(m);
 
                     let key = stockfish_hash(&new_position);
                     if visited_keys.contains(&key) {
@@ -381,7 +381,7 @@ impl BrainLearnFile {
                     let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
                     new_visited_keys.insert(key);
 
-                    let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                    let mut new_tree = Tree::new(San::from_move(position, m).to_string());
                     build_tree(
                         book,
                         &new_position,
@@ -398,7 +398,7 @@ impl BrainLearnFile {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+            Epd::from_position(position, EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 

@@ -15,7 +15,7 @@ use std::{
 };
 
 use console::style;
-use shakmaty::{uci::Uci, Board, Color, Role, Square};
+use shakmaty::{uci::UciMove, Board, Color, Role, Square};
 
 /// A structure representing page boundaries.
 #[derive(Debug)]
@@ -1202,10 +1202,10 @@ const TBL2: [u32; 64] = [
 ///
 /// # Arguments
 ///
-/// * `uci` - A `shakmaty::uci::Uci` representing the UCI move.
+/// * `uci` - A `shakmaty::uci::UciMove` representing the UCI move.
 /// * `nag` - An `Option<Nag>` containing the NAG for the move.
 /// * `recommendation` - An unsigned 8-bit integer representing the recommendation value.
-pub fn colored_uci(uci: &Uci, nag: &Option<Nag>, recommendation: u8) -> String {
+pub fn colored_uci(uci: &UciMove, nag: &Option<Nag>, recommendation: u8) -> String {
     let is_question_mark = nag.map(|n| n.is_question_mark()).unwrap_or(false);
 
     match recommendation {
@@ -2454,7 +2454,7 @@ mod tests {
         let pos = Chess::default();
         let epd = format!(
             "{}",
-            shakmaty::fen::Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
+            shakmaty::fen::Epd::from_position(&pos, EnPassantMode::PseudoLegal)
         );
         let bb0 = ByteBoard::from_fen(epd.as_bytes()).expect("invalid fen");
         let bb1 = ByteBoard::from_board(&pos.board());

@@ -140,7 +140,7 @@ impl PolyGlotBook {
     }
 
     /// Returns an iterator which iterates over entries grouped by key.
-    pub fn into_iter_grouped(&self) -> PolyGlotBookGroupIter {
+    pub fn into_iter_grouped(&self) -> PolyGlotBookGroupIter<'_> {
         PolyGlotBookGroupIter {
             book: self,
             index: 0,
@@ -231,7 +231,7 @@ impl PolyGlotBook {
         let fen = if *position == Chess::default() {
             None
         } else {
-            fen_header = Fen::from_position(position.clone(), EnPassantMode::Legal).to_string();
+            fen_header = Fen::from_position(position, EnPassantMode::Legal).to_string();
             Some(&fen_header)
         };
 
@@ -304,7 +304,7 @@ impl PolyGlotBook {
                     }
 
                     let mut p = position.clone();
-                    p.play_unchecked(&move_);
+                    p.play_unchecked(move_);
                     if self.lookup_moves(zobrist_hash(&p)).is_none() {
                         continue; // Checked next ply without success.
                     }
@@ -343,10 +343,10 @@ impl PolyGlotBook {
                     Some(mov) => mov,
                     None => continue, // TODO: warn about illegal move?
                 };
-                let san = San::from_move(position, &mov);
+                let san = San::from_move(position, mov);
                 move_history.push(san);
                 let mut new_position = position.clone();
-                new_position.play_unchecked(&mov);
+                new_position.play_unchecked(mov);
 
                 // If the new position has been seen before, skip it to avoid infinite recursion.
                 let hash = zobrist_hash(&new_position);
@@ -459,7 +459,7 @@ impl PolyGlotBook {
                         None => continue,
                     };
                     let mut new_position = position.clone();
-                    new_position.play_unchecked(&m);
+                    new_position.play_unchecked(m);
 
                     let key = zobrist_hash(&new_position);
                     if visited_keys.contains(&key) {
@@ -469,7 +469,7 @@ impl PolyGlotBook {
                     let mut new_visited_keys = visited_keys.clone(); // Clone visited_keys
                     new_visited_keys.insert(key);
 
-                    let mut new_tree = Tree::new(San::from_move(position, &m).to_string());
+                    let mut new_tree = Tree::new(San::from_move(position, m).to_string());
                     build_tree(
                         book,
                         &new_position,
@@ -486,7 +486,7 @@ impl PolyGlotBook {
 
         let epd = format!(
             "{}",
-            Epd::from_position(position.clone(), EnPassantMode::PseudoLegal)
+            Epd::from_position(position, EnPassantMode::PseudoLegal)
         );
         let mut root_tree = Tree::new(epd);
 

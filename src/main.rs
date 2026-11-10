@@ -128,7 +128,7 @@ use jja::{
         NPROC, NPROC_STR, STDOUT_IS_TTY,
     },
 };
-use pgn_reader::BufferedReader;
+use pgn_reader::Reader;
 use prettytable::{Attr, Cell, Row, Table};
 use quick_csv::Csv;
 use rayon::prelude::*;
@@ -138,9 +138,9 @@ use sha2::{Digest, Sha256};
 use shakmaty::{
     fen::{Epd, Fen},
     san::SanPlus,
-    uci::Uci,
-    zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8, ZobristHash},
-    CastlingMode, Chess, Color, EnPassantMode, Move, Outcome, Position, Rank, Role,
+    uci::UciMove,
+    zobrist::{Zobrist128, Zobrist16, Zobrist32, Zobrist64, Zobrist8},
+    CastlingMode, Chess, Color, EnPassantMode, KnownOutcome, Move, Position, Rank, Role,
 };
 use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
 
@@ -2407,7 +2407,7 @@ Copyright (c) 2016-2020 by Jon Dart
                     if let Some(entries) = db.lookup_moves(zobrist_hash(&pos)) {
                         for entry in &entries {
                             if let Some(mv) = polyglot::to_move(&pos, entry.mov) {
-                                candidate_moves.push(Uci::from_standard(&mv));
+                                candidate_moves.push(UciMove::from_standard(mv));
                             }
                         }
                     }
@@ -2757,7 +2757,7 @@ fn command_perft(_porcelain: bool, depth: u32, epd_str: &str) -> Result<()> {
     let now = Instant::now();
     let acn = shakmaty::perft(&pos, depth);
     let acs = now.elapsed().as_secs();
-    let epd = Epd::from_position(pos, EnPassantMode::PseudoLegal);
+    let epd = Epd::from_position(&pos, EnPassantMode::PseudoLegal);
     println!(
         "{} id {:#x} acd {} acn {} acs {}",
         epd, key, depth, acn, acs
@@ -3180,7 +3180,7 @@ fn command_probe(
             _ => (),
         }
 
-        movetext.push(SanPlus::from_move_and_play_unchecked(&mut pos, &bestmove).to_string());
+        movetext.push(SanPlus::from_move_and_play_unchecked(&mut pos, bestmove).to_string());
 
         /*
          * Check for repetitions and break as necessary: If the set did
@@ -3196,7 +3196,7 @@ fn command_probe(
     }
     pb.finish_with_message(tr!("Probing done."));
 
-    let result = pos.outcome().unwrap_or(Outcome::Draw);
+    let result = pos.outcome().known().unwrap_or(KnownOutcome::Draw);
 
     movetext.push(result.to_string());
 
@@ -3571,7 +3571,7 @@ fn brainlearn_restore_json(filename: &str) -> Result<()> {
         for entry in data.evals.iter().sorted_by(|a, b| b.depth.cmp(&a.depth)) {
             for pv in &entry.pvs {
                 let uci = pv.line.split_whitespace().next().expect("uci move");
-                let mov = match Uci::from_ascii(uci.as_bytes()) {
+                let mov = match UciMove::from_ascii(uci.as_bytes()) {
                     Ok(mov) => mov,
                     Err(_error) => {
                         /*
@@ -3769,7 +3769,8 @@ fn jjadb_restore(filename: &str) -> Result<()> {
             pb_clone.inc(1);
             false /* Return false, so Sqlite continues its operation. */
         }),
-    );
+    )
+    .context(tr!("Failed to set Sqlite progress handler."))?;
 
     /* Prepare output tables */
     pb.println(tr!("Preparing output JJA database..."));
@@ -3823,7 +3824,9 @@ fn jjadb_restore(filename: &str) -> Result<()> {
      */
     pb.set_message(tr!("Inserting:"));
     pb.set_position(0);
-    conn.progress_handler::<fn() -> bool>(0, None); /* Disable the progress handler during the transaction. */
+    /* Disable the progress handler during the transaction. */
+    conn.progress_handler::<fn() -> bool>(0, None)
+        .context(tr!("Failed to set Sqlite progress handler."))?;
     pb.println(tr!(
         "Reading PGN dump from standard input and inserting into JJA database..."
     ));
@@ -3937,7 +3940,8 @@ fn jjadb_restore(filename: &str) -> Result<()> {
             pb_clone.inc(1);
             false /* Return false, so Sqlite continues its operation. */
         }),
-    );
+    )
+    .context(tr!("Failed to set Sqlite progress handler."))?;
 
     /* Count entries again, to compare with the inserted entries. */
     pb.println(tr!("Counting position entries in the JJA database..."));
@@ -4093,7 +4097,7 @@ fn epd_restore(filename: &str) -> anyhow::Result<()> {
         })?;
 
         /* Step 3: Format & output as Extended Position Description. */
-        let epd = Epd::from_position(pos, EnPassantMode::PseudoLegal); /* PseudoLegal because Zobrist! */
+        let epd = Epd::from_position(&pos, EnPassantMode::PseudoLegal); /* PseudoLegal because Zobrist! */
         writeln!(output_file, "{} id {:#x}", epd, hash)
             .context(tr!("Error writing to output EPD file."))?;
 
@@ -4687,7 +4691,7 @@ fn abk_find(
                 println!(
                     "{},{},{},{},{},{}",
                     idx + 1,
-                    Uci::from(*book_move),
+                    Into::<UciMove>::into(*book_move),
                     ngames,
                     nwon,
                     nlost,
@@ -4710,7 +4714,7 @@ fn abk_find(
                 let nlost = book_move.nlost;
                 table.add_row(row![
                     (idx + 1).to_string(),
-                    format!("{}", Uci::from(*book_move)),
+                    format!("{}", Into::<UciMove>::into(*book_move)),
                     ngames.to_string(),
                     nwon.to_string(),
                     nlost.to_string(),
@@ -4784,10 +4788,10 @@ fn obk_find(
     if porcelain {
         println!("{}", tr!("*,uci,weight"));
         for (idx, entry) in entries.iter().enumerate() {
-            let mut uci = Uci::from(**entry);
+            let mut uci = Into::<UciMove>::into(**entry);
             /* Check for promotion */
             uci = match uci {
-                Uci::Normal {
+                UciMove::Normal {
                     from,
                     to,
                     promotion: _,
@@ -4804,7 +4808,7 @@ fn obk_find(
                     } else {
                         None
                     };
-                    Uci::Normal {
+                    UciMove::Normal {
                         from,
                         to,
                         promotion,
@@ -4823,10 +4827,10 @@ fn obk_find(
             Cell::new(&tr!("Weight")).with_style(Attr::Bold),
         ]));
         for (idx, entry) in entries.iter().enumerate() {
-            let mut uci = Uci::from(**entry);
+            let mut uci = Into::<UciMove>::into(**entry);
             /* Check for promotion */
             uci = match uci {
-                Uci::Normal {
+                UciMove::Normal {
                     from,
                     to,
                     promotion: _,
@@ -4843,7 +4847,7 @@ fn obk_find(
                     } else {
                         None
                     };
-                    Uci::Normal {
+                    UciMove::Normal {
                         from,
                         to,
                         promotion,
@@ -5060,7 +5064,7 @@ fn brainlearn_find(
             let mut i = 1;
             for entry in &entries {
                 if let Some(mv) = brainlearn::to_move(&pos, entry.mov) {
-                    let uci = Uci::from_standard(&mv);
+                    let uci = UciMove::from_standard(mv);
                     let depth = entry.depth;
                     let score = entry.score;
                     let perf = entry.perf;
@@ -5170,7 +5174,7 @@ fn polyglot_find(
             let mut i = 1;
             for entry in &entries {
                 if let Some(mv) = polyglot::to_move(&pos, entry.mov) {
-                    let uci = Uci::from_standard(&mv);
+                    let uci = UciMove::from_standard(mv);
                     let weight = entry.weight;
                     let learn = entry.learn;
                     let mut tblent = Vec::new();
@@ -5463,7 +5467,7 @@ fn abk2abk(
             )
         })?;
 
-        let uci = Uci::from_ascii(
+        let uci = UciMove::from_ascii(
             columns
                 .nth(1)
                 .ok_or(anyhow!(
@@ -5494,7 +5498,7 @@ fn abk2abk(
         };
 
         let (from, to, promotion) = match uci {
-            Uci::Normal {
+            UciMove::Normal {
                 from,
                 to,
                 promotion,
@@ -6128,7 +6132,7 @@ fn bin2bin(
             )
         })?;
 
-        let uci = Uci::from_ascii(
+        let uci = UciMove::from_ascii(
             columns
                 .nth(1)
                 .ok_or(anyhow!(
@@ -6425,7 +6429,7 @@ fn exp2exp(
         let record = record_result.map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let mut columns = record.columns().expect("cannot convert csv record to utf8");
 
-        let uci = Uci::from_ascii(
+        let uci = UciMove::from_ascii(
             columns
                 .nth(1)
                 .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?
@@ -6710,7 +6714,7 @@ fn pgn2epd(
         None,
         Some(&pb),
     );
-    BufferedReader::new(uncompressed).read_all(&mut tracker)?;
+    Reader::new(uncompressed).visit_all_games(&mut tracker)?;
 
     let count = pb.position();
     pb.println(tr!(
@@ -7595,7 +7599,7 @@ fn brainlearn_merge(
 /// * `count` - A u64 representing the number of games to play. If count is 0, the function will loop
 /// indefinitely.
 /// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
-/// * `candidate_moves` - An Option wrapping a Vec<Uci>. If provided, these moves will be used as the
+/// * `candidate_moves` - An Option wrapping a Vec<UciMove>. If provided, these moves will be used as the
 /// candidate moves for the games. If None, legal moves for the current position will be used.
 /// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
 ///
@@ -7606,7 +7610,7 @@ fn command_play(
     porcelain: bool,
     count: u64,
     chess960: bool,
-    candidate_moves: Option<Vec<Uci>>,
+    candidate_moves: Option<Vec<UciMove>>,
     epd: &str,
 ) -> Result<()> {
     let epd = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
@@ -7665,9 +7669,9 @@ fn command_play(
         let uci_move = move_.to_uci(castling_mode);
         let entry = wdl.entry(uci_move).or_insert((0, 0, 0));
         match outcome {
-            Outcome::Draw => entry.1 += 1,
-            Outcome::Decisive { winner } if winner == my_color => entry.0 += 1,
-            Outcome::Decisive { .. } => entry.2 += 1,
+            KnownOutcome::Draw => entry.1 += 1,
+            KnownOutcome::Decisive { winner } if winner == my_color => entry.0 += 1,
+            KnownOutcome::Decisive { .. } => entry.2 += 1,
         };
 
         pb.inc(1);
@@ -7682,7 +7686,7 @@ fn command_play(
     pb.finish_with_message(tr!("Random playout done."));
 
     // Sort the wdl hashmap by total points and print the sorted results
-    let mut sorted_wdl: Vec<(&Uci, &(u64, u64, u64))> = wdl.iter().collect();
+    let mut sorted_wdl: Vec<(&UciMove, &(u64, u64, u64))> = wdl.iter().collect();
     sorted_wdl.sort_by(|a, b| {
         let a_points = a.1 .0 as f64 + a.1 .1 as f64 * 0.5;
         let b_points = b.1 .0 as f64 + b.1 .1 as f64 * 0.5;
@@ -7869,15 +7873,19 @@ fn command_play_book_match(
                     let mut wdl = wdl.lock().unwrap();
                     if book1_starts_game {
                         match outcome {
-                            Outcome::Draw => wdl.1 += 1,
-                            Outcome::Decisive { winner } if winner == position.turn() => wdl.0 += 1,
-                            Outcome::Decisive { .. } => wdl.2 += 1,
+                            KnownOutcome::Draw => wdl.1 += 1,
+                            KnownOutcome::Decisive { winner } if winner == position.turn() => {
+                                wdl.0 += 1
+                            }
+                            KnownOutcome::Decisive { .. } => wdl.2 += 1,
                         };
                     } else {
                         match outcome {
-                            Outcome::Draw => wdl.1 += 1,
-                            Outcome::Decisive { winner } if winner != position.turn() => wdl.0 += 1,
-                            Outcome::Decisive { .. } => wdl.2 += 1,
+                            KnownOutcome::Draw => wdl.1 += 1,
+                            KnownOutcome::Decisive { winner } if winner != position.turn() => {
+                                wdl.0 += 1
+                            }
+                            KnownOutcome::Decisive { .. } => wdl.2 += 1,
                         };
                     }
 

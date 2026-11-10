@@ -5,7 +5,7 @@ Swiss army knife for chess file formats
 [![Jin, Jîyan, Azadî](https://img.shields.io/badge/Jin,%20J%C3%AEyan,%20Azad%C3%AE!-8A2BE2)](https://en.wikipedia.org/wiki/Woman,_Life,_Freedom)
 [![crates.io](https://img.shields.io/crates/v/jja.svg)](https://crates.io/crates/jja)
 [![repology](https://repology.org/badge/latest-versions/jja.svg)](https://repology.org/project/jja/versions)
-[![msrv](https://img.shields.io/badge/rustc-1.70%2B-green?style=plastic)](https://blog.rust-lang.org/2022/09/22/Rust-1.70.0.html)
+[![msrv](https://img.shields.io/badge/rustc-1.97%2B-green?style=plastic)](https://releases.rs/docs/1.97.0/)
 [![documentation](https://docs.rs/jja/badge.svg)](https://docs.rs/jja)
 [![build status](https://builds.sr.ht/~alip/jja.svg)](https://builds.sr.ht/~alip/jja?)
 [![downloads](https://img.shields.io/crates/d/jja.svg)](https://crates.io/crates/jja)
@@ -415,6 +415,14 @@ encoding code in ___jja___ is ported from Scid.
   databases (`si5`).
 - `jja info` supports ChessBase databases (`cbh`) and Scid version 5 databases
   (`si5`).
+- the `io-uring` feature is no longer enabled by default, so the default build
+  does not depend on `liburing`.
+- upgrade `pgn-reader` crate from `0.25` to `0.29`.
+- upgrade `shakmaty` crate from `0.26` to `0.30`.
+- upgrade `shakmaty-syzygy` crate from `0.24` to `0.28`.
+- upgrade `human-panic` crate from `1.2` to `2.0`.
+- bump MSRV (minimal supported Rust version) from `1.70` to `1.97` due to the
+  `shakmaty` and `pgn-reader` bumps.
 - upgrade `bzip2` crate from `0.4` to `0.5`.
 - upgrade `flate2` crate from `1.0` to `1.1`.
 - upgrade `i18n-embed` crate from `0.14` to `0.15`.

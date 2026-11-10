@@ -10,7 +10,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use rand::{seq::IndexedRandom, SeedableRng};
 use rand_xorshift::XorShiftRng;
-use shakmaty::{fen::Epd, Chess, EnPassantMode, Move, Outcome, Position};
+use shakmaty::{fen::Epd, Chess, EnPassantMode, KnownOutcome, Move, Position};
 
 use crate::{hash::zobrist_hash, polyglot::to_move, polyglotbook::PolyGlotBook, tr};
 
@@ -34,31 +34,31 @@ pub enum MoveSelection {
 ///
 /// # Returns
 ///
-/// Returns a `shakmaty::Outcome` indicating the outcome of the random game, such as a win, draw, or loss.
-pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> Outcome {
+/// Returns a `shakmaty::KnownOutcome` indicating the outcome of the random game, such as a win, draw, or loss.
+pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> KnownOutcome {
     // Set HashMap for 3-position detection.
     let mut rep = HashMap::<u64, u8>::new();
     rep.insert(zobrist_hash(position), 1);
 
     // Play the initial move.
-    position.play_unchecked(initial_move);
+    position.play_unchecked(*initial_move);
 
     // Play the random game
     let mut rng = XorShiftRng::from_os_rng();
     loop {
-        match position.outcome() {
+        match position.outcome().known() {
             Some(outcome) => return outcome,
             None => {
                 // Step 1: Check 50-move rule.
                 if position.halfmoves() >= 50 {
-                    return Outcome::Draw;
+                    return KnownOutcome::Draw;
                 }
 
                 // Step 2: Repetition detection.
                 let key = zobrist_hash(position);
                 let val = rep.entry(key).and_modify(|v| *v += 1).or_insert(1);
                 if *val >= 3 {
-                    return Outcome::Draw;
+                    return KnownOutcome::Draw;
                 }
 
                 // Fall through, the game is not over.
@@ -68,7 +68,7 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> Outcome {
         // Step 1: Play the random move.
         let legal_moves: Vec<Move> = position.legal_moves().as_slice().to_vec();
         let random_move = legal_moves.choose(&mut rng).unwrap();
-        position.play_unchecked(random_move);
+        position.play_unchecked(*random_move);
     }
 }
 
@@ -84,7 +84,7 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> Outcome {
 ///
 /// # Returns
 ///
-/// * `Result<Outcome, Box<dyn std::error::Error>>`: The outcome of the game or an error if the
+/// * `Result<KnownOutcome, Box<dyn std::error::Error>>`: The outcome of the game or an error if the
 /// chosen move cannot be converted.
 pub fn play_random_book_game(
     position: &Chess,
@@ -92,7 +92,7 @@ pub fn play_random_book_game(
     book2: Arc<PolyGlotBook>,
     move_selection: &MoveSelection,
     prefer_irreversible: bool,
-) -> Result<Outcome, Box<dyn std::error::Error>> {
+) -> Result<KnownOutcome, Box<dyn std::error::Error>> {
     let mut pos = position.clone();
     let mut is_book1_turn = true;
     let mut book1_miss = false;
@@ -126,10 +126,8 @@ pub fn play_random_book_game(
                         }
                     };
                     to_move(&pos, chosen.mov).ok_or_else(|| {
-                        let epd = format!(
-                            "{}",
-                            Epd::from_position(pos.clone(), EnPassantMode::PseudoLegal)
-                        );
+                        let epd =
+                            format!("{}", Epd::from_position(&pos, EnPassantMode::PseudoLegal));
                         std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
                             tr!(
@@ -153,7 +151,7 @@ pub fn play_random_book_game(
                         Some(
                             legal_moves
                                 .iter()
-                                .filter(|mov| pos.is_irreversible(mov))
+                                .filter(|mov| pos.is_irreversible(**mov))
                                 .cloned()
                                 .collect(),
                         )
@@ -179,21 +177,21 @@ pub fn play_random_book_game(
             legal_moves.choose(&mut rng).unwrap().clone()
         };
 
-        pos.play_unchecked(&move_);
+        pos.play_unchecked(move_);
 
-        match position.outcome() {
+        match position.outcome().known() {
             Some(outcome) => return Ok(outcome),
             None => {
                 // Step 1: Check 50-move rule.
                 if position.halfmoves() >= 50 {
-                    return Ok(Outcome::Draw);
+                    return Ok(KnownOutcome::Draw);
                 }
 
                 // Step 2: Repetition detection.
                 let key = zobrist_hash(position);
                 let val = rep.entry(key).and_modify(|v| *v += 1).or_insert(1);
                 if *val >= 3 {
-                    return Ok(Outcome::Draw);
+                    return Ok(KnownOutcome::Draw);
                 }
 
                 // Fall through, the game is not over.

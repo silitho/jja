@@ -18,7 +18,7 @@ use serde::{
     de::{self, Deserialize, Deserializer, SeqAccess, Visitor},
     ser::{Serialize, SerializeTuple, Serializer},
 };
-use shakmaty::{uci::Uci, Chess, File, Move, Position, Rank, Role, Square};
+use shakmaty::{uci::UciMove, Chess, File, Move, Position, Rank, Role, Square};
 
 use crate::tr;
 
@@ -179,7 +179,7 @@ pub fn format_exp_entries(position: &Chess, entries: Vec<ExperienceEntry>) -> St
     let mut i = 1;
     for entry in &entries {
         if let Some(mv) = to_move(position, entry.mov) {
-            let uci = Uci::from_standard(&mv);
+            let uci = UciMove::from_standard(mv);
             let depth = entry.depth;
             let score = entry.score;
             let perf = entry.perf;
