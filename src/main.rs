@@ -93,6 +93,7 @@ use jja::{
     brainlearnfile::BrainLearnFile,
     built_info,
     cbhfile::CbhFile,
+    cdb::{self, encode_cdb_game, CdbFile, CdbGame, CdbReader},
     chess::{deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT},
     ctg::colored_uci,
     ctgbook::{sort_ctg_moves, CtgBook},
@@ -4329,13 +4330,20 @@ fn command_edit(
         ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "epd") => {
             pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
         }
-        ("cbh", "si5") => cbh2any(porcelain, "si5", input_path, output_path),
-        ("si5", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => {
+        ("cbh", "si5" | "cdb") => cbh2any(porcelain, output_ext, input_path, output_path),
+        ("si5", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "cdb") => {
             si52pgn(porcelain, output_ext, input_path, output_path)
         }
-        ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "si5") => {
-            pgn2si5(porcelain, input_ext.as_str(), input_path, output_path)
+        ("cdb", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "si5") => {
+            cdb2any(porcelain, output_ext, input_path, output_path)
         }
+        ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "si5" | "cdb") => pgn2any(
+            porcelain,
+            input_ext.as_str(),
+            output_ext,
+            input_path,
+            output_path,
+        ),
         ("cbh", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => {
             cbh2any(porcelain, output_ext, input_path, output_path)
         }
@@ -6565,13 +6573,23 @@ fn exp2exp(
 /// file.
 enum GameOutput {
     Si5(Si5File),
+    Cdb(CdbFile),
     Pgn(CompressedWriter),
 }
 
 /// A game encoded for a `GameOutput`.
 enum EncodedOutput {
     Si5(EncodedGame),
+    Cdb(CdbGame),
     Pgn(String),
+}
+
+/// The format of a `GameOutput`.
+#[derive(Copy, Clone)]
+enum GameFormat {
+    Si5,
+    Cdb,
+    Pgn,
 }
 
 /// Statistics of a game conversion.
@@ -6586,12 +6604,17 @@ struct ConvertStats {
 }
 
 impl GameOutput {
-    /// Creates the output file, a Scid database for the extension `si5`, otherwise a PGN file
-    /// compressed according to the extension.
+    /// Creates the output file, a Scid database for the extension `si5`, a pbchess database
+    /// for the extension `cdb`, otherwise a PGN file compressed according to the extension.
     fn create(filename: &str, ext: &str) -> Result<Self> {
         if ext == "si5" {
             return Ok(Self::Si5(Si5File::create(filename).with_context(|| {
                 tr!("Failed to create output SI5 file `{}'.", filename)
+            })?));
+        }
+        if ext == "cdb" {
+            return Ok(Self::Cdb(CdbFile::create(filename).with_context(|| {
+                tr!("Failed to create output CDB file `{}'.", filename)
             })?));
         }
         let file = fs::OpenOptions::new()
@@ -6605,15 +6628,27 @@ impl GameOutput {
     }
 
     /// Encodes a game for the output, this is done in parallel.
-    fn encode(si5: bool, game: &Game) -> Result<EncodedOutput, String> {
-        if si5 {
-            encode_game(game)
+    fn encode(format: GameFormat, game: &Game) -> Result<EncodedOutput, String> {
+        match format {
+            GameFormat::Si5 => encode_game(game)
                 .map(EncodedOutput::Si5)
-                .map_err(|err| err.to_string())
-        } else {
-            game.to_pgn()
+                .map_err(|err| err.to_string()),
+            GameFormat::Cdb => encode_cdb_game(game)
+                .map(EncodedOutput::Cdb)
+                .map_err(|err| err.to_string()),
+            GameFormat::Pgn => game
+                .to_pgn()
                 .map(EncodedOutput::Pgn)
-                .map_err(|err| err.to_string())
+                .map_err(|err| err.to_string()),
+        }
+    }
+
+    /// Returns the format of the output.
+    fn format(&self) -> GameFormat {
+        match self {
+            Self::Si5(_) => GameFormat::Si5,
+            Self::Cdb(_) => GameFormat::Cdb,
+            Self::Pgn(_) => GameFormat::Pgn,
         }
     }
 
@@ -6625,6 +6660,10 @@ impl GameOutput {
                 Err(Si5Error::GameTooLong) => Ok(Err(Si5Error::GameTooLong.to_string())),
                 Err(err) => Err(err.into()),
             },
+            (Self::Cdb(output), EncodedOutput::Cdb(game)) => {
+                output.add_game(game)?;
+                Ok(Ok(()))
+            }
             (Self::Pgn(output), EncodedOutput::Pgn(pgn)) => {
                 output.write_all(pgn.as_bytes())?;
                 Ok(Ok(()))
@@ -6633,11 +6672,13 @@ impl GameOutput {
         }
     }
 
-    fn finish(self) -> std::io::Result<()> {
+    fn finish(self) -> Result<()> {
         match self {
-            Self::Si5(output) => output.finish(),
-            Self::Pgn(output) => output.finish(),
+            Self::Si5(output) => output.finish()?,
+            Self::Cdb(output) => output.finish()?,
+            Self::Pgn(output) => output.finish()?,
         }
+        Ok(())
     }
 }
 
@@ -6665,7 +6706,7 @@ where
     B: Iterator<Item = Result<Vec<(u64, T)>>>,
     R: Fn(T) -> Result<Option<Game>, String> + Sync,
 {
-    let si5 = matches!(output, GameOutput::Si5(_));
+    let format = output.format();
     let mut stats = ConvertStats::default();
     for batch in batches {
         let batch: Vec<(u64, Vec<String>, Option<Result<EncodedOutput, String>>)> = batch?
@@ -6673,7 +6714,7 @@ where
             .map(|(number, source)| match read(source) {
                 Ok(Some(mut game)) => {
                     let errors = std::mem::take(&mut game.errors);
-                    (number, errors, Some(GameOutput::encode(si5, &game)))
+                    (number, errors, Some(GameOutput::encode(format, &game)))
                 }
                 Ok(None) => (number, Vec::new(), None),
                 Err(err) => (number, Vec::new(), Some(Err(err))),
@@ -6847,8 +6888,82 @@ fn si52pgn(
     Ok(())
 }
 
-/// `pgn2si5` function converts a, possibly compressed, PGN file into a Scid version 5
-/// database.
+/// `cdb2any` function converts a PocketBook Chess database into a Scid version 5 database
+/// or a, possibly compressed, PGN file.
+///
+/// The pbchess specific data is kept in tags, see the `cdb` module. Games with errors are
+/// converted up to the error, see `PgnGame::into_game`.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `output_ext: &str` - The extension of the output file.
+/// * `input_filename: &str` - The filename of the input CDB file.
+/// * `output_filename: &str` - The filename of the output file.
+fn cdb2any(
+    _porcelain: bool,
+    output_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+) -> Result<()> {
+    /* Number of games converted in parallel before they are written in order. */
+    const BATCH_SIZE: usize = 8192;
+
+    /* Progress bar */
+    let pb = get_progress_bar(0);
+
+    pb.println(tr!("Opening CDB file..."));
+    let db = CdbReader::open(input_filename)
+        .with_context(|| tr!("Failed to open CDB file `{}'.", input_filename))?;
+    pb.println(tr!("Success opening CDB file."));
+
+    let mut output = create_game_output(&pb, output_filename, output_ext)?;
+
+    pb.set_message(tr!("Converting:"));
+    pb.set_length(db.num_games);
+
+    let mut after = i64::MIN;
+    let mut number = 0u64;
+    let mut done = false;
+    let batches = std::iter::from_fn(|| {
+        if done {
+            return None;
+        }
+        let rows = match db.read_rows(after, BATCH_SIZE) {
+            Ok(rows) => rows,
+            Err(err) => {
+                done = true;
+                return Some(Err(anyhow!("{}", err)
+                    .context(tr!("Failed to read CDB file `{}'.", input_filename))));
+            }
+        };
+        done = rows.len() < BATCH_SIZE;
+        after = rows.last()?.id;
+        Some(Ok(rows
+            .into_iter()
+            .map(|row| {
+                number += 1;
+                (number, (row, number == 1))
+            })
+            .collect()))
+    });
+    let meta = &db.meta;
+    let stats = convert_games(
+        &pb,
+        &mut output,
+        output_filename,
+        batches,
+        |(row, first): (cdb::CdbRow, bool)| Ok(Some(row.into_game(meta, first))),
+    )?;
+
+    output
+        .finish()
+        .with_context(|| tr!("Failed to write output file `{}'.", output_filename))?;
+    print_convert_stats(&pb, &stats, input_filename, output_filename);
+    Ok(())
+}
+
+/// `pgn2any` function converts a, possibly compressed, PGN file into a Scid version 5
+/// database or a PocketBook Chess database.
 ///
 /// The input is decompressed according to `input_ext`, see `compressed_reader`. Games are
 /// read in a separate thread and validated in parallel. Games with errors are converted up
@@ -6857,11 +6972,13 @@ fn si52pgn(
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
 /// * `input_ext: &str` - The extension of the input file.
+/// * `output_ext: &str` - The extension of the output file.
 /// * `input_filename: &str` - The filename of the input PGN file.
-/// * `output_filename: &str` - The filename of the output SI5 file.
-fn pgn2si5(
+/// * `output_filename: &str` - The filename of the output file.
+fn pgn2any(
     _porcelain: bool,
     input_ext: &str,
+    output_ext: &str,
     input_filename: &str,
     output_filename: &str,
 ) -> Result<()> {
@@ -6878,7 +6995,7 @@ fn pgn2si5(
         .with_context(|| tr!("Failed to open PGN file `{}'.", input_filename))?;
     pb.println(tr!("Success opening PGN file."));
 
-    let mut output = create_game_output(&pb, output_filename, "si5")?;
+    let mut output = create_game_output(&pb, output_filename, output_ext)?;
 
     pb.set_message(tr!("Converting:"));
 

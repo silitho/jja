@@ -864,8 +864,29 @@ mod tests {
     use quick_csv::Csv;
     use shakmaty::{uci::UciMove, Square};
 
+    /// Returns a command running the `jja` binary of the build.
+    ///
+    /// The ancestors of the test executable are searched for the binary: unit tests are in
+    /// `target/<profile>/deps`, or in `target/<profile>/build/jja/<hash>/out` with the build
+    /// directory layout of newer cargo versions.
     fn get_jja() -> std::process::Command {
-        test_bin::get_test_bin("jja")
+        if let Some(path) = option_env!("CARGO_BIN_EXE_jja") {
+            return std::process::Command::new(path);
+        }
+        let name = format!("jja{}", std::env::consts::EXE_SUFFIX);
+        let exe = std::env::current_exe().expect("current_exe");
+        let path = exe
+            .ancestors()
+            .skip(1)
+            .map(|dir| dir.join(&name))
+            .find(|path| path.is_file())
+            .unwrap_or_else(|| {
+                panic!(
+                    "{name} binary not found above {}, run `cargo build` first",
+                    exe.display()
+                )
+            });
+        std::process::Command::new(path)
     }
 
     #[test]

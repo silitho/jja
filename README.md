@@ -112,6 +112,32 @@ or vice versa, as arguments to `jja edit`. Compressed PGN files (`pgn.bz2`,
 output. Variations, comments, NAGs, null moves, all tags, set-up positions and
 Chess960 games are converted.
 
+As of version 0.10.0, ___jja___ also supports converting
+[PocketBook Chess](http://pbchess.vlasovsoft.net/) databases, aka `cdb`, to PGN,
+optionally compressed, and to `si5`, and PGN, `si5` and `cbh` files to `cdb`. To use
+this functionality, specify an input file with `cdb` extension and an output file with
+`pgn` extension, or vice versa, as arguments to `jja edit`. The PGN follows the PGN
+export of pbchess, which writes the `WhiteId`, `BlackId`, `WhiteControls`,
+`BlackControls`, `Termination` and `Flags` tags. The data pbchess does not export is
+kept in extra tags, so a `cdb` → PGN → `cdb` round trip keeps the state of the
+database:
+
+- `PbFails`: number of failed attempts at a puzzle.
+- `PbWhiteTime`, `PbBlackTime`: the clocks in milliseconds.
+- `PbResult`: the raw result code, only if the `Result` and `Termination` tags can
+  not express it.
+- `PbBookmark`: a bookmark of the game, one tag per bookmark.
+- `PbChapter`: a chapter of the table of contents which starts at the game, as its
+  depth and title, e.g. `[PbChapter "2 Mate in 1"]`.
+- `PbCurrent`: `1` on the game which is open in pbchess.
+- `PbTitle`, `PbInfo`, `PbPuzzleStats`: the title, the description and the puzzle
+  statistics of the database, on the first game.
+
+In the movetext, the `{+...}` and `{-...}` comments of pbchess become plain comments,
+promotions such as `e8/Q` become `e8=Q`, and the current move marker `$500` becomes a
+`[%pbcur]` command in the comment of the move; the conversion to `cdb` reverses this.
+Tags without a `cdb` column, e.g. `WhiteElo`, are dropped, as pbchess does on import.
+
 Games with errors are not skipped, ___jja___ behaves like `pgn-extract --keepbroken`:
 the errors are reported, and the game is kept up to the error. In PGN input, the moves
 from an illegal move onwards are kept in a comment; only the line, i.e. the main line or
@@ -186,6 +212,8 @@ experience files. Files with extension `.cbh` are considered
 [ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
 databases. Files with extension `.si5` are considered
 [Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases.
+Files with extension `.cdb` are considered
+[PocketBook Chess](http://pbchess.vlasovsoft.net/) databases.
 
 By default if the standard output is a
 [TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
@@ -450,6 +478,11 @@ encoding and decoding code in ___jja___ is ported from Scid.
 - `jja edit` can convert Scid version 5 databases (`si5`) to PGN and PGN files
   to `si5`, PGN files may be compressed as `pgn.bz2`, `pgn.gz`, `pgn.lz4`,
   `pgn.xz` or `pgn.zst`.
+- `jja edit` can convert PocketBook Chess databases (`cdb`) to PGN, optionally
+  compressed, and to `si5`, and PGN, `si5` and `cbh` files to `cdb`. The pbchess
+  state, e.g. bookmarks and the table of contents, is kept in `Pb*` tags.
+- fix decoding of PGN tag values which contain an escaped backslash followed by an
+  escaped quote.
 - `jja info` supports ChessBase databases (`cbh`) and Scid version 5 databases
   (`si5`).
 - the `io-uring` feature is no longer enabled by default, so the default build

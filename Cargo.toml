@@ -90,9 +90,6 @@ features = ["jemalloc"]
 [build-dependencies]
 built = { version = "0.7", default-features = false, features = ["git2"] }
 
-[dev-dependencies]
-test_bin = "0.6"
-
 [profile.release]
 lto = true
 codegen-units = 1

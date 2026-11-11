@@ -1,0 +1,7 @@
+# librocksdb-sys 0.16 (RocksDB 8.10) misses `#include <cstdint>`, which GCC >= 13 requires.
+# Only set for Linux targets: clang-cl, used for Windows targets, does not know `-include`.
+[env]
+CXXFLAGS_x86_64_unknown_linux_gnu = "-include cstdint"
+CXXFLAGS_x86_64_unknown_linux_musl = "-include cstdint"
+CXXFLAGS_aarch64_unknown_linux_gnu = "-include cstdint"
+CXXFLAGS_aarch64_unknown_linux_musl = "-include cstdint"

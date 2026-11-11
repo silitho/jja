@@ -112,6 +112,26 @@ fn parse_date(value: &str) -> GameDate {
     }
 }
 
+/// Decodes a tag value, `\\"` is a quote and `\\\\` is a backslash.
+///
+/// `RawTag::decode` of pgn-reader decodes an escaped backslash followed by an escaped
+/// quote wrongly, hence the tag value is decoded here.
+fn decode_tag(value: &[u8]) -> String {
+    let mut decoded = Vec::with_capacity(value.len());
+    let mut bytes = value.iter().copied().peekable();
+    while let Some(b) = bytes.next() {
+        if b == b'\\' {
+            if let Some(next @ (b'\\' | b'"')) = bytes.peek().copied() {
+                bytes.next();
+                decoded.push(next);
+                continue;
+            }
+        }
+        decoded.push(b);
+    }
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
 /// Parses a PGN result such as `1-0`.
 fn parse_result(value: &str) -> Option<GameResult> {
     match value.trim() {
@@ -449,7 +469,7 @@ impl Visitor for PgnGameReader {
     ) -> ControlFlow<Self::Output> {
         tags.push((
             String::from_utf8_lossy(name).into_owned(),
-            value.decode_utf8_lossy().into_owned(),
+            decode_tag(value.as_bytes()),
         ));
         ControlFlow::Continue(())
     }
@@ -595,6 +615,16 @@ mod tests {
         ), "{}", out);
         let again = read(&out);
         assert_eq!(again[0].to_pgn().unwrap(), out);
+    }
+
+    #[test]
+    fn test_pgn_tag_escape() {
+        let game = Game {
+            event: "a \\\" b \\ c \"".to_string(),
+            ..Game::default()
+        };
+        let pgn = game.to_pgn().unwrap();
+        assert_eq!(read(&pgn)[0].event, game.event);
     }
 
     #[test]

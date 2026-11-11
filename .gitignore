@@ -30,6 +30,10 @@ core*
 !.gitreview
 !.mailmap
 
+# cargo configuration
+!.cargo
+!.cargo/config.toml
+
 # sr.ht builds
 !/.builds
 
