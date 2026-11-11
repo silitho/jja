@@ -113,6 +113,7 @@ use jja::{
     pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker},
     pgnbook::{create_opening_book, deserialize_game_entries, GameEntry},
     pgnfilt::{parse_filter_expression, FilterComponent},
+    pgngame::{PgnGame, PgnGameReader},
     polyglot::{
         self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
         ColorWeight, NagWeight, BOOK_ENTRY_SIZE, POLYGLOT_EDIT_COMMENT,
@@ -122,11 +123,11 @@ use jja::{
     random::{play_random_book_game, play_random_game, MoveSelection},
     reexec::jja_call,
     si5::{encode_game, NameType, Si5Error, SI5_INDEX_ENTRY_SIZE},
-    si5file::{Si5File, Si5Info},
+    si5file::{Si5File, Si5Info, Si5Reader},
     stockfish::stockfish_hash,
     system::{
-        edit_tempfile, get_progress_bar, get_progress_spinner, get_username, CompressedWriter,
-        DISPLAY_PROGRESS, NPROC, NPROC_STR, STDOUT_IS_TTY,
+        compressed_reader, edit_tempfile, get_progress_bar, get_progress_spinner, get_username,
+        CompressedWriter, DISPLAY_PROGRESS, NPROC, NPROC_STR, STDOUT_IS_TTY,
     },
 };
 use pgn_reader::Reader;
@@ -4329,6 +4330,12 @@ fn command_edit(
             pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
         }
         ("cbh", "si5") => cbh2si5(porcelain, input_path, output_path),
+        ("si5", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => {
+            si52pgn(porcelain, output_ext, input_path, output_path)
+        }
+        ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "si5") => {
+            pgn2si5(porcelain, input_ext.as_str(), input_path, output_path)
+        }
         ("cbh", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => {
             cbh2pgn(porcelain, output_ext, input_path, output_path)
         }
@@ -6739,6 +6746,224 @@ fn cbh2pgn(
 
     pb.println(tr!(
         "Successfully converted {} games from CBH file `{}' to PGN file `{}', skipped {} games.",
+        count,
+        input_filename,
+        output_filename,
+        skipped
+    ));
+    Ok(())
+}
+
+/// `si52pgn` function converts a Scid version 5 database into a PGN file.
+///
+/// The output is compressed according to `output_ext`, see `CompressedWriter`.
+/// Games which can not be decoded are skipped with a warning.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `output_ext: &str` - The extension of the output file.
+/// * `input_filename: &str` - The filename of the input SI5 file.
+/// * `output_filename: &str` - The filename of the output PGN file.
+fn si52pgn(
+    _porcelain: bool,
+    output_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+) -> Result<()> {
+    /* Number of games decoded in parallel before they are written in order. */
+    const BATCH_SIZE: u64 = 8192;
+
+    /* Progress bar */
+    let pb = get_progress_bar(0);
+
+    pb.println(tr!("Opening SI5 file..."));
+    let db = Si5Reader::open(input_filename)
+        .with_context(|| tr!("Failed to open SI5 file `{}'.", input_filename))?;
+    pb.println(tr!("Success opening SI5 file."));
+
+    /* Output */
+    pb.println(tr!("Creating output PGN file..."));
+    let file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)
+        .with_context(|| tr!("Failed to create output PGN file `{}'.", output_filename))?;
+    let mut output = CompressedWriter::new(file, output_ext)
+        .with_context(|| tr!("Failed to create output PGN file `{}'.", output_filename))?;
+    pb.println(tr!("Success creating output PGN file."));
+
+    pb.set_message(tr!("Converting:"));
+    pb.set_length(db.num_games);
+
+    let mut count = 0u64;
+    let mut skipped = 0u64;
+    let mut number = 0;
+    while number < db.num_games {
+        let end = number.saturating_add(BATCH_SIZE).min(db.num_games);
+        let batch: Vec<(u64, Result<String, String>)> = (number..end)
+            .into_par_iter()
+            .map(|number| {
+                let pgn = match db.read_game(number) {
+                    Ok(game) => game.to_pgn().map_err(|err| err.to_string()),
+                    Err(err) => Err(err.to_string()),
+                };
+                (number, pgn)
+            })
+            .collect();
+
+        for (number, result) in batch {
+            match result {
+                Ok(pgn) => {
+                    output.write_all(pgn.as_bytes()).with_context(|| {
+                        tr!(
+                            "Failed to write game #{} to output PGN file `{}'.",
+                            number + 1,
+                            output_filename
+                        )
+                    })?;
+                    count += 1;
+                }
+                Err(err) => {
+                    skipped += 1;
+                    /* Report game numbers starting from one. */
+                    pb.println(tr!("Skipping game #{}: {}", number + 1, err));
+                }
+            }
+        }
+
+        pb.set_position(end);
+        number = end;
+    }
+
+    output
+        .finish()
+        .with_context(|| tr!("Failed to write output PGN file `{}'.", output_filename))?;
+
+    pb.println(tr!(
+        "Successfully converted {} games from SI5 file `{}' to PGN file `{}', skipped {} games.",
+        count,
+        input_filename,
+        output_filename,
+        skipped
+    ));
+    Ok(())
+}
+
+/// `pgn2si5` function converts a PGN file into a Scid version 5 database.
+///
+/// The input is decompressed according to `input_ext`, see `compressed_reader`.
+/// Games are read in a separate thread and validated in parallel; games which can not be
+/// read or encoded are skipped with a warning.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `input_ext: &str` - The extension of the input file.
+/// * `input_filename: &str` - The filename of the input PGN file.
+/// * `output_filename: &str` - The filename of the output SI5 file.
+fn pgn2si5(
+    _porcelain: bool,
+    input_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+) -> Result<()> {
+    /* Number of games validated in parallel before they are written in order. */
+    const BATCH_SIZE: usize = 8192;
+
+    /* Progress bar */
+    let pb = get_progress_spinner();
+
+    pb.println(tr!("Opening PGN file..."));
+    let file = File::open(input_filename)
+        .with_context(|| tr!("Failed to open PGN file `{}'.", input_filename))?;
+    let input = compressed_reader(file, input_ext)
+        .with_context(|| tr!("Failed to open PGN file `{}'.", input_filename))?;
+    pb.println(tr!("Success opening PGN file."));
+
+    /* Output */
+    pb.println(tr!("Creating output SI5 file..."));
+    let mut output = Si5File::create(output_filename)
+        .with_context(|| tr!("Failed to create output SI5 file `{}'.", output_filename))?;
+    pb.println(tr!("Success creating output SI5 file."));
+
+    pb.set_message(tr!("Converting:"));
+
+    /* Read the games in a separate thread while the previous batch is processed. */
+    let (sender, receiver) = std::sync::mpsc::sync_channel::<std::io::Result<Vec<PgnGame>>>(2);
+    let reader = std::thread::spawn(move || {
+        let mut reader = Reader::new(input);
+        let mut visitor = PgnGameReader::new();
+        loop {
+            let mut batch = Vec::with_capacity(BATCH_SIZE);
+            while batch.len() < BATCH_SIZE {
+                match reader.read_game(&mut visitor) {
+                    Ok(Some(game)) => batch.push(game),
+                    Ok(None) => break,
+                    Err(err) => {
+                        let _ = sender.send(Err(err));
+                        return;
+                    }
+                }
+            }
+            let last = batch.len() < BATCH_SIZE;
+            if (!batch.is_empty() && sender.send(Ok(batch)).is_err()) || last {
+                return;
+            }
+        }
+    });
+
+    let mut number = 0u64;
+    let mut skipped = 0u64;
+    for batch in receiver {
+        let batch = batch.with_context(|| tr!("Failed to read PGN file `{}'.", input_filename))?;
+        let batch: Vec<Result<_, String>> = batch
+            .into_par_iter()
+            .map(|game| {
+                let game = game.into_game().map_err(|err| err.to_string())?;
+                encode_game(&game).map_err(|err| err.to_string())
+            })
+            .collect();
+
+        for result in batch {
+            /* Report game numbers starting from one. */
+            number += 1;
+            match result {
+                Ok(game) => match output.add_game(game) {
+                    Ok(()) => {}
+                    Err(Si5Error::GameTooLong) => {
+                        skipped += 1;
+                        pb.println(tr!("Skipping game #{}: {}", number, Si5Error::GameTooLong));
+                    }
+                    Err(err) => {
+                        bail!(
+                            "{}",
+                            tr!(
+                                "Failed to write game #{} to output SI5 file `{}': {}",
+                                number,
+                                output_filename,
+                                err
+                            )
+                        );
+                    }
+                },
+                Err(err) => {
+                    skipped += 1;
+                    pb.println(tr!("Skipping game #{}: {}", number, err));
+                }
+            }
+        }
+        pb.set_position(number);
+    }
+    reader
+        .join()
+        .map_err(|_| anyhow!("{}", tr!("PGN reader thread panicked.")))?;
+
+    let count = output.num_games;
+    output
+        .finish()
+        .with_context(|| tr!("Failed to write output SI5 file `{}'.", output_filename))?;
+
+    pb.println(tr!(
+        "Successfully converted {} games from PGN file `{}' to SI5 file `{}', skipped {} games.",
         count,
         input_filename,
         output_filename,

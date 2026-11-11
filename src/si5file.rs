@@ -16,7 +16,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::{si5::*, tr};
+use memmap::Mmap;
+
+use crate::{game::Game, si5::*, tr};
 
 /// Returns the paths of the index (`.si5`), game (`.sg5`) and name (`.sn5`) files of a Scid
 /// database, given the path of any of them or the path without an extension.
@@ -255,5 +257,138 @@ impl Si5Info {
                 _ => return Err(corrupt()),
             }
         }
+    }
+}
+
+/// Maps a file into memory, empty files are mapped as an empty slice.
+fn map_file(path: &Path) -> Result<Option<Mmap>, Error> {
+    let file = File::open(path)?;
+    if file.metadata()?.len() == 0 {
+        return Ok(None);
+    }
+    // SAFETY: The database files are not expected to change while they are read.
+    Ok(Some(unsafe { Mmap::map(&file)? }))
+}
+
+/// Reads the varint length and type prefix of a name, `None` at the end of the data.
+fn read_name_prefix(data: &mut &[u8]) -> Result<Option<(u8, usize)>, ()> {
+    let mut value = 0u64;
+    let mut shift = 0;
+    loop {
+        let (&byte, rest) = match data.split_first() {
+            Some(split) => split,
+            None if shift == 0 => return Ok(None),
+            None => return Err(()),
+        };
+        *data = rest;
+        value |= u64::from(byte & 127) << shift;
+        if byte < 128 {
+            break;
+        }
+        shift += 7;
+        if shift >= 64 {
+            return Err(());
+        }
+    }
+    let length = usize::try_from(value >> 3).map_err(|_| ())?;
+    Ok(Some(((value & 7) as u8, length)))
+}
+
+/// `Si5Reader` is a struct that represents a Scid version 5 database open for reading games.
+pub struct Si5Reader {
+    /// Number of games in the database.
+    pub num_games: u64,
+    index: Option<Mmap>,
+    games: Option<Mmap>,
+    names: [Vec<String>; 4],
+}
+
+impl Si5Reader {
+    /// Opens a Scid version 5 database for reading.
+    ///
+    /// # Arguments
+    ///
+    /// * `file_name` - The path to the `.si5` file, the `.sg5` and `.sn5` files must exist
+    /// next to it.
+    pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
+        let paths = si5_paths(file_name);
+        let index = map_file(&paths[0])?;
+        let index_size = index.as_ref().map_or(0, |index| index.len());
+        if index_size % SI5_INDEX_ENTRY_SIZE != 0 {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                tr!("Index file `{}' is corrupt.", paths[0].display()),
+            ));
+        }
+        let games = map_file(&paths[1])?;
+
+        let corrupt = || {
+            Error::new(
+                ErrorKind::InvalidData,
+                tr!("Name file `{}' is corrupt.", paths[2].display()),
+            )
+        };
+        let mut names: [Vec<String>; 4] = Default::default();
+        let data = fs::read(&paths[2])?;
+        let mut data = data.as_slice();
+        while let Some((kind, length)) = read_name_prefix(&mut data).map_err(|_| corrupt())? {
+            let name = data.get(..length).ok_or_else(corrupt)?;
+            data = &data[length..];
+            match kind {
+                0..=3 => names[usize::from(kind)].push(String::from_utf8_lossy(name).into_owned()),
+                SI5_NAME_INFO => {}
+                _ => return Err(corrupt()),
+            }
+        }
+
+        Ok(Self {
+            num_games: (index_size / SI5_INDEX_ENTRY_SIZE) as u64,
+            index,
+            games,
+            names,
+        })
+    }
+
+    /// Returns the index entry of a game, `None` if the game number is out of range.
+    pub fn index_entry(&self, number: u64) -> Option<IndexEntry> {
+        let index = self.index.as_ref()?;
+        let offset = usize::try_from(number)
+            .ok()?
+            .checked_mul(SI5_INDEX_ENTRY_SIZE)?;
+        index
+            .get(offset..offset + SI5_INDEX_ENTRY_SIZE)
+            .map(IndexEntry::decode)
+    }
+
+    /// Reads and decodes a game, see `Game::Decode` in Scid.
+    ///
+    /// # Arguments
+    ///
+    /// * `number` - The game number, starting from zero.
+    pub fn read_game(&self, number: u64) -> Result<Game, Si5Error> {
+        let entry = self
+            .index_entry(number)
+            .ok_or(Si5Error::Decoding("bad game number"))?;
+        let name = |kind: NameType, id: u32| -> Result<&str, Si5Error> {
+            self.names[kind as usize]
+                .get(id as usize)
+                .map(String::as_str)
+                .ok_or(Si5Error::Decoding("bad name ID"))
+        };
+        let names = [
+            name(NameType::Player, entry.white)?,
+            name(NameType::Player, entry.black)?,
+            name(NameType::Event, entry.event)?,
+            name(NameType::Site, entry.site)?,
+            name(NameType::Round, entry.round)?,
+        ];
+        let data = usize::try_from(entry.offset)
+            .ok()
+            .and_then(|start| {
+                let games = self.games.as_ref()?;
+                games.get(start..start.checked_add(entry.length as usize)?)
+            })
+            .ok_or(Si5Error::Decoding("bad game offset"))?;
+        decode_game(&entry, names, data)
     }
 }

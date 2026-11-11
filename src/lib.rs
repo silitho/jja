@@ -109,6 +109,8 @@ pub mod pgn;
 pub mod pgnbook;
 /// Portable Game Notation header filtering
 pub mod pgnfilt;
+/// Reading Portable Game Notation games
+pub mod pgngame;
 /// Polyglot constants and utilities
 pub mod polyglot;
 /// Polyglot book file interface

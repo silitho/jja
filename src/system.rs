@@ -236,6 +236,27 @@ pub fn get_progress_spinner() -> ProgressBar {
     pb
 }
 
+/// Returns a reader for `file` which decompresses its input based on the extension `ext`.
+///
+/// The extensions `bz2`, `gz`, `lz4`, `xz` and `zst` select the respective compression
+/// format, any other extension reads the input uncompressed.
+pub fn compressed_reader(file: File, ext: &str) -> io::Result<Box<dyn Read + Send>> {
+    let file = io::BufReader::with_capacity(1 << 20, file);
+    Ok(if ext.eq_ignore_ascii_case("zst") {
+        Box::new(zstd::Decoder::with_buffer(file)?)
+    } else if ext.eq_ignore_ascii_case("bz2") {
+        Box::new(bzip2::bufread::MultiBzDecoder::new(file))
+    } else if ext.eq_ignore_ascii_case("xz") {
+        Box::new(xz2::bufread::XzDecoder::new_multi_decoder(file))
+    } else if ext.eq_ignore_ascii_case("gz") {
+        Box::new(flate2::bufread::MultiGzDecoder::new(file))
+    } else if ext.eq_ignore_ascii_case("lz4") {
+        Box::new(lz4::Decoder::new(file)?)
+    } else {
+        Box::new(file)
+    })
+}
+
 /// A file writer which compresses its output based on the extension of the file.
 ///
 /// The extensions `bz2`, `gz`, `lz4`, `xz` and `zst` select the respective compression

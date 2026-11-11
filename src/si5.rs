@@ -12,10 +12,13 @@
 
 use std::fmt::{self, Display, Formatter};
 
-use shakmaty::{fen::Fen, Chess, Color, EnPassantMode, File, Move, Position, Rank, Role, Square};
+use shakmaty::{
+    fen::Fen, CastlingMode, CastlingSide, Chess, Color, EnPassantMode, File, Move, Position,
+    PositionError, Rank, Role, Square,
+};
 
 use crate::{
-    game::{Game, GameDate, GameLine, GameResult},
+    game::{Game, GameDate, GameLine, GameNode, GameResult},
     tr,
 };
 
@@ -82,6 +85,8 @@ pub enum Si5Error {
     GameTooLong,
     /// The game can not be encoded.
     Encoding(&'static str),
+    /// The game data is corrupt and can not be decoded.
+    Decoding(&'static str),
     /// The limit of unique names of the given type is reached.
     NameLimit(NameType),
     /// The limit of the game file size is reached.
@@ -98,6 +103,9 @@ impl Display for Si5Error {
             Si5Error::GameTooLong => write!(f, "{}", tr!("game is too long")),
             Si5Error::Encoding(reason) => {
                 write!(f, "{}", tr!("game can not be encoded: {}", reason))
+            }
+            Si5Error::Decoding(reason) => {
+                write!(f, "{}", tr!("game can not be decoded: {}", reason))
             }
             Si5Error::NameLimit(kind) => {
                 write!(f, "{}", tr!("too many unique {} names", kind))
@@ -755,7 +763,7 @@ pub fn encode_game(game: &Game) -> Result<EncodedGame, Si5Error> {
     let pl = match game.setup {
         Some(ref pos) => {
             entry.flags |= SI5_FLAG_START;
-            entry.chess960 = is_chess960(pos);
+            entry.chess960 = pos.castles().mode() == CastlingMode::Chess960 || is_chess960(pos);
             PieceList::from_position(pos)?
         }
         None => PieceList::standard(),
@@ -878,6 +886,518 @@ pub fn encode_game(game: &Game) -> Result<EncodedGame, Si5Error> {
         ],
         data,
     })
+}
+
+/// Names of the rating types of the index entry, see `ratingTypeNames` in Scid.
+const RATING_TYPES: [&str; 7] = ["Elo", "Rating", "Rapid", "ICCF", "USCF", "DWZ", "ECF"];
+
+/// Flag characters of the index entry flags starting with bit 3, see `scid_flag`.
+const FLAG_CHARS: [char; 19] = [
+    'D', 'W', 'B', 'M', 'E', 'N', 'P', 'T', 'K', 'Q', '!', '?', 'U', '1', '2', '3', '4', '5', '6',
+];
+
+/// Decodes a 20-bit Scid date, see `scid_date`.
+pub fn decode_scid_date(date: u32) -> GameDate {
+    GameDate {
+        year: ((date >> 9) & 0x7ff) as u16,
+        month: ((date >> 5) & 15) as u8,
+        day: (date & 31) as u8,
+    }
+}
+
+/// Decodes a Scid ECO code into its extended string form, e.g. `B33` or `B33a1`, see
+/// `scid_eco`. Returns an empty string for zero.
+pub fn decode_scid_eco(eco: u16) -> String {
+    if eco == 0 {
+        return String::new();
+    }
+    let code = u32::from(eco) - 1;
+    let letter = code / 13100;
+    if letter > 4 {
+        return String::new();
+    }
+    let rest = code % 13100;
+    let mut s = String::with_capacity(5);
+    s.push(char::from(b'A' + letter as u8));
+    s.push(char::from(b'0' + (rest / 1310) as u8));
+    s.push(char::from(b'0' + (rest % 1310 / 131) as u8));
+    let ext = rest % 131;
+    if ext > 0 {
+        let ext = ext - 1;
+        s.push(char::from(b'a' + (ext / 5) as u8));
+        if ext % 5 > 0 {
+            s.push(char::from(b'0' + (ext % 5) as u8));
+        }
+    }
+    s
+}
+
+impl IndexEntry {
+    /// Decodes an index entry from its 56 byte on-disk representation, see
+    /// `CodecSCID5::decode_IndexEntry` in Scid.
+    pub fn decode(buf: &[u8]) -> Self {
+        let word = |i: usize| {
+            u32::from_le_bytes([buf[i * 4], buf[i * 4 + 1], buf[i * 4 + 2], buf[i * 4 + 3]])
+        };
+        let unpack = |val: u32, bits: u32| (val >> (32 - bits), (val << bits) >> bits);
+
+        let (comments, white) = unpack(word(0), 4);
+        let (variations, black) = unpack(word(1), 4);
+        let (nags, event) = unpack(word(2), 4);
+        let (chess960, round) = unpack(word(4), 1);
+        let (white_elo, date) = unpack(word(5), 12);
+        let (black_elo, event_date) = unpack(word(6), 12);
+        let (half_moves, flags) = unpack(word(7), 10);
+        let (length, offset_high) = unpack(word(8), 17);
+        let (stored_line, final_material) = unpack(word(10), 8);
+        let (misc, eco) = unpack(word(11), 16);
+        let mut home_pawns = [0u8; 8];
+        home_pawns.copy_from_slice(&buf[48..56]);
+
+        Self {
+            white,
+            black,
+            event,
+            site: word(3),
+            round,
+            comments,
+            variations,
+            nags,
+            chess960: chess960 != 0,
+            white_elo,
+            black_elo,
+            date,
+            event_date,
+            half_moves,
+            flags,
+            length,
+            offset: (u64::from(offset_high) << 32) | u64::from(word(9)),
+            stored_line: stored_line as u8,
+            final_material,
+            white_rating_type: (misc >> 5) & 7,
+            black_rating_type: (misc >> 2) & 7,
+            result: misc & 3,
+            eco: eco as u16,
+            home_pawn_count: (misc >> 8) as u8,
+            home_pawns,
+        }
+    }
+}
+
+/// A move decoded from its Scid encoding, see `ByteBuffer::decodeMove` in Scid.
+enum DecodedMove {
+    /// A null move.
+    Null,
+    /// A castling move.
+    Castle(CastlingSide),
+    /// A move to the given square, optionally promoting.
+    To(u8, Option<Role>),
+}
+
+/// Decodes a move from a byte, reading the second byte of diagonal queen moves from `data`.
+fn decode_move(pos: &Chess, pl: &PieceList, value: u8, data: &mut &[u8]) -> Result<Move, Si5Error> {
+    let turn = pos.turn();
+    let side = usize::from(turn.is_black());
+    let index = usize::from(value >> 4);
+    if index >= usize::from(pl.count[side]) {
+        return Err(Si5Error::Decoding("bad piece index"));
+    }
+    let from = pl.list[side][index];
+    let from_sq = Square::new(u32::from(from));
+    let role = match pos.board().piece_at(from_sq) {
+        Some(piece) if piece.color == turn => piece.role,
+        _ => return Err(Si5Error::Decoding("bad piece list")),
+    };
+    let code = value & 15;
+    let (rank, file) = (i32::from(from >> 3), i32::from(from & 7));
+    let target = |to: i32| -> Result<u8, Si5Error> {
+        if (0..64).contains(&to) {
+            Ok(to as u8)
+        } else {
+            Err(Si5Error::Decoding("bad target square"))
+        }
+    };
+
+    let decoded = match role {
+        Role::Pawn => {
+            const DIFF: [i32; 16] = [7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 7, 8, 9, 16];
+            const PROMOTION: [Option<Role>; 16] = [
+                None,
+                None,
+                None,
+                Some(Role::Queen),
+                Some(Role::Queen),
+                Some(Role::Queen),
+                Some(Role::Rook),
+                Some(Role::Rook),
+                Some(Role::Rook),
+                Some(Role::Bishop),
+                Some(Role::Bishop),
+                Some(Role::Bishop),
+                Some(Role::Knight),
+                Some(Role::Knight),
+                Some(Role::Knight),
+                None,
+            ];
+            let diff = DIFF[usize::from(code)];
+            let to = if turn.is_white() {
+                i32::from(from) + diff
+            } else {
+                i32::from(from) - diff
+            };
+            DecodedMove::To(target(to)?, PROMOTION[usize::from(code)])
+        }
+        Role::Bishop => {
+            let file_diff = i32::from(code & 7) - file;
+            let to = if code >= 8 {
+                i32::from(from) - 7 * file_diff
+            } else {
+                i32::from(from) + 9 * file_diff
+            };
+            DecodedMove::To(target(to)?, None)
+        }
+        Role::Knight => {
+            const DIFF: [i32; 16] = [0, -17, -15, -10, -6, 6, 10, 15, 17, 0, 0, 0, 0, 0, 0, 0];
+            DecodedMove::To(target(i32::from(from) + DIFF[usize::from(code)])?, None)
+        }
+        Role::Queen if i32::from(code) == file => {
+            // Diagonal queen moves are stored using two bytes.
+            let (&second, rest) = data
+                .split_first()
+                .ok_or(Si5Error::Decoding("missing queen move"))?;
+            *data = rest;
+            DecodedMove::To(target(i32::from(second) - 64)?, None)
+        }
+        Role::Queen | Role::Rook => {
+            let to = if code >= 8 {
+                (i32::from(code) - 8) * 8 + file
+            } else {
+                rank * 8 + i32::from(code)
+            };
+            DecodedMove::To(target(to)?, None)
+        }
+        Role::King => match code {
+            0 => DecodedMove::Null,
+            1..=8 => {
+                const DIFF: [i32; 9] = [0, -9, -8, -7, -1, 1, 7, 8, 9];
+                DecodedMove::To(target(i32::from(from) + DIFF[usize::from(code)])?, None)
+            }
+            9 => DecodedMove::Castle(CastlingSide::QueenSide),
+            10 => DecodedMove::Castle(CastlingSide::KingSide),
+            _ => return Err(Si5Error::Decoding("bad king move")),
+        },
+    };
+
+    let m = match decoded {
+        DecodedMove::Null => return Err(Si5Error::Decoding("null move")),
+        DecodedMove::Castle(side) => {
+            let rook = pos
+                .castles()
+                .rook(turn, side)
+                .ok_or(Si5Error::Decoding("illegal castling"))?;
+            Move::Castle {
+                king: from_sq,
+                rook,
+            }
+        }
+        DecodedMove::To(to, promotion) => {
+            let to = Square::new(u32::from(to));
+            if role == Role::Pawn
+                && to.file() != from_sq.file()
+                && pos.board().piece_at(to).is_none()
+            {
+                Move::EnPassant { from: from_sq, to }
+            } else {
+                Move::Normal {
+                    role,
+                    from: from_sq,
+                    capture: pos.board().role_at(to),
+                    to,
+                    promotion,
+                }
+            }
+        }
+    };
+    if !pos.is_legal(m) {
+        return Err(Si5Error::Decoding("illegal move"));
+    }
+    Ok(m)
+}
+
+/// A line being decoded together with the position at its end.
+struct DecodeFrame {
+    line: GameLine,
+    pos: Chess,
+    pl: PieceList,
+    /// The position and piece lists before the last move of the line.
+    prev: Option<(Chess, PieceList)>,
+    /// Comment slot of the last move, or of the start of the line.
+    slot: usize,
+}
+
+/// Collects the comment slots of a line in PGN order, see `nextMoveInPGN` in Scid.
+fn comment_slots<'a>(line: &'a mut GameLine, slots: &mut Vec<&'a mut String>) {
+    let GameLine { comment, nodes } = line;
+    slots.push(comment);
+    for node in nodes {
+        let GameNode {
+            comment,
+            variations,
+            ..
+        } = node;
+        slots.push(comment);
+        for variation in variations {
+            comment_slots(variation, slots);
+        }
+    }
+}
+
+/// Reads a NUL terminated string, returns `None` at the end of the data.
+fn terminated_string<'a>(data: &mut &'a [u8]) -> Option<&'a [u8]> {
+    let end = data.iter().position(|&b| b == 0)?;
+    let s = &data[..end];
+    *data = &data[end + 1..];
+    Some(s)
+}
+
+/// Decodes a game stored in Scid format, see `Game::Decode` in Scid.
+///
+/// # Arguments
+///
+/// * `entry` - The index entry of the game.
+/// * `names` - The white, black, event, site and round names of the game.
+/// * `data` - The game data.
+pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Result<Game, Si5Error> {
+    let name = |s: &str| {
+        if s.is_empty() {
+            "?".to_string()
+        } else {
+            s.to_string()
+        }
+    };
+    let mut game = Game {
+        white: name(names[0]),
+        black: name(names[1]),
+        event: name(names[2]),
+        site: name(names[3]),
+        round: name(names[4]),
+        date: decode_scid_date(entry.date),
+        event_date: decode_scid_date(entry.event_date),
+        result: match entry.result {
+            1 => GameResult::WhiteWins,
+            2 => GameResult::BlackWins,
+            3 => GameResult::Draw,
+            _ => GameResult::Unknown,
+        },
+        eco: decode_scid_eco(entry.eco),
+        flags: FLAG_CHARS
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| entry.flags & (1 << (i + 3)) != 0)
+            .map(|(_, &c)| c)
+            .collect(),
+        ..Game::default()
+    };
+    for (tag, elo, kind) in [
+        ("White", entry.white_elo, entry.white_rating_type),
+        ("Black", entry.black_elo, entry.black_rating_type),
+    ] {
+        if elo == 0 {
+            continue;
+        }
+        match kind {
+            0 => {
+                if tag == "White" {
+                    game.white_elo = elo as u16;
+                } else {
+                    game.black_elo = elo as u16;
+                }
+            }
+            _ => {
+                let kind = RATING_TYPES.get(kind as usize).unwrap_or(&"Rating");
+                game.tags
+                    .push((format!("{}{}", tag, kind), elo.to_string()));
+            }
+        }
+    }
+
+    // Extra tags.
+    let mut data = data;
+    loop {
+        let (&tag_len, rest) = data.split_first().ok_or(Si5Error::Decoding("bad tags"))?;
+        data = rest;
+        if tag_len == 0 {
+            break;
+        }
+        let tag: String = if usize::from(tag_len) > MAX_TAG_LEN {
+            match COMMON_TAGS.get(usize::from(tag_len) - MAX_TAG_LEN - 1) {
+                Some(tag) => tag.to_string(),
+                None => String::new(),
+            }
+        } else {
+            let tag = data
+                .get(..usize::from(tag_len))
+                .ok_or(Si5Error::Decoding("bad tags"))?;
+            data = &data[usize::from(tag_len)..];
+            String::from_utf8_lossy(tag).into_owned()
+        };
+        // 255 was a special 3 bytes encoding of EventDate used in Scid 2.
+        let value_len = if tag_len == 255 {
+            3
+        } else {
+            let (&len, rest) = data.split_first().ok_or(Si5Error::Decoding("bad tags"))?;
+            data = rest;
+            usize::from(len)
+        };
+        let value = data
+            .get(..value_len)
+            .ok_or(Si5Error::Decoding("bad tags"))?;
+        data = &data[value_len..];
+        match tag.as_str() {
+            "" | "SetUp" | "Setup" | "FEN" => {}
+            "Variant" if entry.chess960 => {}
+            _ => game
+                .tags
+                .push((tag, String::from_utf8_lossy(value).into_owned())),
+        }
+    }
+
+    // Start position.
+    let (&flags, rest) = data
+        .split_first()
+        .ok_or(Si5Error::Decoding("missing start board"))?;
+    data = rest;
+    let (start, pl) = if flags & 1 != 0 {
+        let fen = terminated_string(&mut data).ok_or(Si5Error::Decoding("missing FEN"))?;
+        let mode = if entry.chess960 {
+            CastlingMode::Chess960
+        } else {
+            CastlingMode::Standard
+        };
+        let pos: Chess = Fen::from_ascii(fen)
+            .map_err(|_| Si5Error::Decoding("invalid FEN"))?
+            .into_position(mode)
+            .or_else(PositionError::ignore_invalid_castling_rights)
+            .or_else(PositionError::ignore_invalid_ep_square)
+            .map_err(|_| Si5Error::Decoding("illegal start position"))?;
+        let pl =
+            PieceList::from_position(&pos).map_err(|_| Si5Error::Decoding("too many pieces"))?;
+        game.setup = Some(pos.clone());
+        (pos, pl)
+    } else {
+        (Chess::default(), PieceList::standard())
+    };
+
+    // Moves, NAGs, comment marks and variations.
+    let mut stack = vec![DecodeFrame {
+        line: GameLine::default(),
+        pos: start,
+        pl,
+        prev: None,
+        slot: 0,
+    }];
+    let mut next_slot = 1;
+    let mut marks = Vec::new();
+    loop {
+        let (&value, rest) = data
+            .split_first()
+            .ok_or(Si5Error::Decoding("missing end of game"))?;
+        data = rest;
+        let top = stack.last_mut().expect("decode stack is never empty");
+        match value {
+            ENCODE_NAG => {
+                let (&nag, rest) = data
+                    .split_first()
+                    .ok_or(Si5Error::Decoding("missing NAG"))?;
+                data = rest;
+                match top.line.nodes.last_mut() {
+                    Some(node) => node.nags.push(nag),
+                    None => return Err(Si5Error::Decoding("NAG before move")),
+                }
+            }
+            ENCODE_COMMENT => marks.push(top.slot),
+            ENCODE_START_MARKER => {
+                let (pos, pl) = top
+                    .prev
+                    .clone()
+                    .ok_or(Si5Error::Decoding("variation before move"))?;
+                stack.push(DecodeFrame {
+                    line: GameLine::default(),
+                    pos,
+                    pl,
+                    prev: None,
+                    slot: next_slot,
+                });
+                next_slot += 1;
+            }
+            ENCODE_END_MARKER => {
+                if stack.len() < 2 {
+                    return Err(Si5Error::Decoding("end marker in main line"));
+                }
+                let frame = stack.pop().expect("decode stack has a variation");
+                let parent = stack.last_mut().expect("decode stack is never empty");
+                parent
+                    .line
+                    .nodes
+                    .last_mut()
+                    .expect("variation follows a move")
+                    .variations
+                    .push(frame.line);
+            }
+            ENCODE_END_GAME => {
+                if stack.len() != 1 {
+                    return Err(Si5Error::Decoding("unexpected end of game"));
+                }
+                break;
+            }
+            _ => {
+                let turn = top.pos.turn();
+                top.prev = Some((top.pos.clone(), top.pl.clone()));
+                // Null moves are encoded as a king move to its own square, the king has
+                // always index zero.
+                let mov = if value == 0 {
+                    top.pos = top
+                        .pos
+                        .clone()
+                        .swap_turn()
+                        .map_err(|_| Si5Error::Decoding("null move in check"))?;
+                    None
+                } else {
+                    let m = decode_move(&top.pos, &top.pl, value, &mut data)?;
+                    top.pl.play(turn, &m);
+                    top.pos.play_unchecked(m);
+                    Some(m)
+                };
+                top.line.nodes.push(GameNode {
+                    mov,
+                    ..GameNode::default()
+                });
+                top.slot = next_slot;
+                next_slot += 1;
+            }
+        }
+    }
+    let mut frame = stack.pop().expect("decode stack is never empty");
+
+    // Comments, assigned to the marked moves and then sequentially, see `decodeComments`.
+    let mut slots = Vec::with_capacity(next_slot);
+    comment_slots(&mut frame.line, &mut slots);
+    let mut next = 0;
+    for slot in marks {
+        let comment = terminated_string(&mut data).ok_or(Si5Error::Decoding("missing comment"))?;
+        *slots[slot] = String::from_utf8_lossy(comment).into_owned();
+        next = slot + 1;
+    }
+    while let Some(comment) = terminated_string(&mut data) {
+        let slot = slots
+            .get_mut(next)
+            .ok_or(Si5Error::Decoding("too many comments"))?;
+        **slot = String::from_utf8_lossy(comment).into_owned();
+        next += 1;
+    }
+
+    game.line = frame.line;
+    Ok(game)
 }
 
 // Stored opening lines, generated from Scid's src/stored.cpp.

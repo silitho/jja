@@ -103,6 +103,16 @@ functionality, specify an input file with `cbh` extension and an output file wit
 extension. Variations, comments, NAGs, coloured squares and arrows, set-up
 positions and Chess960 games are converted in the same way as for `si5`.
 
+As of version 0.10.0, ___jja___ also supports converting
+[Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases,
+aka `si5`, to PGN and PGN files to `si5` databases. To use this functionality,
+specify an input file with `si5` extension and an output file with `pgn` extension,
+or vice versa, as arguments to `jja edit`. Compressed PGN files (`pgn.bz2`,
+`pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`) are supported both as input and as
+output. Variations, comments, NAGs, null moves, all tags, set-up positions and
+Chess960 games are converted. Games which can not be read, e.g. games with illegal
+moves or games of other variants, are skipped with a warning.
+
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
 move in the [PolyGlot](http://hgm.nubati.net/book_format.html) opening file.
@@ -134,7 +144,8 @@ planned for a future release.
 [PolyGlot](http://hgm.nubati.net/book_format.html) files or
 [Arena](https://www.chessprogramming.org/ABK) files, or to convert
 [ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats) databases
-to [Scid](https://www.chessprogramming.org/SCID#Database_Format) databases.
+to [Scid](https://www.chessprogramming.org/SCID#Database_Format) databases and PGN, or
+to convert between Scid databases and PGN.
 - Use `jja make` to compile
   [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) files into
   [PolyGlot](http://hgm.nubati.net/book_format.html) opening books.
@@ -415,7 +426,7 @@ database decoding code in ___jja___ is ported from Scidb, and the move encoding 
 and the Chess960 layout follow [cbvault](https://github.com/itshak/cbvault). Thanks to ___Fulvio
 Benini___, the maintainer of [Scid](https://scid.sourceforge.net/): The
 [Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 database
-encoding code in ___jja___ is ported from Scid.
+encoding and decoding code in ___jja___ is ported from Scid.
 
 # ChangeLog
 
@@ -425,6 +436,9 @@ encoding code in ___jja___ is ported from Scid.
   databases (`si5`).
 - `jja edit` can convert ChessBase databases (`cbh`) to PGN, optionally
   compressed as `pgn.bz2`, `pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`.
+- `jja edit` can convert Scid version 5 databases (`si5`) to PGN and PGN files
+  to `si5`, PGN files may be compressed as `pgn.bz2`, `pgn.gz`, `pgn.lz4`,
+  `pgn.xz` or `pgn.zst`.
 - `jja info` supports ChessBase databases (`cbh`) and Scid version 5 databases
   (`si5`).
 - the `io-uring` feature is no longer enabled by default, so the default build
