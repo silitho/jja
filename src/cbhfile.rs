@@ -266,8 +266,9 @@ impl CbhFile {
     /// # Returns
     ///
     /// * `Ok(None)` if the record is a text record.
-    /// * `Ok(Some(Game))` if the game was successfully decoded.
-    /// * `Err(CbhGameError)` if the game could not be decoded.
+    /// * `Ok(Some(Game))` if the game was decoded. Errors in the game are stored in
+    ///   `Game::errors`: a game whose moves can not be decoded completely is kept up to the
+    ///   error, and a game whose moves can not be decoded at all is kept without moves.
     pub fn read_game(&self, record: u32) -> Result<Option<Game>, CbhGameError> {
         let rec = self.index_record(record);
         if rec[0] & 0x2 != 0 {
@@ -275,7 +276,16 @@ impl CbhFile {
         }
 
         let mut game = self.read_header(record, rec);
-        game.line = self.decoder(rec, &mut game)?.decode()?;
+        match self
+            .decoder(rec, &mut game)
+            .and_then(|mut decoder| decoder.decode())
+        {
+            Ok((line, errors)) => {
+                game.line = line;
+                game.errors = errors;
+            }
+            Err(err) => game.moves_error(err.to_string()),
+        }
         Ok(Some(game))
     }
 
@@ -1178,6 +1188,10 @@ struct Decoder<'a> {
     pending_pop: bool,
     /// Number of moves of the main line according to the index, zero if unknown.
     main_line_plies: u32,
+    /// The error which stopped decoding the moves and the node where it occurred.
+    broken: Option<(CbhGameError, usize)>,
+    /// Errors which did not stop decoding the moves.
+    errors: Vec<String>,
 }
 
 impl<'a> Decoder<'a> {
@@ -1192,15 +1206,56 @@ impl<'a> Decoder<'a> {
             pending_move: None,
             pending_pop: false,
             main_line_plies: 0,
+            broken: None,
+            errors: Vec::new(),
         }
     }
 
-    fn decode(&mut self) -> Result<GameLine, CbhGameError> {
+    /// Decodes the moves and the annotations of the game.
+    ///
+    /// A game which can not be decoded completely is kept up to the error: the error is
+    /// returned together with the line and noted in a comment.
+    fn decode(&mut self) -> Result<(GameLine, Vec<String>), CbhGameError> {
         self.nodes.push(Node::default());
-        self.annotate_game()?;
+        if let Err(err) = self.annotate_game() {
+            self.annotation_error(err);
+        }
         self.decode_line(0, 0)?;
-        self.annotate_rest();
-        Ok(self.build_line(0))
+        match self.broken.take() {
+            None => self.annotate_rest(),
+            Some((err, node)) => {
+                // Keep the comment where the error occurred if the node is a move, otherwise
+                // at the end of the main line which is always kept.
+                let mut target = node;
+                if !self.nodes[target].is_move {
+                    target = 0;
+                    while let Some(next) = self.nodes[target].next {
+                        target = next;
+                    }
+                }
+                let text = tr!("Error: {}, the rest of the game could not be decoded.", err);
+                let after = &mut self.nodes[target].after;
+                if !after.is_empty() {
+                    after.push(' ');
+                }
+                after.push_str(&text);
+                self.errors.push(err.to_string());
+            }
+        }
+        Ok((self.build_line(0), std::mem::take(&mut self.errors)))
+    }
+
+    /// Stops decoding the moves because of an error at the given node.
+    fn fail(&mut self, err: CbhGameError, node: usize) {
+        if self.broken.is_none() {
+            self.broken = Some((err, node));
+        }
+    }
+
+    /// Reports an error in the annotations and drops the remaining annotations.
+    fn annotation_error(&mut self, err: CbhGameError) {
+        self.errors.push(err.to_string());
+        self.annotations = &[];
     }
 
     fn next_byte(&mut self) -> Result<u8, CbhGameError> {
@@ -1269,6 +1324,10 @@ impl<'a> Decoder<'a> {
     }
 
     fn next_token(&mut self) -> Result<Token, CbhGameError> {
+        // After an error, all lines end.
+        if self.broken.is_some() {
+            return Ok(Token::Pop);
+        }
         if self.encoding.simple {
             return self.next_simple_token();
         }
@@ -1360,7 +1419,8 @@ impl<'a> Decoder<'a> {
     /// followed by the moves of the last alternative. The first pushed line is the main line.
     fn decode_line(&mut self, mut root: usize, depth: usize) -> Result<(), CbhGameError> {
         if depth > MAX_VARIATION_DEPTH {
-            return Err(CbhGameError::Corrupt("variations nested too deep"));
+            self.fail(CbhGameError::Corrupt("variations nested too deep"), root);
+            return Ok(());
         }
 
         let mut pushed: Vec<usize> = Vec::new();
@@ -1377,7 +1437,10 @@ impl<'a> Decoder<'a> {
                 {
                     return Ok(());
                 }
-                Err(err) => return Err(err),
+                Err(err) => {
+                    self.fail(err, root);
+                    Token::Pop
+                }
             };
             match token {
                 Token::Move(m) => {
@@ -1390,13 +1453,21 @@ impl<'a> Decoder<'a> {
                     if pushed.is_empty() {
                         self.nodes[root].next = Some(node);
                     } else {
-                        root = self.branch(root, &pushed)?;
+                        root = match self.branch(root, &pushed) {
+                            Ok(first) => first,
+                            Err(err) => {
+                                self.fail(err, root);
+                                return Ok(());
+                            }
+                        };
                         let last = pushed[0];
                         self.nodes[root].variations.push(last);
                         self.nodes[last].next = Some(node);
                         pushed.clear();
                     }
-                    self.annotate(node, self.count.wrapping_sub(1))?;
+                    if let Err(err) = self.annotate(node, self.count.wrapping_sub(1)) {
+                        self.annotation_error(err);
+                    }
                     root = node;
                 }
                 Token::Push => {
@@ -1409,7 +1480,9 @@ impl<'a> Decoder<'a> {
                     if !pushed.is_empty() {
                         // Alternatives without a following move: keep the main line and
                         // its alternatives.
-                        self.branch(root, &pushed)?;
+                        if let Err(err) = self.branch(root, &pushed) {
+                            self.fail(err, root);
+                        }
                     }
                     return Ok(());
                 }

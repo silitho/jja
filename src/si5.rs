@@ -710,7 +710,9 @@ fn encode_line(
         push_comment(&node.comment, moves, comments, counters);
 
         for variation in &node.variations {
-            if variation.nodes.is_empty() {
+            // A variation with a comment only, e.g. the moves of a broken variation, is
+            // kept.
+            if variation.nodes.is_empty() && variation.comment.trim().is_empty() {
                 continue;
             }
             counters.variations += 1;
@@ -1162,12 +1164,30 @@ fn terminated_string<'a>(data: &mut &'a [u8]) -> Option<&'a [u8]> {
 
 /// Decodes a game stored in Scid format, see `Game::Decode` in Scid.
 ///
+/// Errors do not fail decoding, they are stored in `Game::errors`: a game whose moves can
+/// not be decoded completely is kept up to the error, and a game whose data is corrupt is
+/// kept with the information of its index entry. The error is noted in a comment.
+///
 /// # Arguments
 ///
 /// * `entry` - The index entry of the game.
 /// * `names` - The white, black, event, site and round names of the game.
 /// * `data` - The game data.
-pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Result<Game, Si5Error> {
+pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Game {
+    let mut game = decode_header(entry, names);
+    if let Err(err) = decode_data(entry, &mut game, data) {
+        game.moves_error(err.to_string());
+    }
+    game
+}
+
+/// Decodes the information of a game stored in the index entry and the name file.
+///
+/// # Arguments
+///
+/// * `entry` - The index entry of the game.
+/// * `names` - The white, black, event, site and round names of the game.
+pub fn decode_header(entry: &IndexEntry, names: [&str; 5]) -> Game {
     let name = |s: &str| {
         if s.is_empty() {
             "?".to_string()
@@ -1221,6 +1241,11 @@ pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Result<
         }
     }
 
+    game
+}
+
+/// Decodes the game data: the extra tags, the start position, the moves and the comments.
+fn decode_data(entry: &IndexEntry, game: &mut Game, data: &[u8]) -> Result<(), Si5Error> {
     // Extra tags.
     let mut data = data;
     loop {
@@ -1254,7 +1279,7 @@ pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Result<
             .ok_or(Si5Error::Decoding("bad tags"))?;
         data = &data[value_len..];
         match tag.as_str() {
-            "" | "SetUp" | "Setup" | "FEN" => {}
+            "" => {}
             "Variant" if entry.chess960 => {}
             _ => game
                 .tags
@@ -1267,6 +1292,12 @@ pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Result<
         .split_first()
         .ok_or(Si5Error::Decoding("missing start board"))?;
     data = rest;
+    // The start position tags are written from the start position, they are kept as they
+    // are only if there is no start position, e.g. for a game whose FEN is invalid.
+    if flags & 1 != 0 {
+        game.tags
+            .retain(|(name, _)| !matches!(name.as_str(), "SetUp" | "Setup" | "FEN"));
+    }
     let (start, pl) = if flags & 1 != 0 {
         let fen = terminated_string(&mut data).ok_or(Si5Error::Decoding("missing FEN"))?;
         let mode = if entry.chess960 {
@@ -1298,106 +1329,152 @@ pub fn decode_game(entry: &IndexEntry, names: [&str; 5], data: &[u8]) -> Result<
     }];
     let mut next_slot = 1;
     let mut marks = Vec::new();
-    loop {
-        let (&value, rest) = data
-            .split_first()
-            .ok_or(Si5Error::Decoding("missing end of game"))?;
-        data = rest;
-        let top = stack.last_mut().expect("decode stack is never empty");
-        match value {
-            ENCODE_NAG => {
-                let (&nag, rest) = data
-                    .split_first()
-                    .ok_or(Si5Error::Decoding("missing NAG"))?;
-                data = rest;
-                match top.line.nodes.last_mut() {
-                    Some(node) => node.nags.push(nag),
-                    None => return Err(Si5Error::Decoding("NAG before move")),
+    let decoded = (|| -> Result<(), Si5Error> {
+        loop {
+            let (&value, rest) = data
+                .split_first()
+                .ok_or(Si5Error::Decoding("missing end of game"))?;
+            data = rest;
+            let top = stack.last_mut().expect("decode stack is never empty");
+            match value {
+                ENCODE_NAG => {
+                    let (&nag, rest) = data
+                        .split_first()
+                        .ok_or(Si5Error::Decoding("missing NAG"))?;
+                    data = rest;
+                    match top.line.nodes.last_mut() {
+                        Some(node) => node.nags.push(nag),
+                        None => return Err(Si5Error::Decoding("NAG before move")),
+                    }
                 }
-            }
-            ENCODE_COMMENT => marks.push(top.slot),
-            ENCODE_START_MARKER => {
-                let (pos, pl) = top
-                    .prev
-                    .clone()
-                    .ok_or(Si5Error::Decoding("variation before move"))?;
-                stack.push(DecodeFrame {
-                    line: GameLine::default(),
-                    pos,
-                    pl,
-                    prev: None,
-                    slot: next_slot,
-                });
-                next_slot += 1;
-            }
-            ENCODE_END_MARKER => {
-                if stack.len() < 2 {
-                    return Err(Si5Error::Decoding("end marker in main line"));
-                }
-                let frame = stack.pop().expect("decode stack has a variation");
-                let parent = stack.last_mut().expect("decode stack is never empty");
-                parent
-                    .line
-                    .nodes
-                    .last_mut()
-                    .expect("variation follows a move")
-                    .variations
-                    .push(frame.line);
-            }
-            ENCODE_END_GAME => {
-                if stack.len() != 1 {
-                    return Err(Si5Error::Decoding("unexpected end of game"));
-                }
-                break;
-            }
-            _ => {
-                let turn = top.pos.turn();
-                top.prev = Some((top.pos.clone(), top.pl.clone()));
-                // Null moves are encoded as a king move to its own square, the king has
-                // always index zero.
-                let mov = if value == 0 {
-                    top.pos = top
-                        .pos
+                ENCODE_COMMENT => marks.push(top.slot),
+                ENCODE_START_MARKER => {
+                    let (pos, pl) = top
+                        .prev
                         .clone()
-                        .swap_turn()
-                        .map_err(|_| Si5Error::Decoding("null move in check"))?;
-                    None
-                } else {
-                    let m = decode_move(&top.pos, &top.pl, value, &mut data)?;
-                    top.pl.play(turn, &m);
-                    top.pos.play_unchecked(m);
-                    Some(m)
-                };
-                top.line.nodes.push(GameNode {
-                    mov,
-                    ..GameNode::default()
-                });
-                top.slot = next_slot;
-                next_slot += 1;
+                        .ok_or(Si5Error::Decoding("variation before move"))?;
+                    stack.push(DecodeFrame {
+                        line: GameLine::default(),
+                        pos,
+                        pl,
+                        prev: None,
+                        slot: next_slot,
+                    });
+                    next_slot += 1;
+                }
+                ENCODE_END_MARKER => {
+                    if stack.len() < 2 {
+                        return Err(Si5Error::Decoding("end marker in main line"));
+                    }
+                    let frame = stack.pop().expect("decode stack has a variation");
+                    let parent = stack.last_mut().expect("decode stack is never empty");
+                    parent
+                        .line
+                        .nodes
+                        .last_mut()
+                        .expect("variation follows a move")
+                        .variations
+                        .push(frame.line);
+                }
+                ENCODE_END_GAME => {
+                    if stack.len() != 1 {
+                        return Err(Si5Error::Decoding("unexpected end of game"));
+                    }
+                    return Ok(());
+                }
+                _ => {
+                    let turn = top.pos.turn();
+                    top.prev = Some((top.pos.clone(), top.pl.clone()));
+                    // Null moves are encoded as a king move to its own square, the king has
+                    // always index zero.
+                    let mov = if value == 0 {
+                        top.pos = top
+                            .pos
+                            .clone()
+                            .swap_turn()
+                            .map_err(|_| Si5Error::Decoding("null move in check"))?;
+                        None
+                    } else {
+                        let m = decode_move(&top.pos, &top.pl, value, &mut data)?;
+                        top.pl.play(turn, &m);
+                        top.pos.play_unchecked(m);
+                        Some(m)
+                    };
+                    top.line.nodes.push(GameNode {
+                        mov,
+                        ..GameNode::default()
+                    });
+                    top.slot = next_slot;
+                    next_slot += 1;
+                }
+            }
+        }
+    })();
+    // A game which can not be decoded completely is kept up to the error, the comments can
+    // not be assigned as the end of the move list is unknown.
+    let broken = decoded.err().map(|err| {
+        let slot = stack.last().expect("decode stack is never empty").slot;
+        while stack.len() > 1 {
+            let frame = stack.pop().expect("decode stack has a variation");
+            let parent = stack.last_mut().expect("decode stack is never empty");
+            parent
+                .line
+                .nodes
+                .last_mut()
+                .expect("variation follows a move")
+                .variations
+                .push(frame.line);
+        }
+        (err, slot)
+    });
+    let mut frame = stack.pop().expect("decode stack is never empty");
+
+    let mut slots = Vec::with_capacity(next_slot);
+    comment_slots(&mut frame.line, &mut slots);
+    match broken {
+        Some((err, slot)) => {
+            let comment = &mut *slots[slot];
+            if !comment.is_empty() {
+                comment.push(' ');
+            }
+            comment.push_str(&tr!(
+                "Error: {}, the rest of the game could not be decoded.",
+                err
+            ));
+            game.errors.push(err.to_string());
+        }
+        None => {
+            // Comments, assigned to the marked moves and then sequentially, see
+            // `decodeComments`.
+            // Errors in the comments are reported, the moves are kept.
+            let mut next = 0;
+            for slot in marks {
+                match terminated_string(&mut data) {
+                    Some(comment) => *slots[slot] = String::from_utf8_lossy(comment).into_owned(),
+                    None => {
+                        game.errors
+                            .push(Si5Error::Decoding("missing comment").to_string());
+                        break;
+                    }
+                }
+                next = slot + 1;
+            }
+            while let Some(comment) = terminated_string(&mut data) {
+                match slots.get_mut(next) {
+                    Some(slot) => **slot = String::from_utf8_lossy(comment).into_owned(),
+                    None => {
+                        game.errors
+                            .push(Si5Error::Decoding("too many comments").to_string());
+                        break;
+                    }
+                }
+                next += 1;
             }
         }
     }
-    let mut frame = stack.pop().expect("decode stack is never empty");
-
-    // Comments, assigned to the marked moves and then sequentially, see `decodeComments`.
-    let mut slots = Vec::with_capacity(next_slot);
-    comment_slots(&mut frame.line, &mut slots);
-    let mut next = 0;
-    for slot in marks {
-        let comment = terminated_string(&mut data).ok_or(Si5Error::Decoding("missing comment"))?;
-        *slots[slot] = String::from_utf8_lossy(comment).into_owned();
-        next = slot + 1;
-    }
-    while let Some(comment) = terminated_string(&mut data) {
-        let slot = slots
-            .get_mut(next)
-            .ok_or(Si5Error::Decoding("too many comments"))?;
-        **slot = String::from_utf8_lossy(comment).into_owned();
-        next += 1;
-    }
 
     game.line = frame.line;
-    Ok(game)
+    Ok(())
 }
 
 // Stored opening lines, generated from Scid's src/stored.cpp.
@@ -1624,6 +1701,51 @@ mod tests {
         assert_eq!(encoded.entry.home_pawn_count, 3);
         assert_eq!(encoded.entry.home_pawns[0], (11 << 4) | 3);
         assert_eq!(encoded.entry.home_pawns[1], 7 << 4);
+    }
+
+    #[test]
+    fn test_decode_roundtrip() {
+        let mut game = game_from_san(&["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "O-O"]);
+        game.white = "A".to_string();
+        for name in [
+            &mut game.black,
+            &mut game.event,
+            &mut game.site,
+            &mut game.round,
+        ] {
+            *name = "?".to_string();
+        }
+        game.line.comment = "start".to_string();
+        game.line.nodes[2].comment = "knight".to_string();
+        game.line.nodes[2].nags.push(1);
+        let mut variation = game_from_san(&["e4", "c5"]).line;
+        variation.nodes.remove(0);
+        game.line.nodes[1].variations.push(variation);
+        let encoded = encode_game(&game).unwrap();
+        let names = ["A", "?", "?", "?", "?"];
+        let decoded = decode_game(&encoded.entry, names, &encoded.data);
+        assert!(decoded.errors.is_empty());
+        assert_eq!(decoded.to_pgn().unwrap(), game.to_pgn().unwrap());
+    }
+
+    #[test]
+    fn test_decode_broken() {
+        let game = game_from_san(&["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "O-O"]);
+        let mut encoded = encode_game(&game).unwrap();
+        // Replace Ng1-f3 with an illegal knight move.
+        assert_eq!(encoded.data[4], 0x67);
+        encoded.data[4] = 0x61;
+        let names = ["?"; 5];
+        let decoded = decode_game(&encoded.entry, names, &encoded.data);
+        assert_eq!(decoded.errors.len(), 1);
+        assert_eq!(decoded.line.nodes.len(), 2);
+        assert!(decoded.line.nodes[1].comment.starts_with("Error: "));
+
+        // Corrupt tags: the game is kept without moves.
+        let decoded = decode_game(&encoded.entry, names, &[1]);
+        assert_eq!(decoded.errors.len(), 1);
+        assert!(decoded.line.nodes.is_empty());
+        assert!(decoded.line.comment.starts_with("Error: "));
     }
 
     #[test]

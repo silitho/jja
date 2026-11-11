@@ -362,6 +362,8 @@ impl Si5Reader {
 
     /// Reads and decodes a game, see `Game::Decode` in Scid.
     ///
+    /// Errors in the game are stored in `Game::errors`, see `decode_game`.
+    ///
     /// # Arguments
     ///
     /// * `number` - The game number, starting from zero.
@@ -369,26 +371,37 @@ impl Si5Reader {
         let entry = self
             .index_entry(number)
             .ok_or(Si5Error::Decoding("bad game number"))?;
-        let name = |kind: NameType, id: u32| -> Result<&str, Si5Error> {
-            self.names[kind as usize]
-                .get(id as usize)
-                .map(String::as_str)
-                .ok_or(Si5Error::Decoding("bad name ID"))
+        let mut errors = Vec::new();
+        let mut name = |kind: NameType, id: u32| -> &str {
+            match self.names[kind as usize].get(id as usize) {
+                Some(name) => name.as_str(),
+                None => {
+                    errors.push(Si5Error::Decoding("bad name ID").to_string());
+                    ""
+                }
+            }
         };
         let names = [
-            name(NameType::Player, entry.white)?,
-            name(NameType::Player, entry.black)?,
-            name(NameType::Event, entry.event)?,
-            name(NameType::Site, entry.site)?,
-            name(NameType::Round, entry.round)?,
+            name(NameType::Player, entry.white),
+            name(NameType::Player, entry.black),
+            name(NameType::Event, entry.event),
+            name(NameType::Site, entry.site),
+            name(NameType::Round, entry.round),
         ];
-        let data = usize::try_from(entry.offset)
-            .ok()
-            .and_then(|start| {
-                let games = self.games.as_ref()?;
-                games.get(start..start.checked_add(entry.length as usize)?)
-            })
-            .ok_or(Si5Error::Decoding("bad game offset"))?;
-        decode_game(&entry, names, data)
+        let data = usize::try_from(entry.offset).ok().and_then(|start| {
+            let games = self.games.as_ref()?;
+            games.get(start..start.checked_add(entry.length as usize)?)
+        });
+        let mut game = match data {
+            Some(data) => decode_game(&entry, names, data),
+            None => {
+                let mut game = decode_header(&entry, names);
+                game.moves_error(Si5Error::Decoding("bad game offset").to_string());
+                game
+            }
+        };
+        errors.append(&mut game.errors);
+        game.errors = errors;
+        Ok(game)
     }
 }

@@ -146,6 +146,11 @@ pub struct Game {
     pub setup: Option<Chess>,
     /// The main line of the game.
     pub line: GameLine,
+    /// Errors detected while reading the game.
+    ///
+    /// A game with errors is kept up to the point of the error, the moves which could not
+    /// be read are dropped or, if possible, kept in a comment.
+    pub errors: Vec<String>,
 }
 
 /// An error which may occur when a game is converted to PGN.
@@ -166,6 +171,18 @@ impl Display for PgnError {
 impl Error for PgnError {}
 
 impl Game {
+    /// Adds an error which prevents reading the start position and the moves of the game:
+    /// the start position and the moves are dropped and the error is noted in the comment
+    /// at the start of the game.
+    pub fn moves_error(&mut self, err: String) {
+        self.setup = None;
+        self.line = GameLine {
+            comment: tr!("Error: {}, the moves could not be read.", err),
+            nodes: Vec::new(),
+        };
+        self.errors.push(err);
+    }
+
     /// Converts the game into PGN export format.
     ///
     /// The tag pairs are written in the order of the Seven Tag Roster, followed by the

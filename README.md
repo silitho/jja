@@ -90,8 +90,8 @@ next to the given files. Unlike the older `si4` format, the `si5` format has no
 practical limit on the number of unique player and event names, which makes it
 suitable for huge databases. Variations, comments, NAGs, coloured squares and arrows
 (as `[%csl]` and `[%cal]` commands), set-up positions and Chess960 games are
-converted. Games which can not be decoded, e.g. corrupt games or games stored with
-an unknown move encoding, are skipped with a warning.
+converted. Games with errors, e.g. corrupt games or games stored with an unknown
+move encoding, are kept up to the error and the error is reported, see below.
 
 As of version 0.10.0, ___jja___ also supports converting
 [ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
@@ -110,8 +110,17 @@ specify an input file with `si5` extension and an output file with `pgn` extensi
 or vice versa, as arguments to `jja edit`. Compressed PGN files (`pgn.bz2`,
 `pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`) are supported both as input and as
 output. Variations, comments, NAGs, null moves, all tags, set-up positions and
-Chess960 games are converted. Games which can not be read, e.g. games with illegal
-moves or games of other variants, are skipped with a warning.
+Chess960 games are converted.
+
+Games with errors are not skipped, ___jja___ behaves like `pgn-extract --keepbroken`:
+the errors are reported, and the game is kept up to the error. In PGN input, the moves
+from an illegal move onwards are kept in a comment; only the line, i.e. the main line or
+the variation, with the illegal move is cut. If the start position of a PGN game can not
+be set up, e.g. for an invalid FEN or a variant other than Chess960, the `SetUp`, `FEN`
+and `Variant` tags are kept as they are and all the moves are kept in a comment. In
+`cbh` and `si5` input, the moves after an error can not be decoded: the game is cut at
+the error and a comment notes the error. Games which can not be stored in the output,
+e.g. games which exceed the maximum size of a `si5` game, are skipped with a warning.
 
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
@@ -436,6 +445,8 @@ encoding and decoding code in ___jja___ is ported from Scid.
   databases (`si5`).
 - `jja edit` can convert ChessBase databases (`cbh`) to PGN, optionally
   compressed as `pgn.bz2`, `pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`.
+- `jja edit` keeps games with errors when converting `cbh`, `si5` and PGN files,
+  like `pgn-extract --keepbroken`.
 - `jja edit` can convert Scid version 5 databases (`si5`) to PGN and PGN files
   to `si5`, PGN files may be compressed as `pgn.bz2`, `pgn.gz`, `pgn.lz4`,
   `pgn.xz` or `pgn.zst`.
