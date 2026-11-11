@@ -92,8 +92,7 @@ features = ["jemalloc"]
 built = { version = "0.7", default-features = false, features = ["git2"] }
 
 [profile.release]
-lto = true
-codegen-units = 1
+lto = "thin"
 
 # Includes debug information in release builds. Necessary for profiling. Does not
 # slow down the executable.
