@@ -8,8 +8,9 @@
 
 use std::{
     fmt,
-    io::{self, stdin, stdout, Read},
-    sync::atomic::{AtomicBool, AtomicUsize},
+    fs::File,
+    io::{self, stdin, stdout, BufWriter, Read, Write},
+    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
 use dialoguer::Editor;
@@ -233,4 +234,146 @@ pub fn get_progress_spinner() -> ProgressBar {
     pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
 
     pb
+}
+
+/// A file writer which compresses its output based on the extension of the file.
+///
+/// The extensions `bz2`, `gz`, `lz4`, `xz` and `zst` select the respective compression
+/// format, any other extension writes the output uncompressed. The `xz` and `zst` formats
+/// compress using `NPROC` threads.
+pub enum CompressedWriter {
+    /// Uncompressed output.
+    Plain(BufWriter<File>),
+    /// Bzip2 compressed output.
+    Bzip2(bzip2::write::BzEncoder<BufWriter<File>>),
+    /// Gzip compressed output.
+    Gzip(flate2::write::GzEncoder<BufWriter<File>>),
+    /// LZ4 compressed output.
+    Lz4(lz4::Encoder<BufWriter<File>>),
+    /// XZ compressed output.
+    Xz(xz2::write::XzEncoder<BufWriter<File>>),
+    /// Zstandard compressed output.
+    Zstd(zstd::Encoder<'static, BufWriter<File>>),
+}
+
+impl CompressedWriter {
+    /// Creates a new writer for `file`, compressing with the format named by `ext`.
+    pub fn new(file: File, ext: &str) -> io::Result<Self> {
+        let file = BufWriter::new(file);
+        Ok(if ext.eq_ignore_ascii_case("bz2") {
+            Self::Bzip2(bzip2::write::BzEncoder::new(
+                file,
+                bzip2::Compression::default(),
+            ))
+        } else if ext.eq_ignore_ascii_case("gz") {
+            Self::Gzip(flate2::write::GzEncoder::new(
+                file,
+                flate2::Compression::default(),
+            ))
+        } else if ext.eq_ignore_ascii_case("lz4") {
+            Self::Lz4(lz4::EncoderBuilder::new().build(file)?)
+        } else if ext.eq_ignore_ascii_case("xz") {
+            let stream = xz2::stream::MtStreamBuilder::new()
+                .threads(u32::try_from(NPROC.load(Ordering::Relaxed)).unwrap_or(1))
+                .preset(6)
+                .check(xz2::stream::Check::Crc64)
+                .encoder()
+                .map_err(io::Error::from)?;
+            Self::Xz(xz2::write::XzEncoder::new_stream(file, stream))
+        } else if ext.eq_ignore_ascii_case("zst") {
+            let mut encoder = zstd::Encoder::new(file, 0)?;
+            encoder.multithread(u32::try_from(NPROC.load(Ordering::Relaxed)).unwrap_or(1))?;
+            Self::Zstd(encoder)
+        } else {
+            Self::Plain(file)
+        })
+    }
+
+    /// Finishes the compressed stream and flushes all output to the file.
+    ///
+    /// Dropping the writer without calling this function may result in a truncated file.
+    pub fn finish(self) -> io::Result<()> {
+        let mut file = match self {
+            Self::Plain(file) => file,
+            Self::Bzip2(encoder) => encoder.finish()?,
+            Self::Gzip(encoder) => encoder.finish()?,
+            Self::Lz4(encoder) => {
+                let (file, result) = encoder.finish();
+                result?;
+                file
+            }
+            Self::Xz(encoder) => encoder.finish()?,
+            Self::Zstd(encoder) => encoder.finish()?,
+        };
+        file.flush()
+    }
+}
+
+impl Write for CompressedWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        match self {
+            Self::Plain(file) => file.write(buf),
+            Self::Bzip2(encoder) => encoder.write(buf),
+            Self::Gzip(encoder) => encoder.write(buf),
+            Self::Lz4(encoder) => encoder.write(buf),
+            Self::Xz(encoder) => encoder.write(buf),
+            Self::Zstd(encoder) => encoder.write(buf),
+        }
+    }
+
+    fn write_all(&mut self, buf: &[u8]) -> io::Result<()> {
+        match self {
+            Self::Plain(file) => file.write_all(buf),
+            Self::Bzip2(encoder) => encoder.write_all(buf),
+            Self::Gzip(encoder) => encoder.write_all(buf),
+            Self::Lz4(encoder) => encoder.write_all(buf),
+            Self::Xz(encoder) => encoder.write_all(buf),
+            Self::Zstd(encoder) => encoder.write_all(buf),
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        match self {
+            Self::Plain(file) => file.flush(),
+            Self::Bzip2(encoder) => encoder.flush(),
+            Self::Gzip(encoder) => encoder.flush(),
+            Self::Lz4(encoder) => encoder.flush(),
+            Self::Xz(encoder) => encoder.flush(),
+            Self::Zstd(encoder) => encoder.flush(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+
+    use super::*;
+
+    #[test]
+    fn test_compressed_writer_roundtrip() {
+        let data: Vec<u8> = (0..1_000_000u32)
+            .flat_map(|i| (i % 251).to_le_bytes())
+            .collect();
+        let dir = tempfile::tempdir().unwrap();
+        for ext in ["pgn", "bz2", "gz", "lz4", "xz", "zst"] {
+            let path = dir.path().join(format!("test.{ext}"));
+            let mut writer = CompressedWriter::new(File::create(&path).unwrap(), ext).unwrap();
+            writer.write_all(&data).unwrap();
+            writer.finish().unwrap();
+
+            let file = File::open(&path).unwrap();
+            let mut reader: Box<dyn Read> = match ext {
+                "bz2" => Box::new(bzip2::read::MultiBzDecoder::new(file)),
+                "gz" => Box::new(flate2::read::GzDecoder::new(file)),
+                "lz4" => Box::new(lz4::Decoder::new(file).unwrap()),
+                "xz" => Box::new(xz2::read::XzDecoder::new(file)),
+                "zst" => Box::new(zstd::Decoder::new(file).unwrap()),
+                _ => Box::new(file),
+            };
+            let mut decoded = Vec::new();
+            reader.read_to_end(&mut decoded).unwrap();
+            assert!(decoded == data, "{ext} roundtrip mismatch");
+        }
+    }
 }

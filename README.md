@@ -93,6 +93,16 @@ suitable for huge databases. Variations, comments, NAGs, coloured squares and ar
 converted. Games which can not be decoded, e.g. corrupt games or games stored with
 an unknown move encoding, are skipped with a warning.
 
+As of version 0.10.0, ___jja___ also supports converting
+[ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
+databases, aka `cbh`, to
+[PGN](http://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm). To use this
+functionality, specify an input file with `cbh` extension and an output file with
+`pgn` extension (or a compressed pgn: `pgn.bz2`, `pgn.gz`, `pgn.lz4`, `pgn.xz` or
+`pgn.zst`) as arguments to `jja edit`. The output is compressed according to its
+extension. Variations, comments, NAGs, coloured squares and arrows, set-up
+positions and Chess960 games are converted in the same way as for `si5`.
+
 During opening book conversion, ___jja___ uses the information provided in various
 input opening book formats to come up with a **move weight** which accompanies the
 move in the [PolyGlot](http://hgm.nubati.net/book_format.html) opening file.
@@ -413,6 +423,8 @@ encoding code in ___jja___ is ported from Scid.
 
 - `jja edit` can convert ChessBase databases (`cbh`) to Scid version 5
   databases (`si5`).
+- `jja edit` can convert ChessBase databases (`cbh`) to PGN, optionally
+  compressed as `pgn.bz2`, `pgn.gz`, `pgn.lz4`, `pgn.xz` or `pgn.zst`.
 - `jja info` supports ChessBase databases (`cbh`) and Scid version 5 databases
   (`si5`).
 - the `io-uring` feature is no longer enabled by default, so the default build

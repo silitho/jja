@@ -69,7 +69,7 @@ termtree = "0.4"
 textwrap = { version = "0.16", default-features = false }
 tr = { version = "0.1", default-features = false, features = ["gettext"], optional = true }
 xz2 = "0.1"
-zstd = { version = "0.14", default-features = false }
+zstd = { version = "0.14", default-features = false, features = ["zstdmt"] }
 
 # Get user name relatively portably.
 [target.'cfg(windows)'.dependencies]

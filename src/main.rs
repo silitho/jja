@@ -98,6 +98,7 @@ use jja::{
     ctgbook::{sort_ctg_moves, CtgBook},
     eco::{ECO, ECO_MAX},
     error::HashCollision,
+    game::PgnError,
     hash::{
         zobrist128_hash, zobrist16_hash, zobrist32_hash, zobrist8_hash, zobrist_hash,
         ZobristHashSet, ZobristHasherBuilder,
@@ -124,8 +125,8 @@ use jja::{
     si5file::{Si5File, Si5Info},
     stockfish::stockfish_hash,
     system::{
-        edit_tempfile, get_progress_bar, get_progress_spinner, get_username, DISPLAY_PROGRESS,
-        NPROC, NPROC_STR, STDOUT_IS_TTY,
+        edit_tempfile, get_progress_bar, get_progress_spinner, get_username, CompressedWriter,
+        DISPLAY_PROGRESS, NPROC, NPROC_STR, STDOUT_IS_TTY,
     },
 };
 use pgn_reader::Reader;
@@ -4328,6 +4329,9 @@ fn command_edit(
             pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
         }
         ("cbh", "si5") => cbh2si5(porcelain, input_path, output_path),
+        ("cbh", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => {
+            cbh2pgn(porcelain, output_ext, input_path, output_path)
+        }
         _ => {
             bail!(
                 "{}",
@@ -6636,6 +6640,105 @@ fn cbh2si5(_porcelain: bool, input_filename: &str, output_filename: &str) -> Res
 
     pb.println(tr!(
         "Successfully converted {} games from CBH file `{}' to SI5 file `{}', skipped {} games.",
+        count,
+        input_filename,
+        output_filename,
+        skipped
+    ));
+    Ok(())
+}
+
+/// `cbh2pgn` function converts a ChessBase database into a PGN file.
+///
+/// The output is compressed according to `output_ext`, see `CompressedWriter`.
+/// Games which can not be decoded are skipped with a warning.
+///
+/// # Arguments
+/// * `_porcelain: bool` - Unused parameter.
+/// * `output_ext: &str` - The extension of the output file.
+/// * `input_filename: &str` - The filename of the input CBH file.
+/// * `output_filename: &str` - The filename of the output PGN file.
+fn cbh2pgn(
+    _porcelain: bool,
+    output_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+) -> Result<()> {
+    /* Number of games decoded in parallel before they are written in order. */
+    const BATCH_SIZE: u32 = 8192;
+
+    /* Progress bar */
+    let pb = get_progress_bar(0);
+
+    pb.println(tr!("Opening CBH file..."));
+    let db = CbhFile::open(input_filename)
+        .with_context(|| tr!("Failed to open CBH file `{}'.", input_filename))?;
+    pb.println(tr!("Success opening CBH file."));
+
+    /* Output */
+    pb.println(tr!("Creating output PGN file..."));
+    let file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output_filename)
+        .with_context(|| tr!("Failed to create output PGN file `{}'.", output_filename))?;
+    let mut output = CompressedWriter::new(file, output_ext)
+        .with_context(|| tr!("Failed to create output PGN file `{}'.", output_filename))?;
+    pb.println(tr!("Success creating output PGN file."));
+
+    pb.set_message(tr!("Converting:"));
+    pb.set_length(u64::from(db.num_records));
+
+    let mut count = 0u64;
+    let mut skipped = 0u64;
+    let mut record = 0;
+    while record < db.num_records {
+        let end = record.saturating_add(BATCH_SIZE).min(db.num_records);
+        let batch: Vec<(u32, Result<Option<Result<String, PgnError>>, CbhGameError>)> = (record
+            ..end)
+            .into_par_iter()
+            .map(|record| {
+                let game = db.read_game(record);
+                (record, game.map(|game| game.map(|game| game.to_pgn())))
+            })
+            .collect();
+
+        for (record, result) in batch {
+            /* Report game numbers starting from one. */
+            let number = record + 1;
+            match result {
+                Ok(None) => {}
+                Ok(Some(Ok(pgn))) => {
+                    output.write_all(pgn.as_bytes()).with_context(|| {
+                        tr!(
+                            "Failed to write game #{} to output PGN file `{}'.",
+                            number,
+                            output_filename
+                        )
+                    })?;
+                    count += 1;
+                }
+                Ok(Some(Err(err))) => {
+                    skipped += 1;
+                    pb.println(tr!("Skipping game #{}: {}", number, err));
+                }
+                Err(err) => {
+                    skipped += 1;
+                    pb.println(tr!("Skipping game #{}: {}", number, err));
+                }
+            }
+        }
+
+        pb.set_position(u64::from(end));
+        record = end;
+    }
+
+    output
+        .finish()
+        .with_context(|| tr!("Failed to write output PGN file `{}'.", output_filename))?;
+
+    pb.println(tr!(
+        "Successfully converted {} games from CBH file `{}' to PGN file `{}', skipped {} games.",
         count,
         input_filename,
         output_filename,
