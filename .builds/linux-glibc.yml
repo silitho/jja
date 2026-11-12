@@ -1,10 +1,12 @@
 image: debian/oldstable
 arch: amd64
-artifacts: [ "jja/target/release/jja" ]
+artifacts: [ "jja/target/x86_64-unknown-linux-gnu/release/jja" ]
 packages:
 - clang
 - llvm
 - libunwind-dev
+- libc6-dev
+- libstdc++-12-dev
 - openssl
 sources:
 - https://git.sr.ht/~alip/jja
@@ -22,9 +24,9 @@ tasks:
 - build: |
     source ~/.cargo/env
     cd jja
-    cargo build --release -vv -j$(nproc) --no-default-features --features i18n
-    strip target/release/jja
+    env RUSTFLAGS="-C target-feature=+crt-static" cargo build --target x86_64-unknown-linux-gnu --release -vv -j$(nproc) --no-default-features --features i18n
+    strip target/x86_64-unknown-linux-gnu/release/jja
 - test: |
     source ~/.cargo/env
     cd jja
-    cargo test --release -vv -j$(nproc) --no-default-features --features i18n
+    env RUSTFLAGS="-C target-feature=+crt-static" cargo test --target x86_64-unknown-linux-gnu --release -vv -j$(nproc) --no-default-features --features i18n

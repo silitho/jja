@@ -1,10 +1,12 @@
 image: alpine/latest
 arch: x86_64
-artifacts: [ "jja/target/release/jja" ]
+artifacts: [ "jja/target/x86_64-alpine-linux-musl/release/jja" ]
 packages:
 - clang
 - clang-dev
 - clang-static
+- g++
+- libstdc++-dev
 - llvm-dev
 - liburing
 - liburing-dev
@@ -22,8 +24,8 @@ tasks:
     rustc --print cfg
 - build: |
     cd jja
-    cargo build --release -vv -j$(nproc)
-    strip target/release/jja
+    env RUSTFLAGS="-C target-feature=+crt-static" cargo build --target x86_64-alpine-linux-musl --release -vv -j$(nproc)
+    strip target/x86_64-alpine-linux-musl/release/jja
 - test: |
     cd jja
-    cargo test --release -vv -j$(nproc)
+    env RUSTFLAGS="-C target-feature=+crt-static" cargo test --target x86_64-alpine-linux-musl --release -vv -j$(nproc)
