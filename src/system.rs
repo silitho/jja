@@ -13,7 +13,7 @@ use std::{
     sync::atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
-use dialoguer::Editor;
+use dialoguer::{Confirm, Editor, Password};
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
 use is_terminal::IsTerminal;
 use once_cell::sync::Lazy;
@@ -234,6 +234,50 @@ pub fn get_progress_spinner() -> ProgressBar {
     pb.set_draw_target(ProgressDrawTarget::stderr_with_hz(1));
 
     pb
+}
+
+/// Reads a line from standard input without the line ending, `None` at end of input.
+fn read_stdin_line() -> io::Result<Option<String>> {
+    let mut line = String::new();
+    if stdin().read_line(&mut line)? == 0 {
+        return Ok(None);
+    }
+    let len = line.trim_end_matches(['\r', '\n']).len();
+    line.truncate(len);
+    Ok(Some(line))
+}
+
+/// Asks for a password with `prompt`.
+///
+/// If standard input is not a TTY, the password is read from its first line.
+pub fn prompt_password(prompt: &str) -> io::Result<String> {
+    if !*STDIN_IS_TTY {
+        return read_stdin_line()?.ok_or_else(|| {
+            io::Error::new(io::ErrorKind::UnexpectedEof, tr!("No password given."))
+        });
+    }
+    Password::new()
+        .with_prompt(prompt)
+        .allow_empty_password(true)
+        .interact()
+        .map_err(io::Error::other)
+}
+
+/// Asks a yes or no question with `prompt`, the default answer is no.
+///
+/// If standard input is not a TTY, the answer is read from its first line.
+pub fn prompt_confirm(prompt: &str) -> io::Result<bool> {
+    if !*STDIN_IS_TTY {
+        eprintln!("{} [y/N]", prompt);
+        return Ok(
+            read_stdin_line()?.is_some_and(|answer| answer.trim_start().starts_with(['y', 'Y']))
+        );
+    }
+    Confirm::new()
+        .with_prompt(prompt)
+        .default(false)
+        .interact()
+        .map_err(io::Error::other)
 }
 
 /// Returns a reader for `file` which decompresses its input based on the extension `ext`.

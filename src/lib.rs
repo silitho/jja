@@ -79,6 +79,8 @@ pub mod brainlearnfile;
 pub mod cbh;
 /// Interface to ChessBase database files (aka 'cbh')
 pub mod cbhfile;
+/// ChessBase archives (aka 'cbv' and 'cbz')
+pub mod cbv;
 /// PocketBook Chess (pbchess) databases
 pub mod cdb;
 /// Chess logic

@@ -55,8 +55,8 @@ use std::{
     cmp::Reverse,
     collections::{BTreeMap, HashMap, HashSet},
     ffi::{OsStr, OsString},
-    fs::{self, File},
-    io::{self, stderr, BufRead, BufWriter, Read, Write},
+    fs::{self, File, OpenOptions},
+    io::{self, stderr, BufRead, BufReader, BufWriter, Read, Write},
     path::{Path, PathBuf},
     str,
     sync::{
@@ -93,6 +93,7 @@ use jja::{
     brainlearnfile::BrainLearnFile,
     built_info,
     cbhfile::CbhFile,
+    cbv::{is_cbv_header, CbvArchive, CbzReader, CBZ_BLOCK_LENGTH},
     cdb::{self, encode_cdb_game, CdbFile, CdbGame, CdbReader},
     chess::{deserialize_chess, edit_comment, get_board_lines, lines_from_tree, ChessMove, ROOT},
     ctg::colored_uci,
@@ -128,7 +129,8 @@ use jja::{
     stockfish::stockfish_hash,
     system::{
         compressed_reader, edit_tempfile, get_progress_bar, get_progress_spinner, get_username,
-        CompressedWriter, DISPLAY_PROGRESS, NPROC, NPROC_STR, STDOUT_IS_TTY,
+        prompt_confirm, prompt_password, CompressedWriter, DISPLAY_PROGRESS, NPROC, NPROC_STR,
+        STDOUT_IS_TTY,
     },
 };
 use pgn_reader::Reader;
@@ -410,6 +412,89 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         .help("Path to the chess file")
                         .value_name("input-file")
                         .num_args(1),
+                )
+                .arg(
+                    Arg::new("info-password")
+                        .long("password")
+                        .num_args(1)
+                        .value_name("password")
+                        .help(tr!("Password of a CBZ file, asked for if not given")),
+                ),
+        )
+        .subcommand(
+            Command::new("extract")
+                .about(tr!("Extract a ChessBase archive or decompress a file"))
+                .after_help(tr!("ChessBase archives (cbv) are extracted into the output directory,
+encrypted ChessBase archives (cbz) are decrypted first. Files compressed with
+bzip2 (bz2), gzip (gz), lz4, xz or zstd (zst) are decompressed into the output
+directory without the compression extension, e.g. foo.pgn.zst to foo.pgn."))
+                .arg(
+                    Arg::new("extract-input")
+                        .required(true)
+                        .num_args(1)
+                        .value_name("input-file")
+                        .help(tr!("Path to the input file")),
+                )
+                .arg(
+                    Arg::new("extract-output")
+                        .short('o')
+                        .long("output")
+                        .num_args(1)
+                        .value_name("output-dir")
+                        .conflicts_with("extract-create-dir")
+                        .help(tr!("Extract into the given directory, defaults to the current directory")),
+                )
+                .arg(
+                    Arg::new("extract-create-dir")
+                        .short('c')
+                        .long("create-dir")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Extract into a new directory named after the input file without its extension")),
+                )
+                .arg(
+                    Arg::new("extract-no-confirm")
+                        .long("no-confirm")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Overwrite existing files without asking")),
+                )
+                .arg(
+                    Arg::new("extract-password")
+                        .long("password")
+                        .num_args(1)
+                        .value_name("password")
+                        .help(tr!("Password of a CBZ file, asked for if not given")),
+                ),
+        )
+        .subcommand(
+            Command::new("decrypt")
+                .about(tr!("Decrypt an encrypted ChessBase archive (cbz) into a ChessBase archive (cbv)"))
+                .arg(
+                    Arg::new("decrypt-input")
+                        .required(true)
+                        .num_args(1)
+                        .value_name("input-file")
+                        .help(tr!("Path to the CBZ file")),
+                )
+                .arg(
+                    Arg::new("decrypt-output")
+                        .short('o')
+                        .long("output")
+                        .num_args(1)
+                        .value_name("output-file")
+                        .help(tr!("Path to the CBV file, defaults to the input file with the extension cbv")),
+                )
+                .arg(
+                    Arg::new("decrypt-no-confirm")
+                        .long("no-confirm")
+                        .action(ArgAction::SetTrue)
+                        .help(tr!("Overwrite an existing file without asking")),
+                )
+                .arg(
+                    Arg::new("decrypt-password")
+                        .long("password")
+                        .num_args(1)
+                        .value_name("password")
+                        .help(tr!("Password of the CBZ file, asked for if not given")),
                 ),
         )
         .subcommand(
@@ -1752,8 +1837,42 @@ Copyright (c) 2016-2020 by Jon Dart
         "info" => {
             let file = submatches.get_one::<String>("input").expect("input file");
             let path = Path::new(file);
-            command_info(porcelain, path)
+            let password = submatches.get_one::<String>("info-password");
+            command_info(porcelain, path, password.map(String::as_str))
                 .with_context(|| tr!("info subcommand failed for file `{}'.", path.display()))?;
+        }
+        "extract" => {
+            let file = submatches
+                .get_one::<String>("extract-input")
+                .expect("input file");
+            let path = Path::new(file);
+            let output = if submatches.get_flag("extract-create-dir") {
+                PathBuf::from(path.file_stem().ok_or(anyhow!(
+                    "{}",
+                    tr!("Path `{}' has no file name.", path.display())
+                ))?)
+            } else {
+                submatches
+                    .get_one::<String>("extract-output")
+                    .map_or_else(|| PathBuf::from("."), PathBuf::from)
+            };
+            let no_confirm = submatches.get_flag("extract-no-confirm");
+            let password = submatches.get_one::<String>("extract-password");
+            command_extract(path, &output, no_confirm, password.map(String::as_str))
+                .with_context(|| tr!("Failed to extract file `{}'.", path.display()))?;
+        }
+        "decrypt" => {
+            let file = submatches
+                .get_one::<String>("decrypt-input")
+                .expect("input file");
+            let path = Path::new(file);
+            let output = submatches
+                .get_one::<String>("decrypt-output")
+                .map_or_else(|| path.with_extension("cbv"), PathBuf::from);
+            let no_confirm = submatches.get_flag("decrypt-no-confirm");
+            let password = submatches.get_one::<String>("decrypt-password");
+            command_decrypt(path, &output, no_confirm, password.map(String::as_str))
+                .with_context(|| tr!("Failed to decrypt file `{}'.", path.display()))?;
         }
         "probe" => {
             let fen = submatches.get_one::<String>("probe-fen").expect("FEN");
@@ -2775,7 +2894,7 @@ fn command_perft(_porcelain: bool, depth: u32, epd_str: &str) -> Result<()> {
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
 /// * `path: &Path` - Reference to the path of the file.
-fn command_info(_porcelain: bool, path: &Path) -> Result<()> {
+fn command_info(porcelain: bool, path: &Path, password: Option<&str>) -> Result<()> {
     let stat = fs::metadata(path)
         .with_context(|| tr!("Failed to read metadata for file `{}'.", path.display()))?;
     if !stat.is_file() {
@@ -2837,6 +2956,8 @@ fn command_info(_porcelain: bool, path: &Path) -> Result<()> {
         return cbh_info(path);
     } else if ext == "si5" {
         return si5_info(path);
+    } else if ext == "cbv" || ext == "cbz" {
+        return cbv_info(porcelain, path, ext == "cbz", password);
     }
 
     Err(anyhow!(
@@ -2935,6 +3056,232 @@ fn ctg_info(filename: &str) -> Result<()> {
 ///
 /// # Arguments
 /// * `filename: &str` - The filename of the CBH file.
+/// Opens the ChessBase archive at `path`, decrypting it with `password` if `encrypted`.
+///
+/// The password is asked for if it is not given.
+fn open_cbv(
+    path: &Path,
+    encrypted: bool,
+    password: Option<&str>,
+) -> Result<CbvArchive<Box<dyn Read>>> {
+    let file = BufReader::with_capacity(
+        1 << 20,
+        File::open(path).with_context(|| tr!("Failed to open file `{}'.", path.display()))?,
+    );
+    if !encrypted {
+        return Ok(CbvArchive::new(Box::new(file) as Box<dyn Read>)?);
+    }
+    let password = match password {
+        Some(password) => password.to_string(),
+        None => prompt_password(&tr!("Password"))?,
+    };
+    let reader = CbzReader::new(file, &password)?;
+    CbvArchive::new(Box::new(reader) as Box<dyn Read>)
+        .map_err(|_| anyhow!("{}", tr!("Wrong password or not a CBZ file.")))
+}
+
+/// Asks whether to overwrite the `existing` files, true if there are none.
+fn confirm_overwrite(existing: &[PathBuf]) -> Result<bool> {
+    let prompt = match existing {
+        [] => return Ok(true),
+        [path] => tr!("File `{}' already exists, overwrite?", path.display()),
+        _ => tr!(
+            "File `{}' and {} more files already exist, overwrite?",
+            existing[0].display(),
+            existing.len() - 1
+        ),
+    };
+    Ok(prompt_confirm(&prompt)?)
+}
+
+fn cbv_info(
+    porcelain: bool,
+    filename: &str,
+    encrypted: bool,
+    password: Option<&str>,
+) -> Result<()> {
+    let archive = open_cbv(Path::new(filename), encrypted, password)?;
+    let size: u64 = archive.entries.iter().map(|e| u64::from(e.size)).sum();
+
+    println!("{}", tr!("## jja CBV File Information"));
+    println!("{}", tr!("Number of files: {}", archive.entries.len()));
+    println!(
+        "{}",
+        tr!("Extracted size: {} ({} bytes)", bytefmt::format(size), size)
+    );
+
+    if porcelain {
+        println!("name,size,compressed_size");
+        for entry in &archive.entries {
+            let name = if entry.name.contains([',', '"', '\n']) {
+                format!("\"{}\"", entry.name.replace('"', "\"\""))
+            } else {
+                entry.name.clone()
+            };
+            println!("{},{},{}", name, entry.size, entry.compressed_size);
+        }
+    } else {
+        let mut table = Table::new();
+        table.add_row(Row::new(vec![
+            Cell::new("Name").with_style(Attr::Bold),
+            Cell::new("Size").with_style(Attr::Bold),
+            Cell::new("Compressed").with_style(Attr::Bold),
+        ]));
+        for entry in &archive.entries {
+            table.add_row(Row::new(vec![
+                Cell::new(&entry.name),
+                Cell::new(&entry.size.to_string()),
+                Cell::new(&entry.compressed_size.to_string()),
+            ]));
+        }
+        table.printstd();
+    }
+
+    Ok(())
+}
+
+/// Extracts the ChessBase archive at `path` into the directory `output`, or decompresses
+/// the file at `path` into it if it is compressed.
+fn command_extract(
+    path: &Path,
+    output: &Path,
+    no_confirm: bool,
+    password: Option<&str>,
+) -> Result<()> {
+    let ext = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    match ext.as_str() {
+        "cbv" | "cbz" => extract_cbv(path, output, ext == "cbz", no_confirm, password),
+        "bz2" | "gz" | "lz4" | "xz" | "zst" => {
+            let name = path.file_stem().ok_or(anyhow!(
+                "{}",
+                tr!("Path `{}' has no file name.", path.display())
+            ))?;
+            let target = output.join(name);
+            if !no_confirm && target.exists() && !confirm_overwrite(&[target.clone()])? {
+                return Ok(());
+            }
+            let file = File::open(path)
+                .with_context(|| tr!("Failed to open file `{}'.", path.display()))?;
+            let mut reader = compressed_reader(file, &ext)?;
+            fs::create_dir_all(output)
+                .with_context(|| tr!("Failed to create directory `{}'.", output.display()))?;
+            let mut writer = BufWriter::new(
+                File::create(&target)
+                    .with_context(|| tr!("Failed to create file `{}'.", target.display()))?,
+            );
+            io::copy(&mut reader, &mut writer)?;
+            writer.flush()?;
+            Ok(())
+        }
+        _ => bail!(
+            "{}",
+            tr!(
+                "Unsupported file extension `{}', expected one of cbv, cbz, bz2, gz, lz4, xz and zst.",
+                ext
+            )
+        ),
+    }
+}
+
+fn extract_cbv(
+    path: &Path,
+    output: &Path,
+    encrypted: bool,
+    no_confirm: bool,
+    password: Option<&str>,
+) -> Result<()> {
+    let mut archive = open_cbv(path, encrypted, password)?;
+    if let Some(entry) = archive.entries.iter().find(|e| !e.is_safe()) {
+        bail!(
+            "{}",
+            tr!(
+                "File `{}' would be extracted outside of the output directory.",
+                entry.name
+            )
+        );
+    }
+
+    let targets: Vec<PathBuf> = archive
+        .entries
+        .iter()
+        .map(|e| output.join(&e.name))
+        .collect();
+    if !no_confirm {
+        let existing: Vec<PathBuf> = targets.iter().filter(|t| t.exists()).cloned().collect();
+        if !confirm_overwrite(&existing)? {
+            return Ok(());
+        }
+    }
+
+    /* A name which is given more than once is appended to, like ChessBase does. */
+    let mut created = HashSet::new();
+    for (index, target) in targets.iter().enumerate() {
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent)
+                .with_context(|| tr!("Failed to create directory `{}'.", parent.display()))?;
+        }
+        let file = if created.insert(target.clone()) {
+            File::create(target)
+        } else {
+            OpenOptions::new().append(true).open(target)
+        }
+        .with_context(|| tr!("Failed to create file `{}'.", target.display()))?;
+        let mut writer = BufWriter::new(file);
+        archive
+            .unpack(index, &mut writer)
+            .with_context(|| tr!("Failed to extract file `{}'.", target.display()))?;
+        writer.flush()?;
+    }
+
+    Ok(())
+}
+
+/// Decrypts the encrypted ChessBase archive at `path` into `output`.
+fn command_decrypt(
+    path: &Path,
+    output: &Path,
+    no_confirm: bool,
+    password: Option<&str>,
+) -> Result<()> {
+    if !no_confirm && output.exists() && !confirm_overwrite(&[output.to_path_buf()])? {
+        return Ok(());
+    }
+    let file = BufReader::with_capacity(
+        1 << 20,
+        File::open(path).with_context(|| tr!("Failed to open file `{}'.", path.display()))?,
+    );
+    let password = match password {
+        Some(password) => password.to_string(),
+        None => prompt_password(&tr!("Password"))?,
+    };
+    let mut reader = CbzReader::new(file, &password)?;
+
+    /* Check the password before writing anything. */
+    let mut header = [0u8; CBZ_BLOCK_LENGTH];
+    reader.read_exact(&mut header)?;
+    if !is_cbv_header(&header) {
+        bail!("{}", tr!("Wrong password or not a CBZ file."));
+    }
+
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)
+            .with_context(|| tr!("Failed to create directory `{}'.", parent.display()))?;
+    }
+    let mut writer = BufWriter::new(
+        File::create(output)
+            .with_context(|| tr!("Failed to create file `{}'.", output.display()))?,
+    );
+    writer.write_all(&header)?;
+    io::copy(&mut reader, &mut writer)?;
+    writer.flush()?;
+
+    Ok(())
+}
+
 fn cbh_info(filename: &str) -> Result<()> {
     let db =
         CbhFile::open(filename).with_context(|| tr!("Failed to open CBH file `{}'.", filename))?;
@@ -5769,7 +6116,7 @@ fn ctg2abk(
     pb.println(tr!("Success writing entries to the output book."));
     pb.finish_with_message(tr!("Writing done."));
 
-    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename), None)
         .context(tr!("info subcommand failed."))?;
     Ok(())
 }
@@ -6039,7 +6386,7 @@ fn ctg2bin(
     ));
     pb.finish_with_message(tr!("Saving done."));
 
-    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename), None)
         .context(tr!("info subcommand failed."))?;
     Ok(())
 }
@@ -7598,7 +7945,7 @@ fn polyglot_make(
 
     pb.finish_with_message(tr!("Saving done."));
 
-    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename), None)
         .context(tr!("info subcommand failed."))?;
     Ok(())
 }
@@ -7874,7 +8221,7 @@ fn polyglot_merge(
 
     pb.finish_with_message(tr!("Writing done."));
 
-    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename), None)
         .context(tr!("info subcommand failed."))?;
     Ok(())
 }
@@ -7991,7 +8338,7 @@ fn brainlearn_merge(
 
     pb.finish_with_message(tr!("Writing done."));
 
-    command_info(!*STDOUT_IS_TTY, Path::new(output_filename))
+    command_info(!*STDOUT_IS_TTY, Path::new(output_filename), None)
         .context(tr!("info subcommand failed."))?;
     Ok(())
 }

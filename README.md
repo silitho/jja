@@ -138,6 +138,14 @@ promotions such as `e8/Q` become `e8=Q`, and the current move marker `$500` beco
 `[%pbcur]` command in the comment of the move; the conversion to `cdb` reverses this.
 Tags without a `cdb` column, e.g. `WhiteElo`, are dropped, as pbchess does on import.
 
+As of version 0.10.0, ___jja___ also supports ChessBase archives, aka `cbv`, and
+encrypted ChessBase archives, aka `cbz`, based on
+[uncbv](https://github.com/antoyo/uncbv). Use `jja extract` to extract an archive,
+`jja decrypt` to decrypt a `cbz` archive into a `cbv` archive, and `jja info` to list
+the files in an archive. The password of a `cbz` archive is given with `--password`,
+or asked for. `jja extract` also decompresses any file compressed with `bzip2`,
+`gzip`, `lz4`, `xz` or `zstd`, e.g. `foo.pgn.zst` to `foo.pgn`.
+
 Games with errors are not skipped, ___jja___ behaves like `pgn-extract --keepbroken`:
 the errors are reported, and the game is kept up to the error. In PGN input, the moves
 from an illegal move onwards are kept in a comment; only the line, i.e. the main line or
@@ -181,6 +189,9 @@ planned for a future release.
 [ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats) databases
 to [Scid](https://www.chessprogramming.org/SCID#Database_Format) databases and PGN, or
 to convert between Scid databases and PGN.
+- Use `jja extract` to extract ChessBase archives (`cbv` and `cbz`) or to
+  decompress `bz2`, `gz`, `lz4`, `xz` and `zst` files.
+- Use `jja decrypt` to decrypt ChessBase archives (`cbz`).
 - Use `jja make` to compile
   [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) files into
   [PolyGlot](http://hgm.nubati.net/book_format.html) opening books.
@@ -213,7 +224,9 @@ experience files. Files with extension `.cbh` are considered
 databases. Files with extension `.si5` are considered
 [Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases.
 Files with extension `.cdb` are considered
-[PocketBook Chess](http://pbchess.vlasovsoft.net/) databases.
+[PocketBook Chess](http://pbchess.vlasovsoft.net/) databases. Files with extension `.cbv` are
+considered ChessBase archives, and files with extension `.cbz` encrypted ChessBase
+archives.
 
 By default if the standard output is a
 [TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
@@ -485,6 +498,11 @@ encoding and decoding code in ___jja___ is ported from Scid.
   escaped quote.
 - `jja info` supports ChessBase databases (`cbh`) and Scid version 5 databases
   (`si5`).
+- new commands `jja extract` and `jja decrypt` to extract and decrypt ChessBase
+  archives (`cbv` and `cbz`), ported from `uncbv`. `jja extract` also decompresses
+  `bz2`, `gz`, `lz4`, `xz` and `zst` files.
+- `jja info` lists the files of ChessBase archives (`cbv` and `cbz`).
+- add `des` crate as a dependency to decrypt `cbz` archives.
 - the `io-uring` feature is no longer enabled by default, so the default build
   does not depend on `liburing`.
 - upgrade `pgn-reader` crate from `0.25` to `0.29`.
