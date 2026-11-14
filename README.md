@@ -480,7 +480,7 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ChangeLog
 
-## ?
+## 0.10.0
 
 - `jja edit` can convert ChessBase databases (`cbh`) to Scid version 5
   databases (`si5`).
@@ -503,6 +503,8 @@ encoding and decoding code in ___jja___ is ported from Scid.
   `bz2`, `gz`, `lz4`, `xz` and `zst` files.
 - `jja info` lists the files of ChessBase archives (`cbv` and `cbz`).
 - add `des` crate as a dependency to decrypt `cbz` archives.
+- the Linux release binaries, glibc and musl, are statically linked again. The `xz2`
+  crate is built with its `static` feature, so `liblzma` is bundled.
 - the `io-uring` feature is no longer enabled by default, so the default build
   does not depend on `liburing`.
 - upgrade `pgn-reader` crate from `0.25` to `0.29`.
@@ -513,18 +515,25 @@ encoding and decoding code in ___jja___ is ported from Scid.
   `shakmaty` and `pgn-reader` bumps.
 - upgrade `bzip2` crate from `0.4` to `0.5`.
 - upgrade `flate2` crate from `1.0` to `1.1`.
-- upgrade `i18n-embed` crate from `0.14` to `0.15`.
-- upgrade `itertools` crate from `0.12` to `0.14`.
-- upgrade `lz4` crate crate from `1.24` to `1.28`.
+- upgrade `i18n-embed` crate from `0.14` to `0.16`.
+- upgrade `itertools` crate from `0.12` to `0.15`.
+- upgrade `lz4` crate from `1.24` to `1.28`.
 - upgrade `once_cell` crate from `1.19` to `1.21`.
 - upgrade `rand` crate from `0.8` to `0.9`.
 - upgrade `rand_xorshift` crate from `0.3` to `0.4`.
-- upgrade `regex` crate from `1.10` to `1.11`.
+- upgrade `regex` crate from `1.10` to `1.13`.
 - upgrade `rocksdb` crate from `0.21` to `0.22`.
-- upgrade `rusqlite` crate from `0.31` to `0.35`.
-- upgrade `rust-embed` crate from `8.4` to `8.7`.
-- upgrade `tempfile` crate from `3.10` to `3.20`.
-- upgrade `nix` crate from `0.28` to `0.30`.
+- upgrade `rusqlite` crate from `0.31` to `0.40`.
+- upgrade `rust-embed` crate from `8.4` to `8.11`.
+- upgrade `tempfile` crate from `3.10` to `3.27`.
+- upgrade `nix` crate from `0.28` to `0.31`.
+- upgrade `console` crate from `0.15` to `0.16`.
+- upgrade `ctrlc` crate from `3.4` to `3.5`.
+- upgrade `dialoguer` crate from `0.11` to `0.12`.
+- upgrade `indicatif` crate from `0.17` to `0.18`.
+- upgrade `num_cpus` crate from `1.16` to `1.17`.
+- upgrade `zstd` crate from `0.13` to `0.14`.
+- drop `test_bin` crate from dev dependencies.
 
 ## 0.9.1
 
