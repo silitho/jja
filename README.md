@@ -146,6 +146,12 @@ the files in an archive. The password of a `cbz` archive is given with `--passwo
 or asked for. `jja extract` also decompresses any file compressed with `bzip2`,
 `gzip`, `lz4`, `xz` or `zstd`, e.g. `foo.pgn.zst` to `foo.pgn`.
 
+As of version 0.10.1, ___jja___ also supports converting PGN, optionally compressed,
+`si5`, `cdb` and `cbh` files to accessible text for blind and visually impaired
+players, in English, German or Turkish, and to Blind Game Notation, aka `bgn`. To
+use this functionality, specify an output file with `txt` or `bgn` extension as an
+argument to `jja edit`, see [Accessible Text](#accessible-text).
+
 Games with errors are not skipped, ___jja___ behaves like `pgn-extract --keepbroken`:
 the errors are reported, and the game is kept up to the error. In PGN input, the moves
 from an illegal move onwards are kept in a comment; only the line, i.e. the main line or
@@ -188,7 +194,8 @@ planned for a future release.
 [Arena](https://www.chessprogramming.org/ABK) files, or to convert
 [ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats) databases
 to [Scid](https://www.chessprogramming.org/SCID#Database_Format) databases and PGN, or
-to convert between Scid databases and PGN.
+to convert between Scid databases and PGN, or to convert games to accessible text
+for blind and visually impaired players.
 - Use `jja extract` to extract ChessBase archives (`cbv` and `cbz`) or to
   decompress `bz2`, `gz`, `lz4`, `xz` and `zst` files.
 - Use `jja decrypt` to decrypt ChessBase archives (`cbz`).
@@ -226,7 +233,8 @@ databases. Files with extension `.si5` are considered
 Files with extension `.cdb` are considered
 [PocketBook Chess](http://pbchess.vlasovsoft.net/) databases. Files with extension `.cbv` are
 considered ChessBase archives, and files with extension `.cbz` encrypted ChessBase
-archives.
+archives. Output files with extension `.txt` are accessible text, and output files with
+extension `.bgn` Blind Game Notation, see [Accessible Text](#accessible-text).
 
 By default if the standard output is a
 [TTY](https://en.wikipedia.org/wiki/Computer_terminal), ___jja___ will display
@@ -431,6 +439,77 @@ Use a regex match if/when you can.
    `--max-ply=<ply>`, `--min-pieces=<piece-count>`, `--only-white`, and
    `--only-black`.
 
+# Accessible Text
+
+Since version 0.10.1, ___jja___ can convert games into plain text for blind and
+visually impaired players, for use with a screen reader, a braille display or
+text-to-speech. The input may be a PGN file, optionally compressed, or a `si5`,
+`cdb` or `cbh` database. The output format is determined by the file name:
+
+```
+jja edit foo.pgn -o foo.en.txt # English
+jja edit foo.pgn -o foo.de.txt # German
+jja edit foo.pgn -o foo.tr.txt # Turkish
+jja edit foo.pgn -o foo.txt    # system language
+jja edit foo.pgn -o foo.bgn    # Blind Game Notation
+```
+
+For `foo.txt` the language is taken from the `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and
+`LANG` environment variables, or the user language on Windows and macOS. An
+unsupported language code or system language is an error.
+
+The text has one line per full move, e.g. `12: Knight takes Echo 5, check; King
+Golf 8.`, and `12, Black: King Golf 8.` when a line starts with a move of Black.
+Files are spoken with the spelling alphabet of the language:
+
+- English: NATO, Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel.
+- German: FIDE Laws of Chess, appendix D, Anna Bella Cäsar David Eva Felix Gustav
+  Hector.
+- Turkish: TDK spelling alphabet (TS 13148), Adana Bolu Ceyhan Denizli Edirne Fatsa
+  Giresun Hatay.
+
+The header, the start position of set-up games, NAGs, comments and variations are
+written in words. Comments and variations are framed by start and end lines, e.g.
+`Comment:` and `End of comment.`, `Variation 1.` and `End of variation 1.` Commands
+in comments are not dropped:
+
+- Coloured squares and arrows, `[%csl]`, `[%cal]` and the Scid and Scidb forms
+  `[%mark]`, `[%arrow]` and `[%draw]`, e.g. `Arrows, red: from Delta 2 to Golf 5.`
+- Clock times and evaluations, `[%clk]`, `[%emt]`, `[%egt]`, `[%mct]` and `[%eval]`,
+  are appended to the line of their move, e.g. `1: Echo 4; Echo 5. Time left: White
+  0:03:00, Black 0:02:58.`
+- ChessBase training questions, `[%tqu]`, and medals, `[%mdl]`.
+- Any other command is written as it is, e.g. `Command evp: 0,53,31.`
+
+An example:
+
+```
+Game 1.
+White: Deniz, Ugur, Elo 1850.
+Black: Martin, Che.
+Result: White wins.
+Moves: 13.
+1: Echo 4; Echo 5.
+2: Knight Foxtrot 3; Knight Charlie 6.
+3: Bishop Bravo 5 (good move).
+Comment:
+The Spanish.
+End of comment.
+Variation 1.
+3: Bishop Charlie 4; Bishop Charlie 5.
+End of variation 1.
+3, Black: Alpha 6 (White is slightly better).
+...
+End of game 1.
+```
+
+[Blind Game Notation](https://en.wikipedia.org/w/index.php?title=Portable_Game_Notation&oldid=1263262953)
+(BGN) is a variant of PGN developed in 2022 by FM Kevin Bachler with members of the
+US Blind Chess Association. Moves are in SAN, one full move per line. Comments start
+with `| ` and end with a line `||`, variations are labelled `|A.`, `|B.`, nested
+variations `|A1.`, `|A1a.`. NAGs other than `!`, `?`, `!!`, `??`, `!?` and `?!` and
+the commands in comments are written in English words.
+
 # Acknowledgements
 
 Thanks to ___Steinar H. Gunderson___, for publishing the [CTG
@@ -479,6 +558,19 @@ Benini___, the maintainer of [Scid](https://scid.sourceforge.net/): The
 encoding and decoding code in ___jja___ is ported from Scid.
 
 # ChangeLog
+
+# ?
+
+- `jja edit` can convert PGN, optionally compressed, `si5`, `cdb` and `cbh` files to
+  accessible text for blind and visually impaired players in English, German and
+  Turkish, e.g. `jja edit foo.pgn -o foo.de.txt`, and to Blind Game Notation, e.g.
+  `jja edit foo.pgn -o foo.bgn`. `foo.txt` uses the system language. Commands in
+  comments, e.g. coloured squares and arrows, training questions and medals, are
+  written in words, so no information is lost. Clock times and evaluations are
+  written at the end of the line of their move, so they do not bury the moves. See the
+  "Accessible Text" section of the README.
+- add `sys-locale` crate as a dependency to determine the system language for
+  accessible text.
 
 ## 0.10.0
 

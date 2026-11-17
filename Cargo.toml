@@ -66,6 +66,7 @@ sha2 = "0.10"
 shakmaty = "0.30"
 shakmaty-syzygy = "0.28"
 shell-escape = "0.1"
+sys-locale = "0.3"
 tempfile = "3.27"
 termtree = "0.4"
 textwrap = { version = "0.16", default-features = false }

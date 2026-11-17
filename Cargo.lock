@@ -1144,6 +1144,7 @@ dependencies = [
  "shakmaty",
  "shakmaty-syzygy",
  "shell-escape",
+ "sys-locale",
  "tempfile",
  "termtree",
  "textwrap",

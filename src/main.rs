@@ -86,6 +86,7 @@ use jja::{
         ABK_EDIT_COMMENT, ABK_ENTRY_LENGTH,
     },
     abkbook::AbkBook,
+    access::{text_language, TextFormat},
     brainlearn::{
         self, exp_entry_to_file, format_exp_entries, ExperienceEntry, BRAINLEARN_EDIT_COMMENT,
         EXPERIENCE_ENTRY_SIZE,
@@ -4677,14 +4678,16 @@ fn command_edit(
         ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "epd") => {
             pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
         }
-        ("cbh", "si5" | "cdb") => cbh2any(porcelain, output_ext, input_path, output_path),
-        ("si5", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "cdb") => {
+        ("cbh", "si5" | "cdb" | "txt" | "bgn") => {
+            cbh2any(porcelain, output_ext, input_path, output_path)
+        }
+        ("si5", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "cdb" | "txt" | "bgn") => {
             si52pgn(porcelain, output_ext, input_path, output_path)
         }
-        ("cdb", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "si5") => {
+        ("cdb", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "si5" | "txt" | "bgn") => {
             cdb2any(porcelain, output_ext, input_path, output_path)
         }
-        ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "si5" | "cdb") => pgn2any(
+        ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "si5" | "cdb" | "txt" | "bgn") => pgn2any(
             porcelain,
             input_ext.as_str(),
             output_ext,
@@ -6916,12 +6919,13 @@ fn exp2exp(
     Ok(())
 }
 
-/// Output of a game conversion: a Scid version 5 database or a, possibly compressed, PGN
-/// file.
+/// Output of a game conversion: a Scid version 5 database, a pbchess database, a, possibly
+/// compressed, PGN file, or an accessible text file.
 enum GameOutput {
     Si5(Si5File),
     Cdb(CdbFile),
     Pgn(CompressedWriter),
+    Text(BufWriter<File>, TextFormat),
 }
 
 /// A game encoded for a `GameOutput`.
@@ -6929,6 +6933,7 @@ enum EncodedOutput {
     Si5(EncodedGame),
     Cdb(CdbGame),
     Pgn(String),
+    Text(String),
 }
 
 /// The format of a `GameOutput`.
@@ -6937,6 +6942,7 @@ enum GameFormat {
     Si5,
     Cdb,
     Pgn,
+    Text(TextFormat),
 }
 
 /// Statistics of a game conversion.
@@ -6952,8 +6958,25 @@ struct ConvertStats {
 
 impl GameOutput {
     /// Creates the output file, a Scid database for the extension `si5`, a pbchess database
-    /// for the extension `cdb`, otherwise a PGN file compressed according to the extension.
+    /// for the extension `cdb`, accessible text for the extension `txt`, Blind Game Notation
+    /// for the extension `bgn`, otherwise a PGN file compressed according to the extension.
+    ///
+    /// The language of accessible text is determined before the file is created, see
+    /// `text_language`.
     fn create(filename: &str, ext: &str) -> Result<Self> {
+        if ext == "txt" || ext == "bgn" {
+            let format = if ext == "bgn" {
+                TextFormat::Bgn
+            } else {
+                TextFormat::Text(text_language(Path::new(filename))?)
+            };
+            let file = fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(filename)
+                .with_context(|| tr!("Failed to create output text file `{}'.", filename))?;
+            return Ok(Self::Text(BufWriter::new(file), format));
+        }
         if ext == "si5" {
             return Ok(Self::Si5(Si5File::create(filename).with_context(|| {
                 tr!("Failed to create output SI5 file `{}'.", filename)
@@ -6974,8 +6997,9 @@ impl GameOutput {
         )?))
     }
 
-    /// Encodes a game for the output, this is done in parallel.
-    fn encode(format: GameFormat, game: &Game) -> Result<EncodedOutput, String> {
+    /// Encodes a game for the output, this is done in parallel. `number` is the number of the
+    /// game in the input, starting from one.
+    fn encode(format: GameFormat, number: u64, game: &Game) -> Result<EncodedOutput, String> {
         match format {
             GameFormat::Si5 => encode_game(game)
                 .map(EncodedOutput::Si5)
@@ -6987,6 +7011,10 @@ impl GameOutput {
                 .to_pgn()
                 .map(EncodedOutput::Pgn)
                 .map_err(|err| err.to_string()),
+            GameFormat::Text(format) => format
+                .write(game, number)
+                .map(EncodedOutput::Text)
+                .map_err(|err| err.to_string()),
         }
     }
 
@@ -6996,6 +7024,7 @@ impl GameOutput {
             Self::Si5(_) => GameFormat::Si5,
             Self::Cdb(_) => GameFormat::Cdb,
             Self::Pgn(_) => GameFormat::Pgn,
+            Self::Text(_, format) => GameFormat::Text(*format),
         }
     }
 
@@ -7015,6 +7044,10 @@ impl GameOutput {
                 output.write_all(pgn.as_bytes())?;
                 Ok(Ok(()))
             }
+            (Self::Text(output, _), EncodedOutput::Text(text)) => {
+                output.write_all(text.as_bytes())?;
+                Ok(Ok(()))
+            }
             _ => unreachable!("game encoded for the wrong output"),
         }
     }
@@ -7024,6 +7057,7 @@ impl GameOutput {
             Self::Si5(output) => output.finish()?,
             Self::Cdb(output) => output.finish()?,
             Self::Pgn(output) => output.finish()?,
+            Self::Text(mut output, _) => output.flush()?,
         }
         Ok(())
     }
@@ -7061,7 +7095,11 @@ where
             .map(|(number, source)| match read(source) {
                 Ok(Some(mut game)) => {
                     let errors = std::mem::take(&mut game.errors);
-                    (number, errors, Some(GameOutput::encode(format, &game)))
+                    (
+                        number,
+                        errors,
+                        Some(GameOutput::encode(format, number, &game)),
+                    )
                 }
                 Ok(None) => (number, Vec::new(), None),
                 Err(err) => (number, Vec::new(), Some(Err(err))),
@@ -7135,8 +7173,9 @@ fn create_game_output(pb: &ProgressBar, filename: &str, ext: &str) -> Result<Gam
     Ok(output)
 }
 
-/// `cbh2any` function converts a ChessBase database into a Scid version 5 database or a,
-/// possibly compressed, PGN file.
+/// `cbh2any` function converts a ChessBase database into a Scid version 5 database, a
+/// PocketBook Chess database, a, possibly compressed, PGN file, or an accessible text file
+/// (`txt` or `bgn`).
 ///
 /// Games with errors are converted up to the error, see `CbhFile::read_game`.
 ///
@@ -7186,7 +7225,7 @@ fn cbh2any(
 }
 
 /// `si52pgn` function converts a Scid version 5 database into a, possibly compressed, PGN
-/// file.
+/// file, a PocketBook Chess database, or an accessible text file (`txt` or `bgn`).
 ///
 /// Games with errors are converted up to the error, see `decode_game`.
 ///
@@ -7235,8 +7274,8 @@ fn si52pgn(
     Ok(())
 }
 
-/// `cdb2any` function converts a PocketBook Chess database into a Scid version 5 database
-/// or a, possibly compressed, PGN file.
+/// `cdb2any` function converts a PocketBook Chess database into a Scid version 5 database,
+/// a, possibly compressed, PGN file, or an accessible text file (`txt` or `bgn`).
 ///
 /// The pbchess specific data is kept in tags, see the `cdb` module. Games with errors are
 /// converted up to the error, see `PgnGame::into_game`.
@@ -7310,7 +7349,7 @@ fn cdb2any(
 }
 
 /// `pgn2any` function converts a, possibly compressed, PGN file into a Scid version 5
-/// database or a PocketBook Chess database.
+/// database, a PocketBook Chess database, or an accessible text file (`txt` or `bgn`).
 ///
 /// The input is decompressed according to `input_ext`, see `compressed_reader`. Games are
 /// read in a separate thread and validated in parallel. Games with errors are converted up

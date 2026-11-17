@@ -71,6 +71,8 @@ macro_rules! tr {
 pub mod abk;
 /// Interface to Arena book files (aka 'abk')
 pub mod abkbook;
+/// Accessible text for blind and visually impaired players (aka 'txt' and 'bgn')
+pub mod access;
 /// Brainlearn experience file constants and utilities
 pub mod brainlearn;
 /// Brainlearn experience file interface
