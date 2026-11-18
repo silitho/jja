@@ -2,196 +2,92 @@
 // jja: swiss army knife for chess file formats
 // src/pgnfilt.rs: Portable Game Notation header filtering
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2026 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+//! Portable Game Notation header filtering.
+//!
+//! A filter expression selects games by their tag pairs, e.g.
+//! `Date >= 2015 AND NOT EventType =~ blitz AND (Result = 1-0 OR Result = 1/2-1/2)`.
+//!
+//! The grammar, from the lowest to the highest precedence:
+//!
+//! ```text
+//! filter     ::= and ( "OR" and )*
+//! and        ::= unary ( "AND" unary )*
+//! unary      ::= "NOT" unary | "(" filter ")" | condition
+//! condition  ::= tag operator value
+//! tag        ::= [A-Za-z0-9_]+
+//! operator   ::= "=" | "!=" | "<" | "<=" | ">" | ">=" | "=~" | "!~"
+//! value      ::= quoted | unquoted
+//! ```
+//!
+//! - Any tag may be used. `UTCDate` is an alias of `Date`. `Player`, `Elo`, `Title` and
+//!   `RatingDiff` match either side, e.g. `Elo >= 2500` is
+//!   `(WhiteElo >= 2500 OR BlackElo >= 2500)`.
+//! - A condition on a tag the game does not have is false, so `NOT EventType =~ blitz` is
+//!   true for a game without the `EventType` tag.
+//! - `=~` and `!~` match a case-insensitive regular expression.
+//! - `<`, `<=`, `>` and `>=` compare integers. On `Date`, all operators compare the
+//!   components of a date value, `YYYY`, `YYYY.MM` or `YYYY.MM.DD`, in order, e.g.
+//!   `Date >= 2015.06`. A comparison which needs an unknown component, e.g. the month of
+//!   `2015.??.??`, is false.
+//! - A quoted value is enclosed in double quotes, `\"` and `\\` escape a quote and a
+//!   backslash. An unquoted value extends to the next whitespace and keeps its balanced
+//!   parentheses, e.g. `Event =~ (Open|Cup)`; trailing unbalanced `)` close groups.
+
 use std::{
-    collections::HashMap,
+    cmp::Ordering,
+    collections::{HashMap, HashSet},
     error::Error,
-    fmt::{self, Display, Formatter, Result as FmtResult},
+    fmt::{self, Display, Formatter},
     str::FromStr,
 };
 
 use console::style;
-use regex::RegexBuilder;
+use regex::{Regex, RegexBuilder};
 
 use crate::tr;
 
-/// Represents the various fields of a chess game that can be used for filtering.
-///
-/// This enumeration lists the different game fields that can be involved in filtering
-/// expressions. Each variant corresponds to a specific field in a game, such as player
-/// names, ratings, or the opening played.
-///
-/// The Field enumeration can be used to build complex filter expressions, allowing
-/// the selection of games based on the values of these fields.
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
-pub enum Field {
-    /// The name of the event or tournament where the game was played.
-    Event,
-    /// The location where the game was played.
-    Site,
-    /// The date the game was played.
-    Date,
-    /// The round number in a tournament.
-    Round,
-    /// The name of the player playing with the black pieces.
-    Black,
-    /// The name of the player playing with the white pieces.
-    White,
-    /// The result of the game (e.g., 1-0, 0-1, or 1/2-1/2).
-    Result,
-    /// The Elo rating of the black player.
-    BlackElo,
-    /// The Elo rating of the white player.
-    WhiteElo,
-    /// The rating difference of the black player after the game.
-    BlackRatingDiff,
-    /// The rating difference of the white player after the game.
-    WhiteRatingDiff,
-    /// The title held by the black player (e.g., GM, IM, FM).
-    BlackTitle,
-    /// The title held by the white player (e.g., GM, IM, FM).
-    WhiteTitle,
-    /// The Encyclopedia of Chess Openings code for the game's opening.
-    ECO,
-    /// The name of the opening played in the game.
-    Opening,
-    /// The time control used for the game.
-    TimeControl,
-    /// The manner in which the game was terminated (e.g., checkmate, draw by agreement).
-    Termination,
-    /// Total number of plies in the game.
-    TotalPlyCount,
-    /// Game flags added by the SCID software (DWBMENPTKQ!?U123456)
-    ScidFlags,
-}
+/// Tags matching either side: the name of the variable and the suffix of the side tags.
+const SIDE_VARIABLES: [(&str, &str); 4] = [
+    ("Player", ""),
+    ("Elo", "Elo"),
+    ("Title", "Title"),
+    ("RatingDiff", "RatingDiff"),
+];
 
-/// Represents the various operators used for comparing field values in filter expressions.
-///
-/// This enumeration lists the different operators that can be used in filtering expressions.
-/// Each variant corresponds to a specific comparison operation between a game field and a value.
-///
-/// The Operator enumeration can be used to build complex filter expressions, allowing
-/// the selection of games based on the comparison of field values with specific criteria.
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub enum Operator {
-    /// Equals. The field value is equal to the specified value.
-    Eq,
-    /// Not Equals. The field value is not equal to the specified value.
-    Ne,
-    /// Less Than. The field value is less than the specified value.
-    Lt,
-    /// Less or Equal. The field value is less than or equal to the specified value.
-    Le,
-    /// Greater Than. The field value is greater than the specified value.
-    Gt,
-    /// Greater or Equal. The field value is greater than or equal to the specified value.
-    Ge,
-    /// Regex. The field value matches the specified regular expression pattern.
-    Re,
-    /// Negated Regex. The field value doesn't match the specified regular expression pattern.
-    ReNeg,
-}
-
-/// Represents a filter expression used to select games based on specific field values.
-///
-/// A `FilterExpression` is a struct that defines a single condition for filtering games.
-/// It combines a game field, an operator, and a value to create an expression that can be
-/// used to determine whether a game matches the specified criteria.
-///
-/// Filter expressions can be combined using logical operators (such as `AND` and `OR`) to create
-/// more complex filters, allowing for fine-grained selection of games based on multiple
-/// conditions.
-///
-/// # Fields
-///
-/// - `field: Field`: The game field to be compared (e.g., `WhiteElo`, `Result`, `Date`, etc.).
-/// - `operator: Operator`: The comparison operator to be used (e.g., `Eq`, `Gt`, `Re`, etc.).
-/// - `value: String`: The value to be compared against the game field's value.
-/// - `regex: Option<Regex>`: The compiled regex expression for `Operator::Re`, `None` otherwise.
-#[derive(Clone, Debug)]
-pub struct FilterExpression {
-    field: Field,
-    operator: Operator,
-    value: String,
-    regex: Option<regex::Regex>,
-}
-
-/// Represents a logical operator used to combine filter expressions when filtering games.
-///
-/// A `LogicalOperator` is an enum that defines the logical operators `AND` and `OR`, which can be
-/// used to combine filter expressions when selecting games based on multiple conditions.
-///
-/// By using logical operators, it is possible to create complex filters that can select games
-/// based on various combinations of field values.
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub enum LogicalOperator {
-    /// Represents the logical AND operator. When used between two filter expressions,
-    /// both expressions must be true for a game to match the filter.
-    And,
-    /// Represents the logical OR operator. When used between two filter expressions,
-    /// at least one of the expressions must be true for a game to match the filter.
-    Or,
-}
-
-/// Represents a component of a filter used for selecting games based on field values.
-///
-/// A `FilterComponent` is an enum that defines the different parts of a filter expression.
-/// It can be one of the following:
-///
-/// - A `FilterExpression`, which consists of a field, an operator, and a value.
-/// - A `LogicalOperator`, which is used to combine filter expressions.
-/// - An `OpenParenthesis` or `CloseParenthesis`, which are used to group filter expressions
-/// and control the precedence of logical operators.
-///
-/// By combining these components, complex filter expressions can be constructed to select
-/// games based on multiple conditions and grouping.
-#[derive(Clone, Debug, PartialEq)]
-pub enum FilterComponent {
-    /// Represents a filter expression with a field, operator, and value.
-    Expression(FilterExpression),
-    /// Represents a logical operator used to combine filter expressions.
-    LogicalOperator(LogicalOperator),
-    /// Represents an open parenthesis used to group filter expressions.
-    OpenParenthesis,
-    /// Represents a close parenthesis used to group filter expressions.
-    CloseParenthesis,
-}
-
-// Implement FromStr for Field
-impl FromStr for Field {
-    type Err = ();
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "Event" => Ok(Field::Event),
-            "Site" => Ok(Field::Site),
-            "Date" => Ok(Field::Date),
-            "UTCDate" => Ok(Field::Date),
-            "Round" => Ok(Field::Round),
-            "White" => Ok(Field::White),
-            "Black" => Ok(Field::Black),
-            "Result" => Ok(Field::Result),
-            "BlackElo" => Ok(Field::BlackElo),
-            "WhiteElo" => Ok(Field::WhiteElo),
-            "BlackRatingDiff" => Ok(Field::BlackRatingDiff),
-            "WhiteRatingDiff" => Ok(Field::WhiteRatingDiff),
-            "BlackTitle" => Ok(Field::BlackTitle),
-            "WhiteTitle" => Ok(Field::WhiteTitle),
-            "ECO" => Ok(Field::ECO),
-            "Opening" => Ok(Field::Opening),
-            "TimeControl" => Ok(Field::TimeControl),
-            "Termination" => Ok(Field::Termination),
-            "TotalPlyCount" => Ok(Field::TotalPlyCount),
-            "ScidFlags" => Ok(Field::ScidFlags),
-            _ => Err(()),
-        }
+/// Returns the name under which a tag is filtered: `UTCDate` is an alias of `Date`.
+pub fn tag_name(tag: &str) -> &str {
+    if tag == "UTCDate" {
+        "Date"
+    } else {
+        tag
     }
 }
 
-// Implement FromStr for Operator
+/// An operator comparing the value of a tag with a value.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum Operator {
+    /// Equal to, `=`.
+    Eq,
+    /// Not equal to, `!=`.
+    Ne,
+    /// Less than, `<`.
+    Lt,
+    /// Less than or equal to, `<=`.
+    Le,
+    /// Greater than, `>`.
+    Gt,
+    /// Greater than or equal to, `>=`.
+    Ge,
+    /// Matches a case-insensitive regular expression, `=~`.
+    Re,
+    /// Does not match a case-insensitive regular expression, `!~`.
+    ReNeg,
+}
+
 impl FromStr for Operator {
     type Err = ();
 
@@ -210,9 +106,9 @@ impl FromStr for Operator {
     }
 }
 
-impl fmt::Display for Operator {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let operator_str = match self {
+impl Display for Operator {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        f.write_str(match self {
             Operator::Eq => "=",
             Operator::Ne => "!=",
             Operator::Lt => "<",
@@ -221,637 +117,651 @@ impl fmt::Display for Operator {
             Operator::Ge => ">=",
             Operator::Re => "=~",
             Operator::ReNeg => "!~",
-        };
-        write!(f, "{}", operator_str)
+        })
     }
 }
 
-impl fmt::Display for LogicalOperator {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let operator_str = match self {
-            LogicalOperator::And => "AND",
-            LogicalOperator::Or => "OR",
-        };
-        write!(f, "{}", operator_str)
-    }
-}
-
-impl fmt::Display for Field {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let field_str = match self {
-            Field::Event => "Event",
-            Field::Site => "Site",
-            Field::Date => "Date",
-            Field::Round => "Round",
-            Field::Black => "Black",
-            Field::White => "White",
-            Field::Result => "Result",
-            Field::BlackElo => "BlackElo",
-            Field::WhiteElo => "WhiteElo",
-            Field::BlackRatingDiff => "BlackRatingDiff",
-            Field::WhiteRatingDiff => "WhiteRatingDiff",
-            Field::BlackTitle => "BlackTitle",
-            Field::WhiteTitle => "WhiteTitle",
-            Field::ECO => "ECO",
-            Field::Opening => "Opening",
-            Field::TimeControl => "TimeControl",
-            Field::Termination => "Termination",
-            Field::TotalPlyCount => "TotalPlyCount",
-            Field::ScidFlags => "ScidFlags",
-        };
-        write!(f, "{}", field_str)
-    }
-}
-
-impl Field {
-    /// Construct a Field variant from a UTF-8 encoded input.
-    pub fn from_utf8(input: &[u8]) -> Option<Self> {
-        match input {
-            b"Event" => Some(Field::Event),
-            b"Site" => Some(Field::Site),
-            b"Date" => Some(Field::Date),
-            b"UTCDate" => Some(Field::Date),
-            b"Round" => Some(Field::Round),
-            b"Black" => Some(Field::Black),
-            b"White" => Some(Field::White),
-            b"Result" => Some(Field::Result),
-            b"BlackElo" => Some(Field::BlackElo),
-            b"WhiteElo" => Some(Field::WhiteElo),
-            b"BlackRatingDiff" => Some(Field::BlackRatingDiff),
-            b"WhiteRatingDiff" => Some(Field::WhiteRatingDiff),
-            b"BlackTitle" => Some(Field::BlackTitle),
-            b"WhiteTitle" => Some(Field::WhiteTitle),
-            b"ECO" => Some(Field::ECO),
-            b"Opening" => Some(Field::Opening),
-            b"TimeControl" => Some(Field::TimeControl),
-            b"Termination" => Some(Field::Termination),
-            b"TotalPlyCount" => Some(Field::TotalPlyCount),
-            b"ScidFlags" => Some(Field::ScidFlags),
-            _ => None,
+impl Operator {
+    /// Returns true if the ordering of a tag value relative to the value satisfies the
+    /// operator, always false for `=~` and `!~`.
+    fn accepts(self, ordering: Ordering) -> bool {
+        match self {
+            Operator::Eq => ordering == Ordering::Equal,
+            Operator::Ne => ordering != Ordering::Equal,
+            Operator::Lt => ordering == Ordering::Less,
+            Operator::Le => ordering != Ordering::Greater,
+            Operator::Gt => ordering == Ordering::Greater,
+            Operator::Ge => ordering != Ordering::Less,
+            Operator::Re | Operator::ReNeg => false,
         }
     }
 }
 
-impl PartialEq for FilterExpression {
+/// How the value of a condition is matched.
+#[derive(Clone, Debug)]
+enum Matcher {
+    /// A regular expression, for `=~` and `!~`.
+    Regex(Regex),
+    /// The components of a date, for the other operators on `Date`.
+    Date(Vec<u32>),
+    /// The value, compared as a string by `=` and `!=`, as an integer by the others.
+    Value,
+}
+
+/// A condition on a tag, e.g. `WhiteElo >= 2500`.
+#[derive(Clone, Debug)]
+pub struct Condition {
+    tag: String,
+    operator: Operator,
+    value: String,
+    matcher: Matcher,
+}
+
+impl PartialEq for Condition {
     fn eq(&self, other: &Self) -> bool {
-        self.field == other.field && self.operator == other.operator && self.value == other.value
-        // Ignore the regex field when comparing for equality
+        // The matcher is derived from the other fields.
+        self.tag == other.tag && self.operator == other.operator && self.value == other.value
     }
 }
 
-/// Represents errors that can occur during the parsing of a filter expression.
-///
-/// A `FilterExpressionParseError` is an enum that defines the different types of errors that can
-/// occur when parsing a filter expression string. These errors include unsupported operators,
-/// invalid syntax, empty expressions, invalid fields, missing operators, invalid operators, and
-/// missing values.
-#[derive(Debug)]
+impl Display for Condition {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "{} {} {:?}", self.tag, self.operator, self.value)
+    }
+}
+
+impl Condition {
+    fn new(tag: &str, operator: Operator, value: &str) -> Result<Self, FilterExpressionParseError> {
+        let tag = tag_name(tag).to_string();
+        let matcher = match operator {
+            Operator::Re | Operator::ReNeg => Matcher::Regex(
+                RegexBuilder::new(value)
+                    .case_insensitive(true)
+                    .build()
+                    .map_err(|err| {
+                        FilterExpressionParseError::InvalidRegex(value.to_string(), err.to_string())
+                    })?,
+            ),
+            _ if tag == "Date" => parse_date(value).map_or(Matcher::Value, Matcher::Date),
+            _ => Matcher::Value,
+        };
+        Ok(Self {
+            tag,
+            operator,
+            value: value.to_string(),
+            matcher,
+        })
+    }
+
+    /// Returns true if the value of the tag, `None` if the game does not have the tag,
+    /// satisfies the condition.
+    fn matches(&self, tag_value: Option<&str>) -> bool {
+        let Some(tag_value) = tag_value else {
+            return false;
+        };
+        match &self.matcher {
+            Matcher::Regex(regex) => regex.is_match(tag_value) == (self.operator == Operator::Re),
+            Matcher::Date(date) => compare_date(tag_value, date)
+                .is_some_and(|ordering| self.operator.accepts(ordering)),
+            Matcher::Value => match self.operator {
+                Operator::Eq => tag_value == self.value,
+                Operator::Ne => tag_value != self.value,
+                operator => match (tag_value.parse::<i32>(), self.value.parse::<i32>()) {
+                    (Ok(tag_value), Ok(value)) => operator.accepts(tag_value.cmp(&value)),
+                    _ => false,
+                },
+            },
+        }
+    }
+}
+
+/// Parses a component of a date, `None` if it is unknown, e.g. `??`.
+fn date_component(component: &str) -> Option<u32> {
+    if component.is_empty() || !component.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    component.parse().ok()
+}
+
+/// Parses a date value, `YYYY`, `YYYY.MM` or `YYYY.MM.DD`, into its components.
+fn parse_date(value: &str) -> Option<Vec<u32>> {
+    let components: Vec<&str> = value.split('.').collect();
+    if components.len() > 3 {
+        return None;
+    }
+    components.into_iter().map(date_component).collect()
+}
+
+/// Compares the components of a date tag value, e.g. `2015.??.??`, with the components of a
+/// date value. Returns `None` if a component needed by the comparison is unknown.
+fn compare_date(tag_value: &str, date: &[u32]) -> Option<Ordering> {
+    let mut components = tag_value.split('.');
+    for &value in date {
+        let ordering = date_component(components.next()?)?.cmp(&value);
+        if ordering != Ordering::Equal {
+            return Some(ordering);
+        }
+    }
+    Some(Ordering::Equal)
+}
+
+/// A filter expression, see the module documentation.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Filter {
+    /// A condition on a tag.
+    Condition(Condition),
+    /// True if the filter is false.
+    Not(Box<Filter>),
+    /// True if all the filters are true.
+    And(Vec<Filter>),
+    /// True if any of the filters is true.
+    Or(Vec<Filter>),
+}
+
+impl Filter {
+    /// Returns the names of the tags the filter uses, see `tag_name`.
+    pub fn tags(&self) -> HashSet<String> {
+        let mut tags = HashSet::new();
+        self.collect_tags(&mut tags);
+        tags
+    }
+
+    fn collect_tags(&self, tags: &mut HashSet<String>) {
+        match self {
+            Filter::Condition(condition) => {
+                tags.insert(condition.tag.clone());
+            }
+            Filter::Not(filter) => filter.collect_tags(tags),
+            Filter::And(filters) | Filter::Or(filters) => {
+                for filter in filters {
+                    filter.collect_tags(tags);
+                }
+            }
+        }
+    }
+}
+
+/// An error which may occur when a filter expression is parsed.
+#[derive(Debug, PartialEq, Eq)]
 pub enum FilterExpressionParseError {
-    /// Represents an unsupported operator found in the filter expression.
-    UnsupportedOperator(String),
-    /// Represents a general syntax error encountered in the filter expression.
-    InvalidSyntax(String),
-    /// Represents an empty filter expression.
+    /// The filter expression is empty.
     EmptyExpression,
-    /// Represents an invalid field found in the filter expression.
+    /// A condition is expected at the end of the filter expression.
+    MissingField,
+    /// A tag is expected, the argument is the text found instead.
     InvalidField(String),
-    /// Represents a missing operator in the filter expression.
+    /// An operator is expected after the tag.
     MissingOperator,
-    /// Represents an invalid operator found in the filter expression.
+    /// The operator is not supported.
     InvalidOperator(String),
-    /// Represents a missing value for a field in the filter expression.
+    /// A value is expected after the operator.
     MissingValue,
-    /// Represents an invalid value given as regular expression pattern.
-    InvalidRegex(String),
+    /// A quoted value is not terminated.
+    UnterminatedQuote,
+    /// A parenthesis is not closed or not opened.
+    UnbalancedParenthesis,
+    /// The regular expression is invalid, the arguments are the value and the error.
+    InvalidRegex(String, String),
+    /// Unexpected text, e.g. a missing `AND` or `OR`.
+    InvalidSyntax(String),
 }
 
 impl Display for FilterExpressionParseError {
-    fn fmt(&self, f: &mut Formatter) -> FmtResult {
-        match self {
-            FilterExpressionParseError::UnsupportedOperator(op) => {
-                write!(f, "{}", tr!("Unsupported operator: `{}'", op))
-            }
-            FilterExpressionParseError::InvalidSyntax(expr) => {
-                write!(
-                    f,
-                    "{}",
-                    tr!("Invalid syntax in filter expression: `{}'", expr)
-                )
-            }
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        let message = match self {
             FilterExpressionParseError::EmptyExpression => {
-                write!(f, "{}", tr!("Filter expression cannot be empty"))
+                tr!("Filter expression cannot be empty")
             }
-            FilterExpressionParseError::InvalidField(field) => {
-                write!(
-                    f,
-                    "{}",
-                    tr!("Invalid field in filter expression: `{}'", field)
-                )
+            FilterExpressionParseError::MissingField => {
+                tr!("Missing condition at the end of the filter expression")
+            }
+            FilterExpressionParseError::InvalidField(text) => {
+                tr!("Tag expected in filter expression at `{}'", text)
             }
             FilterExpressionParseError::MissingOperator => {
-                write!(f, "{}", tr!("Missing operator"))
+                tr!("Missing operator in filter expression")
             }
-            FilterExpressionParseError::InvalidOperator(op) => {
-                write!(
-                    f,
-                    "{}",
-                    tr!("Invalid operator in field expression: `{}'", op)
-                )
+            FilterExpressionParseError::InvalidOperator(operator) => {
+                tr!("Invalid operator in filter expression: `{}'", operator)
             }
-            FilterExpressionParseError::MissingValue => {
-                write!(f, "{}", tr!("Missing value"))
+            FilterExpressionParseError::MissingValue => tr!("Missing value in filter expression"),
+            FilterExpressionParseError::UnterminatedQuote => {
+                tr!("Unterminated quoted value in filter expression")
             }
-            FilterExpressionParseError::InvalidRegex(regex) => {
-                write!(
-                    f,
-                    "{}",
-                    tr!("Invalid regex in field expression: `{}'", regex)
-                )
+            FilterExpressionParseError::UnbalancedParenthesis => {
+                tr!("Unbalanced parenthesis in filter expression")
             }
-        }
+            FilterExpressionParseError::InvalidRegex(value, err) => {
+                tr!("Invalid regex in filter expression `{}': {}", value, err)
+            }
+            FilterExpressionParseError::InvalidSyntax(text) => {
+                tr!("Invalid syntax in filter expression at `{}'", text)
+            }
+        };
+        f.write_str(&message)
     }
 }
 
 impl Error for FilterExpressionParseError {}
 
-impl From<()> for FilterExpressionParseError {
-    fn from(_: ()) -> Self {
-        FilterExpressionParseError::InvalidField(
-            tr!("Player, Elo, Title or RatingDiff expected").to_string(),
-        )
-    }
-}
-
-/// Parses a filter expression string into a vector of `FilterExpression` instances.
-///
-/// The filter expression string should contain filter conditions, which consist of
-/// a tag name, a comparison operator, and a value. The following operators are supported:
-/// - '>'  (greater than)
-/// - '>=' (greater than or equal to)
-/// - '<'  (less than)
-/// - '<=' (less than or equal to)
-/// - '='  (equal to)
-/// - '!=' (not equal to)
-/// - '=~' (regex match)
-/// - '!~' (negated regex match)
-///
-/// Filter conditions can be combined using the following logical operators:
-/// - 'AND' (logical AND)
-/// - 'OR'  (logical OR)
-///
-/// The function returns a `Vec<FilterComponent>` that represents the parsed filter conditions
-/// and logical operators in the order they appear in the input string.
+/// Parses a filter expression, see the module documentation.
 ///
 /// # Errors
 ///
-/// This function may return a `FilterExpressionParseError` if the input filter expression
-/// is not well-formed or contains unsupported operators.
-///
-/// # Arguments
-///
-/// * `filter_expr` - A filter expression string containing filter conditions and logical operators.
-///
-/// # Returns
-///
-/// A vector of `FilterComponent` instances representing the parsed filter conditions and logical operators.
-pub fn parse_filter_expression(
-    filter_expr: &str,
-) -> Result<Vec<FilterComponent>, FilterExpressionParseError> {
-    let mut components = Vec::new();
-    let mut tokens = filter_expr.split_whitespace();
-    let mut current_token = tokens.next();
-
-    while let Some(token) = current_token {
-        match token {
-            "(" => {
-                components.push(FilterComponent::OpenParenthesis);
-            }
-            ")" => {
-                components.push(FilterComponent::CloseParenthesis);
-            }
-            "AND" | "OR" => {
-                let logical_operator = match token {
-                    "AND" => LogicalOperator::And,
-                    "OR" => LogicalOperator::Or,
-                    _ => unreachable!(),
-                };
-                components.push(FilterComponent::LogicalOperator(logical_operator));
-            }
-            _ => {
-                let field_str = token;
-                let operator_str = tokens
-                    .next()
-                    .ok_or(FilterExpressionParseError::MissingOperator)?;
-                let operator = match Operator::from_str(operator_str) {
-                    Ok(operator) => operator,
-                    Err(_) => {
-                        return Err(FilterExpressionParseError::InvalidOperator(
-                            operator_str.to_string(),
-                        ))
-                    }
-                };
-
-                let value = tokens
-                    .next()
-                    .ok_or(FilterExpressionParseError::MissingValue)?;
-
-                if field_str == "Player"
-                    || field_str == "Elo"
-                    || field_str == "Title"
-                    || field_str == "RatingDiff"
-                {
-                    let player_dependent_expression =
-                        build_player_dependent_expression(field_str, operator, value)?;
-                    components.extend(player_dependent_expression);
-                } else {
-                    let field = match Field::from_str(field_str) {
-                        Ok(field) => field,
-                        Err(_) => {
-                            return Err(FilterExpressionParseError::InvalidField(
-                                field_str.to_string(),
-                            ))
-                        }
-                    };
-
-                    let regex = if operator == Operator::Re || operator == Operator::ReNeg {
-                        match RegexBuilder::new(value).case_insensitive(true).build() {
-                            Ok(re) => Some(re),
-                            Err(err) => {
-                                eprintln!(
-                                    "Invalid regex in filter expression `{}': {}",
-                                    &value, err
-                                );
-                                return Err(FilterExpressionParseError::InvalidRegex(
-                                    value.to_string(),
-                                ));
-                            }
-                        }
-                    } else {
-                        None
-                    };
-
-                    let expression = FilterExpression {
-                        field,
-                        operator,
-                        value: value.to_string(),
-                        regex,
-                    };
-                    components.push(FilterComponent::Expression(expression));
-                }
-            }
-        }
-
-        current_token = tokens.next();
+/// Returns a `FilterExpressionParseError` if the filter expression is not well-formed.
+pub fn parse_filter_expression(filter_expr: &str) -> Result<Filter, FilterExpressionParseError> {
+    let mut parser = Parser {
+        input: filter_expr,
+        pos: 0,
+    };
+    parser.skip_whitespace();
+    if parser.at_end() {
+        return Err(FilterExpressionParseError::EmptyExpression);
     }
-
-    Ok(components)
+    let filter = parser.parse_or()?;
+    parser.skip_whitespace();
+    match parser.peek() {
+        None => Ok(filter),
+        Some(')') => Err(FilterExpressionParseError::UnbalancedParenthesis),
+        Some(_) => Err(FilterExpressionParseError::InvalidSyntax(
+            parser.rest().to_string(),
+        )),
+    }
 }
 
-/// Determines if a game passes the filter conditions specified by a list of filter expressions.
+/// A recursive descent parser of filter expressions, `pos` is the byte offset of the next
+/// character of `input`.
+struct Parser<'a> {
+    input: &'a str,
+    pos: usize,
+}
+
+impl Parser<'_> {
+    fn rest(&self) -> &str {
+        &self.input[self.pos..]
+    }
+
+    fn peek(&self) -> Option<char> {
+        self.rest().chars().next()
+    }
+
+    fn at_end(&self) -> bool {
+        self.pos >= self.input.len()
+    }
+
+    fn skip_whitespace(&mut self) {
+        let rest = self.rest();
+        self.pos += rest.len() - rest.trim_start().len();
+    }
+
+    /// Consumes a keyword, e.g. `AND`, if it is next and followed by whitespace, a
+    /// parenthesis or the end of the input.
+    fn keyword(&mut self, keyword: &str) -> bool {
+        self.skip_whitespace();
+        let Some(after) = self.rest().strip_prefix(keyword) else {
+            return false;
+        };
+        if after
+            .chars()
+            .next()
+            .is_some_and(|c| !c.is_whitespace() && c != '(' && c != ')')
+        {
+            return false;
+        }
+        self.pos += keyword.len();
+        true
+    }
+
+    /// Consumes the longest prefix whose characters satisfy the predicate.
+    fn take_while(&mut self, predicate: impl Fn(char) -> bool) -> &str {
+        let start = self.pos;
+        let len = self
+            .rest()
+            .find(|c: char| !predicate(c))
+            .unwrap_or(self.rest().len());
+        self.pos += len;
+        &self.input[start..self.pos]
+    }
+
+    /// Parses `and ( "OR" and )*`.
+    fn parse_or(&mut self) -> Result<Filter, FilterExpressionParseError> {
+        let mut filters = vec![self.parse_and()?];
+        while self.keyword("OR") {
+            filters.push(self.parse_and()?);
+        }
+        Ok(if filters.len() == 1 {
+            filters.remove(0)
+        } else {
+            Filter::Or(filters)
+        })
+    }
+
+    /// Parses `unary ( "AND" unary )*`.
+    fn parse_and(&mut self) -> Result<Filter, FilterExpressionParseError> {
+        let mut filters = vec![self.parse_unary()?];
+        while self.keyword("AND") {
+            filters.push(self.parse_unary()?);
+        }
+        Ok(if filters.len() == 1 {
+            filters.remove(0)
+        } else {
+            Filter::And(filters)
+        })
+    }
+
+    /// Parses `"NOT" unary | "(" filter ")" | condition`.
+    fn parse_unary(&mut self) -> Result<Filter, FilterExpressionParseError> {
+        if self.keyword("NOT") {
+            return Ok(Filter::Not(Box::new(self.parse_unary()?)));
+        }
+        self.skip_whitespace();
+        if self.peek() == Some('(') {
+            self.pos += 1;
+            let filter = self.parse_or()?;
+            self.skip_whitespace();
+            if self.peek() != Some(')') {
+                return Err(FilterExpressionParseError::UnbalancedParenthesis);
+            }
+            self.pos += 1;
+            return Ok(filter);
+        }
+        self.parse_condition()
+    }
+
+    /// Parses `tag operator value`.
+    fn parse_condition(&mut self) -> Result<Filter, FilterExpressionParseError> {
+        let tag = self
+            .take_while(|c| c.is_ascii_alphanumeric() || c == '_')
+            .to_string();
+        if tag.is_empty() {
+            return Err(match self.peek() {
+                None => FilterExpressionParseError::MissingField,
+                Some(')') => FilterExpressionParseError::UnbalancedParenthesis,
+                Some(_) => FilterExpressionParseError::InvalidField(self.rest().to_string()),
+            });
+        }
+
+        self.skip_whitespace();
+        let operator = self.take_while(|c| "=!<>~".contains(c)).to_string();
+        if operator.is_empty() {
+            return Err(FilterExpressionParseError::MissingOperator);
+        }
+        let operator = Operator::from_str(&operator)
+            .map_err(|()| FilterExpressionParseError::InvalidOperator(operator))?;
+
+        self.skip_whitespace();
+        let value = self.parse_value()?;
+
+        if let Some((_, suffix)) = SIDE_VARIABLES.iter().find(|(name, _)| *name == tag) {
+            return Ok(Filter::Or(vec![
+                Filter::Condition(Condition::new(&format!("White{suffix}"), operator, &value)?),
+                Filter::Condition(Condition::new(&format!("Black{suffix}"), operator, &value)?),
+            ]));
+        }
+        Ok(Filter::Condition(Condition::new(&tag, operator, &value)?))
+    }
+
+    /// Parses a quoted value with `\"` and `\\` escapes, or an unquoted value up to the next
+    /// whitespace whose trailing unbalanced `)` are left to close groups.
+    fn parse_value(&mut self) -> Result<String, FilterExpressionParseError> {
+        match self.peek() {
+            None => Err(FilterExpressionParseError::MissingValue),
+            Some('"') => {
+                self.pos += 1;
+                let mut value = String::new();
+                let mut chars = self.rest().char_indices();
+                while let Some((index, c)) = chars.next() {
+                    match c {
+                        '"' => {
+                            self.pos += index + 1;
+                            return Ok(value);
+                        }
+                        '\\' => match chars.next() {
+                            Some((_, c @ ('"' | '\\'))) => value.push(c),
+                            Some((_, c)) => {
+                                value.push('\\');
+                                value.push(c);
+                            }
+                            None => break,
+                        },
+                        c => value.push(c),
+                    }
+                }
+                Err(FilterExpressionParseError::UnterminatedQuote)
+            }
+            Some(_) => {
+                let mut value = self.take_while(|c| !c.is_whitespace()).to_string();
+                let open = value.matches('(').count();
+                let mut close = value.matches(')').count();
+                while close > open && value.ends_with(')') {
+                    value.pop();
+                    self.pos -= 1;
+                    close -= 1;
+                }
+                if value.is_empty() {
+                    return Err(FilterExpressionParseError::MissingValue);
+                }
+                Ok(value)
+            }
+        }
+    }
+}
+
+/// Returns true if a game with the given tags passes the filter.
 ///
-/// `filter_expr` is a list of filter expressions to be applied to the game tags.
-/// `game_tags` is a hashmap of the game's tags (e.g., "White", "Black", "Result", etc.) and their respective values.
-///
-/// This function checks if the game, represented by its `game_tags`, satisfies all filter conditions specified in `filter_expr`.
-/// If the game passes all filter conditions, the function returns `true`; otherwise, it returns `false`.
+/// `game_tags` maps the names of the tags, see `tag_name`, to their values. It needs to contain
+/// only the tags the filter uses, see `Filter::tags`. With a verbosity greater than one, the
+/// result of each condition is printed to standard error.
 pub fn game_passes_filter(
-    filter_expr: &[FilterComponent],
-    game_tags: &HashMap<Field, String>,
+    filter: &Filter,
+    game_tags: &HashMap<String, String>,
     verbose: u8,
 ) -> bool {
-    fn evaluate_expression(
-        filter_expr: &[FilterComponent],
-        game_tags: &HashMap<Field, String>,
-        index: &mut usize,
-        verbose: u8,
-    ) -> bool {
-        let mut result = true;
-        let mut current_operator = None;
-
-        while *index < filter_expr.len() {
-            match &filter_expr[*index] {
-                FilterComponent::OpenParenthesis => {
-                    *index += 1;
-                    let inner_result = evaluate_expression(filter_expr, game_tags, index, verbose);
-
-                    result = match current_operator {
-                        Some(LogicalOperator::And) => result && inner_result,
-                        Some(LogicalOperator::Or) => result || inner_result,
-                        None => inner_result,
-                    };
-                    current_operator = None;
-                }
-                FilterComponent::CloseParenthesis => {
-                    *index += 1;
-                    break;
-                }
-                FilterComponent::Expression(FilterExpression {
-                    field,
-                    operator,
-                    value,
-                    regex,
-                }) => {
-                    let tag_value = game_tags.get(field);
-                    let comparison_result = match tag_value {
-                        Some(tag_value) => compare_tag_value(tag_value, operator, value, regex),
-                        None => false,
-                    };
-
-                    result = match current_operator {
-                        Some(LogicalOperator::And) => result && comparison_result,
-                        Some(LogicalOperator::Or) => result || comparison_result,
-                        None => comparison_result,
-                    };
-
-                    if verbose > 1 && result {
-                        // Conditionally print debug information
-                        eprintln!(
-                            "{}",
-                            tr!(
-                            "Field: {}, Operator: {}, LogicalOperator: {} Value: {}, Tag Value: {}",
-                            style(field).magenta(),
-                            style(operator).bold().cyan(),
-                            style(current_operator.map_or("None".to_string(), |v| v.to_string()))
-                                .bold()
-                                .yellow(),
-                            style(value).green(),
-                            tag_value.map_or(style("?").bold().red().to_string(), |v| style(v)
-                                .bold()
-                                .green()
-                                .to_string()))
-                        );
-                    }
-
-                    *index += 1;
-                    current_operator = None;
-                }
-                FilterComponent::LogicalOperator(operator) => {
-                    current_operator = Some(*operator);
-                    *index += 1;
-                }
-            }
-        }
-
-        result
-    }
-
-    let mut index = 0;
-    evaluate_expression(filter_expr, game_tags, &mut index, verbose)
-}
-
-fn build_player_dependent_expression(
-    field: &str,
-    operator: Operator,
-    value: &str,
-) -> Result<Vec<FilterComponent>, FilterExpressionParseError> {
-    let field = if field == "Player" { "" } else { field };
-    let white_field = Field::from_str(&format!("White{}", field))?;
-    let black_field = Field::from_str(&format!("Black{}", field))?;
-
-    let operator_str = operator.to_string();
-    let expression = format!(
-        "( {} {} {} OR {} {} {} )",
-        white_field, operator_str, value, black_field, operator_str, value
-    );
-
-    parse_filter_expression(&expression)
-}
-
-fn compare_tag_value(
-    tag_value: &str,
-    operator: &Operator,
-    value: &str,
-    regex: &Option<regex::Regex>,
-) -> bool {
-    match operator {
-        Operator::Eq => tag_value == value,
-        Operator::Ne => tag_value != value,
-        Operator::Lt => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
-            (Ok(tag_val_num), Ok(value_num)) => tag_val_num < value_num,
-            _ => false,
-        },
-        Operator::Le => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
-            (Ok(tag_val_num), Ok(value_num)) => tag_val_num <= value_num,
-            _ => false,
-        },
-        Operator::Gt => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
-            (Ok(tag_val_num), Ok(value_num)) => tag_val_num > value_num,
-            _ => false,
-        },
-        Operator::Ge => match (tag_value.parse::<i32>(), value.parse::<i32>()) {
-            (Ok(tag_val_num), Ok(value_num)) => tag_val_num >= value_num,
-            _ => false,
-        },
-        Operator::Re => {
-            if let Some(re) = regex {
-                re.is_match(tag_value)
-            } else {
+    match filter {
+        Filter::Condition(condition) => {
+            let tag_value = game_tags.get(&condition.tag).map(String::as_str);
+            let result = condition.matches(tag_value);
+            if verbose > 1 {
                 eprintln!(
                     "{}",
                     tr!(
-                        "Error: regex is missing in filter expression for `{}'",
-                        tag_value
+                        "Filter condition: {}, tag value: {}, result: {}",
+                        style(condition).cyan(),
+                        style(tag_value.unwrap_or("?")).green(),
+                        style(result).bold()
                     )
                 );
-                false
             }
+            result
         }
-        Operator::ReNeg => {
-            if let Some(re) = regex {
-                !re.is_match(tag_value)
-            } else {
-                eprintln!(
-                    "{}",
-                    tr!(
-                        "Error: regex is missing in filter expression for `{}'",
-                        tag_value
-                    )
-                );
-                false
-            }
-        }
+        Filter::Not(filter) => !game_passes_filter(filter, game_tags, verbose),
+        Filter::And(filters) => filters
+            .iter()
+            .all(|filter| game_passes_filter(filter, game_tags, verbose)),
+        Filter::Or(filters) => filters
+            .iter()
+            .any(|filter| game_passes_filter(filter, game_tags, verbose)),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
-    use regex::Regex;
-
     use super::*;
 
-    fn build_game_tags() -> HashMap<Field, String> {
-        let mut game_tags = HashMap::new();
-        game_tags.insert(Field::Event, "World Championship".to_string());
-        game_tags.insert(Field::White, "Magnus Carlsen".to_string());
-        game_tags.insert(Field::Black, "Fabiano Caruana".to_string());
-        game_tags.insert(Field::Result, "1-0".to_string());
-        game_tags.insert(Field::ECO, "C65".to_string());
-        game_tags
+    fn tags(pairs: &[(&str, &str)]) -> HashMap<String, String> {
+        pairs
+            .iter()
+            .map(|(tag, value)| (tag.to_string(), value.to_string()))
+            .collect()
+    }
+
+    fn passes(filter_expr: &str, game_tags: &HashMap<String, String>) -> bool {
+        game_passes_filter(&parse_filter_expression(filter_expr).unwrap(), game_tags, 0)
+    }
+
+    fn condition(tag: &str, operator: Operator, value: &str) -> Filter {
+        Filter::Condition(Condition::new(tag, operator, value).unwrap())
     }
 
     #[test]
-    fn test_parse_filter_expression() {
-        let filter_expr = "Event =~ World AND White =~ Carlsen AND Result = 1-0 OR ECO = C65";
-        let parsed_expr = parse_filter_expression(filter_expr).unwrap();
-
+    fn test_filter_precedence() {
+        // AND binds tighter than OR, NOT tighter than AND.
         assert_eq!(
-            parsed_expr,
-            vec![
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::Event,
-                    operator: Operator::Re,
-                    value: "World".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::And),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::White,
-                    operator: Operator::Re,
-                    value: "Carlsen".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::And),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::Result,
-                    operator: Operator::Eq,
-                    value: "1-0".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::Or),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::ECO,
-                    operator: Operator::Eq,
-                    value: "C65".to_string(),
-                    regex: None,
-                }),
-            ]
+            parse_filter_expression("Event =~ World AND Result = 1-0 OR NOT ECO = C65").unwrap(),
+            Filter::Or(vec![
+                Filter::And(vec![
+                    condition("Event", Operator::Re, "World"),
+                    condition("Result", Operator::Eq, "1-0"),
+                ]),
+                Filter::Not(Box::new(condition("ECO", Operator::Eq, "C65"))),
+            ])
+        );
+        let game_tags = tags(&[("Event", "Open"), ("Result", "0-1"), ("ECO", "B33")]);
+        assert!(passes(
+            "Event =~ World AND Result = 1-0 OR ECO = B33",
+            &game_tags
+        ));
+        assert!(!passes(
+            "Event =~ World AND (Result = 1-0 OR ECO = B33)",
+            &game_tags
+        ));
+        assert!(!passes("NOT (Result = 0-1 OR ECO = C65)", &game_tags));
+        assert!(passes("NOT NOT Result = 0-1", &game_tags));
+    }
+
+    #[test]
+    fn test_filter_any_tag_and_missing_tags() {
+        let classical = tags(&[("EventType", "swiss"), ("Site", "Riga LAT")]);
+        let blitz = tags(&[("EventType", "swiss (blitz)")]);
+        let online = tags(&[("Site", "chess.com INT")]);
+        let filter_expr = "NOT EventType =~ blitz|rapid AND NOT Site =~ \\sINT$";
+        assert!(passes(filter_expr, &classical));
+        assert!(!passes(filter_expr, &blitz));
+        assert!(!passes(filter_expr, &online));
+        assert!(passes(filter_expr, &tags(&[])));
+        // A condition on a missing tag is false, whatever the operator.
+        for filter_expr in [
+            "SetUp = 1",
+            "SetUp != 1",
+            "SetUp =~ .",
+            "SetUp !~ .",
+            "SetUp < 2",
+        ] {
+            assert!(!passes(filter_expr, &tags(&[])), "{filter_expr}");
+        }
+        assert_eq!(
+            parse_filter_expression("Event =~ a AND (UTCDate >= 2015 OR Elo > 2500)")
+                .unwrap()
+                .tags(),
+            ["Event", "Date", "WhiteElo", "BlackElo"]
+                .into_iter()
+                .map(String::from)
+                .collect()
         );
     }
 
     #[test]
-    fn test_game_passes_filter() {
-        let filter_expr =
-            "Event =~ World AND White =~ Carlsen AND ( Result = 1/2-1/2 OR ECO = C65 )";
-        let parsed_expr = parse_filter_expression(filter_expr).unwrap();
-
-        let game_tags = build_game_tags();
-
-        assert!(game_passes_filter(&parsed_expr, &game_tags, 0));
+    fn test_filter_dates() {
+        let full = tags(&[("Date", "2015.06.01")]);
+        let year = tags(&[("Date", "2015.??.??")]);
+        let unknown = tags(&[("Date", "????.??.??")]);
+        assert!(passes("Date >= 2015", &full));
+        assert!(passes("Date >= 2015", &year));
+        assert!(!passes("Date >= 2015", &unknown));
+        assert!(passes("Date = 2015", &full));
+        assert!(passes("Date < 2016", &full));
+        assert!(!passes("Date > 2015", &full));
+        assert!(passes("Date >= 2015.06", &full));
+        assert!(!passes("Date >= 2015.07", &full));
+        assert!(passes("Date <= 2015.06.01", &full));
+        assert!(!passes("Date < 2015.06.01", &full));
+        // A comparison which needs an unknown component is false.
+        assert!(!passes("Date >= 2015.06", &year));
+        assert!(!passes("Date != 2015.06", &year));
+        // UTCDate is an alias of Date, other values compare as strings.
+        assert!(passes("UTCDate >= 2014.12.31", &full));
+        assert!(passes("Date = 2015.??.??", &year));
+        assert!(!passes("Date < 2015.??.??", &year));
     }
 
     #[test]
-    fn test_game_does_not_pass_filter() {
-        let filter_expr = "Event =~ World AND White =~ Carlsen AND ( Result = 0-1 OR ECO = B33 )";
-        let parsed_expr = parse_filter_expression(filter_expr).unwrap();
-
-        let game_tags = build_game_tags();
-
-        assert!(!game_passes_filter(&parsed_expr, &game_tags, 0));
+    fn test_filter_numbers_and_strings() {
+        let game_tags = tags(&[("WhiteElo", "2550"), ("BlackElo", "2290"), ("Round", "3.1")]);
+        assert!(passes("WhiteElo >= 2500 AND WhiteElo <= 2900", &game_tags));
+        assert!(!passes("BlackElo >= 2300", &game_tags));
+        assert!(passes("Elo >= 2500", &game_tags));
+        assert!(!passes("Elo < 2200", &game_tags));
+        assert!(passes("Round = 3.1", &game_tags));
+        assert!(!passes("Round > 3", &game_tags));
+        assert!(passes("WhiteElo>=2500", &game_tags));
     }
 
     #[test]
-    fn test_parse_filter_expression_player() {
-        let filter_expr = "Player =~ ^M";
-        let parsed = parse_filter_expression(filter_expr).unwrap();
+    fn test_filter_side_variables() {
         assert_eq!(
-            parsed,
-            vec![
-                FilterComponent::OpenParenthesis,
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::White,
-                    operator: Operator::Re,
-                    value: "^M".to_string(),
-                    regex: Some(Regex::new("(?i)^M").unwrap()),
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::Or),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::Black,
-                    operator: Operator::Re,
-                    value: "^M".to_string(),
-                    regex: Some(Regex::new("(?i)^M").unwrap()),
-                }),
-                FilterComponent::CloseParenthesis
-            ]
+            parse_filter_expression("Player =~ ^M").unwrap(),
+            Filter::Or(vec![
+                condition("White", Operator::Re, "^M"),
+                condition("Black", Operator::Re, "^M"),
+            ])
         );
+        for (variable, suffix) in [
+            ("Elo", "Elo"),
+            ("Title", "Title"),
+            ("RatingDiff", "RatingDiff"),
+        ] {
+            assert_eq!(
+                parse_filter_expression(&format!("{variable} = 1")).unwrap(),
+                Filter::Or(vec![
+                    condition(&format!("White{suffix}"), Operator::Eq, "1"),
+                    condition(&format!("Black{suffix}"), Operator::Eq, "1"),
+                ])
+            );
+        }
     }
 
     #[test]
-    fn test_parse_filter_expression_elo() {
-        let filter_expr = "Elo >= 2400";
-        let parsed = parse_filter_expression(filter_expr).unwrap();
+    fn test_filter_values() {
+        let game_tags = tags(&[("Event", "World Cup"), ("Annotator", "A \"B\" \\ C")]);
+        assert!(passes("Event = \"World Cup\"", &game_tags));
+        assert!(passes("Annotator = \"A \\\"B\\\" \\\\ C\"", &game_tags));
+        assert!(passes("(Event =~ ^World)", &game_tags));
+        // Unquoted values keep their balanced parentheses.
         assert_eq!(
-            parsed,
-            vec![
-                FilterComponent::OpenParenthesis,
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::WhiteElo,
-                    operator: Operator::Ge,
-                    value: "2400".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::Or),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::BlackElo,
-                    operator: Operator::Ge,
-                    value: "2400".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::CloseParenthesis
-            ]
+            parse_filter_expression("(Event =~ (Cup|Open))").unwrap(),
+            condition("Event", Operator::Re, "(Cup|Open)")
         );
+        assert!(passes("(Event =~ (Cup|Open))", &game_tags));
+        assert!(passes("Event =~ \"world cup|candidates\"", &game_tags));
+        assert!(!passes("Event =~ ^Cup", &game_tags));
     }
 
     #[test]
-    fn test_parse_filter_expression_title() {
-        let filter_expr = "Title = GM";
-        let parsed = parse_filter_expression(filter_expr).unwrap();
-        assert_eq!(
-            parsed,
-            vec![
-                FilterComponent::OpenParenthesis,
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::WhiteTitle,
-                    operator: Operator::Eq,
-                    value: "GM".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::Or),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::BlackTitle,
-                    operator: Operator::Eq,
-                    value: "GM".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::CloseParenthesis
-            ]
-        );
-    }
-
-    #[test]
-    fn test_parse_filter_expression_ratingdiff() {
-        let filter_expr = "RatingDiff < 10";
-        let parsed = parse_filter_expression(filter_expr).unwrap();
-        assert_eq!(
-            parsed,
-            vec![
-                FilterComponent::OpenParenthesis,
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::WhiteRatingDiff,
-                    operator: Operator::Lt,
-                    value: "10".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::LogicalOperator(LogicalOperator::Or),
-                FilterComponent::Expression(FilterExpression {
-                    field: Field::BlackRatingDiff,
-                    operator: Operator::Lt,
-                    value: "10".to_string(),
-                    regex: None,
-                }),
-                FilterComponent::CloseParenthesis
-            ]
-        );
+    fn test_filter_errors() {
+        use FilterExpressionParseError::*;
+        for (filter_expr, error) in [
+            ("", EmptyExpression),
+            ("   ", EmptyExpression),
+            ("Event =~ a AND", MissingField),
+            ("Event", MissingOperator),
+            ("Event ~= a", InvalidOperator("~=".to_string())),
+            ("Event =", MissingValue),
+            ("Event = \"a", UnterminatedQuote),
+            ("(Event = a", UnbalancedParenthesis),
+            ("Event = a)", UnbalancedParenthesis),
+            ("()", UnbalancedParenthesis),
+            ("Event = a Site = b", InvalidSyntax("Site = b".to_string())),
+            ("= a", InvalidField("= a".to_string())),
+        ] {
+            assert_eq!(
+                parse_filter_expression(filter_expr),
+                Err(error),
+                "{filter_expr}"
+            );
+        }
+        assert!(matches!(
+            parse_filter_expression("Event =~ ("),
+            Err(InvalidRegex(..))
+        ));
     }
 }

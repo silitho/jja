@@ -350,7 +350,8 @@ filter-out unwanted games and create specialised opening books.
 ## Filter Expressions
 
 The filter expression string should contain filter conditions, which consist of a
-tag name, a comparison operator, and a value. The following operators are supported:
+tag name, a comparison operator, and a value. Any tag may be used. The following
+operators are supported:
 - `>`  (greater than)
 - `>=` (greater than or equal to)
 - `<`  (less than)
@@ -360,17 +361,30 @@ tag name, a comparison operator, and a value. The following operators are suppor
 - `=~` (regex match, case insensitive)
 - `!~` (negated regex match, case insensitive)
 
-Filter conditions can be combined using the following logical operators:
+Filter conditions can be combined using the following logical operators, from the
+highest to the lowest precedence, and grouped with parentheses:
+- `NOT` (logical NOT)
 - `AND` (logical AND)
 - `OR`  (logical OR)
 
 Example:
 
-`--filter="Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )"`
+`--filter="Event =~ World AND White =~ Carlsen AND (Result = 1-0 OR ECO = B33)"`
 
-Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
-BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle, ECO,
-Opening, TimeControl, Termination, TotalPlyCount, and ScidFlags.
+A condition on a tag which the game does not have is false, e.g. the filter:
+
+`--filter="NOT EventType =~ blitz"`
+
+matches games without the `EventType` tag.
+
+`<`, `<=`, `>` and `>=` compare integers. On `Date`, and its alias `UTCDate`, all
+operators compare the components of a date given as `YYYY`, `YYYY.MM` or
+`YYYY.MM.DD`, e.g. `--filter="Date >= 2015.06"`. A comparison which needs an unknown
+component, e.g. the month of `2015.??.??`, is false.
+
+Values may be quoted with double quotes, e.g. `--filter='Event = "World Cup"'`, where
+`\"` and `\\` escape a quote and a backslash. Unquoted values extend to the next
+whitespace and keep their balanced parentheses, e.g. `Event =~ (Cup|Open)`.
 
 In addition to these are four special variables, namely, Player, Elo, Title, and
 RatingDiff. These variables may be used to match the relevant header from either
@@ -380,11 +394,7 @@ one of the sides. E.g the filter:
 
 is functionally equivalent to
 
-`--filter="( White =~ Carlsen OR Black =~ Carlsen )"`
-
-Note: The filtering is designed to be simple and fast. The tokens, including
-parantheses are split by whitespace. Quoting values is not allowed. For more
-sophisticated filtering needs, use pgn-extract.
+`--filter="(White =~ Carlsen OR Black =~ Carlsen)"`
 
 ### Scid Flags
 Scid uses one character flags, `DWBMENPTKQ!?U123456`, for each field where:
@@ -561,6 +571,14 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- `jja make --filter` accepts any tag, the `NOT` operator, quoted values, date
+  comparisons, e.g. `Date >= 2015.06`, and parentheses without surrounding
+  whitespace. A condition on a tag which the game does not have is false, so `NOT`
+  matches games without the tag. Malformed expressions, e.g. unbalanced parentheses,
+  are errors.
+- `jja make --filter` gives `AND` precedence over `OR`, filter expressions used to be
+  evaluated from left to right. Use parentheses to keep the old meaning of expressions
+  which mix `AND` and `OR`.
 - `jja edit` can convert PGN, optionally compressed, `si5`, `cdb` and `cbh` files to
   accessible text for blind and visually impaired players in English, German and
   Turkish, e.g. `jja edit foo.pgn -o foo.de.txt`, and to Blind Game Notation, e.g.

@@ -2,7 +2,7 @@
 // jja: swiss army knife for chess file formats
 // src/pgnbook.rs: Portable Game Notation parsing and import
 //
-// Copyright (c) 2023 Ali Polatel <alip@chesswob.org>
+// Copyright (c) 2023, 2026 Ali Polatel <alip@chesswob.org>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -34,7 +34,7 @@ use shakmaty::{
 
 use crate::{
     hash::{zobrist_hash, ZobristHashSet, ZobristHasherBuilder},
-    pgnfilt::{game_passes_filter, Field, FilterComponent},
+    pgnfilt::{game_passes_filter, tag_name, Filter},
     polyglot::from_move,
     tr,
 };
@@ -124,7 +124,7 @@ pub struct Game {
     data: GameData,
     valid: bool,
     position: Chess,
-    headers: HashMap<Field, String>,
+    headers: HashMap<String, String>,
 }
 
 /// Number of candidates moves on average.
@@ -228,8 +228,9 @@ pub struct OpeningBookMaker {
     max_ply: u64,
     min_pieces: usize,
     filter_side: Option<Color>,
+    filter_tags: HashSet<String>,
     hashcode: Option<ZobristHashSet>,
-    parsed_filter_expr: Option<Vec<FilterComponent>>,
+    parsed_filter_expr: Option<Filter>,
     progress_bar: Option<ProgressBar>,
 }
 
@@ -240,9 +241,13 @@ impl OpeningBookMaker {
         min_pieces: usize,
         filter_side: Option<Color>,
         hashcode: bool,
-        parsed_filter_expr: Option<Vec<FilterComponent>>,
+        parsed_filter_expr: Option<Filter>,
         progress_bar: Option<ProgressBar>,
     ) -> OpeningBookMaker {
+        let filter_tags = parsed_filter_expr
+            .as_ref()
+            .map(Filter::tags)
+            .unwrap_or_default();
         OpeningBookMaker {
             verbose,
             games: 0,
@@ -264,6 +269,7 @@ impl OpeningBookMaker {
             max_ply,
             min_pieces,
             filter_side,
+            filter_tags,
             parsed_filter_expr,
             progress_bar,
         }
@@ -314,12 +320,13 @@ impl Visitor for OpeningBookMaker {
     }
 
     fn tag(&mut self, _tags: &mut (), key: &[u8], value: RawTag<'_>) -> ControlFlow<Self::Output> {
-        // Collect headers in a HashMap for filtering in end_headers.
-        if self.parsed_filter_expr.is_some() {
-            if let Some(field) = Field::from_utf8(key) {
+        // Collect the tags the filter uses for filtering in begin_movetext.
+        if let Ok(key) = std::str::from_utf8(key) {
+            let name = tag_name(key);
+            if self.filter_tags.contains(name) {
                 self.game
                     .headers
-                    .insert(field, value.decode_utf8_lossy().to_string());
+                    .insert(name.to_string(), value.decode_utf8_lossy().to_string());
             }
         }
 
@@ -542,7 +549,7 @@ pub fn create_opening_book(
     compression_which: rocksdb::DBCompressionType,
     compression_level: i32,
     max_open_files: i32,
-    parsed_filter_expr: Option<Vec<FilterComponent>>,
+    parsed_filter_expr: Option<Filter>,
     progress_bar: Option<ProgressBar>,
 ) -> anyhow::Result<GameBase> {
     let mut db_options = rocksdb::Options::default();

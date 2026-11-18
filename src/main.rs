@@ -115,7 +115,7 @@ use jja::{
     obkbook::ObkBook,
     pgn::{self, pgn_dump, DumpElement, OutputFormat, PositionTracker},
     pgnbook::{create_opening_book, deserialize_game_entries, GameEntry},
-    pgnfilt::{parse_filter_expression, FilterComponent},
+    pgnfilt::{parse_filter_expression, Filter},
     pgngame::{PgnGame, PgnGameReader},
     polyglot::{
         self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
@@ -935,7 +935,8 @@ directory without the compression extension, e.g. foo.pgn.zst to foo.pgn."))
                 .about(tr!("Compile PGN files into an opening book"))
                 .after_help(tr!("## FILTER EXPRESSIONS
 The filter expression string should contain filter conditions, which consist of
-a tag name, a comparison operator, and a value. The following operators are supported:
+a tag name, a comparison operator, and a value. Any tag may be used. The following
+operators are supported:
 - '>'  (greater than)
 - '>=' (greater than or equal to)
 - '<'  (less than)
@@ -945,27 +946,33 @@ a tag name, a comparison operator, and a value. The following operators are supp
 - '=~' (regex match, case insensitive)
 - '!~' (negated regex match, case insensitive)
 
-Filter conditions can be combined using the following logical operators:
+Filter conditions can be combined using the following logical operators, from the
+highest to the lowest precedence, and grouped with parentheses:
+- 'NOT' (logical NOT)
 - 'AND' (logical AND)
 - 'OR'  (logical OR)
 
 Example:
---filter=\"Event =~ World AND White =~ Carlsen AND ( Result = 1-0 OR ECO = B33 )\"
+--filter=\"Event =~ World AND White =~ Carlsen AND (Result = 1-0 OR ECO = B33)\"
 
-Supported tags are Event, Site, Date, UTCDate, Round, Black, White, Result,
-BlackElo, WhiteElo, BlackRatingDiff, WhiteRatingDiff, BlackTitle, WhiteTitle,
-ECO, Opening, TimeControl, Termination, TotalPlyCount, and ScidFlags.
+A condition on a tag which the game does not have is false, e.g. the filter:
+--filter=\"NOT EventType =~ blitz\"
+matches games without the EventType tag.
+
+'<', '<=', '>' and '>=' compare integers. On Date, and its alias UTCDate, all
+operators compare the components of a date given as YYYY, YYYY.MM or YYYY.MM.DD,
+e.g. --filter=\"Date >= 2015.06\". A comparison which needs an unknown component,
+e.g. the month of 2015.??.??, is false.
+
+Values may be quoted with double quotes, e.g. --filter='Event = \"World Cup\"',
+where \\\" and \\\\ escape a quote and a backslash.
 
 In addition to these are four special variables, namely, Player, Elo, Title, and
 RatingDiff. These variables may be used to match the relevant header from either
 one of the sides. E.g the filter:
 --filter=\"Player =~ Carlsen\"
 is functionally equivalent to
---filter=\"( White =~ Carlsen OR Black =~ Carlsen )\"
-
-Note: The filtering is designed to be simple and fast. The tokens, including
-parantheses are split by whitespace. Quoting values is not allowed. For more
-sophisticated filtering needs, use pgn-extract.
+--filter=\"(White =~ Carlsen OR Black =~ Carlsen)\"
 
 ## Scid Flags
 Scid uses one character flags, DWBMENPTKQ!?U123456, for each field where:
@@ -4734,7 +4741,7 @@ fn command_make(
     scale_weights: bool,
     sync_io: bool,
     wdl_factor: (f64, f64, f64),
-    parsed_filter_expr: Option<Vec<FilterComponent>>,
+    parsed_filter_expr: Option<Filter>,
 ) -> Result<()> {
     /* No filetype detection, we rely on file extension,
      * we also do not handle invalid UTF-8 in file extensions.
@@ -7779,7 +7786,7 @@ fn polyglot_make(
     scale_weights: bool,
     sync_io: bool,
     wdl_factor: (f64, f64, f64),
-    parsed_filter_expr: Option<Vec<FilterComponent>>,
+    parsed_filter_expr: Option<Filter>,
 ) -> Result<()> {
     /* Progress Bar */
     let pb = get_progress_spinner();
