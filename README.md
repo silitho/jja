@@ -479,7 +479,8 @@ Files are spoken with the spelling alphabet of the language:
   Giresun Hatay.
 
 The header, the start position of set-up games, NAGs, comments and variations are
-written in words. Comments and variations are framed by start and end lines, e.g.
+written in words. NAGs follow the PGN standard, worded as in Chess Informant in
+English and German. Comments and variations are framed by start and end lines, e.g.
 `Comment:` and `End of comment.`, `Variation 1.` and `End of variation 1.` Commands
 in comments are not dropped:
 
@@ -501,14 +502,14 @@ Result: White wins.
 Moves: 13.
 1: Echo 4; Echo 5.
 2: Knight Foxtrot 3; Knight Charlie 6.
-3: Bishop Bravo 5 (good move).
+3: Bishop Bravo 5 (a very good move).
 Comment:
 The Spanish.
 End of comment.
 Variation 1.
 3: Bishop Charlie 4; Bishop Charlie 5.
 End of variation 1.
-3, Black: Alpha 6 (White is slightly better).
+3, Black: Alpha 6 (white stands slightly better).
 ...
 End of game 1.
 ```
@@ -571,6 +572,9 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- `jja edit` follows the PGN standard for NAGs in accessible text, worded as in Chess
+  Informant in English and German, and as in `pgn2AccessibleText_TR.py` in Turkish.
+  Thanks to Uğur Deniz for the Turkish wording.
 - `jja make --filter` accepts any tag, the `NOT` operator, quoted values, date
   comparisons, e.g. `Date >= 2015.06`, and parentheses without surrounding
   whitespace. A condition on a tag which the game does not have is false, so `NOT`

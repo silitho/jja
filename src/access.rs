@@ -260,12 +260,8 @@ struct Words {
     commands: CommandWords,
     /// Decimal separator.
     decimal: char,
-    /// NAGs 1 to 19.
-    nags: [&'static str; 19],
-    /// NAGs 20 to 139, the even NAG is for White, the odd NAG for Black.
-    side_nags: [&'static str; 60],
-    /// NAGs 140 to 146.
-    extra_nags: [&'static str; 7],
+    /// Wording of the NAGs, sorted by NAG.
+    nags: &'static [(u8, &'static str)],
     /// Template of an unknown NAG, `{}` is its number.
     unknown_nag: &'static str,
 }
@@ -385,98 +381,7 @@ const ENGLISH: Words = Words {
         command: "Command {}",
     },
     decimal: '.',
-    nags: [
-        "good move",
-        "mistake",
-        "brilliant move",
-        "blunder",
-        "interesting move",
-        "dubious move",
-        "forced move",
-        "only move",
-        "worst move",
-        "drawish position",
-        "equal position",
-        "equal, active position",
-        "unclear position",
-        "White is slightly better",
-        "Black is slightly better",
-        "White is better",
-        "Black is better",
-        "White is winning",
-        "Black is winning",
-    ],
-    side_nags: [
-        "crushing advantage",
-        "zugzwang",
-        "slight space advantage",
-        "space advantage",
-        "decisive space advantage",
-        "slight lead in development",
-        "lead in development",
-        "decisive lead in development",
-        "initiative",
-        "lasting initiative",
-        "attack",
-        "insufficient compensation for material",
-        "sufficient compensation for material",
-        "more than sufficient compensation for material",
-        "slight centre control advantage",
-        "centre control advantage",
-        "decisive centre control advantage",
-        "slight kingside control advantage",
-        "kingside control advantage",
-        "decisive kingside control advantage",
-        "slight queenside control advantage",
-        "queenside control advantage",
-        "decisive queenside control advantage",
-        "vulnerable back rank",
-        "well protected back rank",
-        "poorly protected king",
-        "well protected king",
-        "poorly placed king",
-        "well placed king",
-        "very weak pawn structure",
-        "weak pawn structure",
-        "strong pawn structure",
-        "very strong pawn structure",
-        "poorly placed knight",
-        "well placed knight",
-        "poorly placed bishop",
-        "well placed bishop",
-        "poorly placed rook",
-        "well placed rook",
-        "poorly placed queen",
-        "well placed queen",
-        "poor piece coordination",
-        "good piece coordination",
-        "opening played very poorly",
-        "opening played poorly",
-        "opening played well",
-        "opening played very well",
-        "middlegame played very poorly",
-        "middlegame played poorly",
-        "middlegame played well",
-        "middlegame played very well",
-        "ending played very poorly",
-        "ending played poorly",
-        "ending played well",
-        "ending played very well",
-        "slight counterplay",
-        "counterplay",
-        "decisive counterplay",
-        "time trouble",
-        "severe time trouble",
-    ],
-    extra_nags: [
-        "with the idea",
-        "aimed against",
-        "better is",
-        "worse is",
-        "equivalent is",
-        "editorial comment",
-        "novelty",
-    ],
+    nags: &NAGS_ENGLISH,
     unknown_nag: "annotation {}",
 };
 
@@ -499,7 +404,7 @@ const GERMAN: Words = Words {
     short_castling: "Kurze Rochade",
     long_castling: "Lange Rochade",
     null_move: "Nullzug",
-    white: "Weiß",
+    white: "Weiss",
     black: "Schwarz",
     game: "Partie {}.",
     end_of_game: "Ende der Partie {}.",
@@ -512,7 +417,7 @@ const GERMAN: Words = Words {
     result: "Ergebnis",
     moves: "Züge",
     variant: "Spielart",
-    results: ["Weiß gewinnt", "Schwarz gewinnt", "Remis"],
+    results: ["Weiss gewinnt", "Schwarz gewinnt", "Remis"],
     months: [
         "Januar",
         "Februar",
@@ -529,9 +434,9 @@ const GERMAN: Words = Words {
     ],
     full_date: "{d}. {m} {y}",
     start_position: "Ausgangsstellung:",
-    white_pieces: "Weiße Figuren",
+    white_pieces: "Weisse Figuren",
     black_pieces: "Schwarze Figuren",
-    to_move: ["Zug {}, Weiß am Zug.", "Zug {}, Schwarz am Zug."],
+    to_move: ["Zug {}, Weiss am Zug.", "Zug {}, Schwarz am Zug."],
     castling: "Rochade",
     short: "kurz",
     long: "lang",
@@ -567,7 +472,7 @@ const GERMAN: Words = Words {
         mechanical_clock: "Mechanische Uhr",
         evaluation: "Bewertung",
         depth: "Tiefe",
-        mate: ["Matt in {} für Weiß", "Matt in {} für Schwarz"],
+        mate: ["Matt in {} für Weiss", "Matt in {} für Schwarz"],
         training_question: "Trainingsfrage",
         hint: "Hinweis",
         answer: "Antwort",
@@ -595,98 +500,7 @@ const GERMAN: Words = Words {
         command: "Befehl {}",
     },
     decimal: ',',
-    nags: [
-        "guter Zug",
-        "Fehler",
-        "sehr guter Zug",
-        "grober Fehler",
-        "interessanter Zug",
-        "zweifelhafter Zug",
-        "erzwungener Zug",
-        "einziger Zug",
-        "schlechtester Zug",
-        "remisliche Stellung",
-        "ausgeglichene Stellung",
-        "ausgeglichene, aktive Stellung",
-        "unklare Stellung",
-        "Weiß steht leicht besser",
-        "Schwarz steht leicht besser",
-        "Weiß steht besser",
-        "Schwarz steht besser",
-        "Weiß steht auf Gewinn",
-        "Schwarz steht auf Gewinn",
-    ],
-    side_nags: [
-        "vernichtender Vorteil",
-        "Zugzwang",
-        "leichter Raumvorteil",
-        "Raumvorteil",
-        "entscheidender Raumvorteil",
-        "leichter Entwicklungsvorsprung",
-        "Entwicklungsvorsprung",
-        "entscheidender Entwicklungsvorsprung",
-        "Initiative",
-        "anhaltende Initiative",
-        "Angriff",
-        "unzureichende Kompensation für das Material",
-        "ausreichende Kompensation für das Material",
-        "mehr als ausreichende Kompensation für das Material",
-        "leichter Vorteil in der Zentrumskontrolle",
-        "Vorteil in der Zentrumskontrolle",
-        "entscheidender Vorteil in der Zentrumskontrolle",
-        "leichter Vorteil am Königsflügel",
-        "Vorteil am Königsflügel",
-        "entscheidender Vorteil am Königsflügel",
-        "leichter Vorteil am Damenflügel",
-        "Vorteil am Damenflügel",
-        "entscheidender Vorteil am Damenflügel",
-        "anfällige Grundreihe",
-        "gut geschützte Grundreihe",
-        "schlecht geschützter König",
-        "gut geschützter König",
-        "schlecht stehender König",
-        "gut stehender König",
-        "sehr schwache Bauernstruktur",
-        "schwache Bauernstruktur",
-        "starke Bauernstruktur",
-        "sehr starke Bauernstruktur",
-        "schlecht stehender Springer",
-        "gut stehender Springer",
-        "schlecht stehender Läufer",
-        "gut stehender Läufer",
-        "schlecht stehender Turm",
-        "gut stehender Turm",
-        "schlecht stehende Dame",
-        "gut stehende Dame",
-        "schlechte Figurenkoordination",
-        "gute Figurenkoordination",
-        "Eröffnung sehr schlecht gespielt",
-        "Eröffnung schlecht gespielt",
-        "Eröffnung gut gespielt",
-        "Eröffnung sehr gut gespielt",
-        "Mittelspiel sehr schlecht gespielt",
-        "Mittelspiel schlecht gespielt",
-        "Mittelspiel gut gespielt",
-        "Mittelspiel sehr gut gespielt",
-        "Endspiel sehr schlecht gespielt",
-        "Endspiel schlecht gespielt",
-        "Endspiel gut gespielt",
-        "Endspiel sehr gut gespielt",
-        "leichtes Gegenspiel",
-        "Gegenspiel",
-        "entscheidendes Gegenspiel",
-        "Zeitnot",
-        "starke Zeitnot",
-    ],
-    extra_nags: [
-        "mit der Idee",
-        "gerichtet gegen",
-        "besser ist",
-        "schlechter ist",
-        "gleichwertig ist",
-        "Anmerkung der Redaktion",
-        "Neuerung",
-    ],
+    nags: &NAGS_GERMAN,
     unknown_nag: "Anmerkung {}",
 };
 
@@ -795,98 +609,7 @@ const TURKISH: Words = Words {
         command: "Komut {}",
     },
     decimal: ',',
-    nags: [
-        "güçlü hamle",
-        "zayıf hamle",
-        "çok güçlü hamle",
-        "büyük hata",
-        "ilginç hamle",
-        "şüpheli hamle",
-        "zorunlu hamle",
-        "tek hamle",
-        "en kötü hamle",
-        "beraberlik konumu",
-        "eşit konum",
-        "eşit ve aktif konum",
-        "belirsiz konum",
-        "Beyaz hafif üstün",
-        "Siyah hafif üstün",
-        "Beyaz üstün",
-        "Siyah üstün",
-        "Beyaz kazanıyor",
-        "Siyah kazanıyor",
-    ],
-    side_nags: [
-        "ezici üstünlük",
-        "bütün hamleler kaybeder",
-        "hafif alan üstünlüğü",
-        "alan üstünlüğü",
-        "kazandıran alan üstünlüğü",
-        "hafif gelişim üstünlüğü",
-        "gelişim üstünlüğü",
-        "kazandıran gelişim üstünlüğü",
-        "inisiyatif",
-        "kalıcı inisiyatif",
-        "saldırı",
-        "malzeme için yetersiz karşılık",
-        "malzeme için yeterli karşılık",
-        "malzeme için fazlasıyla yeterli karşılık",
-        "hafif merkez kontrolü üstünlüğü",
-        "merkez kontrolü üstünlüğü",
-        "kazandıran merkez kontrolü üstünlüğü",
-        "hafif şah kanadı kontrolü üstünlüğü",
-        "şah kanadı kontrolü üstünlüğü",
-        "kazandıran şah kanadı kontrolü üstünlüğü",
-        "hafif vezir kanadı kontrolü üstünlüğü",
-        "vezir kanadı kontrolü üstünlüğü",
-        "kazandıran vezir kanadı kontrolü üstünlüğü",
-        "zayıf arka yatay",
-        "korunaklı arka yatay",
-        "korunaksız şah",
-        "güvenli şah",
-        "şah kötü konumda",
-        "şah iyi konumda",
-        "piyon yapısı çok zayıf",
-        "piyon yapısı zayıf",
-        "piyon yapısı güçlü",
-        "piyon yapısı çok güçlü",
-        "at kötü konumda",
-        "at iyi konumda",
-        "fil kötü konumda",
-        "fil iyi konumda",
-        "kale kötü konumda",
-        "kale iyi konumda",
-        "vezir kötü konumda",
-        "vezir iyi konumda",
-        "kötü taş koordinasyonu",
-        "iyi taş koordinasyonu",
-        "açılış çok kötü oynandı",
-        "açılış kötü oynandı",
-        "açılış iyi oynandı",
-        "açılış çok iyi oynandı",
-        "oyun ortası çok kötü oynandı",
-        "oyun ortası kötü oynandı",
-        "oyun ortası iyi oynandı",
-        "oyun ortası çok iyi oynandı",
-        "oyun sonu çok kötü oynandı",
-        "oyun sonu kötü oynandı",
-        "oyun sonu iyi oynandı",
-        "oyun sonu çok iyi oynandı",
-        "hafif karşı oyun",
-        "karşı oyun",
-        "kazandıran karşı oyun",
-        "zaman baskısı",
-        "ciddi zaman baskısı",
-    ],
-    extra_nags: [
-        "fikriyle",
-        "karşı",
-        "daha iyisi",
-        "daha kötüsü",
-        "eşdeğeri",
-        "editör yorumu",
-        "yenilik",
-    ],
+    nags: &NAGS_TURKISH,
     unknown_nag: "işaret {}",
 };
 
@@ -942,6 +665,576 @@ struct CommandWords {
     /// Template of an unknown command, `{}` is its name.
     command: &'static str,
 }
+
+/// Wording of the NAGs in English: the system of signs of Chess Informant for the NAGs it has a
+/// sign for, the PGN standard for the others. NAGs above 146 are the extensions of Scid.
+const NAGS_ENGLISH: [(u8, &str); 163] = [
+    (1, "a very good move"),
+    (2, "a mistake"),
+    (3, "an excellent move"),
+    (4, "a blunder"),
+    (5, "a move deserving attention"),
+    (6, "a dubious move"),
+    (7, "forced move"),
+    (8, "only move"),
+    (9, "worst move"),
+    (10, "even"),
+    (11, "equal chances, quiet position"),
+    (12, "equal chances, active position"),
+    (13, "unclear"),
+    (14, "white stands slightly better"),
+    (15, "black stands slightly better"),
+    (16, "white has the upper hand"),
+    (17, "black has the upper hand"),
+    (18, "white has a decisive advantage"),
+    (19, "black has a decisive advantage"),
+    (20, "White has a crushing advantage"),
+    (21, "Black has a crushing advantage"),
+    (22, "White is in zugzwang"),
+    (23, "Black is in zugzwang"),
+    (24, "White has a slight space advantage"),
+    (25, "Black has a slight space advantage"),
+    (26, "White has a moderate space advantage"),
+    (27, "Black has a moderate space advantage"),
+    (28, "White has a decisive space advantage"),
+    (29, "Black has a decisive space advantage"),
+    (30, "White has a slight time (development) advantage"),
+    (31, "Black has a slight time (development) advantage"),
+    (32, "White has a moderate time (development) advantage"),
+    (33, "Black has a moderate time (development) advantage"),
+    (34, "White has a decisive time (development) advantage"),
+    (35, "Black has a decisive time (development) advantage"),
+    (36, "White has the initiative"),
+    (37, "Black has the initiative"),
+    (38, "White has a lasting initiative"),
+    (39, "Black has a lasting initiative"),
+    (40, "White has the attack"),
+    (41, "Black has the attack"),
+    (
+        42,
+        "White has insufficient compensation for material deficit",
+    ),
+    (
+        43,
+        "Black has insufficient compensation for material deficit",
+    ),
+    (44, "White has sufficient compensation for material deficit"),
+    (45, "Black has sufficient compensation for material deficit"),
+    (
+        46,
+        "White has more than adequate compensation for material deficit",
+    ),
+    (
+        47,
+        "Black has more than adequate compensation for material deficit",
+    ),
+    (48, "White has a slight center control advantage"),
+    (49, "Black has a slight center control advantage"),
+    (50, "White has a moderate center control advantage"),
+    (51, "Black has a moderate center control advantage"),
+    (52, "White has a decisive center control advantage"),
+    (53, "Black has a decisive center control advantage"),
+    (54, "White has a slight kingside control advantage"),
+    (55, "Black has a slight kingside control advantage"),
+    (56, "White has a moderate kingside control advantage"),
+    (57, "Black has a moderate kingside control advantage"),
+    (58, "White has a decisive kingside control advantage"),
+    (59, "Black has a decisive kingside control advantage"),
+    (60, "White has a slight queenside control advantage"),
+    (61, "Black has a slight queenside control advantage"),
+    (62, "White has a moderate queenside control advantage"),
+    (63, "Black has a moderate queenside control advantage"),
+    (64, "White has a decisive queenside control advantage"),
+    (65, "Black has a decisive queenside control advantage"),
+    (66, "White has a vulnerable first rank"),
+    (67, "Black has a vulnerable first rank"),
+    (68, "White has a well protected first rank"),
+    (69, "Black has a well protected first rank"),
+    (70, "White has a poorly protected king"),
+    (71, "Black has a poorly protected king"),
+    (72, "White has a well protected king"),
+    (73, "Black has a well protected king"),
+    (74, "White has a poorly placed king"),
+    (75, "Black has a poorly placed king"),
+    (76, "White has a well placed king"),
+    (77, "Black has a well placed king"),
+    (78, "White has a very weak pawn structure"),
+    (79, "Black has a very weak pawn structure"),
+    (80, "White has a moderately weak pawn structure"),
+    (81, "Black has a moderately weak pawn structure"),
+    (82, "White has a moderately strong pawn structure"),
+    (83, "Black has a moderately strong pawn structure"),
+    (84, "White has a very strong pawn structure"),
+    (85, "Black has a very strong pawn structure"),
+    (86, "White has poor knight placement"),
+    (87, "Black has poor knight placement"),
+    (88, "White has good knight placement"),
+    (89, "Black has good knight placement"),
+    (90, "White has poor bishop placement"),
+    (91, "Black has poor bishop placement"),
+    (92, "White has good bishop placement"),
+    (93, "Black has good bishop placement"),
+    (94, "White has poor rook placement"),
+    (95, "Black has poor rook placement"),
+    (96, "White has good rook placement"),
+    (97, "Black has good rook placement"),
+    (98, "White has poor queen placement"),
+    (99, "Black has poor queen placement"),
+    (100, "White has good queen placement"),
+    (101, "Black has good queen placement"),
+    (102, "White has poor piece coordination"),
+    (103, "Black has poor piece coordination"),
+    (104, "White has good piece coordination"),
+    (105, "Black has good piece coordination"),
+    (106, "White has played the opening very poorly"),
+    (107, "Black has played the opening very poorly"),
+    (108, "White has played the opening poorly"),
+    (109, "Black has played the opening poorly"),
+    (110, "White has played the opening well"),
+    (111, "Black has played the opening well"),
+    (112, "White has played the opening very well"),
+    (113, "Black has played the opening very well"),
+    (114, "White has played the middlegame very poorly"),
+    (115, "Black has played the middlegame very poorly"),
+    (116, "White has played the middlegame poorly"),
+    (117, "Black has played the middlegame poorly"),
+    (118, "White has played the middlegame well"),
+    (119, "Black has played the middlegame well"),
+    (120, "White has played the middlegame very well"),
+    (121, "Black has played the middlegame very well"),
+    (122, "White has played the ending very poorly"),
+    (123, "Black has played the ending very poorly"),
+    (124, "White has played the ending poorly"),
+    (125, "Black has played the ending poorly"),
+    (126, "White has played the ending well"),
+    (127, "Black has played the ending well"),
+    (128, "White has played the ending very well"),
+    (129, "Black has played the ending very well"),
+    (130, "White has slight counterplay"),
+    (131, "Black has slight counterplay"),
+    (132, "White has moderate counterplay"),
+    (133, "Black has moderate counterplay"),
+    (134, "White has decisive counterplay"),
+    (135, "Black has decisive counterplay"),
+    (136, "White has moderate time control pressure"),
+    (137, "Black has moderate time control pressure"),
+    (138, "White has severe time control pressure"),
+    (139, "Black has severe time control pressure"),
+    (140, "with the idea"),
+    (141, "aimed against"),
+    (142, "better is"),
+    (143, "worse is"),
+    (144, "equivalent is"),
+    (145, "editorial comment"),
+    (146, "a novelty"),
+    (147, "weak point"),
+    (148, "ending"),
+    (149, "file"),
+    (150, "diagonal"),
+    (151, "pair of bishops"),
+    (153, "bishops of opposite color"),
+    (154, "bishops of the same color"),
+    (190, "etc"),
+    (191, "double pawns"),
+    (192, "separated pawns"),
+    (193, "united pawns"),
+    (210, "see"),
+    (211, "mate"),
+    (212, "passed pawn"),
+    (213, "advantage in number of pawns"),
+    (214, "with"),
+    (215, "without"),
+];
+
+/// Wording of the NAGs in German, see `NAGS_ENGLISH`.
+const NAGS_GERMAN: [(u8, &str); 163] = [
+    (1, "ein sehr guter Zug"),
+    (2, "ein schwacher Zug"),
+    (3, "ein ausgezeichneter Zug"),
+    (4, "ein grober Fehler"),
+    (5, "ein beachtenswerter Zug"),
+    (6, "ein Zug von zweifelhaftem Wert"),
+    (7, "erzwungener Zug"),
+    (8, "der einzig spielbare Zug"),
+    (9, "schlechtester Zug"),
+    (10, "ausgeglichen"),
+    (11, "gleiche Chancen, ruhige Stellung"),
+    (12, "gleiche Chancen, aktive Stellung"),
+    (13, "unklar"),
+    (14, "Weiss steht etwas besser"),
+    (15, "Schwarz steht etwas besser"),
+    (16, "Weiss steht besser"),
+    (17, "Schwarz steht besser"),
+    (18, "Weiss hat entscheidenden Vorteil"),
+    (19, "Schwarz hat entscheidenden Vorteil"),
+    (20, "Weiss hat einen vernichtenden Vorteil"),
+    (21, "Schwarz hat einen vernichtenden Vorteil"),
+    (22, "Weiss ist in Zugzwang"),
+    (23, "Schwarz ist in Zugzwang"),
+    (24, "Weiss hat einen leichten Raumvorteil"),
+    (25, "Schwarz hat einen leichten Raumvorteil"),
+    (26, "Weiss hat einen mäßigen Raumvorteil"),
+    (27, "Schwarz hat einen mäßigen Raumvorteil"),
+    (28, "Weiss hat einen entscheidenden Raumvorteil"),
+    (29, "Schwarz hat einen entscheidenden Raumvorteil"),
+    (30, "Weiss hat einen leichten Entwicklungsvorsprung"),
+    (31, "Schwarz hat einen leichten Entwicklungsvorsprung"),
+    (32, "Weiss hat einen mäßigen Entwicklungsvorsprung"),
+    (33, "Schwarz hat einen mäßigen Entwicklungsvorsprung"),
+    (34, "Weiss hat einen entscheidenden Entwicklungsvorsprung"),
+    (35, "Schwarz hat einen entscheidenden Entwicklungsvorsprung"),
+    (36, "Weiss hat die Initiative"),
+    (37, "Schwarz hat die Initiative"),
+    (38, "Weiss hat eine anhaltende Initiative"),
+    (39, "Schwarz hat eine anhaltende Initiative"),
+    (40, "Weiss hat den Angriff"),
+    (41, "Schwarz hat den Angriff"),
+    (
+        42,
+        "Weiss hat unzureichende Kompensation für den materiellen Nachteil",
+    ),
+    (
+        43,
+        "Schwarz hat unzureichende Kompensation für den materiellen Nachteil",
+    ),
+    (
+        44,
+        "Weiss hat ausreichende Kompensation für den materiellen Nachteil",
+    ),
+    (
+        45,
+        "Schwarz hat ausreichende Kompensation für den materiellen Nachteil",
+    ),
+    (
+        46,
+        "Weiss hat mehr als ausreichende Kompensation für den materiellen Nachteil",
+    ),
+    (
+        47,
+        "Schwarz hat mehr als ausreichende Kompensation für den materiellen Nachteil",
+    ),
+    (
+        48,
+        "Weiss hat einen leichten Vorteil in der Kontrolle des Zentrums",
+    ),
+    (
+        49,
+        "Schwarz hat einen leichten Vorteil in der Kontrolle des Zentrums",
+    ),
+    (
+        50,
+        "Weiss hat einen mäßigen Vorteil in der Kontrolle des Zentrums",
+    ),
+    (
+        51,
+        "Schwarz hat einen mäßigen Vorteil in der Kontrolle des Zentrums",
+    ),
+    (
+        52,
+        "Weiss hat einen entscheidenden Vorteil in der Kontrolle des Zentrums",
+    ),
+    (
+        53,
+        "Schwarz hat einen entscheidenden Vorteil in der Kontrolle des Zentrums",
+    ),
+    (
+        54,
+        "Weiss hat einen leichten Vorteil in der Kontrolle des Königsflügels",
+    ),
+    (
+        55,
+        "Schwarz hat einen leichten Vorteil in der Kontrolle des Königsflügels",
+    ),
+    (
+        56,
+        "Weiss hat einen mäßigen Vorteil in der Kontrolle des Königsflügels",
+    ),
+    (
+        57,
+        "Schwarz hat einen mäßigen Vorteil in der Kontrolle des Königsflügels",
+    ),
+    (
+        58,
+        "Weiss hat einen entscheidenden Vorteil in der Kontrolle des Königsflügels",
+    ),
+    (
+        59,
+        "Schwarz hat einen entscheidenden Vorteil in der Kontrolle des Königsflügels",
+    ),
+    (
+        60,
+        "Weiss hat einen leichten Vorteil in der Kontrolle des Damenflügels",
+    ),
+    (
+        61,
+        "Schwarz hat einen leichten Vorteil in der Kontrolle des Damenflügels",
+    ),
+    (
+        62,
+        "Weiss hat einen mäßigen Vorteil in der Kontrolle des Damenflügels",
+    ),
+    (
+        63,
+        "Schwarz hat einen mäßigen Vorteil in der Kontrolle des Damenflügels",
+    ),
+    (
+        64,
+        "Weiss hat einen entscheidenden Vorteil in der Kontrolle des Damenflügels",
+    ),
+    (
+        65,
+        "Schwarz hat einen entscheidenden Vorteil in der Kontrolle des Damenflügels",
+    ),
+    (66, "Weiss hat eine anfällige Grundreihe"),
+    (67, "Schwarz hat eine anfällige Grundreihe"),
+    (68, "Weiss hat eine gut geschützte Grundreihe"),
+    (69, "Schwarz hat eine gut geschützte Grundreihe"),
+    (70, "Weiss hat einen schlecht geschützten König"),
+    (71, "Schwarz hat einen schlecht geschützten König"),
+    (72, "Weiss hat einen gut geschützten König"),
+    (73, "Schwarz hat einen gut geschützten König"),
+    (74, "Weiss hat einen schlecht stehenden König"),
+    (75, "Schwarz hat einen schlecht stehenden König"),
+    (76, "Weiss hat einen gut stehenden König"),
+    (77, "Schwarz hat einen gut stehenden König"),
+    (78, "Weiss hat eine sehr schwache Bauernstruktur"),
+    (79, "Schwarz hat eine sehr schwache Bauernstruktur"),
+    (80, "Weiss hat eine mäßig schwache Bauernstruktur"),
+    (81, "Schwarz hat eine mäßig schwache Bauernstruktur"),
+    (82, "Weiss hat eine mäßig starke Bauernstruktur"),
+    (83, "Schwarz hat eine mäßig starke Bauernstruktur"),
+    (84, "Weiss hat eine sehr starke Bauernstruktur"),
+    (85, "Schwarz hat eine sehr starke Bauernstruktur"),
+    (86, "Weiss hat schlecht stehende Springer"),
+    (87, "Schwarz hat schlecht stehende Springer"),
+    (88, "Weiss hat gut stehende Springer"),
+    (89, "Schwarz hat gut stehende Springer"),
+    (90, "Weiss hat schlecht stehende Läufer"),
+    (91, "Schwarz hat schlecht stehende Läufer"),
+    (92, "Weiss hat gut stehende Läufer"),
+    (93, "Schwarz hat gut stehende Läufer"),
+    (94, "Weiss hat schlecht stehende Türme"),
+    (95, "Schwarz hat schlecht stehende Türme"),
+    (96, "Weiss hat gut stehende Türme"),
+    (97, "Schwarz hat gut stehende Türme"),
+    (98, "Weiss hat eine schlecht stehende Dame"),
+    (99, "Schwarz hat eine schlecht stehende Dame"),
+    (100, "Weiss hat eine gut stehende Dame"),
+    (101, "Schwarz hat eine gut stehende Dame"),
+    (102, "Weiss hat eine schlechte Figurenkoordination"),
+    (103, "Schwarz hat eine schlechte Figurenkoordination"),
+    (104, "Weiss hat eine gute Figurenkoordination"),
+    (105, "Schwarz hat eine gute Figurenkoordination"),
+    (106, "Weiss hat die Eröffnung sehr schlecht gespielt"),
+    (107, "Schwarz hat die Eröffnung sehr schlecht gespielt"),
+    (108, "Weiss hat die Eröffnung schlecht gespielt"),
+    (109, "Schwarz hat die Eröffnung schlecht gespielt"),
+    (110, "Weiss hat die Eröffnung gut gespielt"),
+    (111, "Schwarz hat die Eröffnung gut gespielt"),
+    (112, "Weiss hat die Eröffnung sehr gut gespielt"),
+    (113, "Schwarz hat die Eröffnung sehr gut gespielt"),
+    (114, "Weiss hat das Mittelspiel sehr schlecht gespielt"),
+    (115, "Schwarz hat das Mittelspiel sehr schlecht gespielt"),
+    (116, "Weiss hat das Mittelspiel schlecht gespielt"),
+    (117, "Schwarz hat das Mittelspiel schlecht gespielt"),
+    (118, "Weiss hat das Mittelspiel gut gespielt"),
+    (119, "Schwarz hat das Mittelspiel gut gespielt"),
+    (120, "Weiss hat das Mittelspiel sehr gut gespielt"),
+    (121, "Schwarz hat das Mittelspiel sehr gut gespielt"),
+    (122, "Weiss hat das Endspiel sehr schlecht gespielt"),
+    (123, "Schwarz hat das Endspiel sehr schlecht gespielt"),
+    (124, "Weiss hat das Endspiel schlecht gespielt"),
+    (125, "Schwarz hat das Endspiel schlecht gespielt"),
+    (126, "Weiss hat das Endspiel gut gespielt"),
+    (127, "Schwarz hat das Endspiel gut gespielt"),
+    (128, "Weiss hat das Endspiel sehr gut gespielt"),
+    (129, "Schwarz hat das Endspiel sehr gut gespielt"),
+    (130, "Weiss hat leichtes Gegenspiel"),
+    (131, "Schwarz hat leichtes Gegenspiel"),
+    (132, "Weiss hat mäßiges Gegenspiel"),
+    (133, "Schwarz hat mäßiges Gegenspiel"),
+    (134, "Weiss hat entscheidendes Gegenspiel"),
+    (135, "Schwarz hat entscheidendes Gegenspiel"),
+    (136, "Weiss ist in mäßiger Zeitnot"),
+    (137, "Schwarz ist in mäßiger Zeitnot"),
+    (138, "Weiss ist in starker Zeitnot"),
+    (139, "Schwarz ist in starker Zeitnot"),
+    (140, "mit der Idee"),
+    (141, "gerichtet gegen"),
+    (142, "besser ist"),
+    (143, "schlechter ist"),
+    (144, "gleichwertig ist"),
+    (145, "Anmerkung der Redaktion"),
+    (146, "eine Neuerung"),
+    (147, "schwacher Punkt"),
+    (148, "Endspiel"),
+    (149, "Linie"),
+    (150, "Diagonale"),
+    (151, "Läuferpaar"),
+    (153, "ungleichfarbige Läufer"),
+    (154, "gleichfarbige Läufer"),
+    (190, "usw."),
+    (191, "Doppelbauern"),
+    (192, "isolierte Bauern"),
+    (193, "verbundene Bauern"),
+    (210, "siehe"),
+    (211, "matt"),
+    (212, "Freibauer"),
+    (213, "im Bauernmehrbesitz"),
+    (214, "mit"),
+    (215, "ohne"),
+];
+
+/// Wording of the NAGs in Turkish, as in `pgn2AccessibleText_TR.py` by Uğur Deniz for NAG 1 to
+/// 139.
+const NAGS_TURKISH: [(u8, &str); 146] = [
+    (1, "Güçlü hamle"),
+    (2, "Zayıf hamle"),
+    (3, "Çok güçlü hamle"),
+    (4, "Büyük hata"),
+    (5, "İlginç hamle"),
+    (6, "Şüpheli hamle"),
+    (7, "Zorunlu hamle"),
+    (8, "Tek hamle"),
+    (9, "En kötü hamle"),
+    (10, "Kuru eşit konum"),
+    (11, "Eşit konum"),
+    (12, "Eşit ve aktif konum"),
+    (13, "Belirsiz konum"),
+    (14, "Beyaz hafif üstün"),
+    (15, "Siyah hafif üstün"),
+    (16, "Beyaz üstün"),
+    (17, "Siyah üstün"),
+    (18, "Beyaz için kazanç konum"),
+    (19, "Siyah için kazanç konum"),
+    (20, "ezici üstünlük"),
+    (21, "ezici üstünlük"),
+    (22, "bütün hamleler kaybeder"),
+    (23, "bütün hamleler kaybeder"),
+    (24, "hafif alan üstünlüğü"),
+    (25, "hafif alan üstünlüğü"),
+    (26, "alan üstünlüğü"),
+    (27, "alan üstünlüğü"),
+    (28, "kazandıran alan üstünlüğü"),
+    (29, "kazandıran alan üstünlüğü"),
+    (30, "hafif gelişim üstünlüğü"),
+    (31, "hafif gelişim üstünlüğü"),
+    (32, "gelişim üstünlüğü"),
+    (33, "gelişim üstünlüğü"),
+    (34, "kazandıran gelişim üstünlüğü"),
+    (35, "kazandıran gelişim üstünlüğü"),
+    (36, "İnisiyatif"),
+    (37, "İnisiyatif"),
+    (38, "Kalıcı inisiyatif"),
+    (39, "Kalıcı inisiyatif"),
+    (40, "Saldırı"),
+    (41, "saldırı"),
+    (42, "Yetersiz karşı oyun"),
+    (43, "Yetersiz karşı oyun"),
+    (44, "Yeterli karşı oyun"),
+    (45, "Yeterli karşı oyun"),
+    (46, "Fazlasıyla yeterli karşı oyun"),
+    (47, "Fazlasıyla yeterli karşı oyun"),
+    (48, "hafif merkez kontrol üstünlüğü"),
+    (49, "hafif merkez kontrol üstünlüğü"),
+    (50, "merkez kontrol üstünlüğü"),
+    (51, "merkez kontrol üstünlüğü"),
+    (52, "kazandıran merkez kontrol üstünlüğü"),
+    (53, "kazandıran merkez kontrol üstünlüğü"),
+    (54, "hafif şah kanadı kontrol üstünlüğü"),
+    (55, "hafif şah kanadı kontrol üstünlüğü"),
+    (56, "şah kanadı kontrol üstünlüğü"),
+    (57, "şah kanadı kontrol üstünlüğü"),
+    (58, "kazandıran şah kanadı kontrol üstünlüğü"),
+    (59, "kazandıran şah kanadı kontrol üstünlüğü"),
+    (60, "hafif vezir kanadı kontrol üstünlüğü"),
+    (61, "hafif vezir kanadı kontrol üstünlüğü"),
+    (62, "vezir kanadı kontrol üstünlüğü"),
+    (63, "vezir kanadı kontrol üstünlüğü"),
+    (64, "kazandıran vezir kanadı kontrol üstünlüğü"),
+    (65, "kazandıran vezir kanadı kontrol üstünlüğü"),
+    (66, "arka yatay zayıflığı"),
+    (67, "arka yatay zayıflığı"),
+    (68, "korunaklı arka yatay"),
+    (69, "korunaklı arka yatay"),
+    (70, "korunaksız şah"),
+    (71, "korunaksız şah"),
+    (72, "güvenli şah"),
+    (73, "güvenli şah"),
+    (74, "şah kötü konumda"),
+    (75, "şah kötü konumda"),
+    (76, "şah iyi konumda"),
+    (77, "şah iyi konumda"),
+    (78, "piyon yapısı çok zayıf"),
+    (79, "piyon yapısı çok zayıf"),
+    (80, "piyon yapısı zayıf"),
+    (81, "piyon yapısı zayıf"),
+    (82, "piyon yapısı güçlü"),
+    (83, "piyon yapısı güçlü"),
+    (84, "piyon yapısı çok güçlü"),
+    (85, "piyon yapısı çok güçlü"),
+    (86, "at kötü konumda"),
+    (87, "at kötü konumda"),
+    (88, "at iyi konumda"),
+    (89, "at iyi konumda"),
+    (90, "fil kötü konumda"),
+    (91, "fil kötü konumda"),
+    (92, "fil iyi konumda"),
+    (93, "fil iyi konumda"),
+    (94, "kale kötü konumda"),
+    (95, "kale kötü konumda"),
+    (96, "kale iyi konumda"),
+    (97, "kale iyi konumda"),
+    (98, "vezir kötü konumda"),
+    (99, "vezir kötü konumda"),
+    (100, "vezir iyi konumda"),
+    (101, "vezir iyi konumda"),
+    (102, "Kötü taş koordinasyonu"),
+    (103, "Kötü taş koordinasyonu"),
+    (104, "İyi taş koordinasyonu"),
+    (105, "İyi taş koordinasyonu"),
+    (106, "Açılış çok kötü oynandı"),
+    (107, "Açılış çok kötü oynandı"),
+    (108, "Açılış kötü oynandı"),
+    (109, "Açılış kötü oynandı"),
+    (110, "Açılış iyi oynandı"),
+    (111, "Açılış iyi oynandı"),
+    (112, "Açılış çok iyi oynandı"),
+    (113, "Açılış çok iyi oynandı"),
+    (114, "Oyun ortası çok kötü oynandı"),
+    (115, "Oyun ortası çok kötü oynandı"),
+    (116, "Oyun ortası kötü oynandı"),
+    (117, "Oyun ortası kötü oynandı"),
+    (118, "Oyun ortası iyi oynandı"),
+    (119, "Oyun ortası iyi oynandı"),
+    (120, "Oyun ortası çok iyi oynandı"),
+    (121, "Oyun ortası çok iyi oynandı"),
+    (122, "Oyun sonu çok kötü oynandı"),
+    (123, "Oyun sonu çok kötü oynandı"),
+    (124, "Oyun sonu kötü oynandı"),
+    (125, "Oyun sonu kötü oynandı"),
+    (126, "Oyun sonu iyi oynandı"),
+    (127, "Oyun sonu iyi oynandı"),
+    (128, "Oyun sonu çok iyi oynandı"),
+    (129, "Oyun sonu çok iyi oynandı"),
+    (130, "zayıf karşı oyun"),
+    (131, "zayıf karşı oyun"),
+    (132, "karşı oyun"),
+    (133, "karşı oyun"),
+    (134, "kazandıran karşı oyun"),
+    (135, "kazandıran karşı oyun"),
+    (136, "zaman baskısı"),
+    (137, "zaman baskısı"),
+    (138, "ciddi zaman baskısı"),
+    (139, "ciddi zaman baskısı"),
+    (140, "fikriyle"),
+    (141, "karşı"),
+    (142, "daha iyisi"),
+    (143, "daha kötüsü"),
+    (144, "eşdeğeri"),
+    (145, "editör yorumu"),
+    (146, "yenilik"),
+];
 
 /// Basic annotation symbols of Blind Game Notation, NAGs 1 to 6.
 const BGN_SYMBOLS: [&str; 6] = ["!", "?", "!!", "??", "!?", "?!"];
@@ -1041,24 +1334,14 @@ fn san_words(words: &Words, san: &SanPlus, en_passant: bool) -> String {
 
 /// Returns a NAG in words, `None` for the null annotation.
 fn nag_words(words: &Words, nag: u8) -> Option<String> {
-    match nag {
-        0 => None,
-        1..=19 => Some(words.nags[usize::from(nag) - 1].to_string()),
-        20..=139 => {
-            let side = if nag % 2 == 0 {
-                words.white
-            } else {
-                words.black
-            };
-            Some(format!(
-                "{}: {}",
-                side,
-                words.side_nags[usize::from(nag - 20) / 2]
-            ))
-        }
-        140..=146 => Some(words.extra_nags[usize::from(nag) - 140].to_string()),
-        _ => Some(words.unknown_nag.replace("{}", &nag.to_string())),
+    if nag == 0 {
+        return None;
     }
+    let text = match words.nags.binary_search_by_key(&nag, |&(nag, _)| nag) {
+        Ok(index) => words.nags[index].1.to_string(),
+        Err(_) => words.unknown_nag.replace("{}", &nag.to_string()),
+    };
+    Some(text)
 }
 
 /// Appends a line to the output.
@@ -2447,28 +2730,41 @@ mod tests {
     #[test]
     fn test_access_nags() {
         assert_eq!(nag_words(&ENGLISH, 0), None);
-        assert_eq!(nag_words(&ENGLISH, 3).unwrap(), "brilliant move");
-        assert_eq!(nag_words(&ENGLISH, 19).unwrap(), "Black is winning");
+        assert_eq!(nag_words(&ENGLISH, 3).unwrap(), "an excellent move");
+        assert_eq!(nag_words(&ENGLISH, 7).unwrap(), "forced move");
         assert_eq!(
-            nag_words(&ENGLISH, 20).unwrap(),
-            "White: crushing advantage"
+            nag_words(&ENGLISH, 15).unwrap(),
+            "black stands slightly better"
+        );
+        assert_eq!(nag_words(&ENGLISH, 36).unwrap(), "White has the initiative");
+        assert_eq!(
+            nag_words(&ENGLISH, 94).unwrap(),
+            "White has poor rook placement"
+        );
+        assert_eq!(nag_words(&ENGLISH, 146).unwrap(), "a novelty");
+        assert_eq!(
+            nag_words(&GERMAN, 6).unwrap(),
+            "ein Zug von zweifelhaftem Wert"
         );
         assert_eq!(
-            nag_words(&GERMAN, 21).unwrap(),
-            "Schwarz: vernichtender Vorteil"
+            nag_words(&GERMAN, 18).unwrap(),
+            "Weiss hat entscheidenden Vorteil"
         );
         assert_eq!(
-            nag_words(&TURKISH, 139).unwrap(),
-            "Siyah: ciddi zaman baskısı"
+            nag_words(&GERMAN, 133).unwrap(),
+            "Schwarz hat mäßiges Gegenspiel"
         );
-        assert_eq!(nag_words(&ENGLISH, 146).unwrap(), "novelty");
+        assert_eq!(nag_words(&GERMAN, 213).unwrap(), "im Bauernmehrbesitz");
         assert_eq!(nag_words(&GERMAN, 200).unwrap(), "Anmerkung 200");
+        assert_eq!(nag_words(&TURKISH, 1).unwrap(), "Güçlü hamle");
+        assert_eq!(nag_words(&TURKISH, 139).unwrap(), "ciddi zaman baskısı");
+        assert_eq!(nag_words(&TURKISH, 146).unwrap(), "yenilik");
+        assert_eq!(nag_words(&TURKISH, 147).unwrap(), "işaret 147");
         for language in LANGUAGES {
-            let words = language.words();
-            for nag in 1..=255u8 {
-                let text = nag_words(words, nag).unwrap();
-                assert!(!text.is_empty() && !text.contains("{}"), "{nag}");
-            }
+            let nags = language.words().nags;
+            assert!(nags.windows(2).all(|pair| pair[0].0 < pair[1].0));
+            assert!(nags.iter().all(|&(nag, text)| nag > 0 && !text.is_empty()));
+            assert!((1..=139).all(|nag| nags.binary_search_by_key(&nag, |&(n, _)| n).is_ok()));
         }
     }
 
@@ -2687,7 +2983,7 @@ mod tests {
              Moves: 4.\n\
              1: Echo 4; Echo 5.\n\
              2: Knight Foxtrot 3; Knight Charlie 6.\n\
-             3: Bishop Bravo 5 (good move). Time left: White 1:30:00.\n\
+             3: Bishop Bravo 5 (a very good move). Time left: White 1:30:00.\n\
              Comment:\n\
              The Spanish.\n\
              A classic\n\
@@ -2704,7 +3000,7 @@ mod tests {
              Variation 2.\n\
              3: Delta 4.\n\
              End of variation 2.\n\
-             3, Black: Alpha 6 (White is slightly better, White: initiative).\n\
+             3, Black: Alpha 6 (white stands slightly better, White has the initiative).\n\
              4: Bishop takes Charlie 6; Delta takes Charlie 6.\n\
              Result: White wins.\n\
              End of game 1.\n\n"
@@ -2715,18 +3011,19 @@ mod tests {
     fn test_access_text_de_tr() {
         let de = game_to_text(&sample(), 2, Language::German).unwrap();
         assert!(de.starts_with(
-            "Partie 2.\nWeiß: Deniz, Ugur, Elo 1850.\nSchwarz: Martin, Che.\n\
+            "Partie 2.\nWeiss: Deniz, Ugur, Elo 1850.\nSchwarz: Martin, Che.\n\
              Turnier: Club Championship.\nDatum: 7. März 2024.\nRunde: 2.\n"
         ));
         assert!(de.contains(
-            "3: Läufer Bella 5 (guter Zug). Restzeit: Weiß 1:30:00.\nKommentar:\nThe Spanish.\nA classic\n\
+            "3: Läufer Bella 5 (ein sehr guter Zug). Restzeit: Weiss 1:30:00.\n\
+             Kommentar:\nThe Spanish.\nA classic\n\
              Ende des Kommentars.\nVariante 1.\n"
         ));
         assert!(de.contains("Variante 1, Ebene 2.\n3, Schwarz: Springer Felix 6.\n"));
         assert!(de.contains(
-            "3, Schwarz: Anna 6 (Weiß steht leicht besser, Weiß: Initiative).\n\
+            "3, Schwarz: Anna 6 (Weiss steht etwas besser, Weiss hat die Initiative).\n\
              4: Läufer schlägt Cäsar 6; David schlägt Cäsar 6.\n\
-             Ergebnis: Weiß gewinnt.\nEnde der Partie 2.\n\n"
+             Ergebnis: Weiss gewinnt.\nEnde der Partie 2.\n\n"
         ));
 
         let tr = game_to_text(&sample(), 3, Language::Turkish).unwrap();
@@ -2737,7 +3034,7 @@ mod tests {
              1: Edirne 4; Edirne 5.\n2: At Fatsa 3; At Ceyhan 6.\n"
         ));
         assert!(tr.contains(
-            "3: Fil Bolu 5 (güçlü hamle). Kalan süre: Beyaz 1:30:00.\nYorum:\nThe Spanish.\nA classic\nYorum bitti.\n"
+            "3: Fil Bolu 5 (Güçlü hamle). Kalan süre: Beyaz 1:30:00.\nYorum:\nThe Spanish.\nA classic\nYorum bitti.\n"
         ));
         assert!(tr.contains("Varyant 1, seviye 2 bitti.\nVaryant 1 bitti.\nVaryant 2.\n"));
         assert!(tr.ends_with(
@@ -2779,7 +3076,7 @@ mod tests {
              ||\n\
              |B. 3. d4\n\
              ||\n\
-             3... a6 (White is slightly better, White: initiative)\n\
+             3... a6 (white stands slightly better, White has the initiative)\n\
              4. Bxc6 dxc6\n\
              \n\
              Result: White wins.\n\
@@ -2935,8 +3232,8 @@ mod tests {
              Comment:\nCommand clk: soon.\nEnd of comment.\n"
         ));
         assert!(game_to_text(&game, 1, Language::German).unwrap().contains(
-            "1: Eva 4; Eva 5. Restzeit: Weiß 0:03:00, Schwarz 0:02:58. \
-             Bewertung: Weiß 0,3 (Tiefe 20), Schwarz -0,1.\n"
+            "1: Eva 4; Eva 5. Restzeit: Weiss 0:03:00, Schwarz 0:02:58. \
+             Bewertung: Weiss 0,3 (Tiefe 20), Schwarz -0,1.\n"
         ));
         assert!(game_to_text(&game, 1, Language::Turkish).unwrap().contains(
             "1: Edirne 4; Edirne 5. Kalan süre: Beyaz 0:03:00, Siyah 0:02:58. \
