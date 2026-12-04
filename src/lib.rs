@@ -127,6 +127,8 @@ pub mod quote;
 pub mod random;
 /// Reexecuting Self for fun and profit
 pub mod reexec;
+/// Web application server for accessible text
+pub mod serve;
 /// Scid version 5 database constants and utilities
 pub mod si5;
 /// Interface to Scid version 5 database files (aka 'si5')

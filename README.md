@@ -217,6 +217,8 @@ or [BrainLearn](https://github.com/amchess/BrainLearn) file from a stream of
 - Use `jja open` to browse [ECO](https://www.chessprogramming.org/ECO)
   classification.
 - Use `jja quote` to print a chess quote.
+- Use `jja serve` to run a web application which converts PGN to accessible text,
+  see [Web Application](#web-application).
 
 ___jja___ determines the type of the file using its file extension. Files with the
 extension `.bin` are considered [PolyGlot](http://hgm.nubati.net/book_format.html)
@@ -521,6 +523,36 @@ with `| ` and end with a line `||`, variations are labelled `|A.`, `|B.`, nested
 variations `|A1.`, `|A1a.`. NAGs other than `!`, `?`, `!!`, `??`, `!?` and `?!` and
 the commands in comments are written in English words.
 
+# Web Application
+
+`jja serve` runs a web application where blind and visually impaired players upload a
+PGN file, or paste PGN text, and get back accessible text in English, German or
+Turkish, or Blind Game Notation, on the page or as a file to download. The pages are
+available in English, German and Turkish, chosen with the `lang` query parameter,
+e.g. `/?lang=tr`, or else with the language of the browser. They are plain HTML forms
+which work without JavaScript, and the converted text is marked with its language so
+screen readers read it with the right voice.
+
+The pages are embedded in the ___jja___ binary, no other files are needed. The
+application is meant to be run behind a reverse proxy such as
+[nginx](https://nginx.org):
+
+```
+jja serve --listen 127.0.0.1:8080 --max-size 8MB
+```
+
+```
+location /jja/ {
+    proxy_pass http://127.0.0.1:8080/;
+    client_max_body_size 8m;
+}
+```
+
+All links are relative, so the application may be served under a path prefix as
+above. Uploads larger than `--max-size` are refused. Use `--threads` to set the number
+of threads which answer requests, and `--verbose` to log each request to standard
+error.
+
 # Acknowledgements
 
 Thanks to ___Steinar H. Gunderson___, for publishing the [CTG
@@ -572,6 +604,11 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- new command `jja serve` runs a web application which converts PGN to accessible
+  text and Blind Game Notation, to be run behind a reverse proxy such as nginx. The
+  pages are in English, German and Turkish, work without JavaScript, and are embedded
+  in the binary. See the "Web Application" section of the README.
+- add `tiny_http` crate as a dependency for `jja serve`.
 - `jja edit` follows the PGN standard for NAGs in accessible text, worded as in Chess
   Informant in English and German, and as in `pgn2AccessibleText_TR.py` in Turkish.
   Thanks to Uğur Deniz for the Turkish wording.

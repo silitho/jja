@@ -164,7 +164,40 @@ pub enum TextFormat {
     Bgn,
 }
 
+/// All supported formats: accessible text in the order of `LANGUAGES`, then Blind Game
+/// Notation.
+pub const TEXT_FORMATS: [TextFormat; 4] = [
+    TextFormat::Text(Language::English),
+    TextFormat::Text(Language::German),
+    TextFormat::Text(Language::Turkish),
+    TextFormat::Bgn,
+];
+
 impl TextFormat {
+    /// Returns the format with the given code, see `TextFormat::code`, ignoring case.
+    pub fn from_code(code: &str) -> Option<Self> {
+        TEXT_FORMATS
+            .into_iter()
+            .find(|format| format.code().eq_ignore_ascii_case(code))
+    }
+
+    /// Returns the code of the format: the language code for accessible text, e.g. `en`,
+    /// and `bgn` for Blind Game Notation.
+    pub fn code(&self) -> &'static str {
+        match self {
+            TextFormat::Text(language) => language.code(),
+            TextFormat::Bgn => "bgn",
+        }
+    }
+
+    /// Returns the file extension of the format, e.g. `en.txt` or `bgn`.
+    pub fn extension(&self) -> String {
+        match self {
+            TextFormat::Text(language) => format!("{}.txt", language.code()),
+            TextFormat::Bgn => "bgn".to_string(),
+        }
+    }
+
     /// Converts a game into this format, `number` is the number of the game in its file.
     pub fn write(&self, game: &Game, number: u64) -> Result<String, PgnError> {
         match self {
@@ -2654,6 +2687,22 @@ mod tests {
         ] {
             assert_eq!(Language::from_locale(locale), language, "{locale}");
         }
+    }
+
+    #[test]
+    fn test_access_text_format_code() {
+        for format in TEXT_FORMATS {
+            assert_eq!(TextFormat::from_code(format.code()), Some(format));
+        }
+        assert_eq!(
+            TextFormat::from_code("DE"),
+            Some(TextFormat::Text(Language::German))
+        );
+        assert_eq!(TextFormat::from_code("BGN"), Some(TextFormat::Bgn));
+        assert_eq!(TextFormat::from_code("fr"), None);
+        assert_eq!(TextFormat::from_code(""), None);
+        assert_eq!(TextFormat::Text(Language::Turkish).extension(), "tr.txt");
+        assert_eq!(TextFormat::Bgn.extension(), "bgn");
     }
 
     #[test]

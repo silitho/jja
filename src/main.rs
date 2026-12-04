@@ -125,6 +125,7 @@ use jja::{
     quote::{print_quote, search_quote, wrap_text, QUOTE_MAX},
     random::{play_random_book_game, play_random_game, MoveSelection},
     reexec::jja_call,
+    serve::{App, ServeConfig},
     si5::{encode_game, EncodedGame, NameType, Si5Error, SI5_INDEX_ENTRY_SIZE},
     si5file::{Si5File, Si5Info, Si5Reader},
     stockfish::stockfish_hash,
@@ -149,6 +150,7 @@ use shakmaty::{
     CastlingMode, Chess, Color, EnPassantMode, KnownOutcome, Move, Position, Rank, Role,
 };
 use shakmaty_syzygy::{AmbiguousWdl, Material, MaybeRounded, Tablebase};
+use tiny_http::Server;
 
 #[cfg(feature = "i18n")]
 #[derive(RustEmbed)]
@@ -1721,6 +1723,35 @@ Copyright (c) 2016-2020 by Jon Dart
                     .value_parser(clap::value_parser!(QuoteIndex))
                     .help(tr!("Specify the index of the quote to display, range: 0 ≤ idx < {}, or a search term as a case-insensitive regular expression", QUOTE_MAX))
                 )
+        )
+        .subcommand(
+            Command::new("serve")
+                .about(tr!("Run a web application to convert PGN to accessible text"))
+                .after_help(tr!("The web application is meant to be run behind a reverse proxy such as
+nginx. Its pages are available in English, German and Turkish, work without
+JavaScript, and use relative links only, so it may be served under a path
+prefix. Use --verbose to log each request to standard error."))
+                .arg(
+                    Arg::new("serve-listen")
+                        .short('l')
+                        .long("listen")
+                        .num_args(1)
+                        .env("JJA_LISTEN")
+                        .default_value("127.0.0.1:8080")
+                        .value_name("address")
+                        .help(tr!("Listen on the given address and port")),
+                )
+                .arg(
+                    Arg::new("serve-max-size")
+                        .short('m')
+                        .long("max-size")
+                        .num_args(1)
+                        .env("JJA_MAX_SIZE")
+                        .default_value("8 MB")
+                        .value_name("size")
+                        .value_parser(clap::value_parser!(HumanBytes))
+                        .help(tr!("Specify the maximum size of an upload")),
+                )
         );
     let matches = cmd.get_matches_mut();
 
@@ -1793,6 +1824,17 @@ Copyright (c) 2016-2020 by Jon Dart
             };
             print_quote(idx, porcelain);
             return Ok(());
+        }
+        "serve" => {
+            let listen = submatches
+                .get_one::<String>("serve-listen")
+                .expect("listen address");
+            let max_size = submatches
+                .get_one::<HumanBytes>("serve-max-size")
+                .expect("max size")
+                .0;
+            command_serve(listen, max_size, *nthreads as usize, verbose > 0)
+                .context(tr!("serve subcommand failed."))?;
         }
         "digest" => {
             let chess960 = submatches.get_flag("hash-chess960");
@@ -2580,6 +2622,29 @@ Copyright (c) 2016-2020 by Jon Dart
         ),
     }
 
+    Ok(())
+}
+
+/// Runs the web application to convert PGN to accessible text, see `jja::serve`.
+///
+/// # Arguments
+/// * `listen: &str` - The address and port to listen on, e.g. `127.0.0.1:8080`.
+/// * `max_size: usize` - The maximum size of an upload in bytes.
+/// * `nthreads: usize` - The number of threads which answer requests.
+/// * `verbose: bool` - Log each request to standard error.
+fn command_serve(listen: &str, max_size: usize, nthreads: usize, verbose: bool) -> Result<()> {
+    let server = Server::http(listen)
+        .map_err(|err| anyhow!("{}", err))
+        .with_context(|| tr!("Failed to listen on `{}'.", listen))?;
+    eprintln!(
+        "{}",
+        tr!(
+            "Serving accessible text on http://{} with {} threads.",
+            server.server_addr(),
+            nthreads.max(1)
+        )
+    );
+    App::new(ServeConfig { max_size, verbose }).run(Arc::new(server), nthreads);
     Ok(())
 }
 
