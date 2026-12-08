@@ -1,0 +1,26 @@
+#!/sbin/openrc-run
+#
+# jja: swiss army knife for chess file formats
+# jja.initd: OpenRC service for jja serve
+#
+# Copyright (c) 2026 Ali Polatel <alip@chesswob.org>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name="jja"
+description="jja accessible text web application"
+supervisor="supervise-daemon"
+command="/usr/local/bin/jja"
+command_args="serve -l 127.0.0.1:8080 -m 16MB"
+command_user="nobody:nobody"
+output_log="/var/log/jja.log"
+error_log="/var/log/jja.log"
+
+depend() {
+	need net
+	before nginx
+}
+
+start_pre() {
+	checkpath -f -o nobody:nobody -m 0640 /var/log/jja.log
+}
