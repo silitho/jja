@@ -530,8 +530,9 @@ PGN file, or paste PGN text, and get back accessible text in English, German or
 Turkish, or Blind Game Notation, on the page or as a file to download. The pages are
 available in English, German and Turkish, chosen with the `lang` query parameter,
 e.g. `/?lang=tr`, or else with the language of the browser. They are plain HTML forms
-which work without JavaScript, and the converted text is marked with its language so
-screen readers read it with the right voice.
+which work without JavaScript. The converted text is marked with its language so
+screen readers read it with the right voice. Each game starts with a heading and each
+line is a paragraph.
 
 The pages are embedded in the ___jja___ binary, no other files are needed. The
 application is meant to be run behind a reverse proxy such as

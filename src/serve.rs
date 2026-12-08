@@ -228,7 +228,7 @@ body {
   background: var(--bg);
 }
 a { color: var(--link); }
-a:focus, button:focus, input:focus, textarea:focus, pre:focus {
+a:focus, button:focus, input:focus, textarea:focus {
   outline: 0.2rem solid var(--focus);
   outline-offset: 0.2rem;
 }
@@ -246,7 +246,9 @@ textarea { font-family: ui-monospace, monospace; color: var(--fg); background: v
 button { font: inherit; font-weight: bold; padding: 0.5rem 1.5rem; }
 .error { border: 0.2rem solid var(--error); padding: 0 1rem; margin: 1rem 0; }
 .error h2 { color: var(--error); }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.text { overflow-wrap: anywhere; }
+.text div { margin: 0 0 1rem 0; }
+.text p { margin: 0; }
 footer { margin-top: 2rem; color: var(--muted); }
 "#;
 
@@ -453,6 +455,32 @@ pub fn escape_html(text: &str) -> String {
     escaped
 }
 
+/// Returns the HTML of a converted game, see `TextFormat::write`.
+///
+/// The first line, e.g. `Game 1.`, is a heading and each other line is a paragraph, so
+/// screen readers move from line to line and from game to game. Lines separated by an
+/// empty line are grouped.
+pub fn game_html(text: &str) -> String {
+    let (heading, text) = text.split_once('\n').unwrap_or((text, ""));
+    let mut html = String::with_capacity(text.len() * 2);
+    html.push_str(&format!("<h3>{}</h3>\n", escape_html(heading)));
+    for block in text.split("\n\n") {
+        let mut lines = block
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .peekable();
+        if lines.peek().is_none() {
+            continue;
+        }
+        html.push_str("<div>\n");
+        for line in lines {
+            html.push_str(&format!("<p>{}</p>\n", escape_html(line)));
+        }
+        html.push_str("</div>\n");
+    }
+    html
+}
+
 /// Returns the preferred supported language of an `Accept-Language` header field, e.g.
 /// `tr-TR,tr;q=0.9,en;q=0.8`.
 ///
@@ -634,10 +662,8 @@ pub struct Problem {
 /// The result of a conversion.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Conversion {
-    /// The converted games.
-    pub text: String,
-    /// The number of converted games.
-    pub count: u64,
+    /// The text of the converted games, one per game.
+    pub games: Vec<String>,
     /// The problems of the games, in order.
     pub problems: Vec<Problem>,
 }
@@ -668,8 +694,7 @@ pub fn convert_pgn(pgn: &[u8], format: TextFormat) -> io::Result<Conversion> {
     for (number, errors, text) in games {
         match text {
             Ok(text) => {
-                conversion.text.push_str(&text);
-                conversion.count += 1;
+                conversion.games.push(text);
                 conversion
                     .problems
                     .extend(errors.into_iter().map(|message| Problem {
@@ -1022,7 +1047,7 @@ impl App {
                 return self.form_error(language, 400, &message, &state);
             }
         };
-        if conversion.count == 0 && conversion.problems.is_empty() {
+        if conversion.games.is_empty() && conversion.problems.is_empty() {
             return self.form_error(language, 400, words.no_games, &state);
         }
 
@@ -1032,7 +1057,7 @@ impl App {
             let mut response = HttpResponse::new(
                 200,
                 "text/plain; charset=utf-8",
-                conversion.text.into_bytes(),
+                conversion.games.concat().into_bytes(),
             );
             response.headers.push((
                 "Content-Disposition",
@@ -1071,7 +1096,11 @@ impl App {
         let words = strings(language);
         let mut html = format!(
             "<p role=\"status\">{}</p>\n",
-            escape_html(&words.converted.replace("{}", &conversion.count.to_string()))
+            escape_html(
+                &words
+                    .converted
+                    .replace("{}", &conversion.games.len().to_string())
+            )
         );
         if !conversion.problems.is_empty() {
             html.push_str(&format!(
@@ -1096,14 +1125,19 @@ impl App {
         };
         html.push_str(&format!(
             "<p><a href=\"./?lang={code}\">{another}</a></p>
-<h2 id=\"result\">{heading}</h2>
-<pre lang=\"{text_code}\" tabindex=\"0\" aria-labelledby=\"result\">{text}</pre>
+<h2>{heading}</h2>
+<div class=\"text\" lang=\"{text_code}\">
+{text}</div>
 ",
             code = language.code(),
             another = escape_html(words.another),
             heading = escape_html(words.result_heading),
             text_code = text_language.code(),
-            text = escape_html(&conversion.text),
+            text = conversion
+                .games
+                .iter()
+                .map(|game| game_html(game))
+                .collect::<String>(),
         ));
         html
     }
@@ -1298,6 +1332,21 @@ mod tests {
     }
 
     #[test]
+    fn test_serve_game_html() {
+        assert_eq!(
+            game_html("Game 1.\n1: Echo 4.\n\n| <b>\n||\n\n\nEnd of game 1.\n\n"),
+            "<h3>Game 1.</h3>\n<div>\n<p>1: Echo 4.</p>\n</div>\n\
+             <div>\n<p>| &lt;b&gt;</p>\n<p>||</p>\n</div>\n\
+             <div>\n<p>End of game 1.</p>\n</div>\n"
+        );
+        assert_eq!(
+            game_html("Game 2.\n\nEnd of game 2.\n\n"),
+            "<h3>Game 2.</h3>\n<div>\n<p>End of game 2.</p>\n</div>\n"
+        );
+        assert_eq!(game_html("Game 3."), "<h3>Game 3.</h3>\n");
+    }
+
+    #[test]
     fn test_serve_accept_language() {
         assert_eq!(
             accept_language("tr-TR,tr;q=0.9,en;q=0.8"),
@@ -1437,21 +1486,25 @@ mod tests {
     #[test]
     fn test_serve_convert_pgn() {
         let conversion = convert_pgn(PGN.as_bytes(), TextFormat::Text(Language::English)).unwrap();
-        assert_eq!(conversion.count, 2);
+        assert_eq!(conversion.games.len(), 2);
         assert!(
-            conversion.text.starts_with("Game 1.\n"),
+            conversion.games[0].starts_with("Game 1.\n"),
             "{}",
-            conversion.text
+            conversion.games[0]
         );
-        assert!(conversion.text.contains("2: Knight Foxtrot 3.\nComment:\n"));
-        assert!(conversion.text.contains("End of game 2.\n"));
+        assert!(conversion.games[0].contains("2: Knight Foxtrot 3.\nComment:\n"));
+        assert!(conversion.games[1].ends_with("End of game 2.\n\n"));
         assert_eq!(conversion.problems.len(), 1);
         assert_eq!(conversion.problems[0].number, 2);
         assert!(!conversion.problems[0].skipped);
         assert!(conversion.problems[0].message.contains("Ke3"));
 
         let conversion = convert_pgn(PGN.as_bytes(), TextFormat::Bgn).unwrap();
-        assert!(conversion.text.contains("2. Nf3"), "{}", conversion.text);
+        assert!(
+            conversion.games[0].contains("2. Nf3"),
+            "{}",
+            conversion.games[0]
+        );
 
         let conversion = convert_pgn(b"", TextFormat::Bgn).unwrap();
         assert_eq!(conversion, Conversion::default());
@@ -1596,8 +1649,8 @@ mod tests {
         assert!(html.contains("<p role=\"status\">Umgewandelte Partien: 2.</p>"));
         assert!(html.contains("<h2>Gefundene Probleme</h2>"));
         assert!(html.contains("<li>Partie 2: "));
-        assert!(html.contains("<pre lang=\"tr\" tabindex=\"0\" aria-labelledby=\"result\">"));
-        assert!(html.contains("Oyun 1."));
+        assert!(html.contains("<div class=\"text\" lang=\"tr\">\n<h3>Oyun 1.</h3>\n"));
+        assert!(html.contains("<h3>Oyun 2.</h3>"));
         // Comments are escaped.
         assert!(html.contains("A &lt;b&gt;bold&lt;/b&gt; move"));
         assert!(!html.contains("<b>bold</b>"));
@@ -1611,8 +1664,8 @@ mod tests {
         ]));
         assert_eq!(response.status, 200);
         let html = body(&response);
-        assert!(html.contains("<pre lang=\"en\""));
-        assert!(html.contains("2. Nf3"));
+        assert!(html.contains("<div class=\"text\" lang=\"en\">"));
+        assert!(html.contains("<p>2. Nf3"));
         assert!(html.contains("Dönüştürülen oyun sayısı: 2."));
     }
 
@@ -1638,7 +1691,8 @@ mod tests {
             text,
             convert_pgn(PGN.as_bytes(), TextFormat::Text(Language::German))
                 .unwrap()
-                .text
+                .games
+                .concat()
         );
 
         let response = app().handle(&post(&[
@@ -1688,7 +1742,7 @@ mod tests {
             ("text", None, PGN),
             ("format", None, "xx"),
         ]));
-        assert!(body(&response).contains("<pre lang=\"tr\""));
+        assert!(body(&response).contains("<div class=\"text\" lang=\"tr\">"));
 
         // Too large.
         let request = HttpRequest {
