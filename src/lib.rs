@@ -79,6 +79,10 @@ pub mod brainlearn;
 pub mod brainlearnfile;
 /// `ChessBase` database constants and utilities
 pub mod cbh;
+/// `ChessBase` 2 database constants and utilities
+pub mod cbh2;
+/// Interface to `ChessBase` 2 database files (aka '2cbh')
+pub mod cbh2file;
 /// Interface to `ChessBase` database files (aka 'cbh')
 pub mod cbhfile;
 /// ChessBase archives (aka 'cbv' and 'cbz')

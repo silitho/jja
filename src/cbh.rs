@@ -11,6 +11,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use serde::Deserialize;
+
 use crate::game::GameDate;
 
 /// Size of a record in the game index file (`.cbh`), including the header record.
@@ -54,6 +56,26 @@ pub const CBA_SYMBOLS: u8 = 0x03;
 pub const CBA_SQUARES: u8 = 0x04;
 /// Annotation type: coloured arrows.
 pub const CBA_ARROWS: u8 = 0x05;
+/// Annotation type: time spent on the move.
+pub const CBA_TIME_SPENT: u8 = 0x07;
+/// Annotation type: training question.
+pub const CBA_TRAINING: u8 = 0x09;
+/// Annotation type: win, draw and loss statistics of the move.
+pub const CBA_STATISTICS: u8 = 0x0a;
+/// Annotation type: quotation of a game.
+pub const CBA_QUOTATION: u8 = 0x13;
+/// Annotation type: clock of White.
+pub const CBA_CLOCK_WHITE: u8 = 0x16;
+/// Annotation type: clock of Black.
+pub const CBA_CLOCK_BLACK: u8 = 0x17;
+/// Annotation type: engine evaluation of the move.
+pub const CBA_ENGINE_EVALUATION: u8 = 0x21;
+/// Annotation type: medals.
+pub const CBA_MEDAL: u8 = 0x22;
+/// Annotation type: time control.
+pub const CBA_TIME_CONTROL: u8 = 0x24;
+/// Annotation type: engine evaluations of the main line.
+pub const CBA_EVALUATIONS: u8 = 0x26;
 /// Annotation type: text before move.
 pub const CBA_TEXT_BEFORE: u8 = 0x82;
 
@@ -414,12 +436,392 @@ pub fn cb_prefix_nag(byte: u8) -> Option<u8> {
     })
 }
 
-/// Returns the PGN colour letter of a `ChessBase` square or arrow colour.
-pub fn cb_mark_color(color: u8) -> char {
+/// Formats the engine evaluations of the main line as a `[%evp]` command, as `ChessBase` writes
+/// it: the first entry with a value and the last entry, followed by the values from White's point
+/// of view, a mate in `n` plies as `30000 - n` and no value as `32767`.
+///
+/// `classic` selects the layout of a `ChessBase` annotation over a `ChessBase` 2 annotation.
+/// Returns `None` if the data is not valid.
+pub fn cb_evaluations(data: &[u8], classic: bool) -> Option<String> {
+    let (count, entries) = if classic {
+        let count = usize::from(u16::from_be_bytes([*data.first()?, *data.get(1)?]));
+        (count, data.get(2..)?)
+    } else {
+        let size = u32::from_le_bytes(data.get(1..5)?.try_into().ok()?) as usize;
+        let count = usize::from(u16::from_le_bytes(data.get(5..7)?.try_into().ok()?));
+        if data[0] != 1 || size != 2 + 4 * count {
+            return None;
+        }
+        (count, data.get(7..)?)
+    };
+    if count == 0 || entries.len() != 4 * count {
+        return None;
+    }
+
+    let entries: Vec<(i32, u8)> = entries
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&entry| {
+            let [lo, hi, _depth, flag] = if classic {
+                [entry[3], entry[2], entry[1], entry[0]]
+            } else {
+                entry
+            };
+            (i32::from(i16::from_le_bytes([lo, hi])), flag)
+        })
+        .collect();
+    let first = entries
+        .iter()
+        .position(|&(_, flag)| flag != 0xff)
+        .unwrap_or(0);
+    let mut evp = format!("[%evp {},{}", first, count - 1);
+    for &(value, flag) in &entries[first..] {
+        let value = match flag {
+            0xff => i32::from(i16::MAX),
+            1 if value > 0 => 30000 - value,
+            1 => -30000 - value,
+            2 if value > 0 => 28000 - value,
+            2 => -28000 - value,
+            _ => value,
+        };
+        evp.push_str(&format!(",{}", value));
+    }
+    evp.push(']');
+    Some(evp)
+}
+
+/// Formats the time spent on a move as a `[%emt]` command, `None` if the data is not valid.
+pub fn cb_time_spent(data: &[u8], classic: bool) -> Option<String> {
+    let [a, b, c, d]: [u8; 4] = data.try_into().ok()?;
+    let (hours, minutes, seconds, hundredths) = if classic { (a, b, c, d) } else { (d, c, b, a) };
+    if minutes >= 60 || seconds >= 60 {
+        return None;
+    }
+    let mut emt = format!("[%emt {}:{:02}:{:02}", hours, minutes, seconds);
+    if hundredths != 0 {
+        emt.push_str(&format!(".{:02}", hundredths));
+    }
+    emt.push(']');
+    Some(emt)
+}
+
+/// Formats the engine evaluation of a move as a `[%eval centipawns,depth]` command, as
+/// `ChessBase` writes it, a mate in `n` plies as `32767 - n`.
+///
+/// Returns `None` if the data is not valid.
+pub fn cb_engine_evaluation(data: &[u8]) -> Option<String> {
+    let data: &[u8; 6] = data.try_into().ok()?;
+    let value = i32::from(i16::from_le_bytes([data[0], data[1]]));
+    let kind = i16::from_le_bytes([data[2], data[3]]);
+    let depth = i16::from_le_bytes([data[4], data[5]]);
+    let score = match kind {
+        1 if value > 0 => i32::from(i16::MAX) - value,
+        1 => -i32::from(i16::MAX) - value,
+        _ => value,
+    };
+    Some(format!("[%eval {},{}]", score, depth))
+}
+
+/// Formats the medals of a move as a `[%mdl bits]` command, `None` if the data is not valid.
+pub fn cb_medal(data: &[u8], classic: bool) -> Option<String> {
+    let data: [u8; 4] = data.try_into().ok()?;
+    let bits = if classic {
+        u32::from_be_bytes(data)
+    } else {
+        u32::from_le_bytes(data)
+    };
+    Some(format!("[%mdl {}]", bits))
+}
+
+/// Formats a clock annotation as `h:mm:ss`, `None` if the data is not valid.
+pub fn cb_clock(data: &[u8], classic: bool) -> Option<String> {
+    let data: [u8; 4] = data.try_into().ok()?;
+    let centiseconds = if classic {
+        u32::from_be_bytes(data)
+    } else {
+        u32::from_le_bytes(data)
+    };
+    let seconds = centiseconds / 100;
+    Some(format!(
+        "{}:{:02}:{:02}",
+        seconds / 3600,
+        seconds / 60 % 60,
+        seconds % 60
+    ))
+}
+
+/// Formats the win, draw and loss statistics of a move, stored as JSON such as
+/// `{ "d": 991, "l": 4, "w": 5 }`, as a `[%wdl win,draw,loss]` command.
+///
+/// Returns `None` if the data is not valid.
+pub fn cb_statistics(data: &[u8]) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Statistics {
+        w: u32,
+        d: u32,
+        l: u32,
+    }
+    let Statistics { w, d, l } = serde_json::from_slice(data).ok()?;
+    Some(format!("[%wdl {},{},{}]", w, d, l))
+}
+
+/// A stage of a time control annotation.
+struct CbTimeStage {
+    /// Initial time in centiseconds.
+    initial: i32,
+    /// Increment in centiseconds.
+    increment: i32,
+    /// Number of moves of the stage.
+    moves: u16,
+    /// Kind of the stage: 1 for a number of moves, 5 for an unused stage.
+    kind: u8,
+}
+
+impl CbTimeStage {
+    /// Parses a stage of a time control annotation.
+    fn parse(data: &[u8], classic: bool) -> Self {
+        let i32_at = |at: usize| {
+            let bytes = [data[at], data[at + 1], data[at + 2], data[at + 3]];
+            if classic {
+                i32::from_be_bytes(bytes)
+            } else {
+                i32::from_le_bytes(bytes)
+            }
+        };
+        let moves = [data[8], data[9]];
+        Self {
+            initial: i32_at(0),
+            increment: i32_at(4),
+            moves: if classic {
+                u16::from_be_bytes(moves)
+            } else {
+                u16::from_le_bytes(moves)
+            },
+            kind: data[10],
+        }
+    }
+
+    /// Returns true if the stage limits the time or the moves.
+    fn is_active(&self) -> bool {
+        self.kind != 5
+            && (self.initial > 0 || self.increment > 0 || (self.moves > 0 && self.moves != 1000))
+    }
+}
+
+/// Formats a time control annotation as the value of a PGN `TimeControl` tag, e.g.
+/// `40/7200:3600+30`, as `ChessBase` writes it.
+///
+/// Returns `None` if the data is not valid or there is no time control.
+pub fn cb_time_control(data: &[u8], classic: bool) -> Option<String> {
+    let stages = if classic {
+        <&[u8; 33]>::try_from(data).ok()?.as_slice()
+    } else {
+        let data: &[u8; 38] = data.try_into().ok()?;
+        if data[0] != 1 || data[34..] != [0; 4] {
+            return None;
+        }
+        &data[1..34]
+    };
+    let stages: Vec<CbTimeStage> = stages
+        .chunks(11)
+        .map(|stage| CbTimeStage::parse(stage, classic))
+        .collect();
+    if stages
+        .iter()
+        .any(|stage| stage.initial < 0 || stage.increment < 0)
+    {
+        return None;
+    }
+
+    // A last stage for the rest of the game follows two stages of moves.
+    let count = match stages.iter().take_while(|stage| stage.is_active()).count() {
+        0 => return None,
+        2 if stages[1].kind == 1 && stages[2].kind == 0 => 3,
+        count => count,
+    };
+    let mut control = String::new();
+    for (index, stage) in stages[..count].iter().enumerate() {
+        if index > 0 {
+            control.push(':');
+        }
+        if stage.kind == 1 && stage.moves > 0 && stage.moves != 1000 {
+            control.push_str(&format!("{}/", stage.moves));
+        }
+        control.push_str(&(stage.initial / 100).to_string());
+        if stage.increment >= 100 {
+            control.push_str(&format!("+{}", stage.increment / 100));
+        }
+    }
+    Some(control)
+}
+
+/// A game quoted in an annotation.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CbQuotation {
+    /// Last name of the white player.
+    pub white_last: String,
+    /// First name of the white player.
+    pub white_first: String,
+    /// Elo rating of the white player, zero if unknown.
+    pub white_elo: u16,
+    /// Last name of the black player.
+    pub black_last: String,
+    /// First name of the black player.
+    pub black_first: String,
+    /// Elo rating of the black player, zero if unknown.
+    pub black_elo: u16,
+    /// Event of the game.
+    pub event: String,
+    /// Site of the game.
+    pub site: String,
+    /// Date of the game, see `cb_date`.
+    pub date: u32,
+    /// Type of the event: bit `0x20` for blitz and bit `0x40` for rapid.
+    pub kind: u8,
+    /// Round, zero if unknown.
+    pub round: u8,
+    /// Subround, zero if unknown.
+    pub subround: i8,
+    /// Result: 0 if Black won, 1 for a draw, 2 if White won.
+    pub result: u8,
+}
+
+impl CbQuotation {
+    /// Parses the quotation of a `ChessBase` annotation, `None` if the data is not valid.
+    pub fn parse(data: &[u8]) -> Option<Self> {
+        let mut data = data.get(6..)?; // size, mode and unknown
+        let white = cb_string(&mut data)?;
+        let black = cb_string(&mut data)?;
+        let white_elo = u16::from_be_bytes(take(&mut data, 2)?.try_into().ok()?);
+        let black_elo = u16::from_be_bytes(take(&mut data, 2)?.try_into().ok()?);
+        take(&mut data, 2)?; // ECO
+        let event = cb_string(&mut data)?;
+        let site = cb_string(&mut data)?;
+        let date = u32::from_be_bytes(take(&mut data, 4)?.try_into().ok()?);
+        let kind = take(&mut data, 2)?[1];
+        take(&mut data, 2 + 4)?; // nation, unknown and rounds
+        let [subround, round, result] = take(&mut data, 3)?.try_into().ok()?;
+        let split = |name: String| match name.split_once(',') {
+            Some((last, first)) => (last.to_string(), first.to_string()),
+            None => (name, String::new()),
+        };
+        let (white_last, white_first) = split(white);
+        let (black_last, black_first) = split(black);
+        Some(Self {
+            white_last,
+            white_first,
+            white_elo,
+            black_last,
+            black_first,
+            black_elo,
+            event,
+            site,
+            date,
+            kind,
+            round,
+            subround: subround as i8,
+            result,
+        })
+    }
+
+    /// Formats the quotation as `ChessBase` writes it, e.g.
+    /// `0-1 Alapin,S-Caro,H Berlin 1897 (3)`.
+    pub fn text(&self) -> String {
+        let mut text = String::new();
+        match self.result {
+            0 => text.push_str("0-1 "),
+            1 => text.push_str("\u{bd}-\u{bd} "),
+            2 => text.push_str("1-0 "),
+            _ => {}
+        }
+        for (index, (last, first, elo)) in [
+            (&self.white_last, &self.white_first, self.white_elo),
+            (&self.black_last, &self.black_first, self.black_elo),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if index > 0 {
+                text.push('-');
+            }
+            text.push_str(last.trim());
+            if let Some(initial) = first.trim().chars().next() {
+                text.push(',');
+                text.push(initial);
+            }
+            if elo > 0 {
+                text.push_str(&format!(" ({})", elo));
+            }
+        }
+
+        let title = text.len();
+        let event = self.event.as_str();
+        if !event.is_empty() {
+            text.push(' ');
+            text.push_str(event);
+        }
+        let site = self.site.trim();
+        if !site.is_empty() && !event.contains(self.site.as_str()) {
+            text.push(' ');
+            text.push_str(&self.site);
+        }
+        for (bit, speed) in [(0x20, "blitz"), (0x40, "rapid")] {
+            if self.kind & bit != 0 && !event.to_ascii_lowercase().contains(speed) {
+                text.push(' ');
+                text.push_str(speed);
+            }
+        }
+        let year = cb_date(self.date).year;
+        if year > 0 && !text[title..].contains(&year.to_string()) {
+            if text.len() == title {
+                text.push(' ');
+            }
+            text.push_str(&format!(" {}", year));
+        }
+        match (self.round, i16::from(self.subround) as u16) {
+            (0, 0) => {}
+            (0, subround) => text.push_str(&format!(" [{}]", subround)),
+            (round, 0) => text.push_str(&format!(" ({})", round)),
+            (round, subround) => text.push_str(&format!(" ({}.{})", round, subround)),
+        }
+        text
+    }
+}
+
+/// Takes the given number of bytes from the start of the data.
+pub(crate) fn take<'a>(data: &mut &'a [u8], size: usize) -> Option<&'a [u8]> {
+    let (bytes, rest) = data.split_at_checked(size)?;
+    *data = rest;
+    Some(bytes)
+}
+
+/// Takes a string preceded by its length and followed by a zero from the start of the data.
+fn cb_string(data: &mut &[u8]) -> Option<String> {
+    let size = usize::from(take(data, 1)?[0]);
+    let text = take(data, size)?;
+    take(data, 1)?;
+    Some(cb_text(text))
+}
+
+/// Decodes a text which is either UTF-8 or Windows-1252.
+pub fn cb_text(text: &[u8]) -> String {
+    match std::str::from_utf8(text) {
+        Ok(text) => text.to_string(),
+        Err(_) => decode_cp1252(text),
+    }
+}
+
+/// Returns the PGN colour letter of a `ChessBase` square or arrow colour, `None` if unknown.
+pub fn cb_mark_color(color: u8) -> Option<char> {
     match color {
-        3 => 'Y',
-        4 => 'R',
-        _ => 'G',
+        2 => Some('G'),
+        3 => Some('Y'),
+        4 => Some('R'),
+        7 => Some('B'),
+        8 => Some('C'),
+        9 => Some('O'),
+        _ => None,
     }
 }
 
@@ -484,6 +886,130 @@ mod tests {
         assert_eq!(cb_name(b"G\xfcnther"), "G\u{fc}nther");
         assert_eq!(cb_name(b"\x80"), "\u{20ac}");
         assert_eq!(cb_name("Gro\u{df}meister".as_bytes()), "Gro\u{df}meister");
+    }
+
+    #[test]
+    fn test_cb_evaluations() {
+        // A position without a value, 25 centipawns and a mate in 3 plies for Black.
+        let entries: [(i16, u8); 3] = [(0, 0xff), (25, 0), (-3, 1)];
+        let mut classic = 3u16.to_be_bytes().to_vec();
+        let mut cb2 = vec![1];
+        cb2.extend(14u32.to_le_bytes());
+        cb2.extend(3u16.to_le_bytes());
+        for (value, flag) in entries {
+            let [lo, hi] = value.to_le_bytes();
+            classic.extend([flag, 9, hi, lo]);
+            cb2.extend([lo, hi, 9, flag]);
+        }
+        let evp = Some("[%evp 1,2,25,-29997]".to_string());
+        assert_eq!(cb_evaluations(&classic, true), evp);
+        assert_eq!(cb_evaluations(&cb2, false), evp);
+        assert_eq!(cb_evaluations(&classic[..5], true), None);
+        assert_eq!(cb_evaluations(&cb2[1..], false), None);
+    }
+
+    #[test]
+    fn test_cb_move_annotations() {
+        let some = |text: &str| Some(text.to_string());
+        assert_eq!(cb_time_spent(&[0, 32, 14, 0], true), some("[%emt 0:32:14]"));
+        assert_eq!(
+            cb_time_spent(&[0, 14, 32, 0], false),
+            some("[%emt 0:32:14]")
+        );
+        assert_eq!(
+            cb_time_spent(&[0, 0, 2, 96], true),
+            some("[%emt 0:00:02.96]")
+        );
+        assert_eq!(cb_time_spent(&[0, 60, 0, 0], true), None);
+        assert_eq!(
+            cb_engine_evaluation(&[0xc8, 1, 0, 0, 0, 0]),
+            some("[%eval 456,0]")
+        );
+        assert_eq!(
+            cb_engine_evaluation(&[0xeb, 0xff, 0, 0, 16, 0]),
+            some("[%eval -21,16]")
+        );
+        assert_eq!(
+            cb_engine_evaluation(&[3, 0, 1, 0, 0, 0]),
+            some("[%eval 32764,0]")
+        );
+        assert_eq!(cb_engine_evaluation(&[0; 5]), None);
+        assert_eq!(cb_medal(&[0, 0, 0, 32], true), some("[%mdl 32]"));
+        assert_eq!(cb_medal(&[4, 0, 0, 0], false), some("[%mdl 4]"));
+        assert_eq!(cb_clock(&[0x01, 0x12, 0xa8, 0x80], true), some("50:00:00"));
+        assert_eq!(cb_clock(&[0xa0, 0xbb, 0x0d, 0x00], false), some("2:30:00"));
+        assert_eq!(
+            cb_statistics(b"{ \"d\": 991,\r\n \"l\": 4,\r\n \"w\": 5\r\n }"),
+            some("[%wdl 5,991,4]")
+        );
+        assert_eq!(cb_statistics(b"{ \"d\": 991 }"), None);
+    }
+
+    #[test]
+    fn test_cb_time_control() {
+        // 38 moves in 2.5 hours, 20 moves in an hour, then the rest of the game.
+        let classic = [
+            0x00, 0x0d, 0xbb, 0xa0, 0, 0, 0, 0, 0x00, 0x26, 0x01, 0x00, 0x05, 0x7e, 0x40, 0, 0, 0,
+            0, 0x00, 0x14, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        let mut cb2 = vec![1];
+        for stage in classic.chunks(11) {
+            cb2.extend(stage[..4].iter().rev());
+            cb2.extend(stage[4..8].iter().rev());
+            cb2.extend([stage[9], stage[8], stage[10]]);
+        }
+        cb2.extend([0; 4]);
+        let control = Some("38/9000:20/3600:0".to_string());
+        assert_eq!(cb_time_control(&classic, true), control);
+        assert_eq!(cb_time_control(&cb2, false), control);
+        assert_eq!(cb_time_control(&[0; 33], true), None);
+    }
+
+    #[test]
+    fn test_cb_quotation() {
+        let mut quotation = CbQuotation {
+            white_last: "Spassky".to_string(),
+            white_first: "Boris".to_string(),
+            white_elo: 2660,
+            black_last: "Fischer".to_string(),
+            black_first: "Robert James".to_string(),
+            black_elo: 2785,
+            event: "Wch28".to_string(),
+            site: "Reykjavik".to_string(),
+            date: 1972 << 9,
+            round: 5,
+            ..CbQuotation::default()
+        };
+        assert_eq!(
+            quotation.text(),
+            "0-1 Spassky,B (2660)-Fischer,R (2785) Wch28 Reykjavik 1972 (5)"
+        );
+        quotation.kind = 0x20;
+        quotation.result = 1;
+        quotation.subround = 2;
+        assert_eq!(
+            quotation.text(),
+            "\u{bd}-\u{bd} Spassky,B (2660)-Fischer,R (2785) Wch28 Reykjavik blitz 1972 (5.2)"
+        );
+
+        let mut data = vec![0; 6];
+        for name in ["Alapin,Simon", "Caro,Horatio"] {
+            data.push(name.len() as u8);
+            data.extend(name.as_bytes());
+            data.push(0);
+        }
+        data.extend([0; 6]); // ratings and ECO
+        for name in ["Berlin", "Berlin"] {
+            data.push(name.len() as u8);
+            data.extend(name.as_bytes());
+            data.push(0);
+        }
+        data.extend((1897u32 << 9).to_be_bytes());
+        data.extend([0; 8]);
+        data.extend([0, 3, 0]); // subround, round and result
+        let quotation = CbQuotation::parse(&data).expect("valid quotation");
+        assert_eq!(quotation.text(), "0-1 Alapin,S-Caro,H Berlin 1897 (3)");
+        assert_eq!(CbQuotation::parse(&data[..data.len() - 1]), None);
     }
 
     #[test]

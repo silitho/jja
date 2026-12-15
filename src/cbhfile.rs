@@ -25,12 +25,13 @@ use shakmaty::{
 
 use crate::{
     cbh::*,
+    cbh2file::cb2_quotation,
     game::{Game, GameDate, GameLine, GameNode, GameResult},
     tr,
 };
 
 /// Maximum nesting depth of variations accepted by the decoder.
-const MAX_VARIATION_DEPTH: usize = 512;
+pub(crate) const MAX_VARIATION_DEPTH: usize = 512;
 
 /// A tournament record of a `ChessBase` database.
 #[derive(Clone, Debug, Default)]
@@ -48,7 +49,7 @@ pub struct CbhTournament {
     /// Category of the tournament, zero if unknown.
     pub category: u8,
     /// Number of rounds of the tournament, zero if unknown.
-    pub rounds: u8,
+    pub rounds: u16,
 }
 
 /// A source record of a `ChessBase` database.
@@ -172,7 +173,7 @@ impl CbhFile {
             kind: rec[83],
             nation: rec[85],
             category: rec[86],
-            rounds: rec[88],
+            rounds: u16::from(rec[88]),
         })?;
         let annotators = read_records(path, "cbc", CBC_RECORD_SIZE, |rec| cb_name(&rec[9..54]))?;
         let sources = read_records(path, "cbs", CBS_RECORD_SIZE, |rec| CbhSource {
@@ -315,6 +316,11 @@ impl CbhFile {
         let mut data = &self.games[offset + 4..offset + size];
 
         let annotations = self.annotation_data(be32(&rec[5..9]) as usize)?;
+        let mut records = annotations;
+        while let Some((CBA_NO_MOVE, kind, data, rest)) = annotation_record(records) {
+            game.tags.extend(annotation_tag(kind, data, true));
+            records = rest;
+        }
 
         let lookup = if word & CBG_FLAG_SETUP != 0 {
             let chess960_size = if encoding.chess960 {
@@ -501,7 +507,7 @@ impl CbhFile {
 }
 
 /// Returns the path of a companion file of the database, matching the case of the extension.
-fn sibling(path: &Path, extension: &str) -> Result<PathBuf, Error> {
+pub(crate) fn sibling(path: &Path, extension: &str) -> Result<PathBuf, Error> {
     let upper = path
         .extension()
         .and_then(|ext| ext.to_str())
@@ -531,12 +537,12 @@ fn sibling(path: &Path, extension: &str) -> Result<PathBuf, Error> {
     ))
 }
 
-fn invalid_data<S: Into<String>>(message: S) -> Error {
+pub(crate) fn invalid_data<S: Into<String>>(message: S) -> Error {
     Error::new(ErrorKind::InvalidData, message.into())
 }
 
 /// Memory maps a file, returns `None` for empty files.
-fn map_file(path: &Path) -> Result<Option<Mmap>, Error> {
+pub(crate) fn map_file(path: &Path) -> Result<Option<Mmap>, Error> {
     let file = File::open(path)?;
     if file.metadata()?.len() == 0 {
         return Ok(None);
@@ -1073,7 +1079,7 @@ impl Lookup {
 /// square drops the castling rights of its side, a named rook on the right wing is used, else
 /// a Chess960 game uses the outermost rook on the wing, and a standard game with the king on
 /// its home square uses the corner rook.
-fn castling_rook(
+pub(crate) fn castling_rook(
     board: &Board,
     color: Color,
     king_side: bool,
@@ -1162,16 +1168,21 @@ enum Token {
 ///
 /// Line start nodes have `is_move` set to false and hold no move.
 #[derive(Default)]
-struct Node {
-    is_move: bool,
-    mov: Option<Move>,
-    next: Option<usize>,
-    variations: Vec<usize>,
-    nags: Vec<u8>,
-    before: String,
-    after: String,
-    squares: Vec<String>,
-    arrows: Vec<String>,
+pub(crate) struct Node {
+    pub(crate) is_move: bool,
+    pub(crate) mov: Option<Move>,
+    pub(crate) next: Option<usize>,
+    pub(crate) variations: Vec<usize>,
+    pub(crate) nags: Vec<u8>,
+    pub(crate) before: String,
+    pub(crate) after: String,
+    pub(crate) squares: Vec<String>,
+    pub(crate) arrows: Vec<String>,
+    pub(crate) commands: Vec<String>,
+    pub(crate) medals: Vec<String>,
+    pub(crate) evaluations: String,
+    pub(crate) training: Vec<String>,
+    pub(crate) quotations: Vec<String>,
 }
 
 /// Decoder for the move stream (`.cbg`) and the annotations (`.cba`) of a game.
@@ -1523,22 +1534,7 @@ impl<'a> Decoder<'a> {
     ///
     /// Records are sorted by move number, the records of the game as a whole come first.
     fn peek_annotation(&self) -> Option<(u32, u8, &'a [u8], &'a [u8])> {
-        let annotations = self.annotations;
-        if annotations.len() < 6 {
-            return None;
-        }
-        let number = be24(annotations);
-        let kind = annotations[3];
-        let length = (be16(&annotations[4..6]) as usize).checked_sub(6)?;
-        if 6 + length > annotations.len() {
-            return None;
-        }
-        Some((
-            number,
-            kind,
-            &annotations[6..6 + length],
-            &annotations[6 + length..],
-        ))
+        annotation_record(self.annotations)
     }
 
     /// Reads the annotations of the game as a whole, they belong to the start of the game.
@@ -1551,8 +1547,8 @@ impl<'a> Decoder<'a> {
     }
 
     /// Reads the annotations left after decoding the moves: they belong to moves which do not
-    /// exist. Their texts are kept after the last move of the main line, or at the start of
-    /// the game if it has no moves.
+    /// exist. They are kept after the last move of the main line, or at the start of the game
+    /// if it has no moves, except for the symbols.
     fn annotate_rest(&mut self) {
         let mut target = 0;
         while let Some(next) = self.nodes[target].next {
@@ -1560,9 +1556,16 @@ impl<'a> Decoder<'a> {
         }
         while let Some((_, kind, data, rest)) = self.peek_annotation() {
             self.annotations = rest;
-            if kind == CBA_TEXT_BEFORE || kind == CBA_TEXT_AFTER {
-                let node = &mut self.nodes[target];
-                decode_comment(data, &mut node.after, &mut node.nags);
+            let node = &mut self.nodes[target];
+            match kind {
+                CBA_TEXT_BEFORE | CBA_TEXT_AFTER => {
+                    decode_text(comment_text(data), &mut node.after, &mut node.nags);
+                }
+                // The side of the symbols is not known.
+                CBA_SYMBOLS => {}
+                _ => {
+                    let _ = apply_annotation(node, target == 0, true, true, kind, data);
+                }
             }
         }
     }
@@ -1600,53 +1603,24 @@ impl<'a> Decoder<'a> {
         data: &[u8],
     ) -> Result<(), CbhGameError> {
         let white = self.mover_is_white();
-        let game = target == 0;
-        let target = &mut self.nodes[target];
-        match kind {
-            CBA_TEXT_BEFORE if !game => decode_comment(data, &mut target.before, &mut target.nags),
-            CBA_TEXT_BEFORE | CBA_TEXT_AFTER => {
-                decode_comment(data, &mut target.after, &mut target.nags)
+        let data = match kind {
+            CBA_TEXT_BEFORE | CBA_TEXT_AFTER => comment_text(data),
+            CBA_EVALUATIONS => {
+                if let (0, Some(evp)) = (target, cb_evaluations(data, true)) {
+                    add_evaluations(&mut self.nodes[0], &evp);
+                }
+                return Ok(());
             }
-            CBA_SYMBOLS => {
-                if data.len() > 3 {
-                    return Err(CbhGameError::Corrupt("bad symbol annotation"));
-                }
-                // NAGs belong to moves, there is none at the start of the game.
-                if game {
-                    return Ok(());
-                }
-                let nags = [
-                    data.first().and_then(|&b| cb_move_nag(b, white)),
-                    data.get(1).and_then(|&b| cb_eval_nag(b, white)),
-                    data.get(2).and_then(|&b| cb_prefix_nag(b)),
-                ];
-                for nag in nags.into_iter().flatten() {
-                    if !target.nags.contains(&nag) {
-                        target.nags.push(nag);
-                    }
-                }
-            }
-            CBA_SQUARES => {
-                for chunk in data.as_chunks::<2>().0 {
-                    if let Some(sq) = mark_square(chunk[1]) {
-                        target
-                            .squares
-                            .push(format!("{}{}", cb_mark_color(chunk[0]), sq));
-                    }
-                }
-            }
-            CBA_ARROWS => {
-                for chunk in data.as_chunks::<3>().0 {
-                    if let (Some(from), Some(to)) = (mark_square(chunk[1]), mark_square(chunk[2])) {
-                        target
-                            .arrows
-                            .push(format!("{}{}{}", cb_mark_color(chunk[0]), from, to));
-                    }
-                }
-            }
-            _ => {}
-        }
-        Ok(())
+            _ => data,
+        };
+        apply_annotation(
+            &mut self.nodes[target],
+            target == 0,
+            white,
+            true,
+            kind,
+            data,
+        )
     }
 
     /// Returns true if the last move was played by white.
@@ -1659,55 +1633,188 @@ impl<'a> Decoder<'a> {
 
     /// Converts the move tree starting at the given line start node into a `GameLine`.
     fn build_line(&mut self, start: usize) -> GameLine {
-        let mut line = GameLine {
-            comment: take_comment(&mut self.nodes[start]),
-            nodes: Vec::new(),
-        };
-        let mut current = self.nodes[start].next;
-        while let Some(index) = current {
-            let node = &mut self.nodes[index];
-            current = node.next;
-            if !node.is_move {
-                continue;
-            }
-
-            // Text before a move belongs to the line start or to the previous move.
-            let before = std::mem::take(&mut node.before);
-            if !before.is_empty() {
-                let comment = match line.nodes.last_mut() {
-                    Some(previous) => &mut previous.comment,
-                    None => &mut line.comment,
-                };
-                append_comment(comment, &before);
-            }
-
-            let comment = take_comment(node);
-
-            let mov = node.mov.take();
-            let nags = std::mem::take(&mut node.nags);
-            let variations = std::mem::take(&mut node.variations);
-            let variations = variations
-                .into_iter()
-                .map(|variation| self.build_line(variation))
-                .filter(|variation| !variation.nodes.is_empty())
-                .collect();
-
-            line.nodes.push(GameNode {
-                mov,
-                nags,
-                comment,
-                variations,
-            });
-        }
-        line
+        build_line(&mut self.nodes, start)
     }
 }
 
-/// Takes the coloured squares, the arrows and the text after a move of a node as a comment.
+/// Returns the first annotation record: its move number, type, data and the rest of the records.
+fn annotation_record(annotations: &[u8]) -> Option<(u32, u8, &[u8], &[u8])> {
+    if annotations.len() < 6 {
+        return None;
+    }
+    let number = be24(annotations);
+    let kind = annotations[3];
+    let length = (be16(&annotations[4..6]) as usize).checked_sub(6)?;
+    if 6 + length > annotations.len() {
+        return None;
+    }
+    Some((
+        number,
+        kind,
+        &annotations[6..6 + length],
+        &annotations[6 + length..],
+    ))
+}
+
+/// Returns the PGN tag of an annotation of the game as a whole, `None` if the annotation has
+/// no tag.
+pub(crate) fn annotation_tag(kind: u8, data: &[u8], classic: bool) -> Option<(String, String)> {
+    let (name, value) = match kind {
+        CBA_TIME_CONTROL => ("TimeControl", cb_time_control(data, classic)?),
+        CBA_CLOCK_WHITE => ("WhiteClock", cb_clock(data, classic)?),
+        CBA_CLOCK_BLACK => ("BlackClock", cb_clock(data, classic)?),
+        _ => return None,
+    };
+    Some((name.to_string(), value))
+}
+
+/// Applies an annotation to a node, `game` is true for the start of the game and `white` is
+/// true if the annotated move was played by white.
 ///
-/// Squares and arrows are written as `[%csl Gd4,Re5]` and `[%cal Gd2d4]` commands.
+/// The data of a text annotation is the text without its language code.
+#[allow(
+    clippy::fn_params_excessive_bools,
+    reason = "the flags select the target and the layout of the data"
+)]
+pub(crate) fn apply_annotation(
+    target: &mut Node,
+    game: bool,
+    white: bool,
+    classic: bool,
+    kind: u8,
+    data: &[u8],
+) -> Result<(), CbhGameError> {
+    match kind {
+        CBA_TIME_SPENT => target.commands.extend(cb_time_spent(data, classic)),
+        CBA_ENGINE_EVALUATION => target.commands.extend(cb_engine_evaluation(data)),
+        CBA_STATISTICS => target.commands.extend(cb_statistics(data)),
+        // The clocks of the game as a whole are tags.
+        CBA_CLOCK_WHITE | CBA_CLOCK_BLACK if !game => target
+            .commands
+            .extend(cb_clock(data, classic).map(|clock| format!("[%clk {}]", clock))),
+        CBA_MEDAL => target.medals.extend(cb_medal(data, classic)),
+        // A question at a move is asked before the move.
+        CBA_TRAINING => match training(data, classic) {
+            Some(training) if game => target.training.push(training),
+            Some(training) if target.before.is_empty() => target.before = training,
+            Some(training) => target.before = format!("{} {}", training, target.before),
+            None => {}
+        },
+        CBA_QUOTATION => {
+            let quotation = if classic {
+                CbQuotation::parse(data)
+            } else {
+                cb2_quotation(data)
+            };
+            if let Some(quotation) = quotation {
+                target.quotations.push(quotation.text());
+            }
+        }
+        CBA_TEXT_BEFORE if !game => decode_text(data, &mut target.before, &mut target.nags),
+        CBA_TEXT_BEFORE | CBA_TEXT_AFTER => decode_text(data, &mut target.after, &mut target.nags),
+        CBA_SYMBOLS => {
+            if data.len() > 3 {
+                return Err(CbhGameError::Corrupt("bad symbol annotation"));
+            }
+            // NAGs belong to moves, there is none at the start of the game.
+            if game {
+                return Ok(());
+            }
+            let nags = [
+                data.first().and_then(|&b| cb_move_nag(b, white)),
+                data.get(1).and_then(|&b| cb_eval_nag(b, white)),
+                data.get(2).and_then(|&b| cb_prefix_nag(b)),
+            ];
+            for nag in nags.into_iter().flatten() {
+                if !target.nags.contains(&nag) {
+                    target.nags.push(nag);
+                }
+            }
+        }
+        CBA_SQUARES => {
+            for chunk in data.as_chunks::<2>().0 {
+                if let (Some(color), Some(sq)) = (cb_mark_color(chunk[0]), mark_square(chunk[1])) {
+                    target.squares.push(format!("{}{}", color, sq));
+                }
+            }
+        }
+        CBA_ARROWS => {
+            for chunk in data.as_chunks::<3>().0 {
+                if let (Some(color), Some(from), Some(to)) = (
+                    cb_mark_color(chunk[0]),
+                    mark_square(chunk[1]),
+                    mark_square(chunk[2]),
+                ) {
+                    target.arrows.push(format!("{}{}{}", color, from, to));
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// Sets the `[%evp]` command of the engine evaluations of the start of the game, unless the game
+/// already has one.
+pub(crate) fn add_evaluations(game: &mut Node, evp: &str) {
+    if game.evaluations.is_empty() {
+        game.evaluations = evp.to_string();
+    }
+}
+
+/// Converts the move tree starting at the given line start node into a `GameLine`.
+pub(crate) fn build_line(nodes: &mut [Node], start: usize) -> GameLine {
+    let mut line = GameLine {
+        comment: take_comment(&mut nodes[start]),
+        nodes: Vec::new(),
+    };
+    let mut current = nodes[start].next;
+    while let Some(index) = current {
+        let node = &mut nodes[index];
+        current = node.next;
+        if !node.is_move {
+            continue;
+        }
+
+        // Text before a move belongs to the line start or to the previous move.
+        let before = std::mem::take(&mut node.before);
+        if !before.is_empty() {
+            let comment = match line.nodes.last_mut() {
+                Some(previous) => &mut previous.comment,
+                None => &mut line.comment,
+            };
+            append_comment(comment, &before);
+        }
+
+        let comment = take_comment(node);
+
+        let mov = node.mov.take();
+        let nags = std::mem::take(&mut node.nags);
+        let variations = std::mem::take(&mut node.variations);
+        let variations = variations
+            .into_iter()
+            .map(|variation| build_line(nodes, variation))
+            .filter(|variation| !variation.nodes.is_empty())
+            .collect();
+
+        line.nodes.push(GameNode {
+            mov,
+            nags,
+            comment,
+            variations,
+        });
+    }
+    line
+}
+
+/// Takes the commands, the coloured squares, the arrows, the medals, the evaluations, the
+/// training questions, the quotations and the text after a move of a node as a comment, in the
+/// order `ChessBase` writes them.
+///
+/// Squares and arrows are written as `[%csl Gd4,Re5]` and `[%cal Gd2d4]` commands, a quotation
+/// follows the commands after a `;`.
 fn take_comment(node: &mut Node) -> String {
-    let mut comment = String::new();
+    let mut comment = std::mem::take(&mut node.commands).concat();
     if !node.squares.is_empty() {
         comment.push_str(&format!("[%csl {}]", node.squares.join(",")));
         node.squares.clear();
@@ -1715,6 +1822,15 @@ fn take_comment(node: &mut Node) -> String {
     if !node.arrows.is_empty() {
         comment.push_str(&format!("[%cal {}]", node.arrows.join(",")));
         node.arrows.clear();
+    }
+    comment.push_str(&std::mem::take(&mut node.medals).concat());
+    comment.push_str(&std::mem::take(&mut node.evaluations));
+    comment.push_str(&std::mem::take(&mut node.training).concat());
+    for quotation in std::mem::take(&mut node.quotations) {
+        if !comment.is_empty() {
+            comment.push(';');
+        }
+        comment.push_str(&quotation);
     }
     let after = std::mem::take(&mut node.after);
     if !after.is_empty() {
@@ -1748,18 +1864,220 @@ fn mark_square(sq: u8) -> Option<String> {
     ))
 }
 
-/// Decodes a comment annotation, see `GameDecoder::decodeComment` in Scidb.
+/// Returns the text of a comment annotation, which is preceded by a two byte language code.
+fn comment_text(data: &[u8]) -> &[u8] {
+    data.get(2..).unwrap_or_default()
+}
+
+/// Languages of the texts of a training question and their names in a `[%tqu]` command.
+const TRAINING_LANGUAGES: [(u16, &str); 9] = [
+    (0, "En"),
+    (1, "De"),
+    (2, "Fr"),
+    (3, "Es"),
+    (4, "It"),
+    (5, "Nl"),
+    (6, "Pt"),
+    (12, "Pl"),
+    (18, "Gr"),
+];
+
+/// Texts of a training question by language.
+type Texts = Vec<(u16, String)>;
+
+/// The answer of a solution of a training question.
+enum TrainingAnswer {
+    /// The move of a move question.
+    Move([u8; 3]),
+    /// The choice of a multiple choice question.
+    Choice(Texts),
+}
+
+/// A solution of a training question.
+struct TrainingSolution {
+    answer: TrainingAnswer,
+    feedback: Texts,
+    points: u8,
+}
+
+/// Reads the texts of a training question, each preceded by its language and its size.
+fn training_texts(data: &mut &[u8], classic: bool) -> Option<Texts> {
+    let u16_le = |data: &mut &[u8]| Some(u16::from_le_bytes(take(data, 2)?.try_into().ok()?));
+    let mut texts = Vec::new();
+    for _ in 0..u16_le(data)? {
+        let language = u16_le(data)?;
+        let size = if classic {
+            usize::from(u16_le(data)?)
+        } else {
+            u32::from_le_bytes(take(data, 4)?.try_into().ok()?) as usize
+        };
+        let mut text = String::new();
+        decode_text(take(data, size)?, &mut text, &mut Vec::new());
+        texts.push((language, text));
+    }
+    Some(texts)
+}
+
+/// Returns the text in the given language.
+fn training_text(texts: &Texts, language: u16) -> Option<&str> {
+    texts
+        .iter()
+        .find(|&&(lang, _)| lang == language)
+        .map(|(_, text)| text.as_str())
+}
+
+/// Quotes a text of a `[%tqu]` command, which may not contain quotes and brackets.
+fn training_quote(text: &str) -> String {
+    let text: String = text
+        .chars()
+        .map(|c| match c {
+            '"' => '\'',
+            '{' | '[' => '(',
+            '}' | ']' => ')',
+            c if c.is_control() || c == '\u{a0}' => ' ',
+            c => c,
+        })
+        .collect();
+    format!(
+        "\"{}\"",
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    )
+}
+
+/// Formats a training question as a `[%tqu]` command, as `ChessBase` writes it: for each
+/// language the language, the question, the two hints and for each solution the move or the
+/// choice, the feedback and the points.
 ///
-/// The text is preceded by a two byte language code. `ChessBase` embeds figurines and symbols
-/// in the text, the latter are written out in text, a diagram symbol is turned into a NAG.
-fn decode_comment(data: &[u8], comment: &mut String, nags: &mut Vec<u8>) {
+/// `classic` selects the layout of a `ChessBase` annotation over a `ChessBase` 2 annotation.
+/// Returns `None` if the data is not valid.
+fn training(mut data: &[u8], classic: bool) -> Option<String> {
+    let data = &mut data;
+    let kind = if classic {
+        if take(data, 2)? != [1, 0] {
+            return None;
+        }
+        let kind = take(data, 1)?[0];
+        take(data, 2)?; // size
+        u32::from(kind)
+    } else {
+        if take(data, 2)? != [1, 1] {
+            return None;
+        }
+        u32::from_le_bytes(take(data, 4)?.try_into().ok()?)
+    };
+    take(data, 4 + 2)?; // time limit and points
+    let questions = training_texts(data, classic)?;
+    training_texts(data, classic)?; // extra texts
+    let hints1 = training_texts(data, classic)?;
+    let hints2 = training_texts(data, classic)?;
+    let mut solutions = Vec::new();
+    for _ in 0..take(data, 1)?[0] {
+        let (answer, points) = match kind {
+            1 => {
+                let answer = take(data, 3)?.try_into().ok()?;
+                (TrainingAnswer::Move(answer), take(data, 1)?[0])
+            }
+            2 => {
+                let points = take(data, 1)?[0];
+                (
+                    TrainingAnswer::Choice(training_texts(data, classic)?),
+                    points,
+                )
+            }
+            _ => return None,
+        };
+        let feedback = training_texts(data, classic)?;
+        solutions.push(TrainingSolution {
+            answer,
+            feedback,
+            points,
+        });
+    }
+
+    // The languages of the questions, or of all texts if there is no question.
+    let mut used: Vec<u16> = questions.iter().map(|&(language, _)| language).collect();
+    if used.is_empty() {
+        let mut texts = vec![&hints1, &hints2];
+        for solution in &solutions {
+            if let TrainingAnswer::Choice(choices) = &solution.answer {
+                texts.push(choices);
+            }
+            texts.push(&solution.feedback);
+        }
+        used.extend(texts.into_iter().flatten().map(|&(language, _)| language));
+    }
+    let mut languages: Vec<(u16, &str)> = TRAINING_LANGUAGES
+        .into_iter()
+        .filter(|(language, _)| used.contains(language))
+        .collect();
+    if languages.is_empty() {
+        languages.push(TRAINING_LANGUAGES[0]);
+    }
+
+    let mut fields = Vec::new();
+    for (language, name) in languages {
+        fields.push(training_quote(name));
+        for texts in [&questions, &hints1, &hints2] {
+            fields.push(training_quote(training_text(texts, language).unwrap_or("")));
+        }
+        for solution in &solutions {
+            let answer = match &solution.answer {
+                TrainingAnswer::Move(answer) => training_move(*answer),
+                TrainingAnswer::Choice(choices) => training_text(choices, language)
+                    .or_else(|| choices.first().map(|(_, text)| text.as_str()))
+                    .unwrap_or("")
+                    .to_string(),
+            };
+            let feedback = training_text(&solution.feedback, language)
+                .or_else(|| {
+                    solution
+                        .feedback
+                        .iter()
+                        .find(|(lang, _)| TRAINING_LANGUAGES.iter().any(|(known, _)| known == lang))
+                        .map(|(_, text)| text.as_str())
+                })
+                .unwrap_or("");
+            fields.push(training_quote(&answer));
+            fields.push(training_quote(feedback));
+            fields.push(solution.points.to_string());
+        }
+    }
+    Some(format!("[%tqu {}]", fields.join(",")))
+}
+
+/// Formats the move of a training question solution, e.g. `f7f8Q`, empty if it is not valid.
+fn training_move([from, to, promotion]: [u8; 3]) -> String {
+    if from >= 64 || to >= 64 {
+        return String::new();
+    }
+    let square = |sq: u8| format!("{}{}", char::from(b'a' + sq / 8), char::from(b'1' + sq % 8));
+    let mut uci = format!("{}{}", square(from), square(to));
+    // The promotion byte of other moves is not initialised.
+    let promotes = (from / 8).abs_diff(to / 8) <= 1
+        && ((from % 8 == 6 && to % 8 == 7) || (from % 8 == 1 && to % 8 == 0));
+    if promotes {
+        match promotion {
+            2 => uci.push('Q'),
+            3 => uci.push('N'),
+            4 => uci.push('B'),
+            5 => uci.push('R'),
+            _ => {}
+        }
+    }
+    uci
+}
+
+/// Decodes the text of a comment annotation, see `GameDecoder::decodeComment` in Scidb.
+///
+/// `ChessBase` embeds figurines and symbols in the text, the latter are written out in text, a
+/// diagram symbol is turned into a NAG.
+pub(crate) fn decode_text(text: &[u8], comment: &mut String, nags: &mut Vec<u8>) {
     // NAG used by Scid for diagrams.
     const NAG_DIAGRAM: u8 = 201;
 
-    if data.len() < 2 {
+    if text.is_empty() {
         return;
     }
-    let text = &data[2..];
 
     // A text in UTF-8 is taken as it is, apart from control characters.
     if let Some(text) = cb_utf8(text) {
@@ -1979,17 +2297,49 @@ mod tests {
     fn test_decode_comment() {
         let mut comment = String::new();
         let mut nags = Vec::new();
-        decode_comment(b"\0\0  good \xb2 for \xa4\x9e  ", &mut comment, &mut nags);
+        decode_text(
+            comment_text(b"\0\0  good \xb2 for \xa4\x9e  "),
+            &mut comment,
+            &mut nags,
+        );
         assert_eq!(comment, "good += for N");
         assert_eq!(nags, vec![201]);
 
         // UTF-8: the bytes of "ä" must not be taken as a figurine.
         let mut comment = String::new();
-        decode_comment(
-            "\0\0Atmosph\u{e4}re\r\n".as_bytes(),
+        decode_text(
+            comment_text("\0\0Atmosph\u{e4}re\r\n".as_bytes()),
             &mut comment,
             &mut nags,
         );
         assert_eq!(comment, "Atmosph\u{e4}re");
+    }
+
+    #[test]
+    fn test_training() {
+        let text = |data: &mut Vec<u8>, size: &[u8], text: &str| {
+            data.extend(1u16.to_le_bytes());
+            data.extend(0u16.to_le_bytes()); // English
+            data.extend(size);
+            data.extend(text.as_bytes());
+        };
+        // Find e7-e5 for 10 points.
+        let mut classic = vec![1, 0, 1, 0, 0];
+        let mut cb2 = vec![1, 1];
+        cb2.extend(1u32.to_le_bytes());
+        for (data, size) in [(&mut classic, 2), (&mut cb2, 4)] {
+            data.extend([0; 6]);
+            text(data, &6u32.to_le_bytes()[..size], "Prompt");
+            data.extend([0; 6]);
+            data.push(1);
+            data.extend([4 * 8 + 6, 4 * 8 + 4, 0, 10]);
+            text(data, &3u32.to_le_bytes()[..size], "Yes");
+        }
+        let tqu = Some(r#"[%tqu "En","Prompt","","","e7e5","Yes",10]"#.to_string());
+        assert_eq!(training(&classic, true), tqu);
+        assert_eq!(training(&cb2, false), tqu);
+        assert_eq!(training(&cb2[..cb2.len() - 1], false), None);
+        assert_eq!(training_move([6 * 8 + 6, 7 * 8 + 7, 5]), "g7h8R");
+        assert_eq!(training_move([0, 1, 5]), "a1a2");
     }
 }

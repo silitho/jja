@@ -103,6 +103,10 @@ functionality, specify an input file with `cbh` extension and an output file wit
 extension. Variations, comments, NAGs, coloured squares and arrows, set-up
 positions and Chess960 games are converted in the same way as for `si5`.
 
+The ChessBase 2 databases of ChessBase 17 and later, aka `2cbh`, are converted in the
+same way: specify an input file with `2cbh` extension. The companion files (`2cbg`,
+`2cba`, `2lid`) are located next to the given file.
+
 As of version 0.10.0, ___jja___ also supports converting
 [Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases,
 aka `si5`, to PGN and PGN files to `si5` databases. To use this functionality,
@@ -230,7 +234,8 @@ with extension `.obk` are considered
 extension `.exp` are considered [BrainLearn](https://github.com/amchess/BrainLearn)
 experience files. Files with extension `.cbh` are considered
 [ChessBase](https://www.chessprogramming.org/ChessBase_%28Database%29%23Formats)
-databases. Files with extension `.si5` are considered
+databases, and files with extension `.2cbh` are considered ChessBase 2 databases.
+Files with extension `.si5` are considered
 [Scid](https://www.chessprogramming.org/SCID#Database_Format) version 5 databases.
 Files with extension `.cdb` are considered
 [PocketBook Chess](http://pbchess.vlasovsoft.net/) databases. Files with extension `.cbv` are
@@ -565,7 +570,8 @@ directly ported from their
 and the specification has been an enormous help in clearing up various rough edges.
 Thanks to the authors of [cbvault](https://github.com/itshak/cbvault): The
 [CTG](https://www.chessprogramming.org/CTG) move table of ___jja___ and its handling of
-CTG statistics are based on their research.
+CTG statistics are based on their research, and the ChessBase 2 database (`2cbh`)
+reading code in ___jja___ is ported from their code.
 Thanks to ___Fabien Letouzey___, the author of the original
 [PolyGlot](http://hgm.nubati.net/book_format.html) software: The
 [PolyGlot](http://hgm.nubati.net/book_format.html) probing, book making and merging
@@ -608,6 +614,11 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- `jja edit` can convert ChessBase 2 databases (`2cbh`) to PGN, `si5`, `cdb` and
+  accessible text, and `jja info` supports them.
+- `jja edit` writes the engine evaluations, times, clocks, medals, training questions,
+  quoted games and time controls of ChessBase games like ChessBase does.
+- fix the blue, cyan and orange colours of ChessBase squares and arrows.
 - fix CTG move statistics, lookups and move decoding.
 - fix PolyGlot encoding of non-king moves from `e1`/`e8` to the castling squares.
 - `CTG->BIN` and `CTG->ABK` conversions are parallel and use less memory.

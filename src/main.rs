@@ -93,6 +93,7 @@ use jja::{
     },
     brainlearnfile::BrainLearnFile,
     built_info,
+    cbh2file::Cbh2File,
     cbhfile::CbhFile,
     cbv::{is_cbv_header, CbvArchive, CbzReader, CBZ_BLOCK_LENGTH},
     cdb::{self, encode_cdb_game, CdbFile, CdbGame, CdbReader},
@@ -3027,6 +3028,8 @@ fn command_info(porcelain: bool, path: &Path, password: Option<&str>) -> Result<
         return ctg_info(path);
     } else if ext == "cbh" {
         return cbh_info(path);
+    } else if ext == "2cbh" {
+        return cbh2_info(path);
     } else if ext == "si5" {
         return si5_info(path);
     } else if ext == "cbv" || ext == "cbz" {
@@ -3385,6 +3388,54 @@ fn cbh_info(filename: &str) -> Result<()> {
         tr!(
             "Number of annotators: {}",
             count(db.annotators.len(), db.annotators.iter().flatten().count())
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of sources: {}",
+            count(db.sources.len(), db.sources.iter().flatten().count())
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of teams: {}",
+            count(db.teams.len(), db.teams.iter().flatten().count())
+        )
+    );
+
+    Ok(())
+}
+
+/// `cbh2_info` function takes a filename and prints information
+/// about the given `ChessBase` 2 database, such as the number of games.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the 2CBH file.
+fn cbh2_info(filename: &str) -> Result<()> {
+    let db = Cbh2File::open(filename)
+        .with_context(|| tr!("Failed to open 2CBH file `{}'.", filename))?;
+
+    let count = |records: usize, valid: usize| format!("{} ({})", valid, records);
+    println!("{}", tr!("## jja 2CBH File Information"));
+    println!("{}", tr!("Number of records: {}", db.num_records));
+    println!("{}", tr!("Number of games: {}", db.num_games()));
+    println!(
+        "{}",
+        tr!(
+            "Number of players: {}",
+            count(db.players.len(), db.players.iter().flatten().count())
+        )
+    );
+    println!(
+        "{}",
+        tr!(
+            "Number of tournaments: {}",
+            count(
+                db.tournaments.len(),
+                db.tournaments.iter().flatten().count()
+            )
         )
     );
     println!(
@@ -4750,9 +4801,13 @@ fn command_edit(
         ("pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4", "epd") => {
             pgn2epd(porcelain, input_ext.as_str(), input_path, output_path)
         }
-        ("cbh", "si5" | "cdb" | "txt" | "bgn") => {
-            cbh2any(porcelain, output_ext, input_path, output_path)
-        }
+        ("cbh" | "2cbh", "si5" | "cdb" | "txt" | "bgn") => cbh2any(
+            porcelain,
+            input_ext.as_str(),
+            output_ext,
+            input_path,
+            output_path,
+        ),
         ("si5", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4" | "cdb" | "txt" | "bgn") => {
             si52pgn(porcelain, output_ext, input_path, output_path)
         }
@@ -4766,9 +4821,13 @@ fn command_edit(
             input_path,
             output_path,
         ),
-        ("cbh", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => {
-            cbh2any(porcelain, output_ext, input_path, output_path)
-        }
+        ("cbh" | "2cbh", "pgn" | "zst" | "bz2" | "xz" | "gz" | "lz4") => cbh2any(
+            porcelain,
+            input_ext.as_str(),
+            output_ext,
+            input_path,
+            output_path,
+        ),
         _ => {
             bail!(
                 "{}",
@@ -7255,54 +7314,90 @@ fn create_game_output(pb: &ProgressBar, filename: &str, ext: &str) -> Result<Gam
     Ok(output)
 }
 
-/// `cbh2any` function converts a `ChessBase` database into a Scid version 5 database, a
-/// `PocketBook` Chess database, a, possibly compressed, PGN file, or an accessible text file
-/// (`txt` or `bgn`).
+/// `cbh2any` function converts a `ChessBase` database or a `ChessBase` 2 database into a Scid
+/// version 5 database, a `PocketBook` Chess database, a, possibly compressed, PGN file, or an
+/// accessible text file (`txt` or `bgn`).
 ///
-/// Games with errors are converted up to the error, see `CbhFile::read_game`.
+/// Games with errors are converted up to the error, see `CbhFile::read_game` and
+/// `Cbh2File::read_game`.
 ///
 /// # Arguments
 /// * `_porcelain: bool` - Unused parameter.
+/// * `input_ext: &str` - The extension of the input file, `cbh` or `2cbh`.
 /// * `output_ext: &str` - The extension of the output file.
-/// * `input_filename: &str` - The filename of the input CBH file.
+/// * `input_filename: &str` - The filename of the input CBH or 2CBH file.
 /// * `output_filename: &str` - The filename of the output file.
 fn cbh2any(
     _porcelain: bool,
+    input_ext: &str,
     output_ext: &str,
     input_filename: &str,
     output_filename: &str,
 ) -> Result<()> {
-    /* Number of games decoded in parallel before they are written in order. */
-    const BATCH_SIZE: u32 = 8192;
-
     /* Progress bar */
     let pb = get_progress_bar(0);
 
-    pb.println(tr!("Opening CBH file..."));
-    let db = CbhFile::open(input_filename)
-        .with_context(|| tr!("Failed to open CBH file `{}'.", input_filename))?;
-    pb.println(tr!("Success opening CBH file."));
+    if input_ext == "2cbh" {
+        pb.println(tr!("Opening 2CBH file..."));
+        let db = Cbh2File::open(input_filename)
+            .with_context(|| tr!("Failed to open 2CBH file `{}'.", input_filename))?;
+        pb.println(tr!("Success opening 2CBH file."));
+        convert_records(
+            &pb,
+            db.num_records,
+            output_ext,
+            input_filename,
+            output_filename,
+            |record| db.read_game(record).map_err(|err| err.to_string()),
+        )
+    } else {
+        pb.println(tr!("Opening CBH file..."));
+        let db = CbhFile::open(input_filename)
+            .with_context(|| tr!("Failed to open CBH file `{}'.", input_filename))?;
+        pb.println(tr!("Success opening CBH file."));
+        convert_records(
+            &pb,
+            db.num_records,
+            output_ext,
+            input_filename,
+            output_filename,
+            |record| db.read_game(record).map_err(|err| err.to_string()),
+        )
+    }
+}
 
-    let mut output = create_game_output(&pb, output_filename, output_ext)?;
+/// Converts the records of a database, numbered from zero, which are read with `read`.
+fn convert_records<R>(
+    pb: &ProgressBar,
+    num_records: u32,
+    output_ext: &str,
+    input_filename: &str,
+    output_filename: &str,
+    read: R,
+) -> Result<()>
+where
+    R: Fn(u32) -> Result<Option<Game>, String> + Sync,
+{
+    /* Number of games decoded in parallel before they are written in order. */
+    const BATCH_SIZE: u32 = 8192;
+
+    let mut output = create_game_output(pb, output_filename, output_ext)?;
 
     pb.set_message(tr!("Converting:"));
-    pb.set_length(u64::from(db.num_records));
+    pb.set_length(u64::from(num_records));
 
-    let num_records = db.num_records;
     let batches = (0..num_records).step_by(BATCH_SIZE as usize).map(|start| {
         let end = start.saturating_add(BATCH_SIZE).min(num_records);
         Ok((start..end)
             .map(|record| (u64::from(record) + 1, record))
             .collect())
     });
-    let stats = convert_games(&pb, &mut output, output_filename, batches, |record| {
-        db.read_game(record).map_err(|err| err.to_string())
-    })?;
+    let stats = convert_games(pb, &mut output, output_filename, batches, read)?;
 
     output
         .finish()
         .with_context(|| tr!("Failed to write output file `{}'.", output_filename))?;
-    print_convert_stats(&pb, &stats, input_filename, output_filename);
+    print_convert_stats(pb, &stats, input_filename, output_filename);
     Ok(())
 }
 
