@@ -136,7 +136,7 @@ pub struct Game {
     pub black_elo: u16,
     /// ECO code, e.g. `B33`, empty if unknown.
     pub eco: String,
-    /// EventDate tag.
+    /// `EventDate` tag.
     pub event_date: GameDate,
     /// Scid style flags of the game, see `ScidFlags` in the README.
     pub flags: String,

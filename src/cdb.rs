@@ -43,7 +43,7 @@ use shakmaty::{fen::Fen, san::SanPlus, Chess, Color, EnPassantMode, Position};
 
 use crate::{
     game::{Game, GameLine, GameResult, PgnError},
-    pgngame::PgnGameReader,
+    pgngame::{PgnGame, PgnGameReader},
 };
 
 /// The schema version written to the `params` table.
@@ -546,7 +546,7 @@ impl CdbRow {
         let mut reader = Reader::new(pgn.as_bytes());
         let mut pgn_game = match reader.read_game(&mut PgnGameReader::new()) {
             Ok(Some(game)) => game,
-            _ => Default::default(),
+            _ => PgnGame::default(),
         };
 
         let code = self.result.unwrap_or(0);

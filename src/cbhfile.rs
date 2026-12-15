@@ -32,7 +32,7 @@ use crate::{
 /// Maximum nesting depth of variations accepted by the decoder.
 const MAX_VARIATION_DEPTH: usize = 512;
 
-/// A tournament record of a ChessBase database.
+/// A tournament record of a `ChessBase` database.
 #[derive(Clone, Debug, Default)]
 pub struct CbhTournament {
     /// Title of the tournament.
@@ -51,7 +51,7 @@ pub struct CbhTournament {
     pub rounds: u8,
 }
 
-/// A source record of a ChessBase database.
+/// A source record of a `ChessBase` database.
 #[derive(Clone, Debug, Default)]
 pub struct CbhSource {
     /// Title of the source.
@@ -60,7 +60,7 @@ pub struct CbhSource {
     pub date: GameDate,
 }
 
-/// A team record of a ChessBase database.
+/// A team record of a `ChessBase` database.
 #[derive(Clone, Debug, Default)]
 pub struct CbhTeam {
     /// Title of the team, including team number and season.
@@ -69,7 +69,7 @@ pub struct CbhTeam {
     pub nation: u8,
 }
 
-/// Reasons a ChessBase game can not be read.
+/// Reasons a `ChessBase` game can not be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CbhGameError {
     /// The moves are stored with an unknown encoding mode.
@@ -91,7 +91,7 @@ impl Display for CbhGameError {
 
 impl std::error::Error for CbhGameError {}
 
-/// `CbhFile` is a struct that represents a ChessBase database (`.cbh` and its companion files).
+/// `CbhFile` is a struct that represents a `ChessBase` database (`.cbh` and its companion files).
 pub struct CbhFile {
     /// Number of records in the game index, games and texts.
     pub num_records: u32,
@@ -111,7 +111,7 @@ pub struct CbhFile {
     team_refs: Option<TeamRefs>,
 }
 
-/// Per game team references of a ChessBase database (`.cbj`).
+/// Per game team references of a `ChessBase` database (`.cbj`).
 struct TeamRefs {
     data: Mmap,
     offset: usize,
@@ -121,7 +121,7 @@ struct TeamRefs {
 }
 
 impl CbhFile {
-    /// Opens a ChessBase database.
+    /// Opens a `ChessBase` database.
     ///
     /// # Arguments
     ///
@@ -130,7 +130,7 @@ impl CbhFile {
     /// # Returns
     ///
     /// * `Result<Self, Error>` - Returns a `Result` containing a `CbhFile` instance if
-    /// successful, or an error if there was an issue opening the database.
+    ///   successful, or an error if there was an issue opening the database.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let path = file_name.as_ref();
 
@@ -630,9 +630,9 @@ fn square(sq: u8) -> Square {
     Square::new(u32::from(sq & 63))
 }
 
-/// The position together with the piece numbering ChessBase uses to encode moves.
+/// The position together with the piece numbering `ChessBase` uses to encode moves.
 ///
-/// ChessBase numbers the pieces of each kind, e.g. first and second knight, and encodes a move
+/// `ChessBase` numbers the pieces of each kind, e.g. first and second knight, and encodes a move
 /// with the piece number and an offset. Captured pieces are removed and the pieces with higher
 /// numbers are renumbered, except for pawns which keep their numbers.
 #[derive(Clone)]
@@ -1415,7 +1415,7 @@ impl<'a> Decoder<'a> {
 
     /// Decodes a line until the end of the line, see `GameDecoder::decodeMoves` in Scidb.
     ///
-    /// ChessBase stores the alternatives at a branching point as a sequence of pushed lines,
+    /// `ChessBase` stores the alternatives at a branching point as a sequence of pushed lines,
     /// followed by the moves of the last alternative. The first pushed line is the main line.
     fn decode_line(&mut self, mut root: usize, depth: usize) -> Result<(), CbhGameError> {
         if depth > MAX_VARIATION_DEPTH {
@@ -1627,7 +1627,7 @@ impl<'a> Decoder<'a> {
                 }
             }
             CBA_SQUARES => {
-                for chunk in data.chunks_exact(2) {
+                for chunk in data.as_chunks::<2>().0 {
                     if let Some(sq) = mark_square(chunk[1]) {
                         target
                             .squares
@@ -1636,7 +1636,7 @@ impl<'a> Decoder<'a> {
                 }
             }
             CBA_ARROWS => {
-                for chunk in data.chunks_exact(3) {
+                for chunk in data.as_chunks::<3>().0 {
                     if let (Some(from), Some(to)) = (mark_square(chunk[1]), mark_square(chunk[2])) {
                         target
                             .arrows
@@ -1750,7 +1750,7 @@ fn mark_square(sq: u8) -> Option<String> {
 
 /// Decodes a comment annotation, see `GameDecoder::decodeComment` in Scidb.
 ///
-/// The text is preceded by a two byte language code. ChessBase embeds figurines and symbols
+/// The text is preceded by a two byte language code. `ChessBase` embeds figurines and symbols
 /// in the text, the latter are written out in text, a diagram symbol is turned into a NAG.
 fn decode_comment(data: &[u8], comment: &mut String, nags: &mut Vec<u8>) {
     // NAG used by Scid for diagrams.

@@ -120,7 +120,7 @@ impl PolyGlotBook {
     /// # Returns
     ///
     /// * `Result<Self, Error>` - Returns a `Result` containing a `PolyGlotBook` instance if
-    /// successful, or an error if there was an issue opening the file.
+    ///   successful, or an error if there was an issue opening the file.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let file = File::open(file_name)?;
         let num_bytes = file.metadata()?.len();
@@ -157,15 +157,12 @@ impl PolyGlotBook {
     /// # Returns
     ///
     /// * `Option<Vec<BookEntry>>` - Returns an `Option` with a vector of `BookEntry` instances
-    /// representing the possible moves if found, or `None` if no moves or book are found.
+    ///   representing the possible moves if found, or `None` if no moves or book are found.
     pub fn lookup_moves(&self, key: u64) -> Option<Vec<BookEntry>> {
         // Early return if self.book is None
         self.book.as_ref()?;
 
-        let offset = match self.find(key) {
-            None => return None,
-            Some(n) => n,
-        };
+        let offset = self.find(key)?;
 
         let mut book = Vec::new();
         let mut index = 0;
@@ -212,7 +209,7 @@ impl PolyGlotBook {
     /// # Panics
     ///
     /// Panics if the disk is full or the file isn't writable.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     pub fn write_pgn(
         &self,
         output: &mut dyn std::io::Write,
@@ -263,7 +260,7 @@ impl PolyGlotBook {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     fn _write_pgn(
         &self,
         output: &mut dyn std::io::Write,
@@ -508,7 +505,7 @@ impl PolyGlotBook {
     /// # Returns
     ///
     /// * `Option<usize>` - Returns an `Option` with the index of the first book entry with a
-    /// matching key if found, or `None` if no match is found.
+    ///   matching key if found, or `None` if no match is found.
     pub fn find(&self, target_key: u64) -> Option<usize> {
         let mut low = 0;
         let mut high = self.num_entries;
@@ -542,8 +539,8 @@ impl PolyGlotBook {
     /// # Returns
     ///
     /// * `Option<BookEntry>` - Returns an `Option<BookEntry>` instance. If the `index`
-    /// is not smaller than the total number of entries in the book, or if the book
-    /// is of zero-size, this function will return `None`.
+    ///   is not smaller than the total number of entries in the book, or if the book
+    ///   is of zero-size, this function will return `None`.
     pub fn get(&self, index: usize) -> Option<BookEntry> {
         let book = self.book.as_ref()?;
         if index >= self.num_entries {
@@ -577,7 +574,7 @@ impl PolyGlotBook {
     /// # Returns
     ///
     /// * `Option<u64>` - Returns an `Option` with an `u64` which represents the book key.
-    /// If the book is not loaded or the index is out of bounds, returns `None`.
+    ///   If the book is not loaded or the index is out of bounds, returns `None`.
     pub fn get_key(&self, index: usize) -> Option<u64> {
         if index >= self.num_entries {
             return None;

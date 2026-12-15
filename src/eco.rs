@@ -16,7 +16,7 @@ pub const ECO_MAX: usize = 10359;
 /// 1. The ECO code as a &str (e.g., "A00a")
 /// 2. The name of the opening as a &str (e.g., "Start position")
 /// 3. The moves of the opening as a &str (e.g., "*")
-pub const ECO: [(&str, &str, & str); ECO_MAX] = [
+pub static ECO: [(&str, &str, & str); ECO_MAX] = [
 ("A00a", "Start position", "*"),
 ("A00b", "Barnes Opening", "1.f3 *"),
 ("A00b", "Fried fox", "1.f3 e5 2.Kf2 *"),

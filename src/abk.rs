@@ -21,7 +21,7 @@ use shakmaty::{uci::UciMove, Chess, Position, Role, Square};
 use crate::{
     abkbook::AbkBook,
     hash::zobrist_hash,
-    polyglot::{from_uci, is_king_on_start_square, CompactBookEntry},
+    polyglot::{from_uci, is_castling_move, CompactBookEntry},
     tr,
 };
 
@@ -293,9 +293,9 @@ impl SBookMoveEntry {
     ///
     /// The weight is computed as follows:
     /// * If the priority is greater than 0, the weight is the product of the priority and 2500,
-    /// limited by the maximum value representable by a u16.
+    ///   limited by the maximum value representable by a u16.
     /// * If the priority is 0, the weight is the difference between the number of won games and
-    /// the number of lost games, limited by the minimum and maximum values representable by a u16.
+    ///   the number of lost games, limited by the minimum and maximum values representable by a u16.
     pub fn weight(&self) -> u16 {
         if self.priority > 0 {
             u16::from(self.priority).saturating_mul(2500)
@@ -356,12 +356,12 @@ impl SBookMoveEntry {
     /// # Arguments
     ///
     /// * `book: &AbkBook` - A reference to an `AbkBook` instance used for
-    /// the selection criteria.
+    ///   the selection criteria.
     ///
     /// # Returns
     ///
     /// * `bool` - Returns `true` if the entry meets the selection criteria
-    /// based on the `AbkBook`, otherwise `false`.
+    ///   based on the `AbkBook`, otherwise `false`.
     pub fn is_selected(&self, book: &AbkBook) -> bool {
         if book.probability_games > 0 && self.ngames < book.probability_games {
             return false;
@@ -425,7 +425,7 @@ pub fn format_abk_entries(entries: Vec<SBookMoveEntry>) -> String {
 /// # Arguments
 ///
 /// * `tree` - A reference to a `BTreeMap` containing the Zobrist hash of positions and
-/// their corresponding moves.
+///   their corresponding moves.
 /// * `pos` - A `shakmaty::Chess` position.
 ///
 /// # Returns
@@ -453,7 +453,7 @@ pub fn traverse_tree(
                         continue;
                     }
                 };
-                let mov = from_uci(uci, is_king_on_start_square(&pos));
+                let mov = from_uci(uci, is_castling_move(&pos, &uci));
 
                 let book_entry = CompactBookEntry {
                     mov,

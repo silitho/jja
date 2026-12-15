@@ -108,7 +108,7 @@ impl FromStr for DumpElement {
 /// * `init`: A boolean that indicates whether the initial position of the game was processed.
 /// * `valid`: A boolean that indicates whether the position is valid or not.
 /// * `output`: Writer for all text output. If `PositionTracker::new` was called with
-/// `None` as output argument, then this writer is going to direct to the standard output.
+///   `None` as output argument, then this writer is going to direct to the standard output.
 /// * `format`: A `Option<OutputFormat>` representing the optional output format.
 pub struct PositionTracker<'a> {
     position: Chess,
@@ -128,8 +128,8 @@ impl<'a> PositionTracker<'a> {
     /// # Arguments
     ///
     /// - `output: Option<Box<dyn Write + 'a>>`: Optional writer for text output, for Postgresql
-    /// binary output use the encoder argument. If `None`, the text output will be sent to the
-    /// standard output.
+    ///   binary output use the encoder argument. If `None`, the text output will be sent to the
+    ///   standard output.
     /// - `format: Option<OutputFormat>`: Optional output format.
     /// - `elements: Option<DumpElement>`: Optional list of elements.
     /// - `encoder: Option<Encoder<StdoutLock<'a>>>`: Optional Postgresql encoder.
@@ -456,7 +456,7 @@ pub fn pgn_dump(
 
     let file_ext = std::path::Path::new(file_name).extension();
     let uncompressed: Box<dyn Read + Send> =
-        if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+        if file_ext.is_some_and(|ext| ext.eq_ignore_ascii_case("zst")) {
             Box::new(match zstd::Decoder::new(file) {
                 Ok(decoder) => decoder,
                 Err(err) => {
@@ -466,13 +466,13 @@ pub fn pgn_dump(
                     );
                 }
             })
-        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("bz2")) {
+        } else if file_ext.is_some_and(|ext| ext.eq_ignore_ascii_case("bz2")) {
             Box::new(bzip2::read::MultiBzDecoder::new(file))
-        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("xz")) {
+        } else if file_ext.is_some_and(|ext| ext.eq_ignore_ascii_case("xz")) {
             Box::new(xz2::read::XzDecoder::new(file))
-        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("gz")) {
+        } else if file_ext.is_some_and(|ext| ext.eq_ignore_ascii_case("gz")) {
             Box::new(flate2::read::GzDecoder::new(file))
-        } else if file_ext.map_or(false, |ext| ext.eq_ignore_ascii_case("lz4")) {
+        } else if file_ext.is_some_and(|ext| ext.eq_ignore_ascii_case("lz4")) {
             Box::new(match lz4::Decoder::new(file) {
                 Ok(decoder) => decoder,
                 Err(err) => {

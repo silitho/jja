@@ -48,12 +48,12 @@ impl Si5File {
     /// # Arguments
     ///
     /// * `file_name` - The path to the `.si5` file, the `.sg5` and `.sn5` files are created
-    /// next to it. None of the files may exist.
+    ///   next to it. None of the files may exist.
     ///
     /// # Returns
     ///
     /// * `Result<Self, Error>` - Returns a `Result` containing a `Si5File` instance if
-    /// successful, or an error if there was an issue creating the database.
+    ///   successful, or an error if there was an issue creating the database.
     pub fn create<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let paths = si5_paths(file_name);
         for path in &paths {
@@ -309,7 +309,7 @@ impl Si5Reader {
     /// # Arguments
     ///
     /// * `file_name` - The path to the `.si5` file, the `.sg5` and `.sn5` files must exist
-    /// next to it.
+    ///   next to it.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let paths = si5_paths(file_name);
         let index = map_file(&paths[0])?;

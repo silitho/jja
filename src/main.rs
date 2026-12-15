@@ -118,7 +118,7 @@ use jja::{
     pgnfilt::{parse_filter_expression, Filter},
     pgngame::{PgnGame, PgnGameReader},
     polyglot::{
-        self, bin_entry_to_file, format_bin_entries, from_uci, is_king_on_start_square, BookEntry,
+        self, bin_entry_to_file, format_bin_entries, from_uci, is_castling_move, BookEntry,
         ColorWeight, NagWeight, BOOK_ENTRY_SIZE, POLYGLOT_EDIT_COMMENT,
     },
     polyglotbook::PolyGlotBook,
@@ -192,7 +192,7 @@ impl clap::builder::TypedValueParser for QuoteIndexValueParser {
             )
         })?;
 
-        if value_str.chars().next().map_or(false, |c| c.is_numeric()) {
+        if value_str.chars().next().is_some_and(|c| c.is_numeric()) {
             // Parse as a number.
             match value_str.parse::<usize>() {
                 Ok(idx) => {
@@ -296,7 +296,7 @@ impl clap::builder::TypedValueParser for HumanBytesValueParser {
 }
 
 // The main function for the application.
-#[allow(clippy::cognitive_complexity)]
+#[allow(clippy::cognitive_complexity, reason = "command line dispatch")]
 fn main() -> Result<()> {
     // Makes panic messages nice for humans
     setup_panic!();
@@ -2550,7 +2550,7 @@ prefix. Use --verbose to log each request to standard error."))
                     submatches
                         .get_many::<ChessMove>("play-move")
                         .unwrap_or_default()
-                        .map(|uci| uci.0.clone())
+                        .map(|uci| uci.0)
                         .collect::<Vec<_>>(),
                 )
             } else if submatches.contains_id("play-book") {
@@ -2588,7 +2588,7 @@ prefix. Use --verbose to log each request to standard error."))
                     }
                     Some(candidate_moves)
                 } else if path_ext == "ctg" {
-                    let mut db = CtgBook::open(file)
+                    let db = CtgBook::open(file)
                         .with_context(|| tr!("Failed to open CTG file `{}'.", file))?;
                     let epd = Epd::from_ascii(epd.as_bytes())
                         .context(tr!("Failed to parse invalid FEN."))?;
@@ -2599,7 +2599,7 @@ prefix. Use --verbose to log each request to standard error."))
                     let mut candidate_moves = Vec::new();
                     if let Some(entries) = db.lookup_moves(&pos) {
                         for entry in &entries {
-                            candidate_moves.push(entry.uci.clone());
+                            candidate_moves.push(entry.uci);
                         }
                     }
                     if candidate_moves.is_empty() {
@@ -2648,7 +2648,7 @@ fn command_serve(listen: &str, max_size: usize, nthreads: usize, verbose: bool) 
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn command_digest(
     porcelain: bool,
     stockfish: bool,
@@ -3112,7 +3112,7 @@ fn obk_info(filename: &str) -> Result<()> {
 /// # Arguments
 /// * `filename: &str` - The filename of the CTG file.
 fn ctg_info(filename: &str) -> Result<()> {
-    let mut db =
+    let db =
         CtgBook::open(filename).with_context(|| tr!("Failed to open CTG file `{}'.", filename))?;
 
     println!("{}", tr!("## jja CTG File Information"));
@@ -3124,12 +3124,7 @@ fn ctg_info(filename: &str) -> Result<()> {
     Ok(())
 }
 
-/// `cbh_info` function takes a filename and prints information
-/// about the given ChessBase database, such as the number of games.
-///
-/// # Arguments
-/// * `filename: &str` - The filename of the CBH file.
-/// Opens the ChessBase archive at `path`, decrypting it with `password` if `encrypted`.
+/// Opens the `ChessBase` archive at `path`, decrypting it with `password` if `encrypted`.
 ///
 /// The password is asked for if it is not given.
 fn open_cbv(
@@ -3213,7 +3208,7 @@ fn cbv_info(
     Ok(())
 }
 
-/// Extracts the ChessBase archive at `path` into the directory `output`, or decompresses
+/// Extracts the `ChessBase` archive at `path` into the directory `output`, or decompresses
 /// the file at `path` into it if it is compressed.
 fn command_extract(
     path: &Path,
@@ -3234,7 +3229,7 @@ fn command_extract(
                 tr!("Path `{}' has no file name.", path.display())
             ))?;
             let target = output.join(name);
-            if !no_confirm && target.exists() && !confirm_overwrite(&[target.clone()])? {
+            if !no_confirm && target.exists() && !confirm_overwrite(std::slice::from_ref(&target))? {
                 return Ok(());
             }
             let file = File::open(path)
@@ -3313,7 +3308,7 @@ fn extract_cbv(
     Ok(())
 }
 
-/// Decrypts the encrypted ChessBase archive at `path` into `output`.
+/// Decrypts the encrypted `ChessBase` archive at `path` into `output`.
 fn command_decrypt(
     path: &Path,
     output: &Path,
@@ -3355,6 +3350,11 @@ fn command_decrypt(
     Ok(())
 }
 
+/// `cbh_info` function takes a filename and prints information
+/// about the given `ChessBase` database, such as the number of games.
+///
+/// # Arguments
+/// * `filename: &str` - The filename of the CBH file.
 fn cbh_info(filename: &str) -> Result<()> {
     let db =
         CbhFile::open(filename).with_context(|| tr!("Failed to open CBH file `{}'.", filename))?;
@@ -4039,7 +4039,7 @@ fn brainlearn_restore_json(filename: &str) -> Result<()> {
         }
 
         let key = stockfish_hash(&pos);
-        for (mov, (depth, score)) in moves.into_iter() {
+        for (mov, (depth, score)) in moves {
             let entry = ExperienceEntry {
                 key,
                 depth,
@@ -4552,12 +4552,12 @@ fn epd_restore(filename: &str) -> anyhow::Result<()> {
 /// * `author: Option<String>` - Specify book author for ABK book.
 /// * `comment: Option<String>` - Specify book comment for ABK book.
 /// * `roster: (Option<&str>, Option<&str>, Option<&str>, &str, &str, &str`: Specify PGN roster
-/// (event, site, date, white, black, result)
+///   (event, site, date, white, black, result)
 /// * `suffix: Option<String>` - An optional suffix for the edited book.
 /// * `input: &Path` - The input chess opening book's path.
 /// * `output: Option<&Path>` - An optional output path for the edited book.
 /// * `epd: &str` - The EPD to apply the changes.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn command_edit(
     porcelain: bool,
     preserve_null: bool,
@@ -4782,7 +4782,7 @@ fn command_edit(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn command_make(
     porcelain: bool,
     verbose: u8,
@@ -4903,7 +4903,7 @@ fn command_make(
 /// UTF-8 in file extensions. It currently supports merging of "bin", and "exp" file types only.
 ///
 /// Returns a `Result<()>`
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn command_merge(
     porcelain: bool,
     input1: &Path,
@@ -5224,7 +5224,7 @@ fn obk_find(
     }
 
     /* Reverse sort by weight */
-    entries.sort_by(|a, b| b.weight.cmp(&a.weight));
+    entries.sort_by_key(|a| std::cmp::Reverse(a.weight));
 
     if porcelain {
         println!("{}", tr!("*,uci,weight"));
@@ -5326,7 +5326,7 @@ fn ctg_find(
     line_ply: Option<u16>,
     tree_ply: Option<u16>,
 ) -> Result<()> {
-    let mut db =
+    let db =
         CtgBook::open(filename).with_context(|| tr!("Failed to open CTG file `{}'.", filename))?;
     let epd_obj = Epd::from_ascii(epd.as_bytes()).context(tr!("Failed to parse invalid FEN."))?;
     let pos: Chess = epd_obj
@@ -5352,15 +5352,14 @@ fn ctg_find(
         }
         if porcelain {
             println!("{}", tr!("*,uci,nag,win,draw,loss,avg,perf,recommendation"));
-            let mut i = 1;
             sort_ctg_moves(&mut moves);
-            for entry in &moves {
+            for (i, entry) in (1..).zip(moves.iter()) {
                 let mut display = format!("{},{},", i, entry.uci);
                 if let Some(nag) = &entry.nag {
                     display.push_str(&nag.to_string());
                 }
                 println!(
-                    "{},{},{},{},{:.2},{:.2},{:#02x}",
+                    "{},{},{},{},{:.2},{:.2},{:#04x}",
                     display,
                     entry.win,
                     entry.draw,
@@ -5370,15 +5369,14 @@ fn ctg_find(
                     entry.recommendation,
                     //entry.comment.as_deref().unwrap_or(""),
                 );
-                i += 1;
             }
         } else {
-            let mut i = 1;
             let mut table = Table::new();
             table.add_row(Row::new(vec![
                 Cell::new("*").with_style(Attr::Bold),
                 Cell::new(&tr!("UCI")).with_style(Attr::Bold),
                 Cell::new(&tr!("NAG")).with_style(Attr::Bold),
+                Cell::new(&tr!("Evaluation")).with_style(Attr::Bold),
                 Cell::new(&tr!("Win")).with_style(Attr::Bold),
                 Cell::new(&tr!("Draw")).with_style(Attr::Bold),
                 Cell::new(&tr!("Loss")).with_style(Attr::Bold),
@@ -5387,17 +5385,18 @@ fn ctg_find(
                 Cell::new(&tr!("Recommendation")).with_style(Attr::Bold),
             ]));
             sort_ctg_moves(&mut moves);
-            for entry in &moves {
+            for (i, entry) in (1..).zip(moves.iter()) {
                 /* Color UCI depending on recommmendation */
                 let mut tblent = Vec::new();
                 tblent.push(Cell::new(&format!("{}", i)));
-                tblent.push(Cell::new(&colored_uci(
-                    &entry.uci,
-                    &entry.nag,
-                    entry.recommendation,
-                )));
+                tblent.push(Cell::new(&colored_uci(&entry.uci, entry.color())));
                 if let Some(nag) = &entry.nag {
                     tblent.push(Cell::new(&nag.to_string()));
+                } else {
+                    tblent.push(Cell::new(""));
+                }
+                if let Some(evaluation) = &entry.evaluation {
+                    tblent.push(Cell::new(&evaluation.to_string()));
                 } else {
                     tblent.push(Cell::new(""));
                 }
@@ -5406,10 +5405,9 @@ fn ctg_find(
                 tblent.push(Cell::new(&format!("{}", entry.loss)));
                 tblent.push(Cell::new(&format!("{:.2}", entry.avg())));
                 tblent.push(Cell::new(&format!("{:.2}", entry.perf())));
-                tblent.push(Cell::new(&format!("{:#02x}", entry.recommendation)));
+                tblent.push(Cell::new(&format!("{:#04x}", entry.recommendation)));
                 //tblent.push(entry.comment.as_deref().unwrap_or("").to_string().cell());
                 table.add_row(Row::new(tblent));
-                i += 1;
             }
             table.printstd();
         }
@@ -5502,8 +5500,7 @@ fn brainlearn_find(
                 Cell::new(&tr!("Score")).with_style(Attr::Bold),
                 Cell::new(&tr!("Performance")).with_style(Attr::Bold),
             ]));
-            let mut i = 1;
-            for entry in &entries {
+            for (i, entry) in (1..).zip(entries.iter()) {
                 if let Some(mv) = brainlearn::to_move(&pos, entry.mov) {
                     let uci = UciMove::from_standard(mv);
                     let depth = entry.depth;
@@ -5526,7 +5523,6 @@ fn brainlearn_find(
                         )
                     );
                 }
-                i += 1;
             }
             table.printstd();
         }
@@ -5612,8 +5608,7 @@ fn polyglot_find(
                 Cell::new(&tr!("Weight")).with_style(Attr::Bold),
                 Cell::new(&tr!("Learn")).with_style(Attr::Bold),
             ]));
-            let mut i = 1;
-            for entry in &entries {
+            for (i, entry) in (1..).zip(entries.iter()) {
                 if let Some(mv) = polyglot::to_move(&pos, entry.mov) {
                     let uci = UciMove::from_standard(mv);
                     let weight = entry.weight;
@@ -5634,7 +5629,6 @@ fn polyglot_find(
                         )
                     );
                 }
-                i += 1;
             }
             table.printstd();
         }
@@ -5760,7 +5754,7 @@ fn abk2bin(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn abk2abk(
     _porcelain: bool,
     author: Option<String>,
@@ -6080,7 +6074,7 @@ fn abk2abk(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn ctg2abk(
     _porcelain: bool,
     author: Option<String>,
@@ -6094,7 +6088,18 @@ fn ctg2abk(
     output_filename: &str,
     epd: &str,
 ) -> Result<()> {
-    let mut db = CtgBook::open(input_filename)
+    if epd
+        .split_whitespace()
+        .take(4)
+        .ne(ROOT.split_whitespace().take(4))
+    {
+        bail!(
+            "{}",
+            tr!("Arena opening books must start from the initial position, refusing to convert the subtree `{}'.", epd)
+        );
+    }
+
+    let db = CtgBook::open(input_filename)
         .with_context(|| tr!("Failed to open CTG file `{}'.", input_filename))?;
     let num = db.total_positions()?;
 
@@ -6353,7 +6358,7 @@ fn obk2bin(
 /// # Returns
 ///
 /// * `Result<()>` - Returns an error if there's an issue editing the CTG opening book.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn ctg2bin(
     _porcelain: bool,
     preserve_null: bool,
@@ -6367,7 +6372,7 @@ fn ctg2bin(
     output_filename: &str,
     epd: &str,
 ) -> Result<()> {
-    let mut db = CtgBook::open(input_filename)
+    let db = CtgBook::open(input_filename)
         .with_context(|| tr!("Failed to open CTG file `{}'.", input_filename))?;
     let num = db.total_positions().with_context(|| {
         tr!(
@@ -6400,7 +6405,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Searching:"));
 
-    let tree = db.extract_bin(
+    let entries = db.extract_bin(
         epd,
         edit_learn,
         no_colors,
@@ -6409,7 +6414,8 @@ fn ctg2bin(
         nag_weights,
         Some(&pb),
     );
-    let tlen = tree.len();
+    drop(db); // The CTG database is no longer needed.
+    let tlen = entries.chunk_by(|a, b| a.key == b.key).count();
 
     pb.println(tr!(
         "Found {} positions in the CTG input file.",
@@ -6425,7 +6431,7 @@ fn ctg2bin(
     ));
     pb.set_message(tr!("Saving:"));
 
-    for (key, moves) in tree {
+    for moves in entries.chunk_by(|a, b| a.key == b.key) {
         // rescaling
         let max_weight = moves[0].weight;
         // theoretically we prefer 0xffff but we stay on the safe side
@@ -6442,7 +6448,7 @@ fn ctg2bin(
                 entry.weight
             };
             let entry = BookEntry {
-                key,
+                key: entry.key,
                 weight,
                 mov: entry.mov,
                 learn: entry.learn,
@@ -6454,6 +6460,7 @@ fn ctg2bin(
                 )
             })?;
         }
+        pb.inc(1);
     }
 
     pb.println(tr!(
@@ -6482,7 +6489,7 @@ fn ctg2bin(
 /// # Returns
 ///
 /// * `Result<()>` - Returns an error if there's an issue editing the Polyglot opening book.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn bin2bin(
     _porcelain: bool,
     preserve_null: bool,
@@ -6605,7 +6612,7 @@ fn bin2bin(
 
         entries_edit.push(BookEntry {
             key: edit_key,
-            mov: from_uci(uci, is_king_on_start_square(&pos)),
+            mov: from_uci(uci, is_castling_move(&pos, &uci)),
             weight: str::parse::<u16>(
                 columns
                     .next()
@@ -6794,7 +6801,7 @@ fn bin2bin(
 /// # Returns
 ///
 /// * `Result<()>` - Returns an error if there's an issue editing the Polyglot opening book.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn exp2exp(
     _porcelain: bool,
     preserve_null: bool,
@@ -7000,10 +7007,13 @@ enum GameOutput {
     Text(BufWriter<File>, TextFormat),
 }
 
+/// A game encoded for a `GameOutput`, with its number and its errors.
+type EncodedBatchEntry = (u64, Vec<String>, Option<Result<EncodedOutput, String>>);
+
 /// A game encoded for a `GameOutput`.
 enum EncodedOutput {
-    Si5(EncodedGame),
-    Cdb(CdbGame),
+    Si5(Box<EncodedGame>),
+    Cdb(Box<CdbGame>),
     Pgn(String),
     Text(String),
 }
@@ -7074,10 +7084,10 @@ impl GameOutput {
     fn encode(format: GameFormat, number: u64, game: &Game) -> Result<EncodedOutput, String> {
         match format {
             GameFormat::Si5 => encode_game(game)
-                .map(EncodedOutput::Si5)
+                .map(|game| EncodedOutput::Si5(Box::new(game)))
                 .map_err(|err| err.to_string()),
             GameFormat::Cdb => encode_cdb_game(game)
-                .map(EncodedOutput::Cdb)
+                .map(|game| EncodedOutput::Cdb(Box::new(game)))
                 .map_err(|err| err.to_string()),
             GameFormat::Pgn => game
                 .to_pgn()
@@ -7103,13 +7113,13 @@ impl GameOutput {
     /// Writes an encoded game, returns `Ok(Err(_))` if the game must be skipped.
     fn write(&mut self, game: EncodedOutput) -> Result<Result<(), String>> {
         match (self, game) {
-            (Self::Si5(output), EncodedOutput::Si5(game)) => match output.add_game(game) {
+            (Self::Si5(output), EncodedOutput::Si5(game)) => match output.add_game(*game) {
                 Ok(()) => Ok(Ok(())),
                 Err(Si5Error::GameTooLong) => Ok(Err(Si5Error::GameTooLong.to_string())),
                 Err(err) => Err(err.into()),
             },
             (Self::Cdb(output), EncodedOutput::Cdb(game)) => {
-                output.add_game(game)?;
+                output.add_game(*game)?;
                 Ok(Ok(()))
             }
             (Self::Pgn(output), EncodedOutput::Pgn(pgn)) => {
@@ -7162,7 +7172,7 @@ where
     let format = output.format();
     let mut stats = ConvertStats::default();
     for batch in batches {
-        let batch: Vec<(u64, Vec<String>, Option<Result<EncodedOutput, String>>)> = batch?
+        let batch: Vec<EncodedBatchEntry> = batch?
             .into_par_iter()
             .map(|(number, source)| match read(source) {
                 Ok(Some(mut game)) => {
@@ -7245,8 +7255,8 @@ fn create_game_output(pb: &ProgressBar, filename: &str, ext: &str) -> Result<Gam
     Ok(output)
 }
 
-/// `cbh2any` function converts a ChessBase database into a Scid version 5 database, a
-/// PocketBook Chess database, a, possibly compressed, PGN file, or an accessible text file
+/// `cbh2any` function converts a `ChessBase` database into a Scid version 5 database, a
+/// `PocketBook` Chess database, a, possibly compressed, PGN file, or an accessible text file
 /// (`txt` or `bgn`).
 ///
 /// Games with errors are converted up to the error, see `CbhFile::read_game`.
@@ -7297,7 +7307,7 @@ fn cbh2any(
 }
 
 /// `si52pgn` function converts a Scid version 5 database into a, possibly compressed, PGN
-/// file, a PocketBook Chess database, or an accessible text file (`txt` or `bgn`).
+/// file, a `PocketBook` Chess database, or an accessible text file (`txt` or `bgn`).
 ///
 /// Games with errors are converted up to the error, see `decode_game`.
 ///
@@ -7346,7 +7356,7 @@ fn si52pgn(
     Ok(())
 }
 
-/// `cdb2any` function converts a PocketBook Chess database into a Scid version 5 database,
+/// `cdb2any` function converts a `PocketBook` Chess database into a Scid version 5 database,
 /// a, possibly compressed, PGN file, or an accessible text file (`txt` or `bgn`).
 ///
 /// The pbchess specific data is kept in tags, see the `cdb` module. Games with errors are
@@ -7421,7 +7431,7 @@ fn cdb2any(
 }
 
 /// `pgn2any` function converts a, possibly compressed, PGN file into a Scid version 5
-/// database, a PocketBook Chess database, or an accessible text file (`txt` or `bgn`).
+/// database, a `PocketBook` Chess database, or an accessible text file (`txt` or `bgn`).
 ///
 /// The input is decompressed according to `input_ext`, see `compressed_reader`. Games are
 /// read in a separate thread and validated in parallel. Games with errors are converted up
@@ -7589,7 +7599,7 @@ fn pgn2epd(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn any2pgn(
     _porcelain: bool,
     input_ext: &str,
@@ -7691,7 +7701,7 @@ fn any2pgn(
             );
         }
         "ctg" => {
-            let mut db = CtgBook::open(input_filename)
+            let db = CtgBook::open(input_filename)
                 .with_context(|| tr!("Failed to open CTG file `{}'.", input_filename))?;
             db.write_pgn(
                 &mut output_file,
@@ -7827,7 +7837,7 @@ fn save_user_submitted_edits<W: Write>(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn polyglot_make(
     _porcelain: bool,
     verbose: u8,
@@ -8078,7 +8088,7 @@ fn polyglot_make(
 ///
 /// Returns a `Result<()>` indicating the success or failure of the
 /// merging operation.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn polyglot_merge(
     _porcelain: bool,
     input1_filename: &str,
@@ -8186,11 +8196,7 @@ fn polyglot_merge(
                     if entry1.mov == entry2.mov {
                         // Apply outlier threshold if specified
                         if let Some(outlier_threshold) = outlier_threshold {
-                            let diff = if entry1.weight > entry2.weight {
-                                entry1.weight - entry2.weight
-                            } else {
-                                entry2.weight - entry1.weight
-                            };
+                            let diff = entry1.weight.abs_diff(entry2.weight);
                             if diff > outlier_threshold {
                                 // filter out or preserve using preserve_null, ie --null
                                 entry1.weight = 0;
@@ -8460,10 +8466,10 @@ fn brainlearn_merge(
 ///
 /// * `porcelain` - A boolean indicating whether the output should be in a machine-readable format.
 /// * `count` - A u64 representing the number of games to play. If count is 0, the function will loop
-/// indefinitely.
+///   indefinitely.
 /// * `chess960` - A boolean indicating whether the Chess960 variant should be used.
 /// * `candidate_moves` - An Option wrapping a Vec<UciMove>. If provided, these moves will be used as the
-/// candidate moves for the games. If None, legal moves for the current position will be used.
+///   candidate moves for the games. If None, legal moves for the current position will be used.
 /// * `epd` - A string containing the EPD (Extended Position Description) of the starting position.
 ///
 /// # Returns
@@ -8617,7 +8623,7 @@ fn command_play(
 /// # Returns
 ///
 /// Returns a Result<()>, where the Err variant contains the error encountered, if any.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "command line options")]
 fn command_play_book_match(
     porcelain: bool,
     count: usize,

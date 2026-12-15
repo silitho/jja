@@ -356,7 +356,11 @@ Der [CTG](https://www.chessprogramming.org/CTG)-Sondierungscode in ___jja___
 ist direkt von seinem
 [C](https://en.wikipedia.org%2Fwiki%2FC_%28programming_language%29%)-Sondierungscode
 portiert und die Spezifikation war eine enorme Hilfe bei der Klärung
-verschiedener Unstimmigkeiten. Vielen Dank an ___Fabien Letouzey___, den Autor
+verschiedener Unstimmigkeiten. Vielen Dank an die Autoren von
+[cbvault](https://github.com/itshak/cbvault): Die
+[CTG](https://www.chessprogramming.org/CTG)-Zugtabelle von ___jja___ und die
+Behandlung der CTG-Statistiken beruhen auf ihrer Forschung.
+Vielen Dank an ___Fabien Letouzey___, den Autor
 der ursprünglichen [PolyGlot](http://hgm.nubati.net/book_format.html)-Software:
 Der [PolyGlot](http://hgm.nubati.net/book_format.html)-Sondierungs-,
 Bucherstellungs- und Zusammenführungscode in ___jja___ ist größtenteils von

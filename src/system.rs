@@ -90,14 +90,14 @@ pub static NPROC_STR: Lazy<String> =
 /// # Arguments
 ///
 /// * `contents: Option<String>` - The initial content of the temporary file. Pass `Some(contents)`
-/// to set the initial content, or `None` for an empty file.
+///   to set the initial content, or `None` for an empty file.
 /// * `extension: Option<String` - The file extension of the temporary file. Pass `Some(extension)`
-/// to set the file extension, or `None` for the default extension, `.jja-tmp`.
+///   to set the file extension, or `None` for the default extension, `.jja-tmp`.
 ///
 /// # Returns
 ///
 /// * `Result<String, EditTempFileError>` - Returns a `Result` containing a `String` with
-/// the edited content of the temporary file if successful, or an error if there was an issue.
+///   the edited content of the temporary file if successful, or an error if there was an issue.
 ///
 /// # Errors
 ///

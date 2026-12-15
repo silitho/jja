@@ -28,10 +28,10 @@ use textwrap::wrap;
 ///
 /// * `QUOTE_MAX: usize` - The number of quotes in the predefined list.
 /// * `QUOTE: [(&str, &str); QUOTE_MAX]` - An array containing tuples of quotes and their respective authors.
-
-/// Prints a random quote from a predefined list of chess-related quotes.
-/// The quote is formatted with a maximum line width of 72 characters.
-/// If `porcelain` is true, no formatting is done.
+///
+///   Prints a random quote from a predefined list of chess-related quotes.
+///   The quote is formatted with a maximum line width of 72 characters.
+///   If `porcelain` is true, no formatting is done.
 pub fn print_quote(idx: Option<usize>, porcelain: bool) {
     let idx = if let Some(idx) = idx {
         idx
@@ -109,7 +109,7 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<Cow<'_, str>> {
 pub const QUOTE_MAX: usize = 1913;
 
 // An array containing tuples of quotes and their respective authors.
-const QUOTE: [(&str, &str); QUOTE_MAX] = [
+static QUOTE: [(&str, &str); QUOTE_MAX] = [
     (
         r#"When you see a good move, look for a better one."#,
         r#"Emanuel Lasker"#,

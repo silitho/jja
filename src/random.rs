@@ -85,7 +85,7 @@ pub fn play_random_game(position: &mut Chess, initial_move: &Move) -> KnownOutco
 /// # Returns
 ///
 /// * `Result<KnownOutcome, Box<dyn std::error::Error>>`: The outcome of the game or an error if the
-/// chosen move cannot be converted.
+///   chosen move cannot be converted.
 pub fn play_random_book_game(
     position: &Chess,
     book1: Arc<PolyGlotBook>,
@@ -152,7 +152,7 @@ pub fn play_random_book_game(
                             legal_moves
                                 .iter()
                                 .filter(|mov| pos.is_irreversible(**mov))
-                                .cloned()
+                                .copied()
                                 .collect(),
                         )
                     } else {
@@ -163,18 +163,18 @@ pub fn play_random_book_game(
                     // is not empty, otherwise choose from legal_moves
                     if let Some(irreversible_moves) = &irreversible_moves {
                         if !irreversible_moves.is_empty() {
-                            irreversible_moves.choose(&mut rng).unwrap().clone()
+                            *irreversible_moves.choose(&mut rng).unwrap()
                         } else {
-                            legal_moves.choose(&mut rng).unwrap().clone()
+                            *legal_moves.choose(&mut rng).unwrap()
                         }
                     } else {
-                        legal_moves.choose(&mut rng).unwrap().clone()
+                        *legal_moves.choose(&mut rng).unwrap()
                     }
                 }
             }
         } else {
             let legal_moves = pos.legal_moves().as_slice().to_vec();
-            legal_moves.choose(&mut rng).unwrap().clone()
+            *legal_moves.choose(&mut rng).unwrap()
         };
 
         pos.play_unchecked(move_);

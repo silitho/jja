@@ -51,7 +51,7 @@ impl BrainLearnFile {
     /// # Returns
     ///
     /// * `Result<Self, Error>` - Returns a `Result` containing a `BrainLearnFile` instance if
-    /// successful, or an error if there was an issue opening the file.
+    ///   successful, or an error if there was an issue opening the file.
     pub fn open<P: AsRef<Path>>(file_name: P) -> Result<Self, Error> {
         let file = File::open(file_name)?;
         let num_bytes = file.metadata()?.len();
@@ -144,7 +144,7 @@ impl BrainLearnFile {
     /// # Returns
     ///
     /// * `Option<Vec<ExperienceEntry>>` - Returns an `Option` with a vector of `ExperienceEntry`
-    /// instances representing the possible moves if found, or `None` if no moves are found.
+    ///   instances representing the possible moves if found, or `None` if no moves are found.
     pub fn lookup_moves(&self, key: u64) -> Option<Vec<ExperienceEntry>> {
         self.data.get(&key).cloned()
     }
@@ -169,7 +169,7 @@ impl BrainLearnFile {
     /// # Panics
     ///
     /// Panics if the disk is full or the file isn't writable.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     pub fn write_pgn(
         &self,
         output: &mut dyn std::io::Write,
@@ -218,7 +218,7 @@ impl BrainLearnFile {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     fn _write_pgn(
         &self,
         output: &mut dyn std::io::Write,

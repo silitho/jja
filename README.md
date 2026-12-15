@@ -563,6 +563,9 @@ The [CTG](https://www.chessprogramming.org/CTG) probing code in ___jja___ is ver
 directly ported from their
 [C](https://en.wikipedia.org%2Fwiki%2FC_%28programming_language%29%) probing code,
 and the specification has been an enormous help in clearing up various rough edges.
+Thanks to the authors of [cbvault](https://github.com/itshak/cbvault): The
+[CTG](https://www.chessprogramming.org/CTG) move table of ___jja___ and its handling of
+CTG statistics are based on their research.
 Thanks to ___Fabien Letouzey___, the author of the original
 [PolyGlot](http://hgm.nubati.net/book_format.html) software: The
 [PolyGlot](http://hgm.nubati.net/book_format.html) probing, book making and merging
@@ -605,6 +608,9 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- fix CTG move statistics, lookups and move decoding.
+- fix PolyGlot encoding of non-king moves from `e1`/`e8` to the castling squares.
+- `CTG->BIN` and `CTG->ABK` conversions are parallel and use less memory.
 - new command `jja serve` runs a web application which converts PGN to accessible
   text and Blind Game Notation, to be run behind a reverse proxy such as nginx. The
   pages are in English, German and Turkish, work without JavaScript, and are embedded

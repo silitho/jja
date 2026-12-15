@@ -46,7 +46,7 @@ const BLOCK_COMPRESSED: u8 = 0x01;
 /// The block is Huffman encoded.
 const BLOCK_HUFFMAN: u8 = 0x02;
 
-/// A file stored in a ChessBase archive.
+/// A file stored in a `ChessBase` archive.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CbvEntry {
     /// Relative path of the file, with `/` as the separator.
@@ -68,7 +68,7 @@ impl CbvEntry {
     }
 }
 
-/// A reader of a ChessBase archive.
+/// A reader of a `ChessBase` archive.
 ///
 /// The files are stored in the order of the entries, and they must be unpacked in this order
 /// as the archive is read as a stream.

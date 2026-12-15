@@ -192,7 +192,7 @@ pub const CBG_MODE_10: [u8; 256] = [
     0x0e, 0x1f, 0xfc, 0x75, 0x6c, 0x1d, 0x7d, 0xe7, 0xaf, 0x5d, 0xa0, 0xbc, 0x13, 0x7f, 0xac, 0x4e,
 ];
 
-/// ChessBase nation codes, indexed by the nation byte of tournament and team records.
+/// `ChessBase` nation codes, indexed by the nation byte of tournament and team records.
 ///
 /// Index zero means unknown.
 pub const CB_NATIONS: [&str; 253] = [
@@ -223,7 +223,7 @@ pub const CB_EVENT_TYPES: [&str; 9] = [
     "", "game", "match", "tourn", "swiss", "team", "k.o.", "simul", "schev",
 ];
 
-/// Returns the ChessBase nation code for the given nation byte, `None` if unknown.
+/// Returns the `ChessBase` nation code for the given nation byte, `None` if unknown.
 pub fn cb_nation(nation: u8) -> Option<&'static str> {
     match CB_NATIONS.get(usize::from(nation)) {
         Some(&"") | None => None,
@@ -231,7 +231,7 @@ pub fn cb_nation(nation: u8) -> Option<&'static str> {
     }
 }
 
-/// Decodes a ChessBase date, which is stored as `year << 9 | month << 5 | day`.
+/// Decodes a `ChessBase` date, which is stored as `year << 9 | month << 5 | day`.
 pub fn cb_date(value: u32) -> GameDate {
     let year = ((value >> 9) & 4095) as u16;
     let month = ((value >> 5) & 15) as u8;
@@ -243,7 +243,7 @@ pub fn cb_date(value: u32) -> GameDate {
     }
 }
 
-/// Decodes a ChessBase ECO field into an ECO code such as `B33`, empty if unknown.
+/// Decodes a `ChessBase` ECO field into an ECO code such as `B33`, empty if unknown.
 pub fn cb_eco(value: u16) -> String {
     // Sometimes the ECO code is invalid, Scidb treats these as unknown.
     let code = (value >> 7) & 0x1ff;
@@ -254,7 +254,7 @@ pub fn cb_eco(value: u16) -> String {
     format!("{}{:02}", char::from(b'A' + (code / 100) as u8), code % 100)
 }
 
-/// Decodes a string from the Windows-1252 encoding used by ChessBase into UTF-8.
+/// Decodes a string from the Windows-1252 encoding used by `ChessBase` into UTF-8.
 pub fn decode_cp1252(bytes: &[u8]) -> String {
     const HIGH: [char; 32] = [
         '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}',
@@ -274,7 +274,7 @@ pub fn decode_cp1252(bytes: &[u8]) -> String {
 
 /// Returns the text if it is valid UTF-8 and not plain ASCII.
 ///
-/// ChessBase stores texts in Windows-1252, but some texts are stored in UTF-8. A text with
+/// `ChessBase` stores texts in Windows-1252, but some texts are stored in UTF-8. A text with
 /// characters outside ASCII in Windows-1252 is practically never valid UTF-8.
 pub fn cb_utf8(bytes: &[u8]) -> Option<&str> {
     if bytes.is_ascii() {
@@ -283,7 +283,7 @@ pub fn cb_utf8(bytes: &[u8]) -> Option<&str> {
     std::str::from_utf8(bytes).ok()
 }
 
-/// Maps the figurine bytes ChessBase uses in names and comments to piece letters.
+/// Maps the figurine bytes `ChessBase` uses in names and comments to piece letters.
 pub fn cb_figurine(byte: u8) -> Option<char> {
     match byte {
         0xa2 => Some('K'),
@@ -296,7 +296,7 @@ pub fn cb_figurine(byte: u8) -> Option<char> {
     }
 }
 
-/// Decodes a fixed size, NUL padded name field of a ChessBase record.
+/// Decodes a fixed size, NUL padded name field of a `ChessBase` record.
 ///
 /// The name is cut at the first NUL byte and trailing whitespace is removed. A name in UTF-8
 /// is taken as it is, otherwise figurines are mapped to piece letters and the rest is decoded
@@ -321,7 +321,7 @@ pub fn cb_name(field: &[u8]) -> String {
     decode_cp1252(&mapped)
 }
 
-/// Returns the text of a symbol ChessBase embeds in comment text, `None` if `byte` is not one.
+/// Returns the text of a symbol `ChessBase` embeds in comment text, `None` if `byte` is not one.
 pub fn cb_comment_symbol(byte: u8) -> Option<&'static str> {
     Some(match byte {
         0x82 => "->",
@@ -360,7 +360,7 @@ pub fn cb_comment_symbol(byte: u8) -> Option<&'static str> {
 /// Byte of a comment text which denotes a diagram.
 pub const CB_COMMENT_DIAGRAM: u8 = 0x9e;
 
-/// Maps the first byte of a ChessBase symbol annotation (move assessment) to a NAG.
+/// Maps the first byte of a `ChessBase` symbol annotation (move assessment) to a NAG.
 pub fn cb_move_nag(byte: u8, white: bool) -> Option<u8> {
     Some(match byte {
         0x01 => 1,
@@ -376,7 +376,7 @@ pub fn cb_move_nag(byte: u8, white: bool) -> Option<u8> {
     })
 }
 
-/// Maps the second byte of a ChessBase symbol annotation (position evaluation) to a NAG.
+/// Maps the second byte of a `ChessBase` symbol annotation (position evaluation) to a NAG.
 ///
 /// `white` is true if the annotated move was played by white.
 pub fn cb_eval_nag(byte: u8, white: bool) -> Option<u8> {
@@ -401,7 +401,7 @@ pub fn cb_eval_nag(byte: u8, white: bool) -> Option<u8> {
     })
 }
 
-/// Maps the third byte of a ChessBase symbol annotation (prefix) to a NAG.
+/// Maps the third byte of a `ChessBase` symbol annotation (prefix) to a NAG.
 pub fn cb_prefix_nag(byte: u8) -> Option<u8> {
     Some(match byte {
         0x8c => 140,
@@ -414,7 +414,7 @@ pub fn cb_prefix_nag(byte: u8) -> Option<u8> {
     })
 }
 
-/// Returns the PGN colour letter of a ChessBase square or arrow colour.
+/// Returns the PGN colour letter of a `ChessBase` square or arrow colour.
 pub fn cb_mark_color(color: u8) -> char {
     match color {
         3 => 'Y',
@@ -423,7 +423,7 @@ pub fn cb_mark_color(color: u8) -> char {
     }
 }
 
-/// Maps a ChessBase square index (`file * 8 + rank`) to a standard square index
+/// Maps a `ChessBase` square index (`file * 8 + rank`) to a standard square index
 /// (`rank * 8 + file`).
 pub fn cb_square(sq: u8) -> u8 {
     ((sq & 7) << 3) | ((sq >> 3) & 7)
@@ -447,7 +447,7 @@ pub fn roman_numeral(mut number: u32) -> String {
         (1, "I"),
     ];
     let mut result = String::new();
-    for &(value, numeral) in NUMERALS.iter() {
+    for &(value, numeral) in &NUMERALS {
         while number >= value {
             result.push_str(numeral);
             number -= value;

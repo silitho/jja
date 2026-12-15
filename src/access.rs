@@ -691,9 +691,9 @@ struct CommandWords {
     points: [&'static str; 2],
     /// Label of the medals, `[%mdl]`.
     medals: &'static str,
-    /// Names of the ChessBase medals, bits 0 to 15.
+    /// Names of the `ChessBase` medals, bits 0 to 15.
     medal_names: [&'static str; 16],
-    /// The current move of a PocketBook Chess database, `[%pbcur]`.
+    /// The current move of a `PocketBook` Chess database, `[%pbcur]`.
     current_move: &'static str,
     /// Template of an unknown command, `{}` is its name.
     command: &'static str,
@@ -1707,7 +1707,7 @@ fn push_sentence(sentences: &mut Vec<String>, mut sentence: String) {
     sentences.push(sentence);
 }
 
-/// Returns the index of a colour in `CommandWords::colors` for a ChessBase colour letter, as
+/// Returns the index of a colour in `CommandWords::colors` for a `ChessBase` colour letter, as
 /// used by `[%csl]` and `[%cal]`.
 fn letter_color(letter: char) -> Option<usize> {
     match letter {
@@ -1811,9 +1811,9 @@ fn evaluation_words(words: &Words, value: &str) -> Option<String> {
 ///
 /// In the comments of moves, the clock commands and the evaluation are written at the end
 /// of the line of the move instead, see `split_move_info`.
-/// - `[%tqu]`: a ChessBase training question with its hints and answers.
-/// - `[%mdl]`: ChessBase medals.
-/// - `[%pbcur]`: the current move of a PocketBook Chess database.
+/// - `[%tqu]`: a `ChessBase` training question with its hints and answers.
+/// - `[%mdl]`: `ChessBase` medals.
+/// - `[%pbcur]`: the current move of a `PocketBook` Chess database.
 ///
 /// Other commands, and the above with malformed parameters, are written as they are with
 /// their name, e.g. `Command evp: 0,53,31.`
@@ -1884,7 +1884,7 @@ enum MarkColor {
 /// or `[%draw]`, one per shape and colour in the order of their first appearance. Returns
 /// `None` if the command is malformed.
 ///
-/// The marks of ChessBase and lichess, `[%csl Gd4,Re5]` and `[%cal Gd2d4]`, have the colour
+/// The marks of `ChessBase` and lichess, `[%csl Gd4,Re5]` and `[%cal Gd2d4]`, have the colour
 /// letters `R` red, `G` green, `Y` yellow and `B` blue. The marks of Scid, `[%mark d4 red]`
 /// and `[%arrow d2 d4 red]`, and of Scidb, `[%draw full,d4,red]` and
 /// `[%draw arrow,d2,d4,red]`, have the colours red, orange, yellow, green, blue, darkBlue,
@@ -2119,7 +2119,7 @@ fn move_info_parts(words: &Words, white: &MoveInfo, black: &MoveInfo) -> Vec<Str
     parts
 }
 
-/// Returns the sentences of a ChessBase training question, `[%tqu "question", "hint 1",
+/// Returns the sentences of a `ChessBase` training question, `[%tqu "question", "hint 1",
 /// "hint 2", move, "feedback", points, ...]`: the question, the hints and the answers with
 /// their points and feedback. Returns `None` if the command is malformed.
 fn training_sentences(
@@ -2152,7 +2152,7 @@ fn training_sentences(
     for hint in hints.iter().filter(|hint| !hint.is_empty()) {
         labeled(cw.hint, hint, &mut sentences);
     }
-    for answer in answers.chunks_exact(3) {
+    for answer in answers.as_chunks::<3>().0 {
         let points: i64 = answer[2].parse().ok()?;
         let unit = cw.points[usize::from(points != 1)];
         push_sentence(
@@ -2170,7 +2170,7 @@ fn training_sentences(
     Some(sentences)
 }
 
-/// Returns the sentence of ChessBase medals, `[%mdl bits]`. Returns `None` if the command is
+/// Returns the sentence of `ChessBase` medals, `[%mdl bits]`. Returns `None` if the command is
 /// malformed.
 fn medal_sentence(words: &Words, value: &str) -> Option<String> {
     let cw = &words.commands;

@@ -73,6 +73,7 @@ impl GameEntry {
     pub const SERIALIZED_SIZE: usize = mem::size_of::<u16>() + 3 * mem::size_of::<u64>();
 
     /// Calculates the weight of a move, considering both won and drawn games.
+    #[allow(clippy::cast_precision_loss, reason = "weights are approximate")]
     pub fn weight(&self, wdl_factor: &(f64, f64, f64)) -> u64 {
         let draws: u64 = self
             .ngames
@@ -522,7 +523,7 @@ impl Visitor for OpeningBookMaker {
 /// * `verbose`: Level of verbosity
 /// * `max_ply`: Maximum number of plies to include in the opening book.
 /// * `min_pieces`: Minimum number of pieces on the board for the position
-/// to be included in the book.
+///   to be included in the book.
 /// * `filter_side`: Given a colour, only includes only moves with that colour to move.
 /// * `hashcode`: Deduplicate games using the `HashCode` PGN tag
 /// * `threads`: Number of threads to use for parallel processing.
@@ -535,7 +536,7 @@ impl Visitor for OpeningBookMaker {
 /// # Returns
 /// An `Result` containing a `GameBase` representing the opening book, or an error if there was a
 /// problem creating the book.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "book making options")]
 pub fn create_opening_book(
     pgn_files: &[String],
     db_path: &Path,
@@ -628,7 +629,7 @@ pub fn create_opening_book(
     .context(tr!("Failed to set up interrupt handler."))?;
 
     // Distribute the thread count evenly between book and parser threads.
-    let mut thread_count_ppgn = (threads + 1) / 2; // Add 1 to the numerator to ensure rounding up
+    let mut thread_count_ppgn = threads.div_ceil(2);
     let mut thread_count_book = threads.saturating_sub(thread_count_ppgn);
     if thread_count_ppgn == 0 || thread_count_book == 0 {
         thread_count_ppgn = 1;
@@ -753,7 +754,7 @@ pub fn create_opening_book(
                 };
 
                 let ext = std::path::Path::new(arg).extension();
-                let uncompressed: Box<dyn Read + Send> = if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+                let uncompressed: Box<dyn Read + Send> = if ext.is_some_and(|ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(match zstd::Decoder::new(file) {
                         Ok(decoder) => decoder,
                         Err(err) => {
@@ -761,13 +762,13 @@ pub fn create_opening_book(
                             return Err(tr!("Failed to open PGN file `{}': {}", arg, err));
                         }
                     })
-                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+                } else if ext.is_some_and(|ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(bzip2::read::MultiBzDecoder::new(file))
-                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+                } else if ext.is_some_and(|ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(xz2::read::XzDecoder::new(file))
-                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+                } else if ext.is_some_and(|ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(flate2::read::GzDecoder::new(file))
-                } else if ext.map_or(false, |ext| ext.eq_ignore_ascii_case("zst")) {
+                } else if ext.is_some_and(|ext| ext.eq_ignore_ascii_case("zst")) {
                     Box::new(match lz4::Decoder::new(file) {
                         Ok(decoder) => decoder,
                         Err(err) => {

@@ -391,7 +391,7 @@ impl AbkBook {
     /// # Panics
     ///
     /// Panics if the disk is full or the file isn't writable.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     pub fn write_pgn(
         &mut self,
         output: &mut dyn std::io::Write,
@@ -442,7 +442,7 @@ impl AbkBook {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     fn _write_pgn(
         output: &mut dyn std::io::Write,
         position: &Chess,
@@ -1035,7 +1035,7 @@ impl AbkBook {
     /// # Arguments
     ///
     /// * `entries: &mut [SBookMoveEntry]` - The mutable slice of
-    /// `SBookMoveEntry` instances to be sorted.
+    ///   `SBookMoveEntry` instances to be sorted.
     pub fn sort_entries(&self, entries: &mut [CompactSBookMoveEntry]) {
         entries.sort_unstable_by_key(|entry| {
             std::cmp::Reverse((

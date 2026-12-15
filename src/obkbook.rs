@@ -28,7 +28,7 @@ use crate::{
         zobrist_hash, BookEntryHashMap, ObkMoveEntryHashMap, ZobristHashSet, ZobristHasherBuilder,
     },
     obk::{uci_from_obk_move_and_position, ObkMoveEntry, ObkNoteEntry},
-    polyglot::{from_uci, is_king_on_start_square, BookEntry},
+    polyglot::{from_uci, is_castling_move, BookEntry},
     tr,
 };
 
@@ -177,7 +177,7 @@ impl ObkBook {
             pos.play_unchecked(mov);
 
             /* Avoid duplicate UCI moves */
-            let key_uci_pair = (key, uci.clone());
+            let key_uci_pair = (key, uci);
             if unique_key_uci_pairs.insert(key_uci_pair) {
                 self.moves.push(obk_move);
             }
@@ -275,7 +275,7 @@ impl ObkBook {
                         continue;
                     }
                 };
-                let mov = from_uci(uci, is_king_on_start_square(&pos));
+                let mov = from_uci(uci, is_castling_move(&pos, &uci));
                 let weight = u16::from(entry.weight);
 
                 let book_entry = BookEntry {
@@ -326,7 +326,7 @@ impl ObkBook {
     /// # Panics
     ///
     /// Panics if the disk is full or the file isn't writable.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     pub fn write_pgn(
         &self,
         output: &mut dyn std::io::Write,
@@ -383,7 +383,7 @@ impl ObkBook {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     fn _write_pgn(
         output: &mut dyn std::io::Write,
         position: &Chess,

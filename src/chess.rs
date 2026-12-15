@@ -55,7 +55,7 @@ impl clap::builder::TypedValueParser for ChessMoveValueParser {
     /// # Returns
     ///
     /// * `Result<Self::Value, clap::Error>` - Returns a `ChessMove` if the parsing is successful,
-    /// otherwise returns a `clap::Error`.
+    ///   otherwise returns a `clap::Error`.
     fn parse_ref(
         &self,
         cmd: &clap::Command,
@@ -207,6 +207,10 @@ pub fn serialize_chess(chess: &Chess) -> [u64; 5] {
 ///
 /// # Returns
 /// * A `shakmaty::Chess` object representing the current state of a chess game.
+#[allow(
+    clippy::result_large_err,
+    reason = "shakmaty returns the position with the error"
+)]
 pub fn deserialize_chess(arr: [u64; 5]) -> Result<Chess, PositionError<Chess>> {
     let mut board = Board::empty();
 
@@ -432,7 +436,7 @@ pub fn lines_from_tree(tree: &Tree<String>, max_ply: u16) -> Table {
 ///
 /// If `tree.root` is equal to `chess::ROOT`, which is the starting position, the FEN header will not be printed.
 /// In other cases, a `[SetUp "1"]` tag will be added along with the FEN and other tags.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "PGN tags")]
 #[deprecated(
     since = "0.7.0",
     note = "Please use the `write_pgn` function of the respective opening book implementation instead"
@@ -452,7 +456,7 @@ pub fn pgn_from_tree(
     let root = tree.root.as_str();
     let black_to_move = root.contains(" b ");
 
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "PGN tags")]
     fn traverse_tree(
         root: &str,
         tree: &Tree<String>,

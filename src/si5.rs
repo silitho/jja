@@ -810,7 +810,7 @@ pub fn encode_game(game: &Game) -> Result<EncodedGame, Si5Error> {
                 }
             }
         }
-        main_line.push(node.mov.clone());
+        main_line.push(node.mov);
     }
     if promotion {
         entry.flags |= SI5_FLAG_PROMO;

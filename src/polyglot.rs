@@ -225,15 +225,13 @@ pub fn format_bin_entries(position: &Chess, entries: Vec<BookEntry>) -> String {
     let mut ret = String::new();
 
     ret.push_str("*,uci,weight,learn\n");
-    let mut i = 1;
-    for entry in &entries {
+    for (i, entry) in entries.iter().enumerate() {
         if let Some(mv) = to_move(position, entry.mov) {
             let uci = UciMove::from_standard(mv);
             let weight = entry.weight;
             let learn = entry.learn;
-            ret.push_str(&format!("{},{},{},{}\n", i, uci, weight, learn));
+            ret.push_str(&format!("{},{},{},{}\n", i + 1, uci, weight, learn));
         }
-        i += 1;
     }
 
     ret
@@ -289,19 +287,17 @@ pub fn bin_entry_from_file<R: Read>(mut f: R) -> io::Result<BookEntry> {
 /// Converts a UCI move to its compact 16-bit representation.
 ///
 /// This function takes a `UciMove` object and converts it to a 16-bit integer representation.
-/// The `king_on_start_square` argument is used to distinguish between castling and non-castling
-/// moves.
+/// The `castling` argument is used to distinguish between castling and non-castling moves.
 ///
 /// # Arguments
 ///
 /// * `uci` - The UCI move to be converted.
-/// * `king_on_start_square` - `true` if the side to move has their king on the starting square,
-/// E1, or E8 respectively.
+/// * `castling` - `true` if the move is a castling move, see `is_castling_move`.
 ///
 /// # Returns
 ///
 /// A `u16` representing the compact form of the UCI move.
-pub fn from_uci(uci: UciMove, king_on_start_square: bool) -> u16 {
+pub fn from_uci(uci: UciMove, castling: bool) -> u16 {
     match uci {
         // For a Null move, we return 0
         UciMove::Null => 0,
@@ -319,12 +315,12 @@ pub fn from_uci(uci: UciMove, king_on_start_square: bool) -> u16 {
             // Determine the file and rank of the 'to' square
             let (tf, tr) =
                 // If it's a possible white castling move, and the king is indeed on the 'from' square
-                if king_on_start_square && from == Square::E1 && (to == Square::G1 || to == Square::C1) {
+                if castling && from == Square::E1 && (to == Square::G1 || to == Square::C1) {
                     // If the 'to' square is G1, it's a kingside castling move
                     // Otherwise, it's a queenside castling move
                     if to == Square::G1 { (File::H as u16, Rank::First as u16) } else { (File::A as u16, Rank::First as u16) }
                 // If it's a possible black castling move, and the king is indeed on the 'from' square
-                } else if king_on_start_square && from == Square::E8 && (to == Square::G8 || to == Square::C8) {
+                } else if castling && from == Square::E8 && (to == Square::G8 || to == Square::C8) {
                     // If the 'to' square is G8, it's a kingside castling move
                     // Otherwise, it's a queenside castling move
                     if to == Square::G8 { (File::H as u16, Rank::Eighth as u16) } else { (File::A as u16, Rank::Eighth as u16) }
@@ -560,6 +556,25 @@ pub fn piece_index(piece: Piece) -> u8 {
     }
 }
 
+/// Takes a `shakmaty::Chess` position and a UCI move as arguments and returns `true` if the king
+/// of the side to move castles, `false` otherwise.
+pub fn is_castling_move(position: &Chess, uci: &UciMove) -> bool {
+    match *uci {
+        UciMove::Normal {
+            from,
+            to,
+            promotion: None,
+        } => {
+            let turn = position.turn();
+            from == turn.fold_wb(Square::E1, Square::E8)
+                && position.board().king_of(turn) == Some(from)
+                && from.rank() == to.rank()
+                && from.distance(to) == 2
+        }
+        _ => false,
+    }
+}
+
 /// Takes a `shakmaty::Chess` position as argument and returns `true` if the side to move has their
 /// king on the starting square, `false` otherwise.
 pub fn is_king_on_start_square(position: &Chess) -> bool {
@@ -569,4 +584,56 @@ pub fn is_king_on_start_square(position: &Chess) -> bool {
         .king_of(turn)
         .map(|square| square == turn.fold_wb(Square::E1, Square::E8))
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use shakmaty::{fen::Fen, CastlingMode};
+
+    use super::*;
+
+    fn position(fen: &str) -> Chess {
+        Fen::from_ascii(fen.as_bytes())
+            .expect("valid FEN")
+            .into_position(CastlingMode::Standard)
+            .expect("legal FEN")
+    }
+
+    fn encode(fen: &str, uci: &str) -> u16 {
+        let pos = position(fen);
+        let uci = UciMove::from_ascii(uci.as_bytes()).expect("valid UCI");
+        from_uci(uci, is_castling_move(&pos, &uci))
+    }
+
+    #[test]
+    fn test_polyglot_castling_moves() {
+        let fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
+        assert_eq!(encode(fen, "e1g1"), encode(fen, "e1h1"));
+        assert_eq!(
+            to_move(&position(fen), encode(fen, "e1g1")).map(|m| m.is_castle()),
+            Some(true)
+        );
+        assert_eq!(
+            to_move(&position(fen), encode(fen, "e1c1")).map(|m| m.is_castle()),
+            Some(true)
+        );
+
+        let fen = "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1";
+        assert_eq!(
+            to_move(&position(fen), encode(fen, "e8g8")).map(|m| m.is_castle()),
+            Some(true)
+        );
+        assert_eq!(
+            to_move(&position(fen), encode(fen, "e8c8")).map(|m| m.is_castle()),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn test_polyglot_queen_move_is_not_castling() {
+        let fen = "r1b1Q3/7k/8/8/8/8/8/4K3 w - - 0 1";
+        let pos = position(fen);
+        let mov = to_move(&pos, encode(fen, "e8c8")).expect("legal move");
+        assert_eq!(UciMove::from_standard(mov).to_string(), "e8c8");
+    }
 }

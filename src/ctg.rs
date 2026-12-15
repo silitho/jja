@@ -6,43 +6,27 @@
 // Based in part upon remoteglot which is:
 //     Copyright 2007 Steinar H. Gunderson <steinar+remoteglot@gunderson.no>
 //     Licensed under the GNU General Public License, version 2.
+// Based in part upon cbvault which is:
+//     Copyright (c) 2026 the cbvault contributors
+//     Licensed under the MIT License.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{
-    fmt::{self, Display, Formatter},
-    io::{Error, ErrorKind},
-};
+use std::fmt::{self, Display, Formatter};
 
 use console::style;
-use shakmaty::{uci::UciMove, Board, Color, Role, Square};
-
-/// A structure representing page boundaries.
-#[derive(Debug)]
-pub struct PageBounds {
-    /// Padding
-    pub pad: i32,
-    /// Low page bound
-    pub low: i32,
-    /// High page bound
-    pub high: i32,
-}
-
-/// A structure representing a chess board.
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ByteBoard {
-    /// Chess board represented as a set of bytes.
-    pub bytes: [u8; 64],
-}
+use shakmaty::{
+    uci::UciMove, CastlingSide, Chess, Color, File, Piece, Position, Rank, Role, Square,
+};
 
 /// An enumeration representing Numeric Annotation Glyphs (NAGs)
 ///
 /// # NAG Groupings
 ///
 /// - `$0`: provided for the convenience of software designers as a placeholder value; should not
-/// appear in PGN files and has no typographic representation.
+///   appear in PGN files and has no typographic representation.
 /// - `$1-$9`: Move assessments (used by jja for weight/priority calculation during CTG->{BIN,ABK}
-/// conversion)
+///   conversion)
 /// - `$10-$135`: Positional assessments
 /// - `$136-$139`: Time Pressure Commentaries
 /// - `$140+`: not defined (some non-standard NAGs defined in this range)
@@ -891,296 +875,430 @@ impl Nag {
     }
 }
 
-impl ByteBoard {
-    /// Creates a new empty chessboard.
-    ///
-    /// This method creates a new `ByteBoard` object representing an empty
-    /// chessboard, with all squares set to the space character (`' '`).
-    ///
-    /// # Returns
-    ///
-    /// * `ByteBoard` - A new `ByteBoard` object representing an empty chessboard.
-    pub fn new(board_str: &str) -> Self {
-        let bytes: [u8; 64] = board_str.as_bytes().try_into().unwrap();
-        Self { bytes }
+/// Size of a CTG page in bytes.
+pub const CTG_PAGE_SIZE: usize = 4096;
+/// Size of the header of a CTG data page: entry count and bytes used.
+pub const CTG_PAGE_HEADER_SIZE: usize = 4;
+/// Size of the statistics of a CTG entry in bytes.
+pub const CTG_STATS_SIZE: usize = 33;
+/// Maximum size of an encoded CTG position in bytes.
+pub const CTG_MAX_KEY_SIZE: usize = 31;
+/// Size of the header of the CTO file in bytes.
+pub const CTG_CTO_HEADER_SIZE: usize = 16;
+/// Size of the header of the CTB file in bytes.
+pub const CTG_CTB_HEADER_SIZE: usize = 12;
+
+/// CTG move byte which can not be decoded into a single move.
+pub const CTG_MOVE_OVERFLOW: u8 = 0x1f;
+
+/// CTG recommendation flag: main move, shown green.
+pub const CTG_MAIN_MOVE: u8 = 0x80;
+/// CTG recommendation flag: don't play in tournament, shown red.
+pub const CTG_DONT_PLAY: u8 = 0x40;
+
+const CASTLE_WHITE_KING: u8 = 1;
+const CASTLE_WHITE_QUEEN: u8 = 2;
+const CASTLE_BLACK_KING: u8 = 4;
+const CASTLE_BLACK_QUEEN: u8 = 8;
+
+const KEY_FLAG_CASTLING: u8 = 0x40;
+const KEY_FLAG_EN_PASSANT: u8 = 0x20;
+
+/// Colour of a CTG move.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub enum CtgColor {
+    /// No colour.
+    None,
+    /// Don't play in tournament.
+    Red,
+    /// Questionable move.
+    Blue,
+    /// Main move.
+    Green,
+}
+
+impl CtgColor {
+    /// Returns the colour of a move from its NAG and the recommendation of its position.
+    pub fn new(nag: Option<Nag>, recommendation: u8) -> Self {
+        if recommendation & CTG_DONT_PLAY != 0 {
+            CtgColor::Red
+        } else if nag.map(|nag| nag.is_question_mark()).unwrap_or(false) {
+            CtgColor::Blue
+        } else if recommendation & CTG_MAIN_MOVE != 0 {
+            CtgColor::Green
+        } else {
+            CtgColor::None
+        }
     }
 
-    /// Creates a new `ByteBoard` from the given byte slice.
-    ///
-    /// This method creates a new `ByteBoard` object using the given byte
-    /// slice. The slice should have exactly 64 elements representing
-    /// the pieces on the chessboard.
-    ///
-    /// # Arguments
-    ///
-    /// * `slice: &[u8; 64]` - A byte slice containing the board
-    /// representation.
-    ///
-    /// # Returns
-    ///
-    /// * `ByteBoard` - A new `ByteBoard`
-    pub fn from_bytes(slice: &[u8; 64]) -> Self {
-        Self { bytes: *slice }
+    /// Returns the text painted with the colour.
+    pub fn paint(self, text: String) -> String {
+        match self {
+            CtgColor::None => text,
+            CtgColor::Red => style(text).red().to_string(),
+            CtgColor::Blue => style(text).blue().to_string(),
+            CtgColor::Green => style(text).green().to_string(),
+        }
     }
+}
 
-    /// Creates a new `ByteBoard` from a `shakmaty` `Board` object.
-    ///
-    /// This method creates a new `ByteBoard` object from a given `shakmaty` `Board` object,
-    /// where each byte in the internal array represents a piece or an empty square (with the space
-    /// character, `' '`, for empty squares).
-    ///
-    /// # Arguments
-    ///
-    /// * `board` - A `shakmaty` `Board` object representing the chess board.
-    ///
-    /// # Returns
-    ///
-    /// * `ByteBoard` - A new `ByteBoard` object representing the chess board.
-    pub fn from_board(board: &Board) -> Self {
-        let mut bytes: [u8; 64] = [b' '; 64];
+/// Returns a coloured string representation of a UCI move.
+pub fn colored_uci(uci: &UciMove, color: CtgColor) -> String {
+    color.paint(uci.to_string())
+}
 
-        let mut set_piece_byte = |role, color, byte: u8| {
-            for square in board.by_role(role) & board.by_color(color) {
-                let (file, rank) = square.coords();
-                let index = (7 - rank as usize) * 8 + file as usize;
-                bytes[index] = byte;
-            }
+/// Returns the evaluation NAG of a CTG position, oriented for the side to move.
+pub fn ctg_evaluation(code: u8, black_to_move: bool) -> Option<Nag> {
+    match code {
+        0 => None,
+        14..=19 if black_to_move => Some(Nag::from(code ^ 1)),
+        code => Some(Nag::from(code)),
+    }
+}
+
+/// Statistics of a CTG position, for the side to move of the stored position.
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq)]
+pub struct CtgStats {
+    /// Number of games.
+    pub games: u32,
+    /// Number of games won.
+    pub wins: u32,
+    /// Number of games lost.
+    pub losses: u32,
+    /// Number of games drawn.
+    pub draws: u32,
+    /// Score, mostly `10 * wins + 5 * draws`.
+    pub score: u32,
+    /// Number of games in which the side to move is rated.
+    pub rated_games: u32,
+    /// Sum of the ratings of the side to move.
+    pub rating_sum: u32,
+    /// Number of games in which the opponent is rated.
+    pub opponent_rated_games: u32,
+    /// Sum of the ratings of the opponent.
+    pub opponent_rating_sum: u32,
+    /// Recommendation of the move leading to the position.
+    pub recommendation: u8,
+    /// Unknown.
+    pub unknown: u8,
+    /// Evaluation NAG of the move leading to the position, zero if none.
+    pub evaluation: u8,
+}
+
+impl CtgStats {
+    /// Parses the statistics of a CTG entry.
+    pub fn parse(bytes: &[u8]) -> Option<Self> {
+        let bytes = bytes.get(..CTG_STATS_SIZE)?;
+        let u24 = |i: usize| {
+            (u32::from(bytes[i]) << 16) | (u32::from(bytes[i + 1]) << 8) | u32::from(bytes[i + 2])
         };
+        let u32 =
+            |i: usize| u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
 
-        // Order optimized for cache efficiency.
-        set_piece_byte(Role::Pawn, Color::Black, b'p');
-        set_piece_byte(Role::Pawn, Color::White, b'P');
-        set_piece_byte(Role::Knight, Color::Black, b'n');
-        set_piece_byte(Role::Knight, Color::White, b'N');
-        set_piece_byte(Role::Bishop, Color::Black, b'b');
-        set_piece_byte(Role::Bishop, Color::White, b'B');
-        set_piece_byte(Role::Rook, Color::Black, b'r');
-        set_piece_byte(Role::Rook, Color::White, b'R');
-        set_piece_byte(Role::Queen, Color::Black, b'q');
-        set_piece_byte(Role::Queen, Color::White, b'Q');
-        set_piece_byte(Role::King, Color::Black, b'k');
-        set_piece_byte(Role::King, Color::White, b'K');
-
-        Self { bytes }
-    }
-
-    /// Gets a byte slice representation of the chessboard.
-    ///
-    /// This method returns a reference to the internal byte array
-    /// representing the chessboard. Each byte in the array corresponds to a
-    /// piece or an empty square, where the space character (`' '`) represents
-    /// an empty square.
-    ///
-    /// # Returns
-    ///
-    /// * `&[u8]` - A byte slice representing the chessboard.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Decodes a FEN (Forsyth-Edwards Notation) string into a `ByteBoard` object.
-    ///
-    /// This method converts a FEN string representing a chessboard position
-    /// into a `ByteBoard` object, where each byte in the internal array represents
-    /// a piece or an empty square (with the space character, `' '`, for empty squares).
-    ///
-    /// # Arguments
-    ///
-    /// * `fen` - A FEN string representing the chessboard position.
-    ///
-    /// # Returns
-    ///
-    /// * `Result<ByteBoard, Error>` - A `ByteBoard` object representing the chessboard if
-    ///   the input FEN string is valid, or an `Error` if the input FEN string is invalid.
-    pub fn from_fen(fen: &[u8]) -> Result<Self, Error> {
-        // Create a new board array, initially filled with spaces
-        let mut bytes = [b' '; 64];
-        // Keep track of the current index on the board
-        let mut i = 0;
-
-        // Iterate over each character in the input FEN string
-        for &ch in fen {
-            match ch {
-                // If we encounter a valid piece character, place it at the current index on the board
-                b'r' | b'n' | b'b' | b'q' | b'k' | b'p' | b'R' | b'N' | b'B' | b'Q' | b'K'
-                | b'P' => {
-                    // Ensure we're not out of bounds on the array (which should never happen if the input is a valid FEN string)
-                    if i < 64 {
-                        bytes[i] = ch;
-                        i += 1;
-                    } else {
-                        return Err(Error::from(ErrorKind::InvalidInput));
-                    }
-                }
-                // If we encounter a digit, skip the appropriate number of spaces on the board
-                b'1'..=b'8' => {
-                    let spaces = ch - b'0'; // Convert the character to a number
-                    i = (i + spaces as usize).min(64); // Increment the index by that number, but ensure we don't go out of bounds
-                }
-                // If we encounter a '/', we're moving to the next row
-                b'/' => {
-                    // Adjust index to next line start considering the empty spots at the end of the rank.
-                    // We calculate the remainder when current index is divided by 8 (which is the board width)
-                    // If remainder is not zero, it means that we haven't finished current row yet (we have empty spots at the end)
-                    // So, we add (8 - remainder) to the index to move it to the start of the next row
-                    let remainder = i % 8;
-                    if remainder != 0 {
-                        i += 8 - remainder;
-                    }
-                }
-                // A space indicates the end of the board section of the FEN string
-                b' ' => {
-                    break;
-                }
-                // If we encounter an unexpected character, it's an error
-                _ => {
-                    return Err(Error::from(ErrorKind::InvalidInput));
-                }
-            }
-        }
-
-        // If we made it through the entire loop without returning an error, our board is good to go!
-        Ok(Self { bytes })
-    }
-
-    /// Searches for a specific chess piece on the board and returns its position.
-    ///
-    /// This method searches for the given `piece` character in the `ByteBoard` object
-    /// and returns the position of the `num`-th occurrence of the piece.
-    /// Board positions are represented as i32 values (0 to 63).
-    ///
-    /// # Arguments
-    ///
-    /// * `piece` - The character representing the chess piece to search for.
-    /// * `num` - The occurrence number of the piece to search for.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<i32>` - The position of the `num`-th occurrence of `piece` on the board, or an
-    /// `None` if the piece is not found.
-    pub fn find_piece(&self, piece: char, num: i32) -> Option<i32> {
-        let piece_byte = piece as u8;
-        let mut occurrence = num;
-
-        for x in 0..8 {
-            // SAFETY: Loop bounds guarantee safe conversion in range.
-            let ux: usize = unsafe { x.try_into().unwrap_unchecked() };
-
-            for y in 0..8 {
-                // SAFETY: Loop bounds guarantee safe conversion in range.
-                let uy: usize = unsafe { y.try_into().unwrap_unchecked() };
-
-                let index = (7 - uy) * 8 + ux;
-                if self.bytes[index] != piece_byte {
-                    continue;
-                }
-                if occurrence == 1 {
-                    return Some(y * 8 + x);
-                }
-                occurrence -= 1;
-            }
-        }
-
-        None
-    }
-
-    /// Inverts the colors of the pieces on the chessboard and flips the board vertically.
-    ///
-    /// This method inverts the colors of the pieces on the `ByteBoard` object by changing
-    /// the case of each character, and flips the board vertically. The resulting board
-    /// is stored in a new `ByteBoard` object.
-    ///
-    /// # Returns
-    ///
-    /// * `ByteBoard` - A new `ByteBoard` object representing the inverted and flipped chessboard.
-    pub fn invert(&mut self) {
-        for y in 0..4 {
-            for x in 0..8 {
-                let index1 = y * 8 + x;
-                let index2 = (7 - y) * 8 + x;
-
-                self.bytes.swap(index1, index2);
-                self.bytes[index1] = invert_color(self.bytes[index1]);
-                self.bytes[index2] = invert_color(self.bytes[index2]);
-            }
-        }
-    }
-
-    /// Determines if a chessboard should be flipped.
-    ///
-    /// This method checks if the given chessboard should be flipped. A board is flipped when
-    /// neither side can castle, and the white king is on the lower half of the board. This
-    /// function must not be called if either side can castle.
-    ///
-    /// # Returns
-    ///
-    /// * `bool` - `true` if the board should be flipped, `false` otherwise.
-    pub fn needs_flipping(&self) -> bool {
-        self.bytes[0..32].contains(&b'K')
-    }
-
-    /// Flips a chessboard horizontally and returns the flipped en passant square.
-    ///
-    /// This method takes a mutable reference to a `ByteBoard` object and an en passant square option,
-    /// flips the board horizontally, and returns the flipped en passant square as an option.
-    ///
-    /// # Arguments
-    ///
-    /// * `eps` - An optional `shakmaty::Square` representing the en passant square.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<Square>` - An optional `shakmaty::Square` containing the flipped en passant
-    /// square.
-    pub fn flip(&mut self, eps: Option<Square>) -> Option<Square> {
-        // Flip the board horizontally
-        self.bytes.reverse();
-
-        eps.map(|square| square.flip_horizontal())
+        Some(Self {
+            games: u24(0),
+            wins: u24(3),
+            losses: u24(6),
+            draws: u24(9),
+            score: u32(12),
+            rated_games: u24(16),
+            rating_sum: u32(19),
+            opponent_rated_games: u24(23),
+            opponent_rating_sum: u32(26),
+            recommendation: bytes[30],
+            unknown: bytes[31],
+            evaluation: bytes[32],
+        })
     }
 }
 
-impl std::fmt::Display for ByteBoard {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", String::from_utf8_lossy(&self.bytes))
-    }
+/// A CTG move code, for White to move.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub struct MoveCode {
+    /// Role of the moving piece.
+    pub role: Role,
+    /// Index of the moving piece of that role, in the order a1, a2, ..., h8.
+    pub ordinal: u8,
+    /// File delta, modulo 8.
+    pub file_delta: u8,
+    /// Rank delta, modulo 8.
+    pub rank_delta: u8,
 }
 
-/// Inverts the color of a chess piece character by switching its case.
-///
-/// This function takes a character representing a chess piece and returns the
-/// corresponding character for the piece with the opposite color. If the input
-/// character is not a valid chess piece character, it returns the input character
-/// unchanged.
-///
-/// # Arguments
-///
-/// * `c` - A character representing a chess piece ("PNBRQK" or lowercase).
-///
-/// # Returns
-///
-/// * `char` - The character representing the chess piece with the opposite color.
-#[inline(always)]
-fn invert_color(c: u8) -> u8 {
-    match c {
-        b'p' => b'P',
-        b'P' => b'p',
-        b'n' => b'N',
-        b'N' => b'n',
-        b'b' => b'B',
-        b'B' => b'b',
-        b'r' => b'R',
-        b'R' => b'r',
-        b'q' => b'Q',
-        b'Q' => b'q',
-        b'k' => b'K',
-        b'K' => b'k',
-        _ => c,
-    }
+/// Returns the move code of a CTG move byte, `None` if unknown.
+pub fn move_code(byte: u8) -> Option<MoveCode> {
+    MOVE_TABLE[usize::from(byte)]
 }
 
-// A constant table of 64-bit values used in the `gen_hash` function.
-const TBL2: [u32; 64] = [
+const fn mc(role: Role, ordinal: u8, file_delta: u8, rank_delta: u8) -> Option<MoveCode> {
+    Some(MoveCode {
+        role,
+        ordinal,
+        file_delta,
+        rank_delta,
+    })
+}
+
+static MOVE_TABLE: [Option<MoveCode>; 256] = [
+    mc(Role::Pawn, 4, 1, 1),   // 0x00
+    mc(Role::Knight, 1, 6, 7), // 0x01
+    None,                      // 0x02
+    mc(Role::Queen, 1, 2, 0),  // 0x03
+    mc(Role::Pawn, 1, 0, 1),   // 0x04
+    mc(Role::Queen, 0, 0, 1),  // 0x05
+    mc(Role::Pawn, 3, 7, 1),   // 0x06
+    mc(Role::Queen, 2, 7, 0),  // 0x07
+    mc(Role::Queen, 1, 4, 0),  // 0x08
+    mc(Role::Bishop, 1, 6, 6), // 0x09
+    mc(Role::King, 0, 0, 7),   // 0x0a
+    mc(Role::Rook, 2, 7, 0),   // 0x0b
+    mc(Role::Pawn, 0, 7, 1),   // 0x0c
+    mc(Role::Bishop, 0, 3, 3), // 0x0d
+    mc(Role::Rook, 1, 3, 0),   // 0x0e
+    mc(Role::Knight, 0, 6, 7), // 0x0f
+    mc(Role::Rook, 2, 0, 2),   // 0x10
+    None,                      // 0x11
+    mc(Role::Bishop, 0, 7, 7), // 0x12
+    mc(Role::King, 0, 0, 1),   // 0x13
+    mc(Role::Pawn, 7, 1, 1),   // 0x14
+    mc(Role::Bishop, 0, 5, 5), // 0x15
+    mc(Role::Bishop, 2, 6, 6), // 0x16
+    mc(Role::Queen, 2, 4, 0),  // 0x17
+    mc(Role::Pawn, 6, 0, 1),   // 0x18
+    mc(Role::Knight, 2, 6, 1), // 0x19
+    mc(Role::Queen, 1, 0, 6),  // 0x1a
+    mc(Role::Bishop, 0, 7, 1), // 0x1b
+    None,                      // 0x1c
+    mc(Role::Bishop, 1, 7, 7), // 0x1d
+    mc(Role::Queen, 2, 1, 7),  // 0x1e
+    None,                      // 0x1f
+    None,                      // 0x20
+    mc(Role::Rook, 1, 7, 0),   // 0x21
+    mc(Role::Bishop, 1, 6, 2), // 0x22
+    mc(Role::Queen, 1, 6, 6),  // 0x23
+    mc(Role::Pawn, 7, 7, 1),   // 0x24
+    mc(Role::Queen, 2, 1, 1),  // 0x25
+    mc(Role::Bishop, 0, 1, 7), // 0x26
+    mc(Role::Pawn, 2, 7, 1),   // 0x27
+    mc(Role::Queen, 0, 5, 5),  // 0x28
+    mc(Role::Queen, 0, 6, 0),  // 0x29
+    mc(Role::Knight, 1, 1, 6), // 0x2a
+    mc(Role::Knight, 2, 7, 2), // 0x2b
+    mc(Role::Queen, 2, 3, 5),  // 0x2c
+    mc(Role::Pawn, 5, 1, 1),   // 0x2d
+    mc(Role::Bishop, 0, 1, 1), // 0x2e
+    mc(Role::Queen, 0, 1, 0),  // 0x2f
+    mc(Role::Knight, 1, 7, 6), // 0x30
+    mc(Role::Queen, 0, 3, 0),  // 0x31
+    mc(Role::Bishop, 1, 5, 5), // 0x32
+    mc(Role::Rook, 2, 4, 0),   // 0x33
+    mc(Role::Knight, 0, 1, 2), // 0x34
+    mc(Role::Queen, 2, 4, 4),  // 0x35
+    mc(Role::Knight, 0, 2, 1), // 0x36
+    mc(Role::Queen, 0, 0, 4),  // 0x37
+    mc(Role::Queen, 1, 4, 4),  // 0x38
+    mc(Role::Queen, 0, 5, 0),  // 0x39
+    mc(Role::Bishop, 0, 6, 6), // 0x3a
+    mc(Role::Queen, 1, 3, 5),  // 0x3b
+    mc(Role::Bishop, 0, 3, 5), // 0x3c
+    mc(Role::Knight, 2, 6, 7), // 0x3d
+    mc(Role::Bishop, 2, 5, 5), // 0x3e
+    mc(Role::Knight, 2, 2, 1), // 0x3f
+    mc(Role::Rook, 2, 2, 0),   // 0x40
+    mc(Role::Queen, 1, 5, 5),  // 0x41
+    mc(Role::Queen, 0, 1, 7),  // 0x42
+    mc(Role::Knight, 2, 2, 7), // 0x43
+    mc(Role::King, 0, 1, 7),   // 0x44
+    mc(Role::Queen, 0, 3, 3),  // 0x45
+    mc(Role::Queen, 2, 5, 5),  // 0x46
+    None,                      // 0x47
+    None,                      // 0x48
+    None,                      // 0x49
+    mc(Role::Pawn, 7, 0, 2),   // 0x4a
+    mc(Role::Queen, 0, 3, 5),  // 0x4b
+    mc(Role::Knight, 1, 1, 2), // 0x4c
+    mc(Role::Queen, 1, 0, 1),  // 0x4d
+    mc(Role::Queen, 2, 6, 6),  // 0x4e
+    mc(Role::Bishop, 2, 7, 7), // 0x4f
+    mc(Role::Rook, 0, 0, 6),   // 0x50
+    mc(Role::Bishop, 2, 1, 7), // 0x51
+    mc(Role::Rook, 0, 6, 0),   // 0x52
+    None,                      // 0x53
+    mc(Role::Bishop, 1, 7, 1), // 0x54
+    mc(Role::Pawn, 2, 0, 1),   // 0x55
+    None,                      // 0x56
+    mc(Role::Queen, 2, 0, 6),  // 0x57
+    None,                      // 0x58
+    mc(Role::Queen, 2, 0, 1),  // 0x59
+    None,                      // 0x5a
+    None,                      // 0x5b
+    mc(Role::Pawn, 6, 1, 1),   // 0x5c
+    mc(Role::Rook, 2, 3, 0),   // 0x5d
+    mc(Role::Rook, 2, 0, 3),   // 0x5e
+    mc(Role::Pawn, 4, 0, 2),   // 0x5f
+    mc(Role::Knight, 2, 1, 2), // 0x60
+    mc(Role::Queen, 0, 6, 6),  // 0x61
+    mc(Role::Pawn, 1, 0, 2),   // 0x62
+    mc(Role::Queen, 1, 1, 7),  // 0x63
+    mc(Role::Queen, 2, 1, 0),  // 0x64
+    mc(Role::Queen, 2, 0, 2),  // 0x65
+    mc(Role::Bishop, 0, 5, 3), // 0x66
+    mc(Role::King, 0, 1, 1),   // 0x67
+    mc(Role::Bishop, 2, 4, 4), // 0x68
+    mc(Role::Rook, 1, 0, 7),   // 0x69
+    mc(Role::Bishop, 0, 4, 4), // 0x6a
+    mc(Role::King, 0, 2, 0),   // 0x6b
+    mc(Role::Queen, 2, 2, 6),  // 0x6c
+    mc(Role::Bishop, 2, 2, 2), // 0x6d
+    mc(Role::Rook, 0, 5, 0),   // 0x6e
+    mc(Role::Queen, 1, 7, 7),  // 0x6f
+    mc(Role::Queen, 2, 5, 3),  // 0x70
+    mc(Role::Queen, 2, 0, 3),  // 0x71
+    mc(Role::Bishop, 1, 1, 7), // 0x72
+    mc(Role::Bishop, 2, 1, 1), // 0x73
+    mc(Role::Queen, 0, 2, 0),  // 0x74
+    mc(Role::Queen, 2, 6, 2),  // 0x75
+    mc(Role::Queen, 2, 0, 5),  // 0x76
+    mc(Role::Queen, 2, 5, 0),  // 0x77
+    None,                      // 0x78
+    mc(Role::Bishop, 1, 2, 6), // 0x79
+    mc(Role::Rook, 0, 0, 3),   // 0x7a
+    mc(Role::Rook, 1, 0, 6),   // 0x7b
+    mc(Role::Pawn, 2, 1, 1),   // 0x7c
+    mc(Role::Rook, 1, 0, 1),   // 0x7d
+    mc(Role::Queen, 0, 5, 3),  // 0x7e
+    mc(Role::Rook, 0, 1, 0),   // 0x7f
+    mc(Role::Queen, 0, 2, 6),  // 0x80
+    mc(Role::Rook, 0, 0, 1),   // 0x81
+    mc(Role::Pawn, 5, 7, 1),   // 0x82
+    mc(Role::Rook, 2, 5, 0),   // 0x83
+    None,                      // 0x84
+    mc(Role::Knight, 0, 7, 2), // 0x85
+    mc(Role::Rook, 0, 7, 0),   // 0x86
+    mc(Role::Rook, 0, 0, 5),   // 0x87
+    None,                      // 0x88
+    mc(Role::Knight, 2, 1, 6), // 0x89
+    mc(Role::Knight, 0, 1, 6), // 0x8a
+    mc(Role::Pawn, 0, 1, 1),   // 0x8b
+    mc(Role::King, 0, 7, 7),   // 0x8c
+    None,                      // 0x8d
+    mc(Role::Queen, 1, 6, 2),  // 0x8e
+    mc(Role::Queen, 0, 7, 0),  // 0x8f
+    mc(Role::Queen, 2, 6, 0),  // 0x90
+    None,                      // 0x91
+    mc(Role::Queen, 1, 1, 1),  // 0x92
+    mc(Role::Bishop, 2, 6, 2), // 0x93
+    mc(Role::Queen, 0, 0, 3),  // 0x94
+    mc(Role::Rook, 2, 0, 4),   // 0x95
+    mc(Role::Pawn, 1, 1, 1),   // 0x96
+    mc(Role::King, 0, 7, 0),   // 0x97
+    mc(Role::Rook, 0, 3, 0),   // 0x98
+    mc(Role::Rook, 0, 0, 4),   // 0x99
+    mc(Role::Queen, 0, 0, 6),  // 0x9a
+    mc(Role::Pawn, 2, 0, 2),   // 0x9b
+    mc(Role::Rook, 2, 0, 5),   // 0x9c
+    mc(Role::Queen, 0, 0, 2),  // 0x9d
+    mc(Role::Queen, 2, 3, 0),  // 0x9e
+    mc(Role::Bishop, 1, 4, 4), // 0x9f
+    mc(Role::Queen, 1, 0, 3),  // 0xa0
+    mc(Role::Bishop, 2, 7, 1), // 0xa1
+    mc(Role::Queen, 0, 2, 2),  // 0xa2
+    mc(Role::Pawn, 7, 0, 1),   // 0xa3
+    None,                      // 0xa4
+    mc(Role::Rook, 1, 0, 5),   // 0xa5
+    None,                      // 0xa6
+    None,                      // 0xa7
+    mc(Role::Rook, 2, 0, 1),   // 0xa8
+    mc(Role::Rook, 1, 2, 0),   // 0xa9
+    None,                      // 0xaa
+    mc(Role::Queen, 1, 2, 6),  // 0xab
+    mc(Role::Queen, 2, 7, 7),  // 0xac
+    mc(Role::Rook, 1, 4, 0),   // 0xad
+    mc(Role::Queen, 1, 3, 3),  // 0xae
+    None,                      // 0xaf
+    mc(Role::Queen, 1, 0, 4),  // 0xb0
+    mc(Role::Pawn, 5, 0, 2),   // 0xb1
+    mc(Role::Bishop, 0, 2, 6), // 0xb2
+    None,                      // 0xb3
+    mc(Role::Knight, 2, 7, 6), // 0xb4
+    mc(Role::Rook, 1, 5, 0),   // 0xb5
+    None,                      // 0xb6
+    mc(Role::Queen, 0, 0, 5),  // 0xb7
+    mc(Role::Bishop, 2, 3, 5), // 0xb8
+    mc(Role::Bishop, 1, 3, 3), // 0xb9
+    mc(Role::Queen, 2, 2, 2),  // 0xba
+    mc(Role::Pawn, 4, 0, 1),   // 0xbb
+    mc(Role::Queen, 1, 5, 0),  // 0xbc
+    mc(Role::Queen, 1, 0, 2),  // 0xbd
+    mc(Role::King, 0, 1, 0),   // 0xbe
+    mc(Role::Rook, 2, 6, 0),   // 0xbf
+    mc(Role::Rook, 2, 0, 6),   // 0xc0
+    mc(Role::Bishop, 0, 2, 2), // 0xc1
+    mc(Role::Bishop, 1, 2, 2), // 0xc2
+    mc(Role::Bishop, 0, 6, 2), // 0xc3
+    mc(Role::Rook, 1, 1, 0),   // 0xc4
+    mc(Role::Rook, 1, 0, 4),   // 0xc5
+    mc(Role::Queen, 1, 0, 5),  // 0xc6
+    mc(Role::Pawn, 6, 7, 1),   // 0xc7
+    mc(Role::Pawn, 6, 0, 2),   // 0xc8
+    mc(Role::Queen, 1, 0, 7),  // 0xc9
+    mc(Role::Bishop, 1, 5, 3), // 0xca
+    mc(Role::Pawn, 5, 0, 1),   // 0xcb
+    mc(Role::Bishop, 1, 3, 5), // 0xcc
+    mc(Role::Rook, 0, 2, 0),   // 0xcd
+    mc(Role::Queen, 2, 0, 7),  // 0xce
+    mc(Role::Pawn, 3, 0, 1),   // 0xcf
+    None,                      // 0xd0
+    mc(Role::Pawn, 1, 7, 1),   // 0xd1
+    mc(Role::Knight, 1, 2, 1), // 0xd2
+    mc(Role::Knight, 1, 6, 1), // 0xd3
+    mc(Role::Queen, 2, 2, 0),  // 0xd4
+    mc(Role::Queen, 2, 7, 1),  // 0xd5
+    mc(Role::Rook, 2, 0, 7),   // 0xd6
+    mc(Role::Queen, 0, 7, 1),  // 0xd7
+    mc(Role::Rook, 1, 6, 0),   // 0xd8
+    mc(Role::Queen, 0, 6, 2),  // 0xd9
+    mc(Role::Knight, 0, 7, 6), // 0xda
+    mc(Role::Pawn, 0, 0, 2),   // 0xdb
+    mc(Role::Queen, 2, 3, 3),  // 0xdc
+    None,                      // 0xdd
+    mc(Role::Pawn, 4, 7, 1),   // 0xde
+    mc(Role::King, 0, 7, 1),   // 0xdf
+    mc(Role::Knight, 1, 2, 7), // 0xe0
+    mc(Role::Rook, 0, 0, 7),   // 0xe1
+    mc(Role::Bishop, 2, 5, 3), // 0xe2
+    mc(Role::Rook, 1, 0, 3),   // 0xe3
+    mc(Role::Bishop, 2, 2, 6), // 0xe4
+    mc(Role::Queen, 0, 4, 0),  // 0xe5
+    mc(Role::Pawn, 3, 0, 2),   // 0xe6
+    mc(Role::Queen, 0, 4, 4),  // 0xe7
+    mc(Role::Rook, 0, 0, 2),   // 0xe8
+    mc(Role::Knight, 0, 2, 7), // 0xe9
+    mc(Role::Queen, 2, 0, 4),  // 0xea
+    mc(Role::Pawn, 3, 1, 1),   // 0xeb
+    mc(Role::Pawn, 0, 0, 1),   // 0xec
+    mc(Role::Queen, 0, 7, 7),  // 0xed
+    mc(Role::Queen, 1, 7, 1),  // 0xee
+    mc(Role::Rook, 0, 4, 0),   // 0xef
+    mc(Role::Queen, 1, 7, 0),  // 0xf0
+    mc(Role::Queen, 0, 1, 1),  // 0xf1
+    mc(Role::Rook, 2, 1, 0),   // 0xf2
+    mc(Role::Knight, 1, 7, 2), // 0xf3
+    mc(Role::Rook, 1, 0, 2),   // 0xf4
+    mc(Role::Bishop, 1, 1, 1), // 0xf5
+    mc(Role::King, 0, 6, 0),   // 0xf6
+    mc(Role::Knight, 0, 6, 1), // 0xf7
+    mc(Role::Queen, 1, 1, 0),  // 0xf8
+    mc(Role::Queen, 1, 6, 0),  // 0xf9
+    mc(Role::Queen, 1, 3, 0),  // 0xfa
+    mc(Role::Queen, 1, 2, 2),  // 0xfb
+    mc(Role::Bishop, 2, 3, 3), // 0xfc
+    mc(Role::Queen, 0, 0, 7),  // 0xfd
+    mc(Role::Queen, 1, 5, 3),  // 0xfe
+    None,                      // 0xff
+];
+
+const HASH_TABLE: [u32; 64] = [
     0x3100d2bf, 0x3118e3de, 0x34ab1372, 0x2807a847, 0x1633f566, 0x2143b359, 0x26d56488, 0x3b9e6f59,
     0x37755656, 0x3089ca7b, 0x18e92d85, 0x0cd0e9d8, 0x1a9e3b54, 0x3eaa902f, 0x0d9bfaae, 0x2f32b45b,
     0x31ed6102, 0x3d3c8398, 0x146660e3, 0x0f8d4b76, 0x02c77a5f, 0x146c8799, 0x1c47f51f, 0x249f8f36,
@@ -1191,1274 +1309,554 @@ const TBL2: [u32; 64] = [
     0x0f7b3a39, 0x328e8a16, 0x1e7d1388, 0x0fba78f5, 0x274c7e7c, 0x1e8be65c, 0x2fa0b0bb, 0x1eb6c371,
 ];
 
-/// Returns a colored string representation of a UCI move according to the recommendation and NAGs.
-///
-/// This function takes a recommendation value, NAGs, and a UCI move as input.
-/// If the recommendation ix 0xa4, the move will be colored green.
-/// If the recommendation is 0x80, the move will be colored green, unless the NAGs
-/// include the '?' character, in which case the move will be colored blue.
-/// If the recommendation is 0x40, the move will be colored red.
-/// For any other recommendation, the UCI move will not be colored.
-///
-/// # Arguments
-///
-/// * `uci` - A `shakmaty::uci::UciMove` representing the UCI move.
-/// * `nag` - An `Option<Nag>` containing the NAG for the move.
-/// * `recommendation` - An unsigned 8-bit integer representing the recommendation value.
-pub fn colored_uci(uci: &UciMove, nag: &Option<Nag>, recommendation: u8) -> String {
-    let is_question_mark = nag.map(|n| n.is_question_mark()).unwrap_or(false);
+/// Returns the hash of an encoded CTG position.
+pub fn key_hash(key: &[u8]) -> u32 {
+    let mut state = 0usize;
+    let mut hash = 0u32;
 
-    match recommendation {
-        0xa4 => style(uci.to_string()).green().to_string(),
-        0x80 => {
-            if is_question_mark {
-                style(uci.to_string()).blue().to_string()
-            } else {
-                style(uci.to_string()).green().to_string()
-            }
+    for &byte in key {
+        for nibble in [byte & 0x0f, byte >> 4] {
+            state = (state + usize::from(0x0f - nibble) * 4 + 1) & 0x3f;
+            hash = hash.wrapping_add(HASH_TABLE[state]);
         }
-        0x40 => style(uci.to_string()).red().to_string(),
-        _ => uci.to_string(),
-    }
-}
-
-/// Generates a hash value for the input slice of i8 integers.
-///
-/// This function takes a slice of i8 integers and generates a hash value
-/// using a custom algorithm that incorporates the values in the `TBL2` constant.
-///
-/// # Arguments
-///
-/// * `ptr` - A slice of i8 integers to generate the hash value for.
-/// * `len` - The length of the input slice.
-///
-/// # Returns
-///
-/// * `i32` - The generated hash value.
-#[inline(always)]
-pub fn gen_hash(ptr: &[i8], len: usize) -> i32 {
-    let mut hash: i32 = 0;
-    let mut tmp: i16 = 0;
-
-    for ch in ptr.iter().take(len) {
-        let ch = i16::from(*ch);
-        tmp += ((0x0f - (ch & 0x0f)) << 2) + 1;
-        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
-        tmp += ((0xf0 - (ch & 0xf0)) >> 2) + 1;
-        hash = hash.wrapping_add(TBL2[(tmp & 0x3f) as usize] as i32);
     }
 
     hash
 }
 
-/// A struct representing an encoded chess move.
-///
-/// This struct is used to store information about a chess move, including the
-/// move encoding, the piece involved, the number of moves, and the directions
-/// of the move (forward and right).
-pub struct MoveEnc {
-    /// An `u8` representing the move encoding.
-    pub encoding: u8,
-    /// A `char` representing the chess piece involved in the move.
-    pub piece: char,
-    /// An `i32` representing the number of moves.
-    pub num: i32,
-    /// An `i32` representing the forward direction of the move.
-    pub forward: i32,
-    /// An `i32` representing the right direction of the move.
-    pub right: i32,
+/// Transforms of a position into its stored form.
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq)]
+pub struct Transform {
+    /// Colours swapped and ranks reversed, Black is to move.
+    pub flipped: bool,
+    /// Files reversed.
+    pub mirrored: bool,
+    /// Ranks reversed, pawnless positions only.
+    pub rank_reflected: bool,
+    /// Files and ranks transposed, pawnless positions only.
+    pub transposed: bool,
 }
 
-/// A constant representing the maximum number of elements in the `MOVETABLE`.
-pub const MOVETABLE_MAX: usize = 166;
+impl Transform {
+    /// Returns the real square of a stored square index.
+    pub fn real_square(&self, index: usize) -> Square {
+        let (mut file, mut rank) = (index % 8, index / 8);
+        if self.transposed {
+            std::mem::swap(&mut file, &mut rank);
+        }
+        if self.rank_reflected {
+            rank = 7 - rank;
+        }
+        if self.mirrored {
+            file = 7 - file;
+        }
+        if self.flipped {
+            rank = 7 - rank;
+        }
+        Square::from_coords(File::new(file as u32), Rank::new(rank as u32))
+    }
+}
 
-/// A static array of `MoveEnc` structs representing a table of encoded chess moves.
-///
-/// This table is used to store information about encoded chess moves for use
-/// in move generation and validation.
-pub static MOVETABLE: [MoveEnc; MOVETABLE_MAX] = [
-    MoveEnc {
-        encoding: 0x00,
-        piece: 'P',
-        num: 5,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x01,
-        piece: 'N',
-        num: 2,
-        forward: -1,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0x03,
-        piece: 'Q',
-        num: 2,
-        forward: 0,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0x04,
-        piece: 'P',
-        num: 2,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x05,
-        piece: 'Q',
-        num: 1,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x06,
-        piece: 'P',
-        num: 4,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x08,
-        piece: 'Q',
-        num: 2,
-        forward: 0,
-        right: 4,
-    },
-    MoveEnc {
-        encoding: 0x09,
-        piece: 'B',
-        num: 2,
-        forward: 6,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0x0a,
-        piece: 'K',
-        num: 1,
-        forward: -1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x0c,
-        piece: 'P',
-        num: 1,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x0d,
-        piece: 'B',
-        num: 1,
-        forward: 3,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0x0e,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0x0f,
-        piece: 'N',
-        num: 1,
-        forward: -1,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0x12,
-        piece: 'B',
-        num: 1,
-        forward: 7,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0x13,
-        piece: 'K',
-        num: 1,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x14,
-        piece: 'P',
-        num: 8,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x15,
-        piece: 'B',
-        num: 1,
-        forward: 5,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0x18,
-        piece: 'P',
-        num: 7,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x1a,
-        piece: 'Q',
-        num: 2,
-        forward: 6,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x1b,
-        piece: 'B',
-        num: 1,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x1d,
-        piece: 'B',
-        num: 2,
-        forward: 7,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0x21,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0x22,
-        piece: 'B',
-        num: 2,
-        forward: 2,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0x23,
-        piece: 'Q',
-        num: 2,
-        forward: 6,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0x24,
-        piece: 'P',
-        num: 8,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x26,
-        piece: 'B',
-        num: 1,
-        forward: 7,
-        right: -7,
-    },
-    MoveEnc {
-        encoding: 0x27,
-        piece: 'P',
-        num: 3,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x28,
-        piece: 'Q',
-        num: 1,
-        forward: 5,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0x29,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0x2a,
-        piece: 'N',
-        num: 2,
-        forward: -2,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x2d,
-        piece: 'P',
-        num: 6,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x2e,
-        piece: 'B',
-        num: 1,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x2f,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x30,
-        piece: 'N',
-        num: 2,
-        forward: -2,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x31,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0x32,
-        piece: 'B',
-        num: 2,
-        forward: 5,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0x34,
-        piece: 'N',
-        num: 1,
-        forward: 2,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x36,
-        piece: 'N',
-        num: 1,
-        forward: 1,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0x37,
-        piece: 'Q',
-        num: 1,
-        forward: 4,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x38,
-        piece: 'Q',
-        num: 2,
-        forward: 4,
-        right: -4,
-    },
-    MoveEnc {
-        encoding: 0x39,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0x3a,
-        piece: 'B',
-        num: 1,
-        forward: 6,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0x3b,
-        piece: 'Q',
-        num: 2,
-        forward: 5,
-        right: -5,
-    },
-    MoveEnc {
-        encoding: 0x3c,
-        piece: 'B',
-        num: 1,
-        forward: 5,
-        right: -5,
-    },
-    MoveEnc {
-        encoding: 0x41,
-        piece: 'Q',
-        num: 2,
-        forward: 5,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0x42,
-        piece: 'Q',
-        num: 1,
-        forward: 7,
-        right: -7,
-    },
-    MoveEnc {
-        encoding: 0x44,
-        piece: 'K',
-        num: 1,
-        forward: -1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x45,
-        piece: 'Q',
-        num: 1,
-        forward: 3,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0x4a,
-        piece: 'P',
-        num: 8,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x4b,
-        piece: 'Q',
-        num: 1,
-        forward: 5,
-        right: -5,
-    },
-    MoveEnc {
-        encoding: 0x4c,
-        piece: 'N',
-        num: 2,
-        forward: 2,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x4d,
-        piece: 'Q',
-        num: 2,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x50,
-        piece: 'R',
-        num: 1,
-        forward: 6,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x52,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0x54,
-        piece: 'B',
-        num: 2,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x55,
-        piece: 'P',
-        num: 3,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x5c,
-        piece: 'P',
-        num: 7,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x5f,
-        piece: 'P',
-        num: 5,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x61,
-        piece: 'Q',
-        num: 1,
-        forward: 6,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0x62,
-        piece: 'P',
-        num: 2,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x63,
-        piece: 'Q',
-        num: 2,
-        forward: 7,
-        right: -7,
-    },
-    MoveEnc {
-        encoding: 0x66,
-        piece: 'B',
-        num: 1,
-        forward: 3,
-        right: -3,
-    },
-    MoveEnc {
-        encoding: 0x67,
-        piece: 'K',
-        num: 1,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x69,
-        piece: 'R',
-        num: 2,
-        forward: 7,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x6a,
-        piece: 'B',
-        num: 1,
-        forward: 4,
-        right: 4,
-    },
-    MoveEnc {
-        /* short castling */
-        encoding: 0x6b,
-        piece: 'K',
-        num: 1,
-        forward: 0,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0x6e,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0x6f,
-        piece: 'Q',
-        num: 2,
-        forward: 7,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0x72,
-        piece: 'B',
-        num: 2,
-        forward: 7,
-        right: -7,
-    },
-    MoveEnc {
-        encoding: 0x74,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0x79,
-        piece: 'B',
-        num: 2,
-        forward: 6,
-        right: -6,
-    },
-    MoveEnc {
-        encoding: 0x7a,
-        piece: 'R',
-        num: 1,
-        forward: 3,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x7b,
-        piece: 'R',
-        num: 2,
-        forward: 6,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x7c,
-        piece: 'P',
-        num: 3,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x7d,
-        piece: 'R',
-        num: 2,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x7e,
-        piece: 'Q',
-        num: 1,
-        forward: 3,
-        right: -3,
-    },
-    MoveEnc {
-        encoding: 0x7f,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x80,
-        piece: 'Q',
-        num: 1,
-        forward: 6,
-        right: -6,
-    },
-    MoveEnc {
-        encoding: 0x81,
-        piece: 'R',
-        num: 1,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x82,
-        piece: 'P',
-        num: 6,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x85,
-        piece: 'N',
-        num: 1,
-        forward: 2,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x86,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0x87,
-        piece: 'R',
-        num: 1,
-        forward: 5,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x8a,
-        piece: 'N',
-        num: 1,
-        forward: -2,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x8b,
-        piece: 'P',
-        num: 1,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x8c,
-        piece: 'K',
-        num: 1,
-        forward: -1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x8e,
-        piece: 'Q',
-        num: 2,
-        forward: 2,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0x8f,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0x92,
-        piece: 'Q',
-        num: 2,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x94,
-        piece: 'Q',
-        num: 1,
-        forward: 3,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x96,
-        piece: 'P',
-        num: 2,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0x97,
-        piece: 'K',
-        num: 1,
-        forward: 0,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0x98,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0x99,
-        piece: 'R',
-        num: 1,
-        forward: 4,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x9a,
-        piece: 'Q',
-        num: 1,
-        forward: 6,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x9b,
-        piece: 'P',
-        num: 3,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x9d,
-        piece: 'Q',
-        num: 1,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0x9f,
-        piece: 'B',
-        num: 2,
-        forward: 4,
-        right: -4,
-    },
-    MoveEnc {
-        encoding: 0xa0,
-        piece: 'Q',
-        num: 2,
-        forward: 3,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xa2,
-        piece: 'Q',
-        num: 1,
-        forward: 2,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xa3,
-        piece: 'P',
-        num: 8,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xa5,
-        piece: 'R',
-        num: 2,
-        forward: 5,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xa9,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xab,
-        piece: 'Q',
-        num: 2,
-        forward: 6,
-        right: -6,
-    },
-    MoveEnc {
-        encoding: 0xad,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 4,
-    },
-    MoveEnc {
-        encoding: 0xae,
-        piece: 'Q',
-        num: 2,
-        forward: 3,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0xb0,
-        piece: 'Q',
-        num: 2,
-        forward: 4,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xb1,
-        piece: 'P',
-        num: 6,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xb2,
-        piece: 'B',
-        num: 1,
-        forward: 6,
-        right: -6,
-    },
-    MoveEnc {
-        encoding: 0xb5,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0xb7,
-        piece: 'Q',
-        num: 1,
-        forward: 5,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xb9,
-        piece: 'B',
-        num: 2,
-        forward: 3,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0xbb,
-        piece: 'P',
-        num: 5,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xbc,
-        piece: 'Q',
-        num: 2,
-        forward: 0,
-        right: 5,
-    },
-    MoveEnc {
-        encoding: 0xbd,
-        piece: 'Q',
-        num: 2,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xbe,
-        piece: 'K',
-        num: 1,
-        forward: 0,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0xc1,
-        piece: 'B',
-        num: 1,
-        forward: 2,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xc2,
-        piece: 'B',
-        num: 2,
-        forward: 2,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xc3,
-        piece: 'B',
-        num: 1,
-        forward: 2,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0xc4,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0xc5,
-        piece: 'R',
-        num: 2,
-        forward: 4,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xc6,
-        piece: 'Q',
-        num: 2,
-        forward: 5,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xc7,
-        piece: 'P',
-        num: 7,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xc8,
-        piece: 'P',
-        num: 7,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xc9,
-        piece: 'Q',
-        num: 2,
-        forward: 7,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xca,
-        piece: 'B',
-        num: 2,
-        forward: 3,
-        right: -3,
-    },
-    MoveEnc {
-        encoding: 0xcb,
-        piece: 'P',
-        num: 6,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xcc,
-        piece: 'B',
-        num: 2,
-        forward: 5,
-        right: -5,
-    },
-    MoveEnc {
-        encoding: 0xcd,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xcf,
-        piece: 'P',
-        num: 4,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xd1,
-        piece: 'P',
-        num: 2,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xd2,
-        piece: 'N',
-        num: 2,
-        forward: 1,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xd3,
-        piece: 'N',
-        num: 2,
-        forward: 1,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0xd7,
-        piece: 'Q',
-        num: 1,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xd8,
-        piece: 'R',
-        num: 2,
-        forward: 0,
-        right: 6,
-    },
-    MoveEnc {
-        encoding: 0xd9,
-        piece: 'Q',
-        num: 1,
-        forward: 2,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0xda,
-        piece: 'N',
-        num: 1,
-        forward: -2,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xdb,
-        piece: 'P',
-        num: 1,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xde,
-        piece: 'P',
-        num: 5,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xdf,
-        piece: 'K',
-        num: 1,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xe0,
-        piece: 'N',
-        num: 2,
-        forward: -1,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xe1,
-        piece: 'R',
-        num: 1,
-        forward: 7,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xe3,
-        piece: 'R',
-        num: 2,
-        forward: 3,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xe5,
-        piece: 'Q',
-        num: 1,
-        forward: 0,
-        right: 4,
-    },
-    MoveEnc {
-        encoding: 0xe6,
-        piece: 'P',
-        num: 4,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xe7,
-        piece: 'Q',
-        num: 1,
-        forward: 4,
-        right: 4,
-    },
-    MoveEnc {
-        encoding: 0xe8,
-        piece: 'R',
-        num: 1,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xe9,
-        piece: 'N',
-        num: 1,
-        forward: -1,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xeb,
-        piece: 'P',
-        num: 4,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0xec,
-        piece: 'P',
-        num: 1,
-        forward: 1,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xed,
-        piece: 'Q',
-        num: 1,
-        forward: 7,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0xee,
-        piece: 'Q',
-        num: 2,
-        forward: 1,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xef,
-        piece: 'R',
-        num: 1,
-        forward: 0,
-        right: 4,
-    },
-    MoveEnc {
-        encoding: 0xf0,
-        piece: 'Q',
-        num: 2,
-        forward: 0,
-        right: 7,
-    },
-    MoveEnc {
-        encoding: 0xf1,
-        piece: 'Q',
-        num: 1,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0xf3,
-        piece: 'N',
-        num: 2,
-        forward: 2,
-        right: -1,
-    },
-    MoveEnc {
-        encoding: 0xf4,
-        piece: 'R',
-        num: 2,
-        forward: 2,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xf5,
-        piece: 'B',
-        num: 2,
-        forward: 1,
-        right: 1,
-    },
-    MoveEnc {
-        /* long castling */
-        encoding: 0xf6,
-        piece: 'K',
-        num: 1,
-        forward: 0,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0xf7,
-        piece: 'N',
-        num: 1,
-        forward: 1,
-        right: -2,
-    },
-    MoveEnc {
-        encoding: 0xf8,
-        piece: 'Q',
-        num: 2,
-        forward: 0,
-        right: 1,
-    },
-    MoveEnc {
-        encoding: 0xf9,
-        piece: 'Q',
-        num: 2,
-        forward: 6,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xfa,
-        piece: 'Q',
-        num: 2,
-        forward: 0,
-        right: 3,
-    },
-    MoveEnc {
-        encoding: 0xfb,
-        piece: 'Q',
-        num: 2,
-        forward: 2,
-        right: 2,
-    },
-    MoveEnc {
-        encoding: 0xfd,
-        piece: 'Q',
-        num: 1,
-        forward: 7,
-        right: 0,
-    },
-    MoveEnc {
-        encoding: 0xfe,
-        piece: 'Q',
-        num: 2,
-        forward: 3,
-        right: -3,
-    },
-];
+/// An encoded CTG position.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub struct CtgKey {
+    bytes: [u8; CTG_MAX_KEY_SIZE],
+    len: usize,
+}
+
+impl CtgKey {
+    /// Returns the bytes of the key.
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes[..self.len]
+    }
+}
+
+struct BitWriter {
+    bytes: [u8; CTG_MAX_KEY_SIZE],
+    pos: usize,
+}
+
+impl BitWriter {
+    fn push(&mut self, bits: u8, len: u8) -> Option<()> {
+        for i in (0..len).rev() {
+            let byte = self.bytes.get_mut(self.pos / 8)?;
+            if (bits >> i) & 1 == 1 {
+                *byte |= 1 << (7 - self.pos % 8);
+            }
+            self.pos += 1;
+        }
+        Some(())
+    }
+}
+
+/// A position as stored in a CTG book, with White to move.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub struct StoredPosition {
+    /// Pieces indexed by `rank * 8 + file`.
+    pub squares: [Option<Piece>; 64],
+    /// Castling rights.
+    pub castling: u8,
+    /// En passant file.
+    pub ep_file: Option<u8>,
+    /// Transforms of the real position.
+    pub transform: Transform,
+}
+
+impl StoredPosition {
+    /// Returns the stored forms of a position, the preferred one first.
+    pub fn candidates(position: &Chess) -> impl Iterator<Item = Self> {
+        let base = Self::normalized(position);
+        let preferred = base.pawnless_transform();
+        let first = preferred.unwrap_or(0);
+
+        [first, 0, 1, 2, 3, 4, 5, 6, 7]
+            .into_iter()
+            .enumerate()
+            .filter(move |&(i, bits)| {
+                i == 0 || (preferred.is_some() && bits != first && (i == 1 || bits != 0))
+            })
+            .map(move |(_, bits)| base.transformed(bits))
+    }
+
+    fn normalized(position: &Chess) -> Self {
+        let turn = position.turn();
+        let board = position.board();
+        let castles = position.castles();
+        let flipped = turn == Color::Black;
+
+        let mut castling = 0;
+        for (color, king_side, queen_side) in [
+            (turn, CASTLE_WHITE_KING, CASTLE_WHITE_QUEEN),
+            (!turn, CASTLE_BLACK_KING, CASTLE_BLACK_QUEEN),
+        ] {
+            if castles.has(color, CastlingSide::KingSide) {
+                castling |= king_side;
+            }
+            if castles.has(color, CastlingSide::QueenSide) {
+                castling |= queen_side;
+            }
+        }
+
+        let mirrored = castling == 0
+            && board
+                .king_of(turn)
+                .map(|square| u32::from(square.file()) < 4)
+                .unwrap_or(false);
+
+        let mut squares = [None; 64];
+        for (square, piece) in board.clone() {
+            let mut file = u32::from(square.file()) as usize;
+            let mut rank = u32::from(square.rank()) as usize;
+            if flipped {
+                rank = 7 - rank;
+            }
+            if mirrored {
+                file = 7 - file;
+            }
+            squares[rank * 8 + file] = Some(Piece {
+                color: if piece.color == turn {
+                    Color::White
+                } else {
+                    Color::Black
+                },
+                role: piece.role,
+            });
+        }
+
+        // The en passant file is stored only if a pawn can capture.
+        let ep_file = position.maybe_ep_square().and_then(|ep| {
+            let file = u32::from(ep.file());
+            let rank = if turn == Color::White {
+                Rank::Fifth
+            } else {
+                Rank::Fourth
+            };
+            let pawn = Piece {
+                color: turn,
+                role: Role::Pawn,
+            };
+            [file.checked_sub(1), Some(file + 1).filter(|&file| file < 8)]
+                .into_iter()
+                .flatten()
+                .any(|file| {
+                    board.piece_at(Square::from_coords(File::new(file), rank)) == Some(pawn)
+                })
+                .then_some(if mirrored { 7 - file } else { file } as u8)
+        });
+
+        Self {
+            squares,
+            castling,
+            ep_file,
+            transform: Transform {
+                flipped,
+                mirrored,
+                rank_reflected: false,
+                transposed: false,
+            },
+        }
+    }
+
+    // Bit 0 reflects files, bit 1 reflects ranks and bit 2 transposes.
+    fn pawnless_transform(&self) -> Option<u8> {
+        if self.castling != 0
+            || self
+                .squares
+                .iter()
+                .flatten()
+                .any(|piece| piece.role == Role::Pawn)
+        {
+            return None;
+        }
+
+        let king_of = |color| {
+            self.squares.iter().position(|square| {
+                *square
+                    == Some(Piece {
+                        color,
+                        role: Role::King,
+                    })
+            })
+        };
+        let king = king_of(Color::White)?;
+        let other = king_of(Color::Black)?;
+
+        let reflect = king / 8 >= 4;
+        let mask = if reflect { 56 } else { 0 };
+        let (king, other) = (king ^ mask, other ^ mask);
+        let sum = king % 8 + king / 8;
+        let transpose = sum < 7 || (sum == 7 && other % 8 + other / 8 < 7);
+
+        Some(if reflect { 2 } else { 0 } | if transpose { 4 } else { 0 })
+    }
+
+    fn transformed(&self, bits: u8) -> Self {
+        if bits == 0 {
+            return *self;
+        }
+
+        let mut squares = [None; 64];
+        for (i, piece) in self.squares.iter().enumerate() {
+            let mut j = i;
+            if bits & 1 != 0 {
+                j ^= 7;
+            }
+            if bits & 2 != 0 {
+                j ^= 56;
+            }
+            if bits & 4 != 0 {
+                j = (j % 8) * 8 + j / 8;
+            }
+            squares[j] = *piece;
+        }
+
+        Self {
+            squares,
+            castling: self.castling,
+            ep_file: self.ep_file,
+            transform: Transform {
+                flipped: self.transform.flipped,
+                mirrored: self.transform.mirrored ^ (bits & 1 != 0),
+                rank_reflected: bits & 2 != 0,
+                transposed: bits & 4 != 0,
+            },
+        }
+    }
+
+    /// Encodes the position into a CTG key, `None` if it is too long.
+    pub fn encode(&self) -> Option<CtgKey> {
+        let mut writer = BitWriter {
+            bytes: [0; CTG_MAX_KEY_SIZE],
+            pos: 8,
+        };
+
+        for file in 0..8 {
+            for rank in 0..8 {
+                let (bits, len) = match self.squares[rank * 8 + file] {
+                    None => (0b0, 1),
+                    Some(piece) => {
+                        let color = u8::from(piece.color == Color::Black);
+                        match piece.role {
+                            Role::Pawn => (0b110 | color, 3),
+                            Role::Knight => (0b10010 | color, 5),
+                            Role::Bishop => (0b10100 | color, 5),
+                            Role::Rook => (0b10110 | color, 5),
+                            Role::King => (0b100000 | color, 6),
+                            Role::Queen => (0b100010 | color, 6),
+                        }
+                    }
+                };
+                writer.push(bits, len)?;
+            }
+        }
+
+        // Keys without flags ending on a byte boundary get a whole padding byte.
+        let ep_bits = if self.ep_file.is_some() { 3 } else { 0 };
+        let castling_bits = if self.castling != 0 { 4 } else { 0 };
+        writer.pos += match (writer.pos + ep_bits + castling_bits) % 8 {
+            0 if ep_bits == 0 && castling_bits == 0 => 8,
+            0 => 0,
+            rem => 8 - rem,
+        };
+
+        if let Some(file) = self.ep_file {
+            writer.push(file & 7, 3)?;
+        }
+        if self.castling != 0 {
+            let has = |right: u8| u8::from(self.castling & right != 0);
+            writer.push(
+                (has(CASTLE_BLACK_KING) << 3)
+                    | (has(CASTLE_BLACK_QUEEN) << 2)
+                    | (has(CASTLE_WHITE_KING) << 1)
+                    | has(CASTLE_WHITE_QUEEN),
+                4,
+            )?;
+        }
+
+        let len = writer.pos / 8;
+        if len > CTG_MAX_KEY_SIZE {
+            return None;
+        }
+
+        let mut header = len as u8;
+        if self.castling != 0 {
+            header |= KEY_FLAG_CASTLING;
+        }
+        if self.ep_file.is_some() {
+            header |= KEY_FLAG_EN_PASSANT;
+        }
+        writer.bytes[0] = header;
+
+        Some(CtgKey {
+            bytes: writer.bytes,
+            len,
+        })
+    }
+
+    /// Returns the square index of the nth white piece of the given role.
+    pub fn nth_piece(&self, role: Role, ordinal: u8) -> Option<usize> {
+        let wanted = Some(Piece {
+            color: Color::White,
+            role,
+        });
+        (0..8)
+            .flat_map(|file| (0..8).map(move |rank| rank * 8 + file))
+            .filter(|&index| self.squares[index] == wanted)
+            .nth(usize::from(ordinal))
+    }
+
+    /// Returns the real origin and target squares of a move code.
+    pub fn move_squares(&self, code: &MoveCode) -> Option<(Square, Square)> {
+        let from = self.nth_piece(code.role, code.ordinal)?;
+        let (file, rank) = (from % 8, from / 8);
+        let to = ((rank + usize::from(code.rank_delta)) % 8) * 8
+            + (file + usize::from(code.file_delta)) % 8;
+        Some((
+            self.transform.real_square(from),
+            self.transform.real_square(to),
+        ))
+    }
+}
 
 #[cfg(test)]
 mod tests {
-    use shakmaty::*;
+    use shakmaty::{fen::Fen, CastlingMode};
 
     use super::*;
 
-    #[test]
-    fn test_byteboard_from_board() {
-        let pos = Chess::default();
-        let epd = format!(
-            "{}",
-            shakmaty::fen::Epd::from_position(&pos, EnPassantMode::PseudoLegal)
-        );
-        let bb0 = ByteBoard::from_fen(epd.as_bytes()).expect("invalid fen");
-        let bb1 = ByteBoard::from_board(&pos.board());
+    fn position(fen: &str) -> Chess {
+        Fen::from_ascii(fen.as_bytes())
+            .expect("valid FEN")
+            .into_position(CastlingMode::Standard)
+            .expect("legal FEN")
+    }
 
-        assert_eq!(bb0, bb1);
+    const ROOT_KEY: [u8; 22] = [
+        0x56, 0xb6, 0x0f, 0x79, 0x60, 0xf3, 0xa6, 0x0f, 0x58, 0xb0, 0x78, 0xe0, 0xc1, 0xe1, 0xa6,
+        0x0f, 0x59, 0x60, 0xf3, 0xb6, 0x0f, 0x7f,
+    ];
+
+    #[test]
+    fn test_ctg_root_key() {
+        let forms: Vec<_> = StoredPosition::candidates(&Chess::default()).collect();
+        assert_eq!(forms.len(), 1);
+        assert_eq!(forms[0].transform, Transform::default());
+        assert_eq!(forms[0].encode().unwrap().as_bytes(), &ROOT_KEY);
+    }
+
+    #[test]
+    fn test_ctg_black_to_move_is_flipped() {
+        let black = position("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2");
+        let white = position("rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 2 3");
+        let black = StoredPosition::candidates(&black).next().unwrap();
+        let white = StoredPosition::candidates(&white).next().unwrap();
+        assert!(black.transform.flipped);
+        assert!(!white.transform.flipped);
+        assert_eq!(black.encode(), white.encode());
+    }
+
+    #[test]
+    fn test_ctg_mirror_without_castling_rights() {
+        let pos = position("4k3/8/8/8/8/8/P7/2K5 w - - 0 1");
+        let stored = StoredPosition::candidates(&pos).next().unwrap();
+        assert!(stored.transform.mirrored);
+        let king = stored.nth_piece(Role::King, 0).unwrap();
+        assert_eq!(king, 5);
+        assert_eq!(stored.transform.real_square(king), Square::C1);
+        let pawn = stored.nth_piece(Role::Pawn, 0).unwrap();
+        assert_eq!(stored.transform.real_square(pawn), Square::A2);
+
+        let pos = position("r3k3/8/8/8/8/8/8/R3K3 w Qq - 0 1");
+        assert!(
+            !StoredPosition::candidates(&pos)
+                .next()
+                .unwrap()
+                .transform
+                .mirrored
+        );
+    }
+
+    #[test]
+    fn test_ctg_en_passant_only_if_capturable() {
+        let pos = position("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3");
+        let stored = StoredPosition::candidates(&pos).next().unwrap();
+        assert_eq!(stored.ep_file, Some(3));
+        assert_eq!(stored.encode().unwrap().as_bytes()[0] & 0x60, 0x60);
+
+        let pos = position("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
+        assert_eq!(
+            StoredPosition::candidates(&pos).next().unwrap().ep_file,
+            None
+        );
+    }
+
+    #[test]
+    fn test_ctg_flagless_aligned_key_gets_a_padding_byte() {
+        let pos = position("4k3/8/8/8/8/8/PPP5/4K3 w - - 0 1");
+        let key = StoredPosition::candidates(&pos)
+            .next()
+            .unwrap()
+            .encode()
+            .unwrap();
+        assert_eq!(key.as_bytes().len(), 12);
+        assert_eq!(key.as_bytes()[0], 12);
+        assert_eq!(key.as_bytes()[11], 0);
+    }
+
+    #[test]
+    fn test_ctg_pawnless_candidates() {
+        let pos = position("8/8/8/3k4/8/8/1Q6/K7 w - - 0 1");
+        let forms: Vec<_> = StoredPosition::candidates(&pos).collect();
+        assert_eq!(forms.len(), 8);
+        for form in &forms {
+            let queen = form.nth_piece(Role::Queen, 0).unwrap();
+            assert_eq!(form.transform.real_square(queen), Square::B2);
+            let king = form.nth_piece(Role::King, 0).unwrap();
+            assert_eq!(form.transform.real_square(king), Square::A1);
+        }
+    }
+
+    #[test]
+    fn test_ctg_move_table() {
+        let codes: Vec<MoveCode> = (0..=255u8).filter_map(move_code).collect();
+        assert_eq!(codes.len(), 228);
+        for (i, code) in codes.iter().enumerate() {
+            assert!(!codes[i + 1..].contains(code), "{code:?} appears twice");
+        }
+        assert_eq!(move_code(CTG_MOVE_OVERFLOW), None);
+
+        let root = [
+            0x04, 0x18, 0x34, 0x4a, 0x4c, 0x55, 0x5f, 0x62, 0x85, 0x9b, 0xa3, 0xb1, 0xbb, 0xc8,
+            0xcb, 0xcf, 0xdb, 0xe6, 0xec, 0xf3,
+        ];
+        let stored = StoredPosition::candidates(&Chess::default())
+            .next()
+            .unwrap();
+        let mut moves: Vec<String> = root
+            .iter()
+            .map(|&byte| {
+                let (from, to) = stored.move_squares(&move_code(byte).unwrap()).unwrap();
+                format!("{from}{to}")
+            })
+            .collect();
+        moves.sort();
+        let mut legal: Vec<String> = Chess::default()
+            .legal_moves()
+            .iter()
+            .map(|m| UciMove::from_standard(*m).to_string())
+            .collect();
+        legal.sort();
+        assert_eq!(moves, legal);
+    }
+
+    #[test]
+    fn test_ctg_key_hash() {
+        assert_eq!(key_hash(&[]), 0);
+        assert_eq!(key_hash(&[0xff]), HASH_TABLE[1].wrapping_add(HASH_TABLE[2]));
+        assert_eq!(
+            key_hash(&[0x00]),
+            HASH_TABLE[61].wrapping_add(HASH_TABLE[58])
+        );
+    }
+
+    #[test]
+    fn test_ctg_stats() {
+        let mut bytes = [0u8; CTG_STATS_SIZE];
+        bytes[0..3].copy_from_slice(&[0x01, 0x02, 0x03]);
+        bytes[3..6].copy_from_slice(&[0x00, 0x10, 0x00]);
+        bytes[6..9].copy_from_slice(&[0x00, 0x08, 0x00]);
+        bytes[9..12].copy_from_slice(&[0x00, 0x20, 0x00]);
+        bytes[16..19].copy_from_slice(&[0x00, 0x00, 0x64]);
+        bytes[19..23].copy_from_slice(&250_000u32.to_be_bytes());
+        bytes[23..26].copy_from_slice(&[0x00, 0x00, 0x32]);
+        bytes[26..30].copy_from_slice(&120_000u32.to_be_bytes());
+        bytes[30..33].copy_from_slice(&[0x80, 0x00, 0x0e]);
+        let stats = CtgStats::parse(&bytes).unwrap();
+        assert_eq!(
+            (stats.games, stats.wins, stats.losses, stats.draws),
+            (0x01_0203, 0x1000, 0x0800, 0x2000)
+        );
+        assert_eq!((stats.rated_games, stats.rating_sum), (100, 250_000));
+        assert_eq!(
+            (stats.opponent_rated_games, stats.opponent_rating_sum),
+            (50, 120_000)
+        );
+        assert_eq!(
+            (stats.recommendation, stats.evaluation),
+            (CTG_MAIN_MOVE, 14)
+        );
+        assert!(CtgStats::parse(&bytes[..CTG_STATS_SIZE - 1]).is_none());
+    }
+
+    #[test]
+    fn test_ctg_colors() {
+        assert_eq!(
+            CtgColor::new(Some(Nag::Good), CTG_MAIN_MOVE),
+            CtgColor::Green
+        );
+        assert_eq!(CtgColor::new(None, CTG_MAIN_MOVE), CtgColor::Green);
+        assert_eq!(
+            CtgColor::new(Some(Nag::Interesting), CTG_MAIN_MOVE),
+            CtgColor::Blue
+        );
+        assert_eq!(
+            CtgColor::new(Some(Nag::Mistake), CTG_DONT_PLAY),
+            CtgColor::Red
+        );
+        assert_eq!(CtgColor::new(Some(Nag::Blunder), 0), CtgColor::Blue);
+        assert_eq!(CtgColor::new(Some(Nag::Mistake), 0), CtgColor::Blue);
+        assert_eq!(CtgColor::new(None, CTG_DONT_PLAY), CtgColor::Red);
+        assert_eq!(CtgColor::new(Some(Nag::Good), 0), CtgColor::None);
+        assert_eq!(CtgColor::new(Some(Nag::Hard), 0), CtgColor::None);
+    }
+
+    #[test]
+    fn test_ctg_evaluation() {
+        assert_eq!(ctg_evaluation(15, true), Some(Nag::SlightEdgeWhite));
+        assert_eq!(ctg_evaluation(19, true), Some(Nag::DecisiveAdvantageWhite));
+        assert_eq!(ctg_evaluation(17, false), Some(Nag::ModerateAdvantageBlack));
+        assert_eq!(ctg_evaluation(13, true), Some(Nag::Unclear));
+        assert_eq!(ctg_evaluation(146, true), Some(Nag::Novelty));
+        assert_eq!(ctg_evaluation(0, true), None);
     }
 }

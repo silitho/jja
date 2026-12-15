@@ -163,9 +163,9 @@ pub mod zobrist {
         let mut rng = misc::Prng::new(1070372);
 
         // SAFETY: Here we ensure we never try to write out of bounds.
-        #[allow(static_mut_refs)]
+        #[allow(static_mut_refs, reason = "init is called once at startup")]
         unsafe {
-            #[allow(clippy::needless_range_loop)]
+            #[allow(clippy::needless_range_loop, reason = "some pieces are skipped")]
             for i in 1..15 {
                 if i != 7 && i != 8 {
                     for s in 0..64 {
@@ -200,7 +200,7 @@ use types::*;
 /// # Arguments
 ///
 /// * `position`: A reference to the position to compute the hash for. The position is expected to
-/// implement the `Position` trait.
+///   implement the `Position` trait.
 ///
 /// # Returns
 ///

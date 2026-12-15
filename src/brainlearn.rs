@@ -176,8 +176,7 @@ pub fn format_exp_entries(position: &Chess, entries: Vec<ExperienceEntry>) -> St
     let mut ret = String::new();
 
     ret.push_str("*,uci,depth,score,performance\n");
-    let mut i = 1;
-    for entry in &entries {
+    for (i, entry) in (1..).zip(entries.iter()) {
         if let Some(mv) = to_move(position, entry.mov) {
             let uci = UciMove::from_standard(mv);
             let depth = entry.depth;
@@ -185,7 +184,6 @@ pub fn format_exp_entries(position: &Chess, entries: Vec<ExperienceEntry>) -> St
             let perf = entry.perf;
             ret.push_str(&format!("{},{},{},{},{}\n", i, uci, depth, score, perf));
         }
-        i += 1;
     }
 
     ret
