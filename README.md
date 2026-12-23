@@ -614,6 +614,7 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- `jja make --lcb <z>` weights moves by the lower confidence bound of their score.
 - `jja edit` can convert ChessBase 2 databases (`2cbh`) to PGN, `si5`, `cdb` and
   accessible text, and `jja info` supports them.
 - `jja edit` writes the engine evaluations, times, clocks, medals, training questions,

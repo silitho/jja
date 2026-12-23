@@ -1142,6 +1142,16 @@ Use a regex match if/when you can.
                         .help(tr!("Loss factor in score calculation"))
                 )
                 .arg(
+                    Arg::new("make-lcb")
+                        .long("lcb")
+                        .default_value("0.0")
+                        .value_name("z")
+                        .value_parser(clap::value_parser!(f64))
+                        .help(tr!("Weight moves by the Wilson lower confidence bound of their score, \
+                                z is the standard normal quantile, e.g. 1.96 for 95% confidence, \
+                                the win, draw and loss factors must lie in [0, 1], 0 disables"))
+                )
+                .arg(
                     Arg::new("make-batch-size")
                         .short('B')
                         .long("batch-size")
@@ -2264,6 +2274,31 @@ prefix. Use --verbose to log each request to standard error."))
             let loss_factor = submatches
                 .get_one::<f64>("make-loss-factor")
                 .expect("loss factor");
+            let lcb_z = *submatches.get_one::<f64>("make-lcb").expect("lcb");
+            if !lcb_z.is_finite() || lcb_z < 0.0 {
+                bail!(
+                    "{}",
+                    tr!(
+                        "The z of --lcb must be a non-negative number, got {}.",
+                        lcb_z
+                    )
+                );
+            }
+            if lcb_z > 0.0
+                && [*win_factor, *draw_factor, *loss_factor]
+                    .iter()
+                    .any(|factor| !(0.0..=1.0).contains(factor))
+            {
+                bail!(
+                    "{}",
+                    tr!(
+                        "--lcb requires the win, draw and loss factors to lie in [0, 1], got ({},{},{}).",
+                        win_factor,
+                        draw_factor,
+                        loss_factor
+                    )
+                );
+            }
             let only_black = submatches.get_flag("make-only-black");
             let only_white = submatches.get_flag("make-only-white");
             let hashcode = submatches.get_flag("make-hashcode");
@@ -2342,6 +2377,7 @@ prefix. Use --verbose to log each request to standard error."))
                 scale_weights,
                 sync_io,
                 (*win_factor, *draw_factor, *loss_factor),
+                lcb_z,
                 parsed_filter_expr,
             )
             .context(tr!("Failed to make opening book."))?;
@@ -4865,6 +4901,7 @@ fn command_make(
     scale_weights: bool,
     sync_io: bool,
     wdl_factor: (f64, f64, f64),
+    lcb_z: f64,
     parsed_filter_expr: Option<Filter>,
 ) -> Result<()> {
     /* No filetype detection, we rely on file extension,
@@ -4917,6 +4954,7 @@ fn command_make(
             scale_weights,
             sync_io,
             wdl_factor,
+            lcb_z,
             parsed_filter_expr,
         );
     }
@@ -7956,6 +7994,7 @@ fn polyglot_make(
     scale_weights: bool,
     sync_io: bool,
     wdl_factor: (f64, f64, f64),
+    lcb_z: f64,
     parsed_filter_expr: Option<Filter>,
 ) -> Result<()> {
     /* Progress Bar */
@@ -8051,6 +8090,12 @@ fn polyglot_make(
         style(wdl_factor.1).bold().blue(),
         style(wdl_factor.2).bold().red()
     ));
+    if lcb_z > 0.0 {
+        pb.println(tr!(
+            "Weighting the moves by the Wilson lower confidence bound of their score with z:{}",
+            style(lcb_z).bold().cyan()
+        ));
+    }
     pb.set_message(tr!("Filtering:"));
 
     /*
@@ -8115,12 +8160,12 @@ fn polyglot_make(
 
         // rescaling
         if !uniform {
-            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight(&wdl_factor)));
+            moves.sort_unstable_by_key(|mov| std::cmp::Reverse(mov.weight_lcb(&wdl_factor, lcb_z)));
         }
         let max_weight = if uniform {
             1
         } else {
-            moves[0].weight(&wdl_factor)
+            moves[0].weight_lcb(&wdl_factor, lcb_z)
         };
         // theoretically we prefer 0xffff but we stay on the safe side
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
@@ -8130,7 +8175,7 @@ fn polyglot_make(
             let weight = if uniform {
                 1
             } else {
-                game_entry.weight(&wdl_factor)
+                game_entry.weight_lcb(&wdl_factor, lcb_z)
             };
 
             if !preserve_null && weight == 0 {

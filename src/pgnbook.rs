@@ -84,6 +84,41 @@ impl GameEntry {
         w.saturating_add(d).saturating_add(l)
     }
 
+    /// Calculates the weight of a move as the Wilson lower confidence bound of its score.
+    ///
+    /// The score is the mean result of the move, a win, a draw and a loss counting as the
+    /// respective factor of `wdl_factor`, which must each lie in `[0, 1]`. `z` is the
+    /// standard normal quantile of the bound, e.g. `1.96` for 95% confidence. The bound,
+    /// a number in `[0, 1]`, is mapped linearly to `[0, u16::MAX]`. A move with few games
+    /// thus weighs less than a move with the same score and more games.
+    ///
+    /// If `z` is zero, the weight is calculated by [`GameEntry::weight`].
+    pub fn weight_lcb(&self, wdl_factor: &(f64, f64, f64), z: f64) -> u64 {
+        if z == 0.0 {
+            return self.weight(wdl_factor);
+        }
+        if self.ngames == 0 {
+            return 0;
+        }
+
+        let n = self.ngames as f64;
+        let draws = self
+            .ngames
+            .saturating_sub(self.nwon.saturating_add(self.nlost)) as f64;
+        let score = (self.nwon as f64 * wdl_factor.0
+            + draws * wdl_factor.1
+            + self.nlost as f64 * wdl_factor.2)
+            / n;
+        let score = score.clamp(0.0, 1.0);
+
+        let z2 = z * z;
+        let centre = score + z2 / (2.0 * n);
+        let margin = z * (score * (1.0 - score) / n + z2 / (4.0 * n * n)).sqrt();
+        let bound = ((centre - margin) / (1.0 + z2 / n)).clamp(0.0, 1.0);
+
+        (bound * f64::from(u16::MAX)).round() as u64
+    }
+
     /// Serializes a `GameEntry` instance into a binary format using a writer.
     pub fn serialize<W: Write>(&self, writer: &mut W) -> std::io::Result<()> {
         writer.write_all(&self.mov.to_le_bytes())?;
@@ -871,6 +906,64 @@ pub fn create_opening_book(
 mod tests {
     use quick_csv::Csv;
     use shakmaty::{uci::UciMove, Square};
+
+    use super::GameEntry;
+
+    fn game_entry(nwon: u64, ndrawn: u64, nlost: u64) -> GameEntry {
+        GameEntry {
+            mov: 0,
+            ngames: nwon + ndrawn + nlost,
+            nwon,
+            nlost,
+        }
+    }
+
+    #[test]
+    fn pgn_weight_lcb_zero_z_is_weight() {
+        let entry = game_entry(7, 5, 3);
+        for wdl_factor in [(2.0, 1.0, 0.0), (1.0, 0.5, 0.0), (1.0, 0.4, 0.0)] {
+            assert_eq!(
+                entry.weight_lcb(&wdl_factor, 0.0),
+                entry.weight(&wdl_factor)
+            );
+        }
+    }
+
+    #[test]
+    fn pgn_weight_lcb_wilson_bound() {
+        // Wilson bound of score 0.5 over 10 games at z = 1.96 is 0.236590.
+        assert_eq!(
+            game_entry(5, 0, 5).weight_lcb(&(1.0, 0.5, 0.0), 1.96),
+            15505
+        );
+        assert_eq!(
+            game_entry(0, 10, 0).weight_lcb(&(1.0, 0.5, 0.0), 1.96),
+            15505
+        );
+        // Wilson bound of score 0.6 over 100 games at z = 1.96 is 0.502001.
+        assert_eq!(
+            game_entry(60, 0, 40).weight_lcb(&(1.0, 0.5, 0.0), 1.96),
+            32899
+        );
+    }
+
+    #[test]
+    fn pgn_weight_lcb_prefers_more_games() {
+        let wdl_factor = (1.0, 0.4, 0.0);
+        let few = game_entry(1, 0, 0).weight_lcb(&wdl_factor, 1.96);
+        let many = game_entry(30, 60, 10).weight_lcb(&wdl_factor, 1.96);
+        assert!(few < many, "few:{few} many:{many}");
+    }
+
+    #[test]
+    fn pgn_weight_lcb_edge_cases() {
+        let wdl_factor = (1.0, 0.4, 0.0);
+        assert_eq!(game_entry(0, 0, 0).weight_lcb(&wdl_factor, 1.96), 0);
+        assert_eq!(game_entry(0, 0, 9).weight_lcb(&wdl_factor, 1.96), 0);
+        let all_won = game_entry(1_000_000, 0, 0).weight_lcb(&wdl_factor, 1.96);
+        assert!(all_won <= u64::from(u16::MAX));
+        assert!(all_won > u64::from(u16::MAX) - 10);
+    }
 
     /// Returns a command running the `jja` binary of the build.
     ///
