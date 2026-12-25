@@ -57,7 +57,10 @@ pub struct GameBase {
     /// The path to the game database.
     pub path: Box<Path>,
     /// The opening book object containing game data, wrapped in an Arc for thread safety.
+    /// Keys are big-endian Zobrist hashes, so iteration yields them in ascending numeric order.
     pub book: Arc<rocksdb::DBWithThreadMode<rocksdb::MultiThreaded>>,
+    /// Set when the process receives an interrupt or termination signal.
+    pub interrupted: Arc<AtomicBool>,
 }
 
 impl Drop for GameBase {
@@ -648,14 +651,15 @@ pub fn create_opening_book(
             )
         })?;
 
+    /* Handle interruptions */
+    let interrupted = Arc::new(AtomicBool::new(false));
+
     let opening_book = Arc::new(opening_book);
     let opening_base = GameBase {
         path: db_path.into(),
         book: Arc::clone(&opening_book),
+        interrupted: Arc::clone(&interrupted),
     };
-
-    /* Handle interruptions */
-    let interrupted = Arc::new(AtomicBool::new(false));
 
     let interrupted_clone = Arc::clone(&interrupted);
     ctrlc::set_handler(move || {
@@ -729,7 +733,7 @@ pub fn create_opening_book(
                             },
                         };
 
-                        let key = hash.to_le_bytes();
+                        let key = hash.to_be_bytes();
                         let mut new_entry_bytes = Vec::new();
                         new_entry.serialize(&mut new_entry_bytes).unwrap();
 

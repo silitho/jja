@@ -8106,15 +8106,42 @@ fn polyglot_make(
     read_options.set_async_io(!sync_io);
     read_options.set_readahead_size(read_ahead);
 
+    /*
+     * Filter, weight and write each position as it is read. The keys are big-endian, so the
+     * iterator yields them in the ascending order PolyGlot requires and no copy is kept.
+     */
     let iter = base
         .book
         .iterator_cf_opt(&book_cf, read_options, rocksdb::IteratorMode::Start);
-    let mut book: BTreeMap<u64, Vec<GameEntry>> = BTreeMap::new();
+    let mut nentries: u64 = 0;
 
-    for (key, entry_vec_bytes) in iter.filter_map(Result::ok) {
-        let entry_vec = deserialize_game_entries(&entry_vec_bytes);
-        let key_value = u64::from_le_bytes(key.as_ref().try_into().unwrap());
-        let filtered_entry_vec: Vec<GameEntry> = entry_vec
+    for item in iter {
+        if base.interrupted.load(Ordering::SeqCst) {
+            pb.finish_and_clear();
+            drop(output_file);
+            if let Err(err) = fs::remove_file(output_filename) {
+                eprintln!(
+                    "{}",
+                    tr!(
+                        "Failed to remove output PolyGlot opening book `{}': {}",
+                        output_filename,
+                        err
+                    )
+                );
+            }
+            eprintln!(
+                "{}",
+                tr!("Cleaning up the temporary database. This may take a while.")
+            );
+            bail!("{}", tr!("Operation was interrupted."));
+        }
+
+        let (key, entry_vec_bytes) =
+            item.context(tr!("Failed to read from the temporary rocksdb database."))?;
+        let key = u64::from_be_bytes(key.as_ref().try_into().unwrap());
+        pb.inc(1);
+
+        let mut moves: Vec<GameEntry> = deserialize_game_entries(&entry_vec_bytes)
             .into_iter()
             .filter(|entry| {
                 let this_won = entry.nwon;
@@ -8128,8 +8155,6 @@ fn polyglot_make(
                     f64::min(this_won_scaled + draws_scaled + losses_scaled, f64::MAX);
                 let score = score_numerator / total_games as f64 * 100.0;
 
-                pb.inc(1);
-
                 let score_is_nonzero = score > 0.0 || (score == 0.0 && preserve_null);
                 score_is_nonzero
                     && this_won >= min_wins
@@ -8138,22 +8163,6 @@ fn polyglot_make(
             })
             .collect();
 
-        if !filtered_entry_vec.is_empty() {
-            book.insert(key_value, filtered_entry_vec);
-        }
-    }
-    pb.finish_with_message(tr!("Filtering done."));
-
-    let book_len = book.values().map(|vec| vec.len()).sum::<usize>();
-    let pb = get_progress_bar(book_len as u64);
-
-    pb.println(tr!(
-        "Saving {} filtered entries to the output book.",
-        style(book_len).bold().cyan()
-    ));
-    pb.set_message(tr!("Saving:"));
-
-    for (key, moves) in &mut book {
         if moves.is_empty() {
             continue;
         }
@@ -8171,7 +8180,7 @@ fn polyglot_make(
         let scale: f64 = 0xfff0 as f64 / max_weight as f64;
 
         /* Enter the edited entries */
-        for game_entry in &mut *moves {
+        for game_entry in &moves {
             let weight = if uniform {
                 1
             } else {
@@ -8183,7 +8192,7 @@ fn polyglot_make(
             }
 
             let entry = BookEntry {
-                key: *key,
+                key,
                 mov: game_entry.mov,
                 weight: if uniform {
                     1
@@ -8200,10 +8209,21 @@ fn polyglot_make(
                     output_filename
                 )
             })?;
-            pb.inc(1);
+            nentries += 1;
         }
     }
+    output_file.flush().with_context(|| {
+        tr!(
+            "Failed to write to output PolyGlot opening book `{}'.",
+            output_filename
+        )
+    })?;
+    drop(output_file);
 
+    pb.println(tr!(
+        "Saved {} filtered entries to the output book.",
+        style(nentries).bold().cyan()
+    ));
     pb.finish_with_message(tr!("Saving done."));
 
     command_info(!*STDOUT_IS_TTY, Path::new(output_filename), None)

@@ -614,6 +614,7 @@ encoding and decoding code in ___jja___ is ported from Scid.
 
 # ?
 
+- `jja make` writes PolyGlot books without holding them in memory and stops on interrupt.
 - `jja make --lcb <z>` weights moves by the lower confidence bound of their score.
 - `jja edit` can convert ChessBase 2 databases (`2cbh`) to PGN, `si5`, `cdb` and
   accessible text, and `jja info` supports them.
